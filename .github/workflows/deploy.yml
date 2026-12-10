@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 10
     env:
       APP_DIR: /www/wwwroot/app.kingalan.com.vn
+      # Repo đang public nên VPS lấy code qua HTTPS, không cần key.
+      # Nếu chuyển repo sang Private: đổi thành git@github.com:${{ github.repository }}.git và thêm deploy key của user SSH vào GitHub.
+      REPO_URL: https://github.com/${{ github.repository }}.git
       BRANCH: main
     steps:
       - name: Prepare SSH key
@@ -57,15 +60,18 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=20 \
             -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes \
             "${VPS_USER}@${VPS_HOST}" \
-            "APP_DIR='$APP_DIR' BRANCH='$BRANCH' bash -s" <<'REMOTE' 2> >(tee /tmp/ssherr >&2)
+            "APP_DIR='$APP_DIR' BRANCH='$BRANCH' REPO_URL='$REPO_URL' bash -s" <<'REMOTE' 2> >(tee /tmp/ssherr >&2)
           set -uo pipefail
           ME=$(whoami)
           fail() { echo "LOI: $*" >&2; exit 1; }
           [ -d "$APP_DIR" ] || fail "Không có thư mục $APP_DIR trên VPS."
           cd "$APP_DIR" || fail "Không vào được $APP_DIR."
           if [ ! -d .git ]; then
-            sub=$(find "$APP_DIR" -maxdepth 3 -name .git -type d 2>/dev/null | head -1)
-            fail "$APP_DIR chưa phải repo git (không có .git).${sub:+ Repo đang nằm ở $(dirname "$sub").}"
+            # Lần đầu: biến thư mục web hiện có thành repo git (giữ nguyên file aaPanel như .user.ini).
+            [ -w . ] || fail "User $ME không có quyền ghi $APP_DIR. Chạy trên VPS: sudo chown -R $ME:www $APP_DIR"
+            echo "Chưa có .git, khởi tạo repo tại $APP_DIR từ $REPO_URL"
+            git init -q . || fail "git init lỗi."
+            git remote add origin "$REPO_URL" || fail "git remote add lỗi."
           fi
           # Không dùng sudo: user SSH phải là chủ thư mục web (bỏ qua .user.ini bị aaPanel khoá).
           bad=$(find . -path ./.user.ini -prune -o ! -user "$ME" -print 2>/dev/null | head -3 | tr '\n' ' ')
