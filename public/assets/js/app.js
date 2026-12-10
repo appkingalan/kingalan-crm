@@ -63,28 +63,31 @@
     for (const [re, a] of ANSWERS) if (re.test(q)) return a;
     return 'Em đã ghi nhận câu hỏi. Khi KA AI được kết nối mô hình AI và dữ liệu thật (Cài đặt › KA AI), em sẽ trả lời chính xác hơn.';
   }
-  function addMsg(text, cls) {
+  function addMsg(text, cls, target) {
+    const el = target || box;
     const d = document.createElement('div');
     d.className = 'msg ' + cls;
     d.textContent = text;
-    box.appendChild(d);
-    box.scrollTop = box.scrollHeight;
+    el.appendChild(d);
+    el.scrollTop = el.scrollHeight;
     return d;
   }
-  function ask(q) {
+  // Trang Trung tâm KA AI có khung chat ngay trên trang: hỏi ở đó thay vì mở ngăn kéo.
+  const inline = $('[data-ai-inline]');
+  function ask(q, inDrawer) {
     if (!q.trim()) return;
-    openAI();
-    addMsg(q, 'user');
-    const t = addMsg('KA AI đang soạn câu trả lời...', 'bot typing');
-    setTimeout(() => { t.classList.remove('typing'); t.textContent = answer(q); box.scrollTop = box.scrollHeight; }, 650);
+    const target = inline && !inDrawer ? inline : box;
+    if (target === box) openAI();
+    addMsg(q, 'user', target);
+    const t = addMsg('KA AI đang soạn câu trả lời...', 'bot typing', target);
+    setTimeout(() => { t.classList.remove('typing'); t.textContent = answer(q); target.scrollTop = target.scrollHeight; }, 650);
   }
   function openAI() { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); }
   function closeAI() { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
   $$('[data-open-ai]').forEach((b) => b.addEventListener('click', openAI));
   $$('[data-close-ai]').forEach((b) => b.addEventListener('click', closeAI));
-  $$('[data-ai-ask]').forEach((b) => b.addEventListener('click', () => ask(b.dataset.aiAsk)));
-  const form = $('[data-ai-form]');
-  if (form) form.addEventListener('submit', (e) => { e.preventDefault(); const i = form.q; ask(i.value); i.value = ''; });
+  $$('[data-ai-ask]').forEach((b) => b.addEventListener('click', () => ask(b.dataset.aiAsk, !!b.closest('#ai-drawer'))));
+  $$('[data-ai-form]').forEach((form) => form.addEventListener('submit', (e) => { e.preventDefault(); const i = form.q; ask(i.value, !!form.closest('#ai-drawer')); i.value = ''; }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAI(); });
 
   // ---- Chat nội bộ (bản thử nghiệm, tin nhắn chưa lưu) ----

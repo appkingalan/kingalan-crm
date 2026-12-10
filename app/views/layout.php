@@ -14,6 +14,7 @@ $isActive = static fn (string $p): bool => $p === $active;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/dash.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
 <div class="app">

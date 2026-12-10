@@ -442,4 +442,54 @@ return [
             ],
         ],
     ],
+    'thuong-hieu' => [
+        'title' => 'Thương hiệu & Sản phẩm', 'icon' => 'package',
+        'desc'  => 'Danh mục thương hiệu, sản phẩm (SKU), phát triển và vòng đời sản phẩm.',
+    ],
+    'quan-tri-chien-luoc' => [
+        'title' => 'Quản trị chiến lược', 'icon' => 'target',
+        'desc'  => 'Bản đồ chiến lược, mục tiêu năm và tiến độ kế hoạch của tập đoàn.',
+        'stats' => [
+            ['Mục tiêu doanh thu 2026', '128 tỷ', 'đã đạt 78%', 'up'],
+            ['Mục tiêu chiến lược', '12', '9 đúng tiến độ', 'flat'],
+            ['Sáng kiến đang chạy', '24', '+4 trong quý', 'up'],
+            ['KPI cần chú ý', '3', 'dưới 60% kế hoạch', 'down'],
+        ],
+        'table' => [
+            'title' => 'Mục tiêu chiến lược',
+            'cols'  => ['Mục tiêu', 'Phụ trách', 'Tiến độ', 'Trạng thái'],
+            'rows'  => [
+                ['Doanh thu 128 tỷ', 'CEO', '78%', 'ok|Đúng tiến độ'],
+                ['Mở rộng NPP 63 tỉnh', 'Kinh doanh', '75%', 'ok|Đúng tiến độ'],
+                ['Ra mắt 4 sản phẩm mới', 'R&D', '60%', 'warn|Cần chú ý'],
+            ],
+        ],
+    ],
+    'thu-ky-ceo' => [
+        'title' => 'Thư ký CEO', 'icon' => 'idcard',
+        'desc'  => 'Lịch làm việc, việc cần duyệt, ghi chú và nhắc việc của CEO.',
+        'table' => [
+            'title' => 'Lịch hôm nay',
+            'cols'  => ['Giờ', 'Nội dung', 'Địa điểm', 'Loại'],
+            'rows'  => [
+                ['08:00', 'Lễ chào cờ đầu tuần', 'Sảnh chính', 'gold|Sự kiện'],
+                ['09:00', 'Họp Ban Giám đốc', 'Phòng họp', 'info|Cuộc họp'],
+                ['13:30', 'Review dự án Q.P', 'Phòng CEO', 'info|Công việc'],
+                ['15:00', 'Đào tạo: Ứng dụng KA AI', 'Online', 'ok|Đào tạo'],
+            ],
+        ],
+    ],
+    'khu-thu-gian' => [
+        'title' => 'Khu thư giãn', 'icon' => 'gamepad',
+        'desc'  => 'KA Game Center: trò chơi, thử thách và bảng xếp hạng KA COIN của nhân viên.',
+        'table' => [
+            'title' => 'Bảng xếp hạng KA COIN',
+            'cols'  => ['Hạng', 'Nhân viên', 'Phòng ban', 'KA COIN'],
+            'rows'  => [
+                ['1', 'Nguyễn Gia Huy', 'Marketing', 'gold|12.450'],
+                ['2', 'Trần Thu Hà', 'TMĐT', '10.980'],
+                ['3', 'Lê Minh Khang', 'Kinh doanh', '9.760'],
+            ],
+        ],
+    ],
 ];
