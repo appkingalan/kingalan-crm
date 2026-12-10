@@ -14,6 +14,7 @@ require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
 require APP_PATH . '/ui.php';
 require APP_PATH . '/Metrics.php';
+require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
 

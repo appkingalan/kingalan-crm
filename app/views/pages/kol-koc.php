@@ -1,6 +1,6 @@
 <?php /** @var array $info @var array $user */ ?>
 <div class="dash">
-    <?= hero_deco('users', 'KOL/KOC & Affiliate', 'Đội ngũ KOL/KOC · Lịch livestream · Hoa hồng affiliate', hero_buttons($info)) ?>
+    <?= hero_deco('users', 'MCN/KOL/KOC & Affiliate', 'Mạng lưới nhà sáng tạo · Booking · Lịch livestream · Hoa hồng affiliate', hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['users', 'video', 'cart', 'coins']) ?>
     <div class="dash-grid">
         <div class="dash-col">
