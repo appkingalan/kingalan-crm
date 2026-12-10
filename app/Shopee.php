@@ -238,7 +238,7 @@ final class Shopee
             str_contains($code, 'sign') || str_contains($message, 'sign') => 'Sai SHOPEE_PARTNER_ID / SHOPEE_PARTNER_KEY trong .env, hoặc đang dùng key test với SHOPEE_ENV=live (và ngược lại).',
             str_contains($code, 'invalid_access_token') || str_contains($code, 'invalid_acceess_token') => 'Token hết hạn, cần bấm "Kết nối lại".',
             str_contains($code, 'no_permission') || str_contains($message, 'permission') => 'App Shopee chưa được cấp quyền API này, hoặc shop chưa uỷ quyền (kết nối lại).',
-            str_contains($message, 'ip') || str_contains($code, 'ip') => 'IP máy chủ 103.82.32.70 chưa có trong IP Whitelist của app trên open.shopee.com.',
+            str_contains($code, 'ip_undeclared') || str_contains($code, 'ip_not') || str_contains(strtolower($message), 'ip address') => 'IP máy chủ 103.82.32.70 chưa có trong IP Whitelist của app trên open.shopee.com.',
             str_contains($code, 'invalid_partner') || str_contains($message, 'partner') => 'Partner ID không đúng hoặc app chưa được duyệt (Live).',
             default => '',
         };

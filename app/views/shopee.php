@@ -41,7 +41,7 @@ $short = static function (float $v): string {
             <pre style="white-space:pre-wrap;background:rgba(0,0,0,.25);padding:12px;border-radius:10px">SHOPEE_PARTNER_ID=
 SHOPEE_PARTNER_KEY=
 SHOPEE_ENV=live</pre>
-            <p class="muted">Trên open.shopee.com, mục Redirect URL Domain điền: <b><?= e(Shopee::redirectUrl()) ?></b></p>
+            <p class="muted">Trên open.shopee.com, mục Test Redirect URL Domain và Live Redirect URL Domain điền: <b><?= e(rtrim((string) env('APP_URL', 'https://app.kingalan.com.vn'), '/')) ?>/</b></p>
         </div>
     <?php elseif (!$shops && !$dbError): ?>
         <div class="card" style="max-width:760px">
