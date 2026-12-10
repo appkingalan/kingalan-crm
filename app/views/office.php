@@ -1,5 +1,14 @@
 <?php
 /** @var array $nav @var array $user */
+// Lịch hôm nay lấy từ CSDL (bảng lịch làm việc); null = chưa có CSDL / không có quyền xem.
+$today = null;
+if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Perm::can('cong-viec'))) {
+    try {
+        $today = Records::rows('events', ['where' => 't.start_at >= CURDATE() AND t.start_at < CURDATE() + INTERVAL 1 DAY', 'order' => 'start_at ASC', 'limit' => 3]);
+    } catch (Throwable $ex) {
+        $today = null;
+    }
+}
 $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page']), 'iconSvg' => icon($r['icon'], 'ico sm')], $nav['rooms']);
 ?>
 <section class="office" id="office" data-user="<?= e($user['name']) ?>">
@@ -16,11 +25,17 @@ $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'])
             <strong>Lịch làm việc hôm nay</strong>
             <button class="icon-btn xs" type="button" data-close="#schedule-widget" aria-label="Ẩn lịch"><?= icon('x', 'ico sm') ?></button>
         </header>
+        <?php if ($today === null): ?>
+            <p class="empty">Chưa kết nối cơ sở dữ liệu lịch.</p>
+        <?php elseif (!$today): ?>
+            <p class="empty">Hôm nay chưa có lịch. <a href="<?= e(url('ql', ['e' => 'events', 'new' => 1])) ?>">Thêm lịch</a></p>
+        <?php else: ?>
         <ul>
-            <li class="now"><time>08:00</time><span>Lễ chào cờ đầu tuần</span></li>
-            <li><time>09:00</time><span>Họp Ban Giám đốc</span></li>
-            <li><time>13:30</time><span>Review dự án Q.P</span></li>
+            <?php foreach ($today as $i => $ev): $t = strtotime((string) $ev['start_at']); ?>
+            <li<?= $i === 0 ? ' class="now"' : '' ?>><time><?= e(date('H:i', $t)) ?></time><span><?= e($ev['title']) ?></span></li>
+            <?php endforeach; ?>
         </ul>
+        <?php endif; ?>
         <a class="more" href="<?= e(url('lich-lam-viec')) ?>">Xem chi tiết <?= icon('arrow-right', 'ico sm') ?></a>
     </div>
     <button class="widget-reopen" type="button" id="schedule-reopen" hidden><?= icon('calendar', 'ico sm') ?> Lịch hôm nay</button>
@@ -72,6 +87,6 @@ $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'])
         // Nhân sự thật từ CSDL (rỗng nếu chưa có dữ liệu: bàn làm việc để trống, không hiện tên giả).
         'staff'   => (class_exists('Live') && method_exists('Live', 'staff')) ? Live::staff() : [],
         'chatUrl' => url('chat'),
-        'meetUrl' => url('lich-lam-viec'),
+        'meetUrl' => url('ql', ['e' => 'events', 'new' => 1, 'kind' => 'Họp']),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </section>
