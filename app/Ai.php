@@ -1,0 +1,330 @@
+<?php
+declare(strict_types=1);
+
+use Anthropic\Client as AnthropicClient;
+use Anthropic\Core\Exceptions\APIConnectionException;
+use Anthropic\Core\Exceptions\APIStatusException;
+use GuzzleHttp\Client as GuzzleClient;
+
+/**
+ * KA AI: gọi mô hình Claude (Anthropic) bằng SDK chính thức.
+ * Khoá API chỉ nằm trong file .env trên server (ANTHROPIC_API_KEY), không bao giờ ở trong code.
+ * Chưa có khoá / chưa cài thư viện => ready() = false và mọi màn hình báo rõ "chưa kết nối".
+ */
+final class Ai
+{
+    public const MODEL = 'claude-opus-5-5';
+
+    public static function hasKey(): bool
+    {
+        return (string) env('ANTHROPIC_API_KEY', '') !== '';
+    }
+
+    public static function hasSdk(): bool
+    {
+        return class_exists(AnthropicClient::class) && class_exists(GuzzleClient::class);
+    }
+
+    public static function ready(): bool
+    {
+        return self::hasKey() && self::hasSdk();
+    }
+
+    /** Lý do chưa dùng được (null = sẵn sàng). */
+    public static function problem(): ?string
+    {
+        if (!self::hasSdk()) {
+            return 'Thư viện Anthropic chưa được cài trên server (cần chạy composer install trong thư mục web).';
+        }
+        if (!self::hasKey()) {
+            return 'Chưa có ANTHROPIC_API_KEY trong file .env trên server.';
+        }
+        return null;
+    }
+
+    /**
+     * Gửi một yêu cầu tới Claude.
+     * @param string $system   hướng dẫn cố định
+     * @param string $context  dữ liệu thật của công ty lúc hỏi (đặt sau phần cố định)
+     * @param array  $messages [['role' => 'user'|'assistant', 'content' => '...'], ...]
+     * @param array|null $schema JSON schema khi cần kết quả có cấu trúc
+     * @return array{text: ?string, error: ?string, tokens_in: int, tokens_out: int, ms: int, model: ?string}
+     */
+    public static function call(string $system, string $context, array $messages, array $o = []): array
+    {
+        $out = ['text' => null, 'error' => null, 'tokens_in' => 0, 'tokens_out' => 0, 'ms' => 0, 'model' => null];
+        if ($p = self::problem()) {
+            $out['error'] = $p;
+            return $out;
+        }
+        $t0 = microtime(true);
+        try {
+            $client = new AnthropicClient(
+                apiKey: (string) env('ANTHROPIC_API_KEY'),
+                requestOptions: ['transporter' => new GuzzleClient(['timeout' => (float) ($o['timeout'] ?? 100)]), 'maxRetries' => 1],
+            );
+            $outputConfig = ['effort' => $o['effort'] ?? 'low'];
+            if (!empty($o['schema'])) {
+                $outputConfig['format'] = ['type' => 'json_schema', 'schema' => $o['schema']];
+            }
+            $system = [['type' => 'text', 'text' => $system]];
+            if ($context !== '') {
+                $system[] = ['type' => 'text', 'text' => $context];
+            }
+            $msg = $client->beta->messages->create(
+                model: self::MODEL,
+                maxTokens: (int) ($o['max_tokens'] ?? 4000),
+                system: $system,
+                messages: $messages,
+                outputConfig: $outputConfig,
+                fallbacks: 'default',
+                betas: ['server-side-fallback-2026-07-01'],
+            );
+            $out['ms'] = (int) round((microtime(true) - $t0) * 1000);
+            $out['tokens_in'] = (int) $msg->usage->inputTokens;
+            $out['tokens_out'] = (int) $msg->usage->outputTokens;
+            $out['model'] = $msg->model;
+            if ($msg->stopReason === 'refusal') {
+                $out['error'] = 'KA AI từ chối yêu cầu này vì lý do an toàn nội dung. Anh/chị diễn đạt lại giúp em nhé.';
+                return $out;
+            }
+            $text = '';
+            foreach ($msg->content as $block) {
+                if ($block->type === 'text') {
+                    $text .= $block->text;
+                }
+            }
+            if ($msg->stopReason === 'max_tokens' && empty($o['schema'])) {
+                $text .= "\n\n(Câu trả lời dài quá giới hạn nên bị cắt bớt.)";
+            } elseif ($msg->stopReason === 'max_tokens') {
+                $out['error'] = 'Kết quả quá dài nên bị cắt, vui lòng thử lại với ý tưởng ngắn gọn hơn.';
+                return $out;
+            }
+            $out['text'] = trim($text);
+        } catch (APIStatusException $e) {
+            $out['error'] = match ((int) $e->status) {
+                401 => 'Khoá ANTHROPIC_API_KEY không hợp lệ hoặc đã bị thu hồi.',
+                402, 403 => 'Tài khoản Anthropic chưa đủ điều kiện (kiểm tra thanh toán / quyền của khoá API).',
+                429 => 'KA AI đang nhận quá nhiều yêu cầu, thử lại sau ít phút.',
+                529, 503 => 'Máy chủ AI đang quá tải, thử lại sau ít phút.',
+                default => 'Lỗi từ máy chủ AI (' . (int) $e->status . '): ' . mb_substr((string) ($e->getAPIMessage() ?? $e->getMessage()), 0, 200),
+            };
+        } catch (APIConnectionException $e) {
+            $out['error'] = 'Không kết nối được tới máy chủ AI (quá thời gian hoặc mạng của server chặn api.anthropic.com).';
+        } catch (Throwable $e) {
+            $out['error'] = 'Lỗi KA AI: ' . mb_substr($e->getMessage(), 0, 200);
+        }
+        $out['ms'] = (int) round((microtime(true) - $t0) * 1000);
+        return $out;
+    }
+
+    // ------------------------------------------------------------------ Hướng dẫn & dữ liệu
+
+    public static function persona(): string
+    {
+        return <<<TXT
+Bạn là KA AI, trợ lý điều hành nội bộ của KING ALAN Group (thương hiệu Q.P Cosmétique - mỹ phẩm và ALAN Farm - nông sản), làm việc trong hệ thống KING ALAN AI OS.
+Luôn trả lời bằng tiếng Việt, xưng "em", gọi người hỏi là "anh/chị" (hoặc theo tên), ngắn gọn, đi thẳng vào việc, dùng gạch đầu dòng khi liệt kê.
+Mọi con số về công ty chỉ được lấy từ phần "DỮ LIỆU THẬT" đi kèm. Nếu dữ liệu không có hoặc người hỏi không có quyền xem, nói rõ là chưa có dữ liệu, tuyệt đối không bịa số liệu.
+Khi được nhờ soạn nội dung (caption, kịch bản, email, kế hoạch), hãy soạn hoàn chỉnh, sẵn dùng. Khi đưa đề xuất, nêu bước làm cụ thể, người phụ trách gợi ý và thời hạn.
+Không tiết lộ khoá API, mật khẩu hay thông tin lương của người khác.
+TXT;
+    }
+
+    /** Dữ liệu thật của công ty mà người đang hỏi được phép xem (để KA AI trả lời đúng). */
+    public static function context(): string
+    {
+        $me = Perm::me();
+        $lines = ['DỮ LIỆU THẬT (lấy từ hệ thống lúc ' . date('H:i d/m/Y') . ')', 'Người hỏi: ' . $me['name'] . ' (' . ($me['role'] ?: $me['level']) . ', tài khoản ' . $me['username'] . ')'];
+        if (!Records::ready()) {
+            return implode("\n", $lines) . "\nChưa kết nối được cơ sở dữ liệu.";
+        }
+        $safe = static function (callable $fn) use (&$lines): void {
+            try {
+                $fn();
+            } catch (Throwable) {
+                // bảng chưa có: bỏ qua phần này
+            }
+        };
+        $u = $me['username'];
+        $names = Users::names();
+        $safe(function () use (&$lines, $u, $names) {
+            $tasks = Records::query("SELECT title, deadline, status, priority FROM ka_tasks WHERE assignee = ? AND status NOT IN ('Hoàn thành','Tạm dừng') ORDER BY deadline IS NULL, deadline LIMIT 15", [$u]);
+            $lines[] = "\nViệc của tôi đang mở (" . count($tasks) . '):';
+            foreach ($tasks as $t) {
+                $lines[] = '- ' . $t['title'] . ' · ' . $t['status'] . ' · ưu tiên ' . $t['priority'] . ($t['deadline'] ? ' · hạn ' . date('H:i d/m', strtotime($t['deadline'])) : '');
+            }
+            $ev = Records::query('SELECT title, start_at, location FROM ka_events WHERE DATE(start_at) BETWEEN CURDATE() AND CURDATE() + INTERVAL 2 DAY ORDER BY start_at LIMIT 15');
+            $lines[] = "\nLịch làm việc hôm nay đến 2 ngày tới (" . count($ev) . '):';
+            foreach ($ev as $x) {
+                $lines[] = '- ' . date('H:i d/m', strtotime($x['start_at'])) . ' ' . $x['title'] . ($x['location'] ? ' tại ' . $x['location'] : '');
+            }
+            $ap = Perm::isAdmin()
+                ? Records::query("SELECT title, amount, created_by, approver FROM ka_approvals WHERE status = 'Chờ duyệt' ORDER BY id DESC LIMIT 15")
+                : Records::query("SELECT title, amount, created_by, approver FROM ka_approvals WHERE status = 'Chờ duyệt' AND approver = ? ORDER BY id DESC LIMIT 15", [$u]);
+            $lines[] = "\nĐề xuất đang chờ tôi duyệt (" . count($ap) . '):';
+            foreach ($ap as $a) {
+                $lines[] = '- ' . $a['title'] . ($a['amount'] ? ' · ' . vnd((float) $a['amount']) : '') . ' · gửi bởi ' . ($names[$a['created_by']] ?? $a['created_by']);
+            }
+            $pr = Records::query("SELECT name, progress, status, deadline FROM ka_projects WHERE status <> 'Hoàn thành' ORDER BY deadline IS NULL, deadline LIMIT 12");
+            $lines[] = "\nDự án đang chạy (" . count($pr) . '):';
+            foreach ($pr as $p) {
+                $lines[] = '- ' . $p['name'] . ' · ' . num((float) $p['progress']) . '% · ' . $p['status'] . ($p['deadline'] ? ' · hạn ' . date('d/m/Y', strtotime($p['deadline'])) : '');
+            }
+            $late = Records::scalar("SELECT COUNT(*) FROM ka_tasks WHERE status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < NOW()");
+            $lines[] = 'Toàn công ty có ' . num($late) . ' việc quá hạn.';
+        });
+        $safe(function () use (&$lines) {
+            $rows = Records::query("SELECT e.code, e.name, e.position, d.name dept FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id WHERE e.status IS NULL OR e.status <> 'Nghỉ việc' ORDER BY e.code LIMIT 60");
+            $lines[] = "\nNhân sự (" . count($rows) . '): ' . implode('; ', array_map(static fn ($r) => trim(($r['code'] ? $r['code'] . ' ' : '') . $r['name'] . ' - ' . $r['position'] . ' ' . ($r['dept'] ?? '')), $rows));
+        });
+        if (Perm::can('bao-cao') || Perm::can('tmdt')) {
+            $safe(function () use (&$lines) {
+                $m = Metrics::ecom();
+                $lines[] = "\nTMĐT (TikTok Shop + Shopee): " . ($m['has']
+                    ? 'hôm nay ' . vnd($m['revenue_today']) . ' / ' . $m['orders_today'] . ' đơn; hôm qua ' . vnd($m['revenue_yesterday']) . '; 30 ngày ' . vnd($m['revenue_30d']) . ' / ' . $m['orders_30d'] . ' đơn'
+                        . ($m['channels'] ? ' (' . implode(', ', array_map(static fn ($k, $v) => $k . ' ' . vnd($v), array_keys($m['channels']), $m['channels'])) . ')' : '')
+                    : 'chưa có dữ liệu đơn từ sàn.');
+            });
+        }
+        if (Perm::can('kinh-doanh') || Perm::can('bao-cao')) {
+            $safe(function () use (&$lines) {
+                $s = Live::salesNumbers();
+                $lines[] = 'Bán hàng đại lý/sỉ tháng này: ' . vnd($s['month']) . ' / ' . num($s['orders']) . ' đơn (tháng trước ' . vnd($s['prev']) . '); công nợ phải thu ' . vnd($s['debt'])
+                    . '; ' . num($s['agents']) . ' đại lý đang hoạt động; ' . num($s['deals']) . ' cơ hội đang theo trị giá ' . vnd($s['dealsValue']) . '.';
+                $rev = Live::revenueByMonth(6);
+                $lines[] = 'Doanh thu tổng theo tháng (đơn tay + sàn): ' . implode(', ', array_map(static fn ($l, $v) => $l . ' ' . money_short($v), $rev['labels'], $rev['values'])) . '.';
+            });
+        }
+        if (Perm::can('kho')) {
+            $safe(function () use (&$lines) {
+                $s = Live::stockNumbers();
+                $lines[] = "\nKho: giá trị tồn " . vnd($s['value']) . ', ' . num($s['skus']) . ' sản phẩm đang bán, nhập tháng ' . num($s['in']) . ', xuất tháng ' . num($s['out']) . '.';
+                $low = Records::query("SELECT p.name, p.sku, p.min_stock, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock FROM ka_products p
+                    WHERE (p.status IS NULL OR p.status = 'Đang bán') HAVING stock <= COALESCE(p.min_stock,0) ORDER BY stock LIMIT 15");
+                $lines[] = 'Sản phẩm dưới mức tồn tối thiểu (' . count($low) . '): ' . ($low ? implode('; ', array_map(static fn ($r) => $r['name'] . ' còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')', $low)) : 'không có');
+            });
+        }
+        if (Perm::can('tai-chinh')) {
+            $safe(function () use (&$lines) {
+                $m = date('Y-m-01');
+                $thu = Records::scalar("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+                $chi = Records::scalar("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+                $lines[] = "\nTài chính tháng này (sổ thu chi): thu " . vnd($thu) . ', chi ' . vnd($chi) . ', chênh lệch ' . vnd($thu - $chi) . '.';
+            });
+        }
+        if (Perm::can('chien-luoc')) {
+            $safe(function () use (&$lines) {
+                $g = Records::query('SELECT name, pillar, target, current, status FROM ka_goals ORDER BY deadline IS NULL, deadline LIMIT 15');
+                $lines[] = "\nMục tiêu chiến lược (" . count($g) . '): ' . ($g ? implode('; ', array_map(static fn ($r) => $r['name'] . ' (' . ($r['pillar'] ?: '—') . ', đạt ' . num((float) $r['current']) . '/' . num((float) $r['target']) . ', ' . $r['status'] . ')', $g)) : 'chưa nhập');
+                $i = Records::query('SELECT title, status FROM ka_ideas ORDER BY id DESC LIMIT 10');
+                $lines[] = 'Ý tưởng CEO gần đây: ' . ($i ? implode('; ', array_map(static fn ($r) => $r['title'] . ' (' . $r['status'] . ')', $i)) : 'chưa có');
+            });
+        }
+        return implode("\n", $lines);
+    }
+
+    // ------------------------------------------------------------------ Trò chuyện
+
+    /** Lịch sử trò chuyện của tôi (chưa xoá khỏi màn hình). */
+    public static function history(string $username, int $limit = 30): array
+    {
+        $rows = Records::query('SELECT id, role, content, created_at FROM ka_ai_messages WHERE username = ? AND archived = 0 ORDER BY id DESC LIMIT ' . (int) $limit, [$username]);
+        return array_reverse($rows);
+    }
+
+    /** Hỏi KA AI: lưu câu hỏi + câu trả lời vào DB. */
+    public static function ask(string $q): array
+    {
+        $me = Perm::me();
+        $pdo = Records::pdo();
+        $q = mb_substr(trim($q), 0, 4000);
+        $hist = self::history($me['username'], 16);
+        $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content) VALUES (?, ?, ?)')->execute([$me['username'], 'user', $q]);
+
+        if (!self::ready()) {
+            $answer = self::offline($q);
+            $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content, model) VALUES (?, ?, ?, ?)')->execute([$me['username'], 'assistant', $answer, 'offline']);
+            return ['text' => $answer, 'offline' => true];
+        }
+        $messages = [];
+        foreach ($hist as $h) {
+            if ($h['role'] === 'user' || $h['role'] === 'assistant') {
+                // Hai tin cùng vai liền nhau => gộp (API yêu cầu xen kẽ).
+                if ($messages && end($messages)['role'] === $h['role']) {
+                    $messages[count($messages) - 1]['content'] .= "\n\n" . $h['content'];
+                } else {
+                    $messages[] = ['role' => $h['role'], 'content' => $h['content']];
+                }
+            }
+        }
+        while ($messages && $messages[0]['role'] !== 'user') {
+            array_shift($messages);
+        }
+        if ($messages && end($messages)['role'] === 'user') {
+            $messages[count($messages) - 1]['content'] .= "\n\n" . $q;
+        } else {
+            $messages[] = ['role' => 'user', 'content' => $q];
+        }
+        $chat = "\nĐây là khung chat: viết văn bản thường, không dùng ký hiệu markdown (**, #, bảng); xuống dòng và dùng dấu • khi liệt kê.";
+        $r = self::call(self::persona() . $chat, self::context(), $messages, ['effort' => 'low', 'max_tokens' => 3000, 'timeout' => 55]);
+        $answer = $r['text'] ?? ('Em chưa trả lời được: ' . $r['error']);
+        $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content, model, tokens_in, tokens_out, ms, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$me['username'], 'assistant', $answer, $r['model'] ?? self::MODEL, $r['tokens_in'], $r['tokens_out'], $r['ms'], $r['error'] ? 1 : 0]);
+        return ['text' => $answer, 'error' => $r['error']];
+    }
+
+    /** Khi chưa nối mô hình AI: trả lời bằng số liệu thật cho vài câu hỏi thường gặp, còn lại báo rõ. */
+    public static function offline(string $q): string
+    {
+        $note = 'KA AI chưa được kết nối mô hình AI (' . self::problem() . ')';
+        $me = Perm::me();
+        $qq = mb_strtolower($q);
+        try {
+            if (preg_match('/doanh thu|doanh số|bán được/u', $qq) && (Perm::can('bao-cao') || Perm::can('tmdt'))) {
+                $m = Metrics::ecom();
+                $s = Live::salesNumbers();
+                return 'Số liệu thật từ hệ thống: TMĐT hôm nay ' . ($m['has'] ? vnd($m['revenue_today']) . ' (' . $m['orders_today'] . ' đơn), 30 ngày ' . vnd($m['revenue_30d']) : 'chưa có dữ liệu sàn')
+                    . '; đơn đại lý/sỉ tháng này ' . vnd($s['month']) . ' (' . num($s['orders']) . " đơn).\n\n" . $note . '.';
+            }
+            if (preg_match('/lịch/u', $qq)) {
+                $ev = Records::query('SELECT title, start_at, location FROM ka_events WHERE DATE(start_at) = CURDATE() ORDER BY start_at');
+                return ($ev ? "Lịch hôm nay:\n" . implode("\n", array_map(static fn ($x) => '• ' . date('H:i', strtotime($x['start_at'])) . ' ' . $x['title'] . ($x['location'] ? ' (' . $x['location'] . ')' : ''), $ev))
+                    : 'Hôm nay chưa có lịch nào trong hệ thống.') . "\n\n" . $note . '.';
+            }
+            if (preg_match('/duyệt/u', $qq)) {
+                $ap = Perm::isAdmin()
+                    ? Records::query("SELECT title, amount FROM ka_approvals WHERE status = 'Chờ duyệt' ORDER BY id DESC LIMIT 10")
+                    : Records::query("SELECT title, amount FROM ka_approvals WHERE status = 'Chờ duyệt' AND approver = ? ORDER BY id DESC LIMIT 10", [$me['username']]);
+                return ($ap ? 'Đang chờ duyệt (' . count($ap) . "):\n" . implode("\n", array_map(static fn ($a) => '• ' . $a['title'] . ($a['amount'] ? ' · ' . vnd((float) $a['amount']) : ''), $ap))
+                    : 'Không có đề xuất nào đang chờ anh/chị duyệt.') . "\n\n" . $note . '.';
+            }
+            if (preg_match('/tồn|hết hàng|kho/u', $qq) && Perm::can('kho')) {
+                $low = Records::query("SELECT p.name, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock, p.min_stock FROM ka_products p
+                    WHERE (p.status IS NULL OR p.status = 'Đang bán') HAVING stock <= COALESCE(p.min_stock,0) ORDER BY stock LIMIT 10");
+                return ($low ? "Sản phẩm dưới mức tồn tối thiểu:\n" . implode("\n", array_map(static fn ($r) => '• ' . $r['name'] . ': còn ' . num((float) $r['stock']), $low))
+                    : 'Không có sản phẩm nào dưới mức tồn tối thiểu.') . "\n\n" . $note . '.';
+            }
+            if (preg_match('/việc|task|công việc/u', $qq)) {
+                $t = Records::query("SELECT title, deadline FROM ka_tasks WHERE assignee = ? AND status NOT IN ('Hoàn thành','Tạm dừng') ORDER BY deadline IS NULL, deadline LIMIT 10", [$me['username']]);
+                return ($t ? 'Việc của anh/chị đang mở (' . count($t) . "):\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['title'] . ($x['deadline'] ? ' · hạn ' . date('H:i d/m', strtotime($x['deadline'])) : ''), $t))
+                    : 'Anh/chị không có việc nào đang mở.') . "\n\n" . $note . '.';
+            }
+        } catch (Throwable) {
+            // thiếu bảng: rơi xuống câu trả lời chung
+        }
+        return $note . '. Hiện em chỉ trả lời được bằng số liệu thật cho các câu hỏi về doanh thu, lịch hôm nay, việc cần duyệt, tồn kho và việc của anh/chị. '
+            . 'Quản trị viên thêm khoá API vào .env trên server là em trả lời được mọi câu hỏi.';
+    }
+
+    /** Thống kê sử dụng thật (cho trang Trung tâm KA AI). */
+    public static function stats(int $days = 7): array
+    {
+        $from = date('Y-m-d', strtotime('-' . ($days - 1) . ' day'));
+        $r = Records::query("SELECT COUNT(*) n, SUM(error) errs, AVG(NULLIF(ms,0)) ms, SUM(tokens_in) tin, SUM(tokens_out) tout, COUNT(DISTINCT username) users
+            FROM ka_ai_messages WHERE role = 'assistant' AND model <> 'offline' AND created_at >= ?", [$from])[0] ?? [];
+        $q = (int) Records::scalar("SELECT COUNT(*) FROM ka_ai_messages WHERE role = 'user' AND created_at >= ?", [$from]);
+        return ['answers' => (int) ($r['n'] ?? 0), 'errors' => (int) ($r['errs'] ?? 0), 'ms' => (float) ($r['ms'] ?? 0), 'tokens_in' => (int) ($r['tin'] ?? 0),
+            'tokens_out' => (int) ($r['tout'] ?? 0), 'users' => (int) ($r['users'] ?? 0), 'questions' => $q];
+    }
+}

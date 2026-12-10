@@ -176,7 +176,7 @@ unset($navItem);
 <aside class="ai-drawer" id="ai-drawer" aria-hidden="true">
     <header>
         <span class="ai-bot sm" aria-hidden="true"><span class="ai-face"><i></i><i></i></span></span>
-        <div><strong>KA AI</strong><small>Trợ lý AI điều hành · bản thử nghiệm</small></div>
+        <div><strong>KA AI</strong><small><?= Ai::ready() ? 'Trợ lý AI điều hành · dùng số liệu thật' : 'Chưa kết nối mô hình AI · trả lời bằng số liệu thật' ?></small></div>
         <button class="icon-btn" type="button" data-close-ai aria-label="Đóng"><?= icon('x') ?></button>
     </header>
     <div class="ai-messages" data-ai-messages>

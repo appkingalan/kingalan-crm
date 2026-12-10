@@ -42,7 +42,7 @@ final class Perm
         'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'ka-ket-noi' => 'tmdt',
         'tai-chinh' => 'tai-chinh',
         'nhan-su' => 'nhan-su',
-        'quan-tri-chien-luoc' => 'chien-luoc',
+        'quan-tri-chien-luoc' => 'chien-luoc', 'y-tuong' => 'chien-luoc',
         'cong-viec' => 'cong-viec', 'du-an' => 'cong-viec', 'giao-viec' => 'cong-viec', 'lich-lam-viec' => 'cong-viec', 'phe-duyet' => 'cong-viec', 'danh-ba' => 'cong-viec',
         'chat' => 'chat', 'tri-thuc' => 'tri-thuc',
     ];

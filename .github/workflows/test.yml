@@ -19,6 +19,8 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql, mbstring
+      - name: Cài thư viện PHP (composer)
+        run: composer install --no-interaction --prefer-dist --no-progress
       - name: Chạy kiểm thử
         env:
           DB_PASSWORD: testpass

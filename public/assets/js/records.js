@@ -81,4 +81,30 @@
     sel.addEventListener('change', sync);
     sync();
   });
+  // Kế hoạch ý tưởng: thêm / bỏ đầu việc
+  $$('[data-plan]').forEach((box) => {
+    const renum = () => $$('[data-plan-row]', box).forEach((r, i) => { const n = r.querySelector('.plan-no'); if (n) n.textContent = i + 1; });
+    const wire = (row) => row.querySelector('[data-plan-del]').addEventListener('click', () => {
+      if ($$('[data-plan-row]', box).length > 1) row.remove();
+      else row.querySelectorAll('input:not([type=hidden]),textarea').forEach((i) => { i.value = ''; });
+      renum();
+    });
+    $$('[data-plan-row]', box).forEach(wire);
+    const add = box.parentElement.querySelector('[data-plan-add]');
+    if (add) add.addEventListener('click', () => {
+      const last = $$('[data-plan-row]', box).pop();
+      const row = last.cloneNode(true);
+      row.querySelectorAll('input,textarea').forEach((i) => { i.value = ''; });
+      row.querySelectorAll('select').forEach((sel) => { if (sel.name !== 't_dept[]' && sel.name !== 't_pri[]') sel.value = ''; });
+      row.querySelectorAll('small.muted').forEach((x) => x.remove());
+      box.appendChild(row);
+      wire(row);
+      renum();
+      row.querySelector('input').focus();
+    });
+  });
+
+  // Trang đang chờ KA AI xử lý: tự tải lại
+  const rl = document.querySelector('[data-reload]');
+  if (rl) setTimeout(() => location.reload(), (Number(rl.dataset.reload) || 6) * 1000);
 })();

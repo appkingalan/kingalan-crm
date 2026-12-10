@@ -48,7 +48,28 @@ h=get('?p=ql-csv&e=orders'); ok('Mã đơn' in h and 'NPP Miền Trung' in h,'cs
 h=get('?p=chat'); room=re.search(r'data-live-chat="(\d+)"',h).group(1)
 r,u=post('?p=chat-api&a=send',{'a':'send','room':room,'body':'Xin chào cả nhà','after':'0'},h); ok('Xin chào' in r,'chat send')
 r=get('?p=chat-api&a=messages&room='+room); ok('Xin chào' in r,'chat read')
-for p in ['tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity']:
+# Ý tưởng CEO -> kế hoạch -> gửi duyệt -> CEO duyệt -> tự tạo dự án, việc, hồ sơ
+r,u=post('?p=ql-save',{'e':'ideas','id':'0','title':'Mở kênh livestream ALAN Farm','brand':'ALAN Farm','budget':'80tr','priority':'Cao','status':'Mới','description':'Bán rau hữu cơ qua live mỗi tối'})
+ok('y-tuong' in u,'idea saved -> workspace')
+iid=re.search(r'id=(\d+)',u).group(1)
+ok('KA AI phân tích' in r and 'ANTHROPIC_API_KEY' in r,'idea page shows AI not connected honestly')
+r,u=post('?p=y-tuong-ai&id='+iid,{}); ok('ANTHROPIC_API_KEY' in r,'AI plan refused without key')
+r,u=post('?p=y-tuong-luu&id='+iid,{'strategy':'Giai đoạn 1: thử 2 tuần','objectives':'100 đơn/tuần','kpis':'Đơn/tuần: 100','risks':'Rau dập khi giao',
+  't_title[]':['Dựng kịch bản live','Chuẩn bị kho lạnh'],'t_dept[]':['',''],'t_user[]':['thuy',''],'t_due[]':['2026-12-20',''],'t_pri[]':['Cao','Bình thường'],'t_desc[]':['Kịch bản 60 phút',''],'t_suggest[]':['',''],'then':'gui'})
+ok('Đã gửi kế hoạch' in r and 'Chờ CEO duyệt' in r,'plan submitted for approval')
+aid2=re.search(r'e=approvals&amp;id=(\d+)',r).group(1)
+r,u=post('?p=ql-duyet',{'id':aid2,'decision':'Đã duyệt','note':'Làm luôn','back':'/?p=y-tuong&id='+iid},r)
+ok('Đang triển khai' in r and 'Theo dõi triển khai' in r and 'Dựng kịch bản live' in r,'approval deploys project + tasks')
+h=get('?p=ql&e=docs'); ok('Hồ sơ kế hoạch: Mở kênh livestream ALAN Farm' in h,'plan doc created')
+h=get('?p=ql&e=projects'); ok('Mở kênh livestream ALAN Farm' in h,'project created')
+r,u=post('?p=y-tuong-bao-cao&id='+iid,{}); ok('Tiến độ (số liệu thật' in r and 'hoàn thành 0/2' in r,'progress report')
+h=get('?p=quan-tri-chien-luoc'); ok('Mở kênh livestream ALAN Farm' in h and 'Doanh thu 2027 50 tỷ' in h,'strategy page real data')
+# KA AI chưa có khoá: trả lời bằng số liệu thật, lưu lịch sử
+j=json.loads(get('?p=ai-api&a=history')); ok(j['ready'] is False and 'ANTHROPIC_API_KEY' in (j['problem'] or ''),'ai status honest')
+r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok('chưa được kết nối' in j.get('text',''),'ai offline answer')
+j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==2,'ai history saved')
+r,u=post('?p=ai-api',{'a':'reset'}); j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==0,'ai reset')
+for p in ['y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)

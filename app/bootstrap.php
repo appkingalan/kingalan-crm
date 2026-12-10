@@ -9,6 +9,9 @@ declare(strict_types=1);
 define('BASE_PATH', dirname(__DIR__));
 define('APP_PATH', __DIR__);
 
+if (is_file(BASE_PATH . '/vendor/autoload.php')) {
+    require BASE_PATH . '/vendor/autoload.php'; // thư viện cài bằng composer (Anthropic SDK)
+}
 require APP_PATH . '/helpers.php';
 require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
@@ -18,6 +21,8 @@ require APP_PATH . '/Hooks.php';
 require APP_PATH . '/Notify.php';
 require APP_PATH . '/Chat.php';
 require APP_PATH . '/Live.php';
+require APP_PATH . '/Ai.php';
+require APP_PATH . '/Ideas.php';
 require APP_PATH . '/ui.php';
 require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Prefs.php';

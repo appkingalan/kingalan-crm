@@ -41,7 +41,24 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api'];
+
+/** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
+function redirect_then(string $to, callable $job): never
+{
+    @set_time_limit(300);
+    ignore_user_abort(true);
+    session_write_close();
+    if (function_exists('fastcgi_finish_request')) {
+        header('Location: ' . $to, true, 303);
+        fastcgi_finish_request();
+        try { $job(); } catch (Throwable $ex) { error_log('KA AI job: ' . $ex->getMessage()); }
+        exit;
+    }
+    try { $job(); } catch (Throwable $ex) { error_log('KA AI job: ' . $ex->getMessage()); }
+    header('Location: ' . $to, true, 303);
+    exit;
+}
 
 // Tài khoản bị khoá giữa chừng => đăng xuất.
 if (Users::pdo() && Perm::me()['active'] === 0) {
@@ -71,7 +88,7 @@ $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
 // POST nào cũng phải có mã chống giả mạo.
 if ($method === 'POST' && !csrf_valid()) {
-    if ($page === 'chat-api') {
+    if ($page === 'chat-api' || $page === 'ai-api') {
         json_out(['error' => 'Phiên làm việc đã hết hạn, tải lại trang.'], 419);
     }
     flash('rec', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
@@ -92,7 +109,7 @@ switch ($page) {
         $names = Users::names();
         $t = ['title' => 'Nhật ký hoạt động (300 thao tác gần nhất)', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
             'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
-                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời'][$l['action']] ?? $l['action']), $l['summary']], $logs),
+                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai'][$l['action']] ?? $l['action']), $l['summary']], $logs),
             'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
             'empty' => 'Chưa có thao tác nào.'];
         render_page($shared, 'Nhật ký hoạt động', 'cai-dat', '<div class="dash">' . hero_deco('activity', 'Nhật ký hoạt động', 'Ai tạo, sửa, xoá dữ liệu gì và lúc nào. Không ai sửa được nhật ký này.', '<div class="hero-btns">' . data_tag(true) . '</div>') . table_panel($t, 'activity') . '</div>');
@@ -154,6 +171,9 @@ switch ($page) {
             redirect($row ? url('ql', ['e' => $e, 'id' => $id]) : url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
         }
         flash('rec', 'ok|Đã lưu ' . $def['one'] . '.');
+        if ($e === 'ideas' && !$row) {
+            redirect(url('y-tuong', ['id' => $newId]));
+        }
         if (($_POST['after'] ?? '') === 'new') {
             redirect(url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
         }
@@ -177,7 +197,7 @@ switch ($page) {
         if ($body !== '') {
             Records::addComment($e, $id, $body);
         }
-        redirect(url('ql', ['e' => $e, 'id' => $id]) . '#binh-luan');
+        redirect(safe_back(strtok((string) ($_POST['back'] ?? ''), '#') ?: null, url('ql', ['e' => $e, 'id' => $id])) . '#binh-luan');
 
     case 'ql-duyet':
         $def = Records::def('approvals');
@@ -189,6 +209,8 @@ switch ($page) {
         }
         Records::pdo()->prepare('UPDATE ka_approvals SET status = ?, decision_note = ?, approver = COALESCE(approver, ?) WHERE id = ?')
             ->execute([$decision, trim((string) ($_POST['note'] ?? '')) ?: null, $user['username'], $id]);
+        Records::log('sua', 'approvals', $id, $decision . ' đề xuất "' . $row['title'] . '"');
+        Ideas::decided($id, $decision, trim((string) ($_POST['note'] ?? '')) ?: null);
         if ($row['created_by'] && $row['created_by'] !== $user['username']) {
             Notify::send($row['created_by'], 'shield', $user['name'] . ' ' . mb_strtolower($decision) . ' đề xuất "' . $row['title'] . '"', url('ql', ['e' => 'approvals', 'id' => $id]));
         }
@@ -401,4 +423,97 @@ switch ($page) {
             Notify::markRead($id);
         }
         redirect(safe_back($n['link'] ?? null, url('thong-bao')));
+    // ------------------------------------------------------------ Ý tưởng CEO → KA AI → kế hoạch → duyệt → triển khai
+    case 'y-tuong':
+    case 'y-tuong-luu':
+    case 'y-tuong-ai':
+    case 'y-tuong-gui':
+    case 'y-tuong-bao-cao':
+    case 'y-tuong-trang-thai':
+        $def = Ideas::def();
+        $row = $id ? Records::find('ideas', $id) : null;
+        if (!$row || !Perm::can('chien-luoc')) {
+            deny($shared, $row ? 'Bạn chưa được cấp quyền Quản trị chiến lược.' : 'Không tìm thấy ý tưởng.');
+        }
+        $here = url('y-tuong', ['id' => $id]);
+        if ($page === 'y-tuong') {
+            $row = Ideas::sync($row);
+            render_page($shared, $row['title'], 'quan-tri-chien-luoc', view('records/idea', $shared + ['idea' => $row, 'flash' => flash('rec')]));
+        }
+        if ($method !== 'POST') {
+            redirect($here);
+        }
+        $canEdit = Perm::canEdit($def, $row);
+        switch ($page) {
+            case 'y-tuong-luu':
+                if (!Ideas::editable($row)) {
+                    deny($shared, 'Kế hoạch đang chờ duyệt / đã triển khai nên không sửa được nữa.');
+                }
+                Ideas::savePlan($id, $_POST);
+                if (($_POST['then'] ?? '') === 'gui') {
+                    $err = Ideas::submit($id);
+                    flash('rec', $err ? 'bad|' . $err : 'ok|Đã gửi kế hoạch cho CEO phê duyệt.');
+                } else {
+                    flash('rec', 'ok|Đã lưu kế hoạch.');
+                }
+                redirect($here);
+            case 'y-tuong-ai':
+                if (!Ideas::editable($row)) {
+                    deny($shared, 'Kế hoạch đang chờ duyệt / đã triển khai nên không lập lại được.');
+                }
+                if (!Ai::ready()) {
+                    flash('rec', 'bad|' . Ai::problem() . ' Anh/chị vẫn lập kế hoạch thủ công được ở bảng bên dưới.');
+                    redirect($here);
+                }
+                if (Ideas::running($row)) {
+                    redirect($here);
+                }
+                Records::pdo()->prepare("UPDATE ka_ideas SET ai_state = 'plan', ai_at = NOW(), ai_note = NULL WHERE id = ?")->execute([$id]);
+                redirect_then($here, static fn () => Ideas::runPlan($id));
+            case 'y-tuong-bao-cao':
+                if (!$row['project_id']) {
+                    redirect($here);
+                }
+                Records::pdo()->prepare("UPDATE ka_ideas SET ai_state = 'report', ai_at = NOW(), ai_note = NULL WHERE id = ?")->execute([$id]);
+                redirect_then($here, static fn () => Ideas::runReport($id));
+            case 'y-tuong-trang-thai':
+                $to = (string) ($_POST['status'] ?? '');
+                if (!$canEdit || !in_array($to, ['Hoàn thành', 'Huỷ', 'Đang triển khai', 'Cần chỉnh sửa'], true)) {
+                    deny($shared);
+                }
+                if ($to === 'Cần chỉnh sửa' && $row['status'] === 'Chờ CEO duyệt' && $row['approval_id']) {
+                    // Rút lại để sửa: phiếu duyệt cũ chuyển "Từ chối" kèm ghi chú
+                    Records::pdo()->prepare("UPDATE ka_approvals SET status = 'Từ chối', decision_note = 'Người đề xuất rút lại để chỉnh sửa' WHERE id = ? AND status = 'Chờ duyệt'")->execute([(int) $row['approval_id']]);
+                }
+                if ($to === 'Đang triển khai' && !$row['project_id']) {
+                    deny($shared, 'Ý tưởng chưa được CEO duyệt nên chưa triển khai được.');
+                }
+                Records::pdo()->prepare('UPDATE ka_ideas SET status = ? WHERE id = ?')->execute([$to, $id]);
+                Records::log('sua', 'ideas', $id, 'Chuyển ý tưởng "' . $row['title'] . '" sang: ' . $to);
+                flash('rec', 'ok|Đã chuyển sang "' . $to . '".');
+                redirect($here);
+        }
+        redirect($here);
+
+    // ------------------------------------------------------------ KA AI (trò chuyện)
+    case 'ai-api':
+        $a = (string) ($_GET['a'] ?? $_POST['a'] ?? 'history');
+        if ($a === 'history') {
+            json_out(['ready' => Ai::ready(), 'problem' => Ai::problem(), 'messages' => array_map(static fn ($m) => ['role' => $m['role'], 'text' => $m['content'],
+                'at' => date('H:i d/m', strtotime($m['created_at']))], Ai::history($user['username']))]);
+        }
+        if ($method !== 'POST') {
+            json_out(['error' => 'Sai phương thức.'], 405);
+        }
+        if ($a === 'reset') {
+            Records::pdo()->prepare('UPDATE ka_ai_messages SET archived = 1 WHERE username = ?')->execute([$user['username']]);
+            json_out(['ok' => true]);
+        }
+        $q = trim((string) ($_POST['q'] ?? ''));
+        if ($q === '') {
+            json_out(['error' => 'Chưa nhập câu hỏi.'], 422);
+        }
+        @set_time_limit(90);
+        session_write_close();
+        json_out(Ai::ask($q));
 }
