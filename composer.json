@@ -1,0 +1,18 @@
+{
+    "name": "appkingalan/kingalan-crm",
+    "description": "KING ALAN AI OS - CRM nội bộ",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "anthropic-ai/sdk": "^1.20",
+        "guzzlehttp/guzzle": "^7"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": false
+        }
+    }
+}

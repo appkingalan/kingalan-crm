@@ -83,3 +83,39 @@
 }
 .room[hidden], .chat-new[hidden] { display: none !important; }
 [data-unread][hidden] { display: none !important; }
+
+/* ---- Ý tưởng CEO → KA AI → kế hoạch ---- */
+.idea-steps { list-style: none; display: flex; gap: 6px; margin: 0 0 16px; padding: 12px; overflow-x: auto; background: var(--panel, rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.07); border-radius: 14px; }
+.idea-steps li { display: flex; align-items: center; gap: 8px; flex: 1 0 auto; font-size: 12.5px; color: var(--muted, #8b95ad); white-space: nowrap; }
+.idea-steps li + li::before { content: ''; width: 16px; height: 1px; background: rgba(255,255,255,.15); }
+.idea-steps i { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-weight: 700; font-size: 11.5px; border: 1px solid rgba(255,255,255,.18); }
+.idea-steps li.done { color: #3ecf8e; } .idea-steps li.done i { background: rgba(62,207,142,.15); border-color: #3ecf8e; }
+.idea-steps li.cur { color: var(--gold, #e8c46a); font-weight: 700; } .idea-steps li.cur i { background: var(--gold, #e8c46a); color: #1a1405; border-color: transparent; }
+.idea-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.idea-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.idea-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin: 0 0 12px; }
+.idea-facts dt { font-size: 12px; color: var(--muted, #8b95ad); } .idea-facts dd { margin: 2px 0 0; font-weight: 600; }
+.md { line-height: 1.6; font-size: 14px; } .md h4 { margin: 14px 0 6px; color: var(--gold, #e8c46a); font-size: 14.5px; } .md p { margin: 0 0 8px; } .md ul, .md-list { margin: 0 0 8px; padding-left: 20px; } .md li, .md-list li { margin: 3px 0; }
+.idea-ai-btn { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.idea-ai-btn button:disabled { opacity: .5; cursor: not-allowed; }
+.idea-sub { display: flex; align-items: center; gap: 6px; margin: 16px 0 8px; font-size: 14px; }
+.idea-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.plan-rows { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.plan-row { position: relative; display: grid; grid-template-columns: 28px 1.2fr 1fr 110px 1.6fr 36px; grid-template-areas: "no title title title title del" "no dept user due pri del" "no desc desc desc desc del"; gap: 8px 10px; padding: 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
+.plan-row .plan-no { grid-area: no; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(232,196,106,.15); color: var(--gold, #e8c46a); font-weight: 700; font-size: 12px; }
+.plan-row .pr-title { grid-area: title; } .plan-row .pr-desc { grid-area: desc; } .plan-row .plan-del { grid-area: del; align-self: start; }
+.plan-row label:nth-of-type(2) { grid-area: dept; } .plan-row label:nth-of-type(3) { grid-area: user; } .plan-row label:nth-of-type(4) { grid-area: due; } .plan-row label:nth-of-type(5) { grid-area: pri; }
+.plan-row label > span { font-size: 12px; }
+.idea-track { display: flex; align-items: center; gap: 18px; margin-bottom: 10px; } .idea-track ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; } .idea-track b.warn { color: #f5b041; }
+.idea-status { display: flex; flex-direction: column; gap: 8px; } .btn-ghost.danger { color: #ff8b97; }
+.idea-wait { align-items: center; } .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: kaspin .8s linear infinite; flex: none; }
+@keyframes kaspin { to { transform: rotate(360deg); } }
+.ai-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; } .ai-status.off { color: #f5b041; }
+@media (max-width: 1100px) { .idea-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .plan-row { grid-template-columns: 26px 1fr 1fr 32px; grid-template-areas: "no title title del" "no dept dept dept" "no user user user" "no due pri pri" "no desc desc desc"; }
+  .idea-track { flex-direction: column; align-items: flex-start; }
+}
+.idea-plan .form-foot { flex-wrap: wrap; }
+@media (max-width: 700px) { .idea-plan .form-foot > * { flex: 1 1 100%; justify-content: center; } }
+.ai-messages .msg { white-space: pre-wrap; overflow-wrap: anywhere; }

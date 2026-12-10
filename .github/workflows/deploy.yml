@@ -90,8 +90,22 @@ jobs:
           git reset --hard "origin/$BRANCH" || fail "git reset lỗi."
           # Thư mục lưu tệp tải lên (ngoài public/), PHP (user www) cần ghi được.
           mkdir -p storage/uploads && { chgrp www storage storage/uploads 2>/dev/null && chmod 2775 storage storage/uploads || chmod 2777 storage storage/uploads; } || true
-          if [ -f composer.json ] && command -v composer >/dev/null 2>&1; then
-            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader || fail "composer install lỗi."
+          # Thư viện PHP (Anthropic SDK cho KA AI). Không có composer thì tự tải composer.phar (không cần sudo).
+          if [ -f composer.json ]; then
+            PHPBIN=$(command -v php || ls -1 /www/server/php/8*/bin/php 2>/dev/null | tail -n 1)
+            COMPOSER=$(command -v composer || true)
+            if [ -z "$COMPOSER" ] && [ -n "$PHPBIN" ]; then
+              mkdir -p "$HOME/.local/bin"
+              [ -f "$HOME/.local/bin/composer.phar" ] || curl -fsSL -o "$HOME/.local/bin/composer.phar" https://getcomposer.org/download/latest-stable/composer.phar || true
+              [ -f "$HOME/.local/bin/composer.phar" ] && COMPOSER="$PHPBIN $HOME/.local/bin/composer.phar"
+            fi
+            if [ -n "$COMPOSER" ]; then
+              COMPOSER_ALLOW_SUPERUSER=1 $COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader 2>&1 | tail -n 5 \
+                || echo "::warning::composer install lỗi, KA AI sẽ báo chưa cài thư viện."
+              [ -f vendor/autoload.php ] && echo "Thư viện PHP: đã cài (vendor/)." || echo "::warning::Chưa có vendor/autoload.php, KA AI sẽ báo chưa cài thư viện."
+            else
+              echo "::warning::Không tìm thấy php/composer trên VPS, KA AI sẽ báo chưa cài thư viện."
+            fi
           fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE

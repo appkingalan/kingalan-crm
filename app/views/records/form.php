@@ -134,6 +134,26 @@ $products = null;
                         </div>
                     </form>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'ideas'): ?>
+                    <section class="panel">
+                        <?= ph('bulb', 'Kế hoạch & triển khai') ?>
+                        <p class="muted">Phân tích KA AI, kế hoạch, phân công, gửi CEO duyệt, theo dõi và báo cáo nằm ở không gian kế hoạch của ý tưởng.</p>
+                        <a class="btn-gold" href="<?= e(url('y-tuong', ['id' => $row['id']])) ?>"><?= icon('flag', 'ico sm') ?> Mở không gian kế hoạch</a>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'approvals' && ($ideaRow = Records::query('SELECT id, title FROM ka_ideas WHERE approval_id = ? LIMIT 1', [(int) $row['id']])[0] ?? null)): ?>
+                    <section class="panel">
+                        <?= ph('bulb', 'Kế hoạch từ ý tưởng CEO') ?>
+                        <p class="muted">Phiếu này duyệt kế hoạch của ý tưởng "<?= e($ideaRow['title']) ?>". Duyệt xong hệ thống tự tạo dự án, hồ sơ và giao việc.</p>
+                        <a class="more" href="<?= e(url('y-tuong', ['id' => $ideaRow['id']])) ?>">Xem kế hoạch chi tiết</a>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'projects' && ($pdocs = Records::rows('docs', ['filters' => ['project_id' => $row['id']], 'limit' => 20]))): ?>
+                    <section class="panel">
+                        <?= ph('book', 'Hồ sơ dự án', '<a class="more" href="' . e(url('ql', ['e' => 'docs', 'new' => 1, 'project_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Thêm</a>') ?>
+                        <ul class="list"><?php foreach ($pdocs as $d): ?><li><?= icon('file') ?><a class="t" href="<?= e(url('ql', ['e' => 'docs', 'id' => $d['id']])) ?>"><?= e($d['title']) ?></a></li><?php endforeach; ?></ul>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'projects'): $ptasks = Records::rows('tasks', ['filters' => ['project_id' => $row['id']], 'limit' => 50]); ?>
                     <section class="panel">
                         <?= ph('tasks', 'Công việc của dự án', '<a class="more" href="' . e(url('ql', ['e' => 'tasks', 'new' => 1, 'project_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Thêm việc</a>') ?>
@@ -181,20 +201,7 @@ $products = null;
                     </section>
                 <?php endif; ?>
 
-                <section class="panel" id="binh-luan">
-                    <?= ph('chat', 'Trao đổi', '', '(' . count($comments = Records::comments($def['key'], (int) $row['id'])) . ')') ?>
-                    <div class="rec-comments">
-                        <?php foreach ($comments as $c): $mine = $c['username'] === Perm::me()['username']; ?>
-                            <div class="msg <?= $mine ? 'me' : 'other' ?>"><b><?= e(Users::names()[$c['username']] ?? $c['username']) ?></b><?= nl2br(e($c['body'])) ?><small><?= e(Notify::ago($c['created_at'])) ?></small></div>
-                        <?php endforeach; ?>
-                        <?php if (!$comments): ?><p class="muted">Chưa có trao đổi. Bình luận sẽ được báo cho người tạo và người được giao.</p><?php endif; ?>
-                    </div>
-                    <form class="rec-comment-form" method="post" action="<?= e(url('ql-comment')) ?>">
-                        <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
-                        <textarea name="body" rows="2" placeholder="Viết bình luận, cập nhật tiến độ..." required></textarea>
-                        <button class="btn-gold icon-only" aria-label="Gửi"><?= icon('send') ?></button>
-                    </form>
-                </section>
+                <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>
 
                 <?php if ($canDelete): ?>
                     <form method="post" action="<?= e(url('ql-delete')) ?>" data-confirm="Xoá <?= e($def['one']) ?> này? Không khôi phục được.">

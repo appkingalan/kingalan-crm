@@ -47,22 +47,11 @@
   // Trên điện thoại, thu gọn lịch để nhìn thấy văn phòng
   if (reopen && window.innerWidth < 760) { $('#schedule-widget').hidden = true; reopen.hidden = false; }
 
-  // ---- Trợ lý KA AI (câu trả lời mẫu, chưa nối mô hình AI) ----
+  // ---- Trợ lý KA AI: hỏi máy chủ (mô hình Claude + số liệu thật), lưu lịch sử trong DB ----
   const drawer = $('#ai-drawer');
   const box = $('[data-ai-messages]');
-  const ANSWERS = [
-    [/doanh thu|doanh số/i, 'Doanh thu hôm nay tạm tính 198 triệu đồng (+14% so với hôm qua). TikTok Shop dẫn đầu với 612 đơn, Q.P Cosmétique chiếm 61%. (Số liệu mẫu)'],
-    [/lịch|họp|hôm nay/i, 'Hôm nay anh có: 08:00 Lễ chào cờ đầu tuần · 09:00 Họp Ban Giám đốc · 13:30 Review dự án Q.P · 15:00 Gặp đối tác Xanh Mart.'],
-    [/duyệt|phê duyệt/i, 'Có 6 đề xuất chờ anh duyệt, 2 việc khẩn: ngân sách quảng cáo Tết Q.P (350 triệu) và thanh toán nguyên liệu serum (412,5 triệu). Mở trang Phê duyệt nhé?'],
-    [/hết hàng|tồn kho|kho/i, 'Sắp hết: Serum dưỡng trắng 30ml (còn ~4 ngày bán) và Combo rau hữu cơ 2kg (còn ~2 ngày). Em đề xuất tạo phiếu đặt hàng ngay.'],
-    [/koc|kol|live/i, 'Top KOC tháng này: @thuha.review (2.410 đơn, 312 triệu), @baongoc.skincare (1.860 đơn). Tối nay 20:00 có live serum Q.P.'],
-    [/caption|nội dung|soạn/i, 'Gợi ý caption: "Tết này rạng rỡ theo cách của bạn ✨ Serum Q.P Cosmétique: dưỡng sáng, căng mịn chỉ sau 14 ngày. Ưu đãi mùa Tết đến 30%!"'],
-    [/giao việc/i, 'Một việc giao tốt nên có: kết quả cần đạt, hạn chót cụ thể, người chịu trách nhiệm chính và tài liệu kèm theo. Anh ghi thêm tiêu chí "xong" để tránh hiểu nhầm nhé.'],
-  ];
-  function answer(q) {
-    for (const [re, a] of ANSWERS) if (re.test(q)) return a;
-    return 'Em đã ghi nhận câu hỏi. Khi KA AI được kết nối mô hình AI và dữ liệu thật (Cài đặt › KA AI), em sẽ trả lời chính xác hơn.';
-  }
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const aiUrl = (a) => '?p=ai-api&a=' + a;
   function addMsg(text, cls, target) {
     const el = target || box;
     const d = document.createElement('div');
@@ -74,15 +63,45 @@
   }
   // Trang Trung tâm KA AI có khung chat ngay trên trang: hỏi ở đó thay vì mở ngăn kéo.
   const inline = $('[data-ai-inline]');
-  function ask(q, inDrawer) {
-    if (!q.trim()) return;
+  let busy = false;
+  async function ask(q, inDrawer) {
+    if (!q.trim() || busy) return;
     const target = inline && !inDrawer ? inline : box;
     if (target === box) openAI();
     addMsg(q, 'user', target);
     const t = addMsg('KA AI đang soạn câu trả lời...', 'bot typing', target);
-    setTimeout(() => { t.classList.remove('typing'); t.textContent = answer(q); target.scrollTop = target.scrollHeight; }, 650);
+    busy = true;
+    try {
+      const fd = new FormData();
+      fd.append('a', 'ask'); fd.append('q', q); fd.append('_csrf', csrfMeta ? csrfMeta.content : '');
+      const r = await fetch(aiUrl('ask'), { method: 'POST', body: fd, credentials: 'same-origin' });
+      const j = await r.json().catch(() => ({ error: 'Máy chủ trả lời không hợp lệ (mã ' + r.status + ').' }));
+      t.textContent = j.text || ('Lỗi: ' + (j.error || 'không rõ'));
+    } catch (e) {
+      t.textContent = 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại.';
+    } finally {
+      busy = false;
+      t.classList.remove('typing');
+      target.scrollTop = target.scrollHeight;
+    }
   }
-  function openAI() { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); }
+  // Nạp lại cuộc trò chuyện đã lưu
+  async function loadHistory(target) {
+    if (!target || target.dataset.loaded) return;
+    target.dataset.loaded = '1';
+    try {
+      const j = await (await fetch(aiUrl('history'), { credentials: 'same-origin' })).json();
+      (j.messages || []).forEach((m) => addMsg(m.text, m.role === 'user' ? 'user' : 'bot', target));
+    } catch (e) { /* bỏ qua */ }
+  }
+  if (inline) loadHistory(inline);
+  $$('[data-ai-reset]').forEach((b) => b.addEventListener('click', async () => {
+    const fd = new FormData(); fd.append('a', 'reset'); fd.append('_csrf', csrfMeta ? csrfMeta.content : '');
+    await fetch(aiUrl('reset'), { method: 'POST', body: fd, credentials: 'same-origin' });
+    [inline, box].forEach((el) => { if (el) $$('.msg', el).slice(1).forEach((m) => m.remove()); });
+    toast('Đã bắt đầu cuộc trò chuyện mới.');
+  }));
+  function openAI() { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); loadHistory(box); }
   function closeAI() { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
   $$('[data-open-ai]').forEach((b) => b.addEventListener('click', openAI));
   $$('[data-close-ai]').forEach((b) => b.addEventListener('click', closeAI));

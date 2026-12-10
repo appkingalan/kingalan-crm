@@ -27,7 +27,7 @@ return [
         ]],
         ['page' => 'quan-tri-chien-luoc', 'label' => 'Quản trị chiến lược', 'icon' => 'crown', 'feature' => true, 'sub' => [
             ['label' => 'Bản đồ chiến lược', 'page' => 'quan-tri-chien-luoc'],
-            ['label' => 'Ý tưởng CEO → KA AI', 'soon' => true],
+            ['label' => 'Ý tưởng CEO → KA AI', 'page' => 'ql', 'q' => ['e' => 'ideas']],
             ['label' => 'Mục tiêu & KPI chiến lược', 'page' => 'ql', 'q' => ['e' => 'goals']],
             ['label' => 'Phê duyệt', 'page' => 'phe-duyet'],
         ]],

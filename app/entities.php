@@ -17,7 +17,7 @@ $taskStatus = ['Cần làm', 'Đang làm', 'Chờ duyệt', 'Hoàn thành', 'T�
 $priority = ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp'];
 $tones = [
     'Hoàn thành' => 'ok', 'Đã duyệt' => 'ok', 'Đang hoạt động' => 'ok', 'Đã giao' => 'ok', 'Đã thanh toán' => 'ok', 'Đạt' => 'ok', 'Đúng tiến độ' => 'ok', 'Chính thức' => 'ok', 'Đã xử lý' => 'ok', 'Đang chạy' => 'ok', 'Chốt hợp đồng' => 'ok', 'Thu' => 'ok', 'Nhập' => 'ok', 'Đã ghi sổ' => 'ok',
-    'Đã đăng' => 'ok', 'Đang bán' => 'ok', 'Đang hợp tác' => 'ok', 'Tốt' => 'ok', 'Cần theo dõi' => 'warn', 'Đã lên lịch' => 'info', 'Ý tưởng' => 'info',
+    'Đã đăng' => 'ok', 'Đang bán' => 'ok', 'Đang hợp tác' => 'ok', 'Tốt' => 'ok', 'Cần theo dõi' => 'warn', 'Đã lên lịch' => 'info', 'Ý tưởng' => 'info', 'Đã lập kế hoạch' => 'info', 'Cần chỉnh sửa' => 'warn', 'Chờ CEO duyệt' => 'warn', 'Đang triển khai' => 'ok',
     'Đang làm' => 'info', 'Đang xử lý' => 'info', 'Đang giao' => 'info', 'Mới' => 'info', 'Thử việc' => 'info', 'Gửi báo giá' => 'info', 'Lên kế hoạch' => 'info', 'Đã xác nhận' => 'info', 'Cần làm' => 'info', 'Mở' => 'info',
     'Chờ duyệt' => 'warn', 'Đàm phán' => 'warn', 'Chậm tiến độ' => 'warn', 'Thanh toán một phần' => 'warn', 'Tạm dừng' => 'warn', 'Cao' => 'warn', 'Chưa thanh toán' => 'warn', 'Chờ xử lý' => 'warn', 'Tiếp cận' => 'warn', 'Điều chỉnh' => 'warn',
     'Từ chối' => 'bad', 'Huỷ' => 'bad', 'Thất bại' => 'bad', 'Khẩn cấp' => 'bad', 'Nghỉ việc' => 'bad', 'Không đạt' => 'bad', 'Chi' => 'bad', 'Xuất' => 'bad', 'Ngừng' => 'bad', 'Đã huỷ' => 'bad',
@@ -93,7 +93,7 @@ return [
         'title' => 'Phê duyệt', 'one' => 'đề xuất', 'icon' => 'shield', 'module' => 'cong-viec', 'page' => 'phe-duyet', 'label' => 'title',
         'fields' => [
             'title' => $f('Nội dung đề xuất', 'text', ['required' => true]),
-            'kind' => $f('Loại đề xuất', 'select', ['options' => ['Ngân sách', 'Thanh toán', 'Mua hàng', 'Nhân sự', 'Nghỉ phép', 'Hợp đồng', 'Khác'], 'default' => 'Ngân sách']),
+            'kind' => $f('Loại đề xuất', 'select', ['options' => ['Ngân sách', 'Thanh toán', 'Mua hàng', 'Nhân sự', 'Nghỉ phép', 'Hợp đồng', 'Kế hoạch dự án', 'Khác'], 'default' => 'Ngân sách']),
             'amount' => $f('Số tiền', 'money'),
             'approver' => $f('Người duyệt', 'user'),
             'level' => $f('Mức độ', 'select', ['options' => ['Bình thường', 'Cao', 'Khẩn cấp'], 'default' => 'Bình thường']),
@@ -382,13 +382,14 @@ return [
         'title' => 'Tài liệu', 'one' => 'tài liệu', 'icon' => 'book', 'module' => 'tri-thuc', 'page' => 'tri-thuc', 'label' => 'title',
         'fields' => [
             'title' => $f('Tên tài liệu', 'text', ['required' => true]),
-            'category' => $f('Danh mục', 'select', ['options' => ['Quy trình (SOP)', 'Chính sách', 'Sản phẩm', 'Đào tạo', 'Mẫu biểu', 'Kịch bản bán hàng', 'Thương hiệu', 'Khác'], 'default' => 'Quy trình (SOP)']),
+            'category' => $f('Danh mục', 'select', ['options' => ['Quy trình (SOP)', 'Chính sách', 'Sản phẩm', 'Đào tạo', 'Mẫu biểu', 'Kịch bản bán hàng', 'Thương hiệu', 'Kế hoạch dự án', 'Khác'], 'default' => 'Quy trình (SOP)']),
+            'project_id' => $f('Thuộc dự án', 'ref', ['ref' => 'projects']),
             'file' => $f('Tệp đính kèm', 'file'),
             'link' => $f('Hoặc đường link', 'text'),
             'content' => $f('Nội dung', 'textarea', ['rows' => 12]),
         ],
         'list' => ['title', 'category', 'created_by', 'updated_at'], 'order' => 'updated_at DESC',
-        'filters' => ['category'], 'search' => ['title', 'content'],
+        'filters' => ['category', 'project_id'], 'search' => ['title', 'content'],
     ],
     'goals' => [
         'title' => 'Mục tiêu chiến lược', 'one' => 'mục tiêu', 'icon' => 'target', 'module' => 'chien-luoc', 'page' => 'quan-tri-chien-luoc', 'label' => 'name',
@@ -407,6 +408,26 @@ return [
         'list' => ['name', 'owner', 'progress', 'deadline', 'status'], 'order' => 'deadline IS NULL, deadline',
         'filters' => ['period', 'pillar', 'status'], 'search' => ['name', 'metric'],
         'virtual' => ['progress' => ['label' => 'Tiến độ', 'type' => 'percent', 'sql' => 'LEAST(100, ROUND(100 * t.current / NULLIF(t.target,0)))']],
+    ],
+    'ideas' => [
+        'title' => 'Ý tưởng CEO', 'one' => 'ý tưởng', 'icon' => 'bulb', 'module' => 'chien-luoc', 'page' => 'quan-tri-chien-luoc', 'label' => 'title',
+        'fields' => [
+            'title' => $f('Ý tưởng', 'text', ['required' => true, 'wide' => true]),
+            'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
+            'department_id' => $f('Phòng chủ trì', 'ref', ['ref' => 'departments']),
+            'budget' => $f('Ngân sách dự kiến', 'money'),
+            'deadline' => $f('Mong muốn hoàn thành', 'date'),
+            'priority' => $f('Mức ưu tiên', 'select', ['options' => $priority, 'default' => 'Cao']),
+            'status' => $f('Giai đoạn', 'select', ['options' => ['Mới', 'Đã lập kế hoạch', 'Chờ CEO duyệt', 'Cần chỉnh sửa', 'Đang triển khai', 'Hoàn thành', 'Huỷ'], 'default' => 'Mới']),
+            'description' => $f('Mô tả ý tưởng, mục tiêu mong muốn', 'textarea', ['rows' => 6]),
+            'analysis' => $f('Phân tích & chiến lược', 'textarea', ['readonly' => true]),
+            'report' => $f('Báo cáo & đề xuất tối ưu', 'textarea', ['readonly' => true]),
+            'project_id' => $f('Dự án triển khai', 'ref', ['ref' => 'projects', 'readonly' => true]),
+            'approval_id' => $f('Phiếu phê duyệt', 'ref', ['ref' => 'approvals', 'readonly' => true]),
+        ],
+        'hidden' => ['plan' => 'MEDIUMTEXT NULL', 'ai_state' => 'VARCHAR(20) NULL', 'ai_note' => 'VARCHAR(500) NULL', 'ai_at' => 'DATETIME NULL'],
+        'list' => ['title', 'brand', 'created_by', 'created_at', 'status'], 'order' => "FIELD(status,'Chờ CEO duyệt','Cần chỉnh sửa','Mới','Đã lập kế hoạch','Đang triển khai','Hoàn thành','Huỷ'), id DESC",
+        'filters' => ['status', 'brand'], 'search' => ['title', 'description'],
     ],
     'contacts' => [
         'title' => 'Danh bạ đối tác', 'one' => 'liên hệ', 'icon' => 'contacts', 'module' => 'cong-viec', 'page' => 'danh-ba', 'label' => 'name',

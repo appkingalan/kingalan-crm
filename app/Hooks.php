@@ -13,6 +13,10 @@ final class Hooks
                 if (!empty($f['readonly']) && isset($f['default']) && !array_key_exists($name, $data)) {
                     $data[$name] = $f['default'];
                 }
+                // Ô chọn có giá trị mặc định (vd. trạng thái) mà bỏ trống => dùng mặc định
+                if ($f['type'] === 'select' && isset($f['default']) && array_key_exists($name, $data) && $data[$name] === null) {
+                    $data[$name] = $f['default'];
+                }
             }
         }
         switch ($key) {

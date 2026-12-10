@@ -86,6 +86,9 @@ final class Records
                 body TEXT NOT NULL, file VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY r (room_id, id)',
             'ka_activity' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, action VARCHAR(30) NOT NULL, entity VARCHAR(40) NOT NULL,
                 record_id INT UNSIGNED NULL, summary VARCHAR(500) NULL, ip VARCHAR(45) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY e (entity, record_id), KEY c (created_at)',
+            'ka_ai_messages' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, role VARCHAR(12) NOT NULL, content MEDIUMTEXT NOT NULL,
+                model VARCHAR(60) NULL, tokens_in INT UNSIGNED NOT NULL DEFAULT 0, tokens_out INT UNSIGNED NOT NULL DEFAULT 0, ms INT UNSIGNED NOT NULL DEFAULT 0,
+                error TINYINT(1) NOT NULL DEFAULT 0, archived TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY u (username, archived, id)',
             'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
         ];
     }
