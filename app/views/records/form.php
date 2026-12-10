@@ -224,7 +224,7 @@ $products = null;
                 <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>
 
                 <?php if ($canDelete): ?>
-                    <form method="post" action="<?= e(url('ql-delete')) ?>" data-confirm="Xoá <?= e($def['one']) ?> này? Không khôi phục được.">
+                    <form method="post" action="<?= e(url('ql-delete')) ?>" data-confirm="Xoá <?= e($def['one']) ?> này? Mục sẽ vào Thùng rác, khôi phục lại được.">
                         <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
                         <button class="btn-ghost rec-del" type="submit"><?= icon('trash', 'ico sm') ?> Xoá <?= e($def['one']) ?></button>
                     </form>

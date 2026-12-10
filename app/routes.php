@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -118,7 +118,7 @@ switch ($page) {
         $names = Users::names();
         $t = ['title' => 'Nhật ký hoạt động' . ($ent !== '' ? ': ' . Records::def($ent)['title'] : '') . ' (' . num($total) . ' thao tác, trang ' . $pg . ')', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
             'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
-                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai'][$l['action']] ?? $l['action']), $l['summary']], $logs),
+                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục'][$l['action']] ?? $l['action']), $l['summary']], $logs),
             'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
             'empty' => 'Chưa có thao tác nào.'];
         $ents = Records::query('SELECT DISTINCT entity FROM ka_activity ORDER BY entity');
@@ -214,8 +214,40 @@ switch ($page) {
             deny($shared, 'Bạn chỉ xoá được dữ liệu do mình tạo (quản lý xoá được tất cả).');
         }
         Records::delete($e, $id);
-        flash('rec', 'ok|Đã xoá ' . $def['one'] . ' "' . ($row[$def['label']] ?? '') . '".');
+        flash('rec', 'ok|Đã chuyển ' . $def['one'] . ' "' . ($row[$def['label']] ?? '') . '" vào Thùng rác (khôi phục được ở Cài đặt hệ thống > Thùng rác).');
         redirect(url('ql', ['e' => $e]));
+
+    // ------------------------------------------------------------ Thùng rác: dữ liệu đã xoá, khôi phục được
+    case 'thung-rac':
+        $mods = array_keys(array_filter(Records::defs(), static fn ($d) => Perm::can($d['module'])));
+        $where = $mods ? ['entity IN (' . implode(',', array_fill(0, count($mods), '?')) . ')'] : ['1 = 0'];
+        $args = $mods;
+        if (!Perm::isManager()) { $where[] = 'deleted_by = ?'; $args[] = $user['username']; }
+        $ent = in_array((string) ($_GET['e'] ?? ''), $mods, true) ? (string) $_GET['e'] : '';
+        if ($ent !== '') { $where[] = 'entity = ?'; $args[] = $ent; }
+        $q = trim((string) ($_GET['q'] ?? ''));
+        if ($q !== '') { $where[] = 'label LIKE ?'; $args[] = '%' . $q . '%'; }
+        $wsql = ' WHERE ' . implode(' AND ', $where);
+        $per = 50;
+        $total = (int) Records::scalar('SELECT COUNT(*) FROM ka_trash' . $wsql, $args);
+        $pg = max(1, min((int) ($_GET['pg'] ?? 1), max(1, (int) ceil($total / $per))));
+        $items = Records::query('SELECT id, entity, record_id, label, deleted_by, deleted_at FROM ka_trash' . $wsql . ' ORDER BY id DESC LIMIT ' . $per . ' OFFSET ' . (($pg - 1) * $per), $args);
+        render_page($shared, 'Thùng rác', 'cai-dat', view('records/trash', $shared + ['items' => $items, 'total' => $total, 'pg' => $pg, 'per' => $per, 'ent' => $ent, 'q' => $q, 'mods' => $mods, 'flash' => flash('rec')]));
+
+    case 'thung-rac-khoi-phuc':
+        $tid = (int) ($_POST['id'] ?? 0);
+        $t = $tid ? (Records::query('SELECT * FROM ka_trash WHERE id = ?', [$tid])[0] ?? null) : null;
+        $tdef = $t ? Records::def($t['entity']) : null;
+        if ($method !== 'POST' || !$t || !$tdef || !Perm::can($tdef['module']) || (!Perm::isManager() && $t['deleted_by'] !== $user['username'])) {
+            deny($shared, 'Bạn chỉ khôi phục được mục do mình xoá (quản lý khôi phục được tất cả).');
+        }
+        $res = Records::restore($tid);
+        if (is_string($res)) {
+            flash('rec', 'bad|' . $res);
+            redirect(url('thung-rac'));
+        }
+        flash('rec', 'ok|Đã khôi phục ' . $tdef['one'] . ' "' . $t['label'] . '".');
+        redirect(url('ql', ['e' => $res[0], 'id' => $res[1]]));
 
     case 'ql-comment':
         $row = $def && $id ? Records::find($e, $id) : null;

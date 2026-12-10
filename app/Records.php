@@ -91,6 +91,8 @@ final class Records
                 model VARCHAR(60) NULL, tokens_in INT UNSIGNED NOT NULL DEFAULT 0, tokens_out INT UNSIGNED NOT NULL DEFAULT 0, ms INT UNSIGNED NOT NULL DEFAULT 0,
                 error TINYINT(1) NOT NULL DEFAULT 0, archived TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY u (username, archived, id)',
             'ka_settings' => 'k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by VARCHAR(64) NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+            'ka_trash' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, entity VARCHAR(40) NOT NULL, record_id INT UNSIGNED NOT NULL, label VARCHAR(255) NULL,
+                data MEDIUMTEXT NOT NULL, comments MEDIUMTEXT NULL, deleted_by VARCHAR(64) NULL, deleted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY e (entity), KEY d (deleted_at)',
             'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
         ];
     }
@@ -675,19 +677,74 @@ final class Records
         }
     }
 
+    /** Xoá = chuyển vào Thùng rác (giữ nguyên dòng dữ liệu, bình luận và tệp đính kèm để khôi phục được). */
     public static function delete(string $key, int $id): void
     {
         $d = self::def($key);
-        $row = self::find($key, $id);
-        self::pdo()->prepare("DELETE FROM {$d['table']} WHERE id = ?")->execute([$id]);
-        self::pdo()->prepare('DELETE FROM ka_comments WHERE entity = ? AND record_id = ?')->execute([$key, $id]);
-        foreach ($d['fields'] as $name => $f) {
-            if ($f['type'] === 'file' && !empty($row[$name])) {
-                @unlink(self::uploadDir() . '/' . $row[$name]);
-            }
+        $pdo = self::pdo();
+        $st = $pdo->prepare("SELECT * FROM {$d['table']} WHERE id = ?");
+        $st->execute([$id]);
+        $raw = $st->fetch();
+        if (!$raw) {
+            return;
         }
+        $row = self::find($key, $id) ?? $raw;
+        $st = $pdo->prepare('SELECT * FROM ka_comments WHERE entity = ? AND record_id = ?');
+        $st->execute([$key, $id]);
+        $label = (string) ($raw[$d['label']] ?? '');
+        $pdo->prepare('INSERT INTO ka_trash (entity, record_id, label, data, comments, deleted_by) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$key, $id, mb_substr($label, 0, 255), json_encode($raw, JSON_UNESCAPED_UNICODE), json_encode($st->fetchAll(), JSON_UNESCAPED_UNICODE), Perm::me()['username'] ?: null]);
+        $pdo->prepare("DELETE FROM {$d['table']} WHERE id = ?")->execute([$id]);
+        $pdo->prepare('DELETE FROM ka_comments WHERE entity = ? AND record_id = ?')->execute([$key, $id]);
         Hooks::deleted($key, $row);
-        self::log('xoa', $key, $id, 'Xoá ' . $d['one'] . ' "' . ($row[$d['label']] ?? '') . '"');
+        self::log('xoa', $key, $id, 'Xoá ' . $d['one'] . ' "' . $label . '" (vào Thùng rác, khôi phục được)');
+    }
+
+    /** Khôi phục một mục trong Thùng rác. Trả về [entity, id mới] hoặc chuỗi lỗi. */
+    public static function restore(int $trashId): array|string
+    {
+        $pdo = self::pdo();
+        $st = $pdo->prepare('SELECT * FROM ka_trash WHERE id = ?');
+        $st->execute([$trashId]);
+        $t = $st->fetch();
+        $d = $t ? self::def($t['entity']) : null;
+        if (!$t || !$d) {
+            return 'Không tìm thấy mục này trong Thùng rác.';
+        }
+        $data = json_decode((string) $t['data'], true) ?: [];
+        $cols = array_column($pdo->query("SHOW COLUMNS FROM {$d['table']}")->fetchAll(), 'Field');
+        $data = array_intersect_key($data, array_flip($cols));
+        $exists = $pdo->prepare("SELECT COUNT(*) FROM {$d['table']} WHERE id = ?");
+        $exists->execute([(int) ($data['id'] ?? 0)]);
+        if ((int) $exists->fetchColumn() > 0) {
+            unset($data['id']);
+        }
+        if ($t['entity'] === 'orders') {
+            $data['stock_done'] = 0;   // phiếu xuất đã gỡ khi xoá; Hooks::restored tạo lại nếu đơn đã giao
+        }
+        $names = array_keys($data);
+        try {
+            $pdo->beginTransaction();
+            $pdo->prepare("INSERT INTO {$d['table']} (`" . implode('`, `', $names) . '`) VALUES (' . implode(', ', array_fill(0, count($names), '?')) . ')')
+                ->execute(array_values($data));
+            $newId = (int) ($data['id'] ?? $pdo->lastInsertId());
+            $ins = $pdo->prepare('INSERT INTO ka_comments (entity, record_id, username, body, created_at) VALUES (?, ?, ?, ?, ?)');
+            foreach (json_decode((string) $t['comments'], true) ?: [] as $c) {
+                $ins->execute([$t['entity'], $newId, $c['username'], $c['body'], $c['created_at']]);
+            }
+            $pdo->prepare('DELETE FROM ka_trash WHERE id = ?')->execute([$trashId]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return str_contains($e->getMessage(), 'Duplicate')
+                ? 'Không khôi phục được: đã có ' . $d['one'] . ' khác trùng mã (ví dụ trùng SKU). Hãy đổi mã của mục đang có rồi thử lại.'
+                : 'Không khôi phục được: ' . $e->getMessage();
+        }
+        Hooks::restored($t['entity'], $newId);
+        self::log('khoi-phuc', $t['entity'], $newId, 'Khôi phục ' . $d['one'] . ' "' . $t['label'] . '" từ Thùng rác');
+        return [$t['entity'], $newId];
     }
 
     // ------------------------------------------------------------------ Tệp
