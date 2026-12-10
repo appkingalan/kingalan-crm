@@ -154,7 +154,7 @@ return [
         ]],
     ],
     'kol-koc' => [
-        'title' => 'KOL/KOC & Affiliate', 'icon' => 'users',
+        'title' => 'MCN/KOL/KOC & Affiliate', 'icon' => 'users',
         'desc'  => 'Quản lý đội ngũ KOL/KOC, lịch livestream và hoa hồng affiliate.',
         'actions' => ['Thêm KOC', 'Lên lịch live'],
         'stats' => [
@@ -491,5 +491,31 @@ return [
                 ['3', 'Lê Minh Khang', 'Kinh doanh', '9.760'],
             ],
         ],
+    ],
+    'noi-dung' => [
+        'title' => 'Nội dung & Truyền thông', 'icon' => 'video',
+        'desc'  => 'Ý tưởng, kịch bản, sản xuất video, lịch đăng và hiệu quả nội dung (phòng Media).',
+        'actions' => ['Thêm ý tưởng'],
+        'stats' => [
+            ['Nội dung trong tháng', '86', '+12 so với tháng trước', 'up'],
+            ['Đang sản xuất', '14', 'quay / dựng', 'flat'],
+            ['Chờ duyệt', '6', 'trước khi đăng', 'flat'],
+            ['Lượt xem 30 ngày', '2,4 triệu', '+18%', 'up'],
+        ],
+        'table' => [
+            'title' => 'Lịch đăng tuần này',
+            'cols'  => ['Nội dung', 'Thương hiệu', 'Kênh', 'Ngày đăng', 'Trạng thái'],
+            'rows'  => [
+                ['Review serum Q.P mùa Tết', 'Q.P Cosmétique', 'TikTok', 'Thứ Ba', 'ok|Đã dựng xong'],
+                ['Công thức granola buổi sáng', 'ALAN Farm', 'Facebook, Reels', 'Thứ Tư', 'info|Đang dựng'],
+                ['Hậu trường livestream 12.12', 'KINGALAN', 'TikTok', 'Thứ Năm', 'warn|Chờ duyệt'],
+                ['Unbox combo quà Tết', 'Q.P Cosmétique', 'Shopee Video', 'Thứ Bảy', 'info|Lên kịch bản'],
+            ],
+        ],
+        'side' => ['title' => 'Ý tưởng mới', 'items' => [
+            ['Series "1 phút skincare" 10 tập', 'Media · chờ CEO duyệt'],
+            ['Video chibi văn hoá KINGALAN', 'Media + Design'],
+            ['Trend âm thanh Tết 2027', 'Digital Marketing gợi ý'],
+        ]],
     ],
 ];

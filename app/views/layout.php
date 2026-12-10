@@ -79,11 +79,45 @@ $isActive = static fn (string $p): bool => $p === $active;
             <img src="<?= e(asset('img/ka-mark-light.png')) ?>" alt="" width="30" height="32">
             <span>KING ALAN GROUP</span>
         </a>
-        <nav class="sidenav" aria-label="Phân hệ">
-            <?php foreach ($nav['sidebar'] as $item): ?>
-                <a href="<?= e(url($item['page'])) ?>" class="<?= $isActive($item['page']) ? 'active' : '' ?>">
-                    <?= icon($item['icon']) ?><span><?= e($item['label']) ?></span>
-                </a>
+        <?php
+        // Nhóm menu đang mở: theo lựa chọn đã lưu của tài khoản, luôn mở nhóm chứa trang hiện tại.
+        $navOpen = (array) Prefs::get($user['username'], 'nav_open', []);
+        $inGroup = static function (array $item) use ($active): bool {
+            if ($item['page'] === $active) { return true; }
+            foreach ($item['sub'] ?? [] as $s) { if (($s['page'] ?? '') === $active) { return true; } }
+            return false;
+        };
+        $curQuery = $_GET;
+        unset($curQuery['p']);
+        ?>
+        <nav class="sidenav" aria-label="Phân hệ" data-nav>
+            <?php foreach ($nav['sidebar'] as $item):
+                $open = !empty($item['sub']) && (in_array($item['page'], $navOpen, true) || $inGroup($item));
+            ?>
+                <div class="nav-group<?= $open ? ' open' : '' ?><?= !empty($item['feature']) ? ' feature' : '' ?>" data-group="<?= e($item['page']) ?>">
+                    <div class="nav-row">
+                        <a href="<?= e(url($item['page'])) ?>" class="<?= $isActive($item['page']) ? 'active' : '' ?>">
+                            <?= icon($item['icon']) ?><span><?= e($item['label']) ?></span>
+                        </a>
+                        <?php if (!empty($item['sub'])): ?>
+                            <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-label="Mở menu con <?= e($item['label']) ?>"><?= icon('chevron-down', 'ico xs') ?></button>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (!empty($item['sub'])): ?>
+                        <div class="nav-sub">
+                            <?php foreach ($item['sub'] as $sub): ?>
+                                <?php if (!empty($sub['soon'])): ?>
+                                    <span class="soon" title="Phân hệ đang được xây dựng"><?= e($sub['label']) ?><em>Sắp có</em></span>
+                                <?php else:
+                                    $q = $sub['q'] ?? [];
+                                    $here = $sub['page'] === $active && $q == array_intersect_key($curQuery, $q) && ($q || !array_intersect_key($curQuery, ['tab' => 1, 'bxh' => 1]));
+                                ?>
+                                    <a href="<?= e(url($sub['page'], $q)) ?>" class="<?= $here ? 'here' : '' ?>"><?= e($sub['label']) ?></a>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
             <?php endforeach; ?>
         </nav>
         <button class="ai-card" type="button" data-open-ai>
