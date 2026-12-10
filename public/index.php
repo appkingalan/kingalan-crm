@@ -185,10 +185,16 @@ if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect'], true
         } else {
             set_time_limit(180);
             session_write_close(); // không khoá các tab khác trong lúc đồng bộ
-            $r = TikTokShop::sync($shopId, 100);
+            // Mỗi lượt tối đa ~40 giây (máy chủ web thường cắt sau 60 giây); chưa xong thì trang tự chạy lượt tiếp.
+            $r = TikTokShop::sync($shopId, 40);
             session_start();
-            flash('tiktok', 'ok|Đồng bộ xong: ' . $r['orders'] . ' đơn hàng, ' . $r['products'] . ' SKU sản phẩm.'
-                . ($r['done'] ? '' : ' Còn dữ liệu chưa lấy hết, bấm "Đồng bộ ngay" thêm lần nữa.'));
+            $_SESSION['tiktok_total'] = ($_POST['continue'] ?? '') === '1'
+                ? (int) ($_SESSION['tiktok_total'] ?? 0) + $r['orders'] : $r['orders'];
+            if (!$r['done']) {
+                flash('tiktok', 'ok|Đang đồng bộ: đã lấy ' . $_SESSION['tiktok_total'] . ' đơn, đang chạy tiếp, anh để nguyên trang này…');
+                redirect(url('tiktok', ['tiep' => $shopId]));
+            }
+            flash('tiktok', 'ok|Đồng bộ xong: ' . $_SESSION['tiktok_total'] . ' đơn hàng, ' . $r['products'] . ' SKU sản phẩm.');
         }
     } catch (Throwable $e) {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -201,6 +207,7 @@ if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect'], true
 
 if ($page === 'tiktok') {
     $data = ['configured' => TikTokShop::configured(), 'flash' => flash('tiktok'), 'dbError' => null,
+        'continue' => preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_GET['tiep'] ?? '')),
         'shops' => [], 'stats' => null, 'orders' => [], 'lowStock' => []];
     try {
         $data['shops'] = TikTokShop::shops();

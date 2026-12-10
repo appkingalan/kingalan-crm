@@ -26,8 +26,6 @@ final class TikTokShop
     private const VERSION = '202309';
     /** Lần đồng bộ đầu tiên lấy đơn của bao nhiêu ngày gần nhất. */
     private const FIRST_SYNC_DAYS = 30;
-    /** Chia khoảng thời gian lấy đơn thành từng đoạn để dừng giữa chừng vẫn chạy tiếp được. */
-    private const ORDER_WINDOW = 5 * 86400;
 
     private static bool $tablesReady = false;
 
@@ -393,38 +391,41 @@ final class TikTokShop
         return ['orders' => $orders, 'products' => $products, 'done' => $done];
     }
 
-    /** @return array{0:int,1:bool} */
+    /**
+     * Lấy đơn theo update_time tăng dần, lưu mốc sau mỗi trang 100 đơn: bị ngắt giữa chừng
+     * (hết giờ, máy chủ cắt) thì lần sau chạy tiếp từ mốc đó, không phải làm lại từ đầu.
+     * @return array{0:int,1:bool}
+     */
     private static function syncOrders(array $shop, int $deadline): array
     {
         $shopId = (string) $shop['shop_id'];
         $now = time();
         $from = (int) $shop['orders_synced_to'] > 0
-            ? (int) $shop['orders_synced_to'] - 3600 // lùi 1 giờ cho chắc không sót đơn
+            ? (int) $shop['orders_synced_to'] - 600 // lùi 10 phút cho chắc không sót đơn
             : $now - self::FIRST_SYNC_DAYS * 86400;
         $count = 0;
-        while ($from < $now) {
+        $pageToken = '';
+        $mark = self::db()->prepare('UPDATE tiktok_shops SET orders_synced_to = ? WHERE shop_id = ?');
+        do {
             if (time() > $deadline - 5) {
                 return [$count, false];
             }
-            $to = min($from + self::ORDER_WINDOW, $now);
-            $pageToken = '';
-            do {
-                $q = ['page_size' => 100, 'sort_field' => 'create_time', 'sort_order' => 'ASC'];
-                if ($pageToken !== '') {
-                    $q['page_token'] = $pageToken;
-                }
-                $res = self::call('POST', '/order/' . self::VERSION . '/orders/search', $q,
-                    (string) $shop['access_token'], (string) $shop['shop_cipher'],
-                    ['update_time_ge' => $from, 'update_time_lt' => $to]);
-                $count += self::saveOrders($shopId, $res['orders'] ?? []);
-                $pageToken = (string) ($res['next_page_token'] ?? '');
-            } while ($pageToken !== '' && time() < $deadline - 5);
+            $q = ['page_size' => 100, 'sort_field' => 'update_time', 'sort_order' => 'ASC'];
             if ($pageToken !== '') {
-                return [$count, false]; // hết giờ giữa chừng, lần sau làm lại đoạn này
+                $q['page_token'] = $pageToken;
             }
-            self::db()->prepare('UPDATE tiktok_shops SET orders_synced_to = ? WHERE shop_id = ?')->execute([$to, $shopId]);
-            $from = $to;
-        }
+            $res = self::call('POST', '/order/' . self::VERSION . '/orders/search', $q,
+                (string) $shop['access_token'], (string) $shop['shop_cipher'],
+                ['update_time_ge' => $from, 'update_time_lt' => $now]);
+            $orders = $res['orders'] ?? [];
+            $count += self::saveOrders($shopId, $orders);
+            $pageToken = (string) ($res['next_page_token'] ?? '');
+            $last = $orders ? max(array_map(static fn($o) => (int) ($o['update_time'] ?? 0), $orders)) : 0;
+            if ($pageToken !== '' && $last > 0) {
+                $mark->execute([min($last + 600, $now), $shopId]); // +600 bù cho phần lùi 10 phút ở lần sau
+            }
+        } while ($pageToken !== '');
+        $mark->execute([$now, $shopId]);
         return [$count, true];
     }
 
