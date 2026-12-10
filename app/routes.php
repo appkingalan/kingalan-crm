@@ -1,0 +1,390 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Các trang dữ liệu dùng chung (danh sách, thêm/sửa/xoá, bình luận, phê duyệt, tệp, tài khoản,
+ * chat, thông báo). Được nạp từ public/index.php sau khi đã đăng nhập.
+ * Biến có sẵn: $page, $method, $shared, $user.
+ */
+
+/** Chỉ cho quay về đường dẫn nội bộ. */
+function safe_back(?string $to, string $fallback): string
+{
+    return is_string($to) && preg_match('#^/(\?[^\s]*)?$#', $to) ? $to : $fallback;
+}
+
+function render_page(array $shared, string $title, string $active, string $content): never
+{
+    echo view('layout', $shared + ['title' => $title, 'active' => $active, 'content' => $content, 'bodyClass' => 'is-module is-dash']);
+    exit;
+}
+
+function deny(array $shared, string $msg = 'Tài khoản của bạn chưa được cấp quyền vào mục này. Liên hệ quản trị để được cấp quyền.'): never
+{
+    http_response_code(403);
+    render_page($shared, 'Không có quyền', '', view('records/denied', ['msg' => $msg]));
+}
+
+function invite_url(string $token): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    return ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'app.kingalan.com.vn') . url('kich-hoat', ['t' => $token]);
+}
+
+function json_out(array $data, int $code = 200): never
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$recRoutes = ['tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo'];
+
+// Tài khoản bị khoá giữa chừng => đăng xuất.
+if (Users::pdo() && Perm::me()['active'] === 0) {
+    Auth::logout();
+    redirect(url('login'));
+}
+if (Users::pdo()) {
+    Users::touch($user['username']);
+}
+
+// Chặn trang không có quyền.
+if (!Perm::canPage($page)) {
+    deny($shared);
+}
+
+if (!in_array($page, $recRoutes, true)) {
+    return;
+}
+
+if (!Records::ready()) {
+    render_page($shared, 'Chưa nối cơ sở dữ liệu', '', view('records/denied', ['msg' => 'Chưa kết nối được MySQL: ' . (Users::lastError() ?? 'kiểm tra DB_* trong file .env trên server.')]));
+}
+
+$e = (string) ($_GET['e'] ?? $_POST['e'] ?? '');
+$def = $e !== '' ? Records::def($e) : null;
+$id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+
+// POST nào cũng phải có mã chống giả mạo.
+if ($method === 'POST' && !csrf_valid()) {
+    if ($page === 'chat-api') {
+        json_out(['error' => 'Phiên làm việc đã hết hạn, tải lại trang.'], 419);
+    }
+    flash('rec', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+    redirect(safe_back($_POST['back'] ?? null, url('du-lieu')));
+}
+
+switch ($page) {
+    // ------------------------------------------------------------ Danh mục dữ liệu
+    case 'du-lieu':
+        render_page($shared, 'Dữ liệu các phân hệ', '', view('records/hub', $shared));
+
+    case 'ql':
+        if (!$def) {
+            redirect(url('du-lieu'));
+        }
+        if (!Perm::can($def['module'])) {
+            deny($shared);
+        }
+        $active = $def['page'] ?? $def['module'];
+        if ($id || isset($_GET['new'])) {
+            $row = $id ? Records::find($e, $id) : null;
+            if ($id && !$row) {
+                flash('rec', 'bad|Không tìm thấy dữ liệu (có thể đã bị xoá).');
+                redirect(url('ql', ['e' => $e]));
+            }
+            $prefill = [];
+            foreach ($def['fields'] as $name => $f) {
+                if (isset($_GET[$name]) && is_string($_GET[$name])) {
+                    $prefill[$name] = $_GET[$name];
+                }
+            }
+            $content = view('records/form', $shared + ['def' => $def, 'row' => $row, 'values' => ($row ?? Records::defaults($def)) + [], 'prefill' => $prefill,
+                'flash' => flash('rec'), 'back' => safe_back($_GET['back'] ?? null, url('ql', ['e' => $e]))]);
+            render_page($shared, ($row ? '' : 'Thêm ') . $def['title'], $active, $content);
+        }
+        $filters = [];
+        foreach ($def['filters'] ?? [] as $col) {
+            $filters[$col] = (string) ($_GET[$col] ?? '');
+        }
+        if (($_GET['mine'] ?? '') === '1') {
+            $mineCol = $def['own'][0] ?? 'created_by';
+            $filters[$mineCol] = $user['username'];
+        }
+        $per = 50;
+        $pg = max(1, (int) ($_GET['trang'] ?? 1));
+        $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per]);
+        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec')]);
+        render_page($shared, $def['title'], $active, $content);
+
+    case 'ql-save':
+        if (!$def || $method !== 'POST' || !Perm::can($def['module'])) {
+            deny($shared);
+        }
+        $row = $id ? Records::find($e, $id) : null;
+        if ($row && !Perm::canEdit($def, $row)) {
+            deny($shared, 'Bạn chỉ sửa được dữ liệu do mình tạo hoặc được giao.');
+        }
+        try {
+            [$newId, $err] = Records::save($e, $_POST, $row ? $id : null, $_FILES);
+        } catch (Throwable $ex) {
+            [$newId, $err] = [$id, 'Lỗi lưu dữ liệu: ' . $ex->getMessage()];
+        }
+        if ($err) {
+            flash('rec', 'bad|' . $err);
+            $_SESSION['_old_input'] = $_POST;
+            redirect($row ? url('ql', ['e' => $e, 'id' => $id]) : url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
+        }
+        flash('rec', 'ok|Đã lưu ' . $def['one'] . '.');
+        if (($_POST['after'] ?? '') === 'new') {
+            redirect(url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
+        }
+        redirect(($_POST['after'] ?? '') === 'back' ? safe_back($_POST['back'] ?? null, url('ql', ['e' => $e])) : url('ql', ['e' => $e, 'id' => $newId]));
+
+    case 'ql-delete':
+        $row = $def && $id ? Records::find($e, $id) : null;
+        if (!$row || $method !== 'POST' || !Perm::canDelete($def, $row)) {
+            deny($shared, 'Bạn chỉ xoá được dữ liệu do mình tạo (quản lý xoá được tất cả).');
+        }
+        Records::delete($e, $id);
+        flash('rec', 'ok|Đã xoá ' . $def['one'] . ' "' . ($row[$def['label']] ?? '') . '".');
+        redirect(url('ql', ['e' => $e]));
+
+    case 'ql-comment':
+        $row = $def && $id ? Records::find($e, $id) : null;
+        if (!$row || $method !== 'POST' || !Perm::can($def['module'])) {
+            deny($shared);
+        }
+        $body = trim((string) ($_POST['body'] ?? ''));
+        if ($body !== '') {
+            Records::addComment($e, $id, $body);
+        }
+        redirect(url('ql', ['e' => $e, 'id' => $id]) . '#binh-luan');
+
+    case 'ql-duyet':
+        $def = Records::def('approvals');
+        $row = $id ? Records::find('approvals', $id) : null;
+        $decision = (string) ($_POST['decision'] ?? '');
+        if (!$row || $method !== 'POST' || !in_array($decision, ['Đã duyệt', 'Từ chối', 'Chờ duyệt'], true)
+            || !(Perm::isAdmin() || $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager()))) {
+            deny($shared, 'Chỉ người được chỉ định duyệt (hoặc quản trị) mới duyệt được đề xuất này.');
+        }
+        Records::pdo()->prepare('UPDATE ka_approvals SET status = ?, decision_note = ?, approver = COALESCE(approver, ?) WHERE id = ?')
+            ->execute([$decision, trim((string) ($_POST['note'] ?? '')) ?: null, $user['username'], $id]);
+        if ($row['created_by'] && $row['created_by'] !== $user['username']) {
+            Notify::send($row['created_by'], 'shield', $user['name'] . ' ' . mb_strtolower($decision) . ' đề xuất "' . $row['title'] . '"', url('ql', ['e' => 'approvals', 'id' => $id]));
+        }
+        flash('rec', 'ok|Đã cập nhật: ' . $decision . '.');
+        redirect(safe_back($_POST['back'] ?? null, url('ql', ['e' => 'approvals', 'id' => $id])));
+
+    case 'ql-csv':
+        if (!$def || !Perm::can($def['module'])) {
+            deny($shared);
+        }
+        $filters = [];
+        foreach ($def['filters'] ?? [] as $col) {
+            $filters[$col] = (string) ($_GET[$col] ?? '');
+        }
+        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000]);
+        $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
+        $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $e . '-' . date('Ymd-Hi') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF"); // Excel đọc đúng tiếng Việt
+        fputcsv($out, array_map(static fn ($c) => Records::colLabel($def, $c), $cols));
+        foreach ($rows as $r) {
+            fputcsv($out, array_map(static fn ($c) => Records::plain($def, $c, $r), $cols));
+        }
+        exit;
+
+    case 'tep':
+        $field = (string) ($_GET['f'] ?? '');
+        $row = $def && $id ? Records::find($e, $id) : null;
+        if (!$row || !Perm::can($def['module']) || ($def['fields'][$field]['type'] ?? '') !== 'file' || empty($row[$field])) {
+            deny($shared, 'Không tìm thấy tệp.');
+        }
+        $path = realpath(Records::uploadDir() . '/' . $row[$field]);
+        if (!$path || !str_starts_with($path, realpath(Records::uploadDir()) . DIRECTORY_SEPARATOR)) {
+            deny($shared, 'Không tìm thấy tệp.');
+        }
+        $name = preg_replace('/^[0-9a-f]{10}_/', '', basename($path));
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($path));
+        header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($name));
+        readfile($path);
+        exit;
+
+    // ------------------------------------------------------------ Tài khoản & phân quyền
+    case 'tai-khoan':
+        if (!Perm::isAdmin()) {
+            deny($shared, 'Chỉ tài khoản Quản trị mới quản lý được tài khoản nhân viên.');
+        }
+        $edit = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null) : null;
+        $content = view('records/accounts', $shared + ['users' => Users::all(), 'edit' => $edit, 'isNew' => isset($_GET['new']), 'flash' => flash('rec')]);
+        render_page($shared, 'Tài khoản & phân quyền', 'cai-dat', $content);
+
+    case 'tai-khoan-luu':
+        if (!Perm::isAdmin() || $method !== 'POST') {
+            deny($shared);
+        }
+        $level = isset(Perm::LEVELS[$_POST['level'] ?? '']) ? $_POST['level'] : 'staff';
+        $mods = array_values(array_intersect((array) ($_POST['modules'] ?? []), array_keys(Perm::MODULES)));
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $fields = ['name' => $name, 'role' => trim((string) ($_POST['role'] ?? '')) ?: 'Nhân viên', 'level' => $level,
+            'department_id' => (int) ($_POST['department_id'] ?? 0) ?: null, 'email' => trim((string) ($_POST['email'] ?? '')) ?: null,
+            'phone' => trim((string) ($_POST['phone'] ?? '')) ?: null, 'modules' => implode(',', $mods), 'active' => isset($_POST['active']) ? 1 : 0];
+        $pass = (string) ($_POST['password'] ?? '');
+        $back = $id ? url('tai-khoan', ['id' => $id]) : url('tai-khoan', ['new' => 1]);
+        if ($name === '') {
+            flash('rec', 'bad|Vui lòng nhập họ tên.');
+            redirect($back);
+        }
+        $empId = (int) ($_POST['employee_id'] ?? 0);
+        if ($id) {
+            if ($id === Perm::me()['id'] && ($level !== 'admin' || !$fields['active'])) {
+                flash('rec', 'bad|Không thể tự hạ quyền hoặc tự khoá tài khoản quản trị đang dùng.');
+                redirect($back);
+            }
+            if ($pass !== '' && ($msg = Users::validate(null, $pass, (string) ($_POST['password_confirm'] ?? $pass)))) {
+                flash('rec', 'bad|' . $msg);
+                redirect($back);
+            }
+            Users::update($id, $fields);
+            $u = array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0];
+            if ($pass !== '') {
+                Users::setPassword($u['username'], $pass);
+            }
+            if ($empId) {
+                Records::pdo()->prepare('UPDATE ka_employees SET username = NULL WHERE username = ?')->execute([$u['username']]);
+                Records::pdo()->prepare('UPDATE ka_employees SET username = ? WHERE id = ?')->execute([$u['username'], $empId]);
+            }
+            Records::log('sua', 'users', $id, 'Sửa tài khoản ' . $u['username'] . ' (' . $level . ')');
+            flash('rec', 'ok|Đã lưu tài khoản ' . $name . ($pass !== '' ? ' (đã đặt mật khẩu mới)' : '') . '.');
+            redirect(url('tai-khoan', ['id' => $id]));
+        }
+        $username = mb_strtolower(trim((string) ($_POST['username'] ?? '')));
+        $invite = $pass === '';
+        if ($invite) { // không đặt mật khẩu => tạo link mời để nhân viên tự đặt
+            $pass = bin2hex(random_bytes(16));
+            $_POST['password_confirm'] = $pass;
+        }
+        if ($msg = Users::validate($username, $pass, (string) ($_POST['password_confirm'] ?? $pass))) {
+            flash('rec', 'bad|' . $msg);
+            redirect($back);
+        }
+        if (Users::find($username)) {
+            flash('rec', 'bad|Tên đăng nhập "' . $username . '" đã có người dùng.');
+            redirect($back);
+        }
+        Users::create($username, $name, $pass, $fields['role'], $level);
+        $new = Users::find($username);
+        Users::update((int) $new['id'], $fields);
+        if ($empId) {
+            Records::pdo()->prepare('UPDATE ka_employees SET username = ? WHERE id = ? AND username IS NULL')->execute([$username, $empId]);
+        }
+        Notify::send($username, 'user', 'Chào mừng ' . $name . ' đến với KING ALAN AI OS!', url('cong-viec'));
+        Records::log('tao', 'users', (int) $new['id'], 'Tạo tài khoản ' . $username . ' (' . $level . ')');
+        if ($invite) {
+            $_SESSION['invite_link'] = invite_url(Users::invite((int) $new['id']));
+            flash('rec', 'ok|Đã tạo tài khoản ' . $username . '. Gửi link kích hoạt bên dưới cho nhân viên (qua Zalo/email) để họ tự đặt mật khẩu.');
+        } else {
+            flash('rec', 'ok|Đã tạo tài khoản ' . $username . '. Gửi tên đăng nhập và mật khẩu cho nhân viên để đăng nhập.');
+        }
+        redirect(url('tai-khoan', ['id' => $new['id']]));
+
+    case 'tai-khoan-moi':
+        if (!Perm::isAdmin() || $method !== 'POST' || !$id) {
+            deny($shared);
+        }
+        $_SESSION['invite_link'] = invite_url(Users::invite($id));
+        Records::log('moi', 'users', $id, 'Tạo link kích hoạt mới');
+        flash('rec', 'ok|Đã tạo link kích hoạt mới (hiệu lực 7 ngày). Link cũ không dùng được nữa.');
+        redirect(url('tai-khoan', ['id' => $id]));
+
+    // ------------------------------------------------------------ Chat
+    case 'chat-api':
+        if (!Perm::can('chat')) {
+            json_out(['error' => 'Không có quyền'], 403);
+        }
+        $a = (string) ($_GET['a'] ?? $_POST['a'] ?? 'rooms');
+        if ($a === 'rooms') {
+            json_out(['rooms' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'title' => $r['title'], 'kind' => $r['kind'], 'unread' => (int) $r['unread'],
+                'last' => $r['last_body'] ? ($r['last_name'] . ': ' . mb_strimwidth($r['last_body'], 0, 60, '…')) : ($r['topic'] ?? '')], Chat::rooms())]);
+        }
+        $room = Chat::room((int) ($_GET['room'] ?? $_POST['room'] ?? 0));
+        if (!$room && $a !== 'dm' && $a !== 'group') {
+            json_out(['error' => 'Không tìm thấy cuộc trò chuyện'], 404);
+        }
+        if ($a === 'messages') {
+            json_out(['messages' => Chat::messages((int) $room['id'], (int) ($_GET['after'] ?? 0))]);
+        }
+        if ($method !== 'POST') {
+            json_out(['error' => 'Sai phương thức'], 405);
+        }
+        if ($a === 'dm') {
+            $other = (string) ($_POST['user'] ?? '');
+            if (!isset(Users::names()[$other]) || $other === $user['username']) {
+                json_out(['error' => 'Không tìm thấy người này'], 404);
+            }
+            json_out(['ok' => true, 'room' => Chat::dm($other)]);
+        }
+        if ($a === 'group') {
+            $name = trim((string) ($_POST['name'] ?? ''));
+            if ($name === '') {
+                json_out(['error' => 'Nhập tên nhóm'], 400);
+            }
+            json_out(['ok' => true, 'room' => Chat::createGroup($name, (array) ($_POST['members'] ?? []), (string) ($_POST['topic'] ?? ''))]);
+        }
+        if ($a === 'send') {
+            $body = trim((string) ($_POST['body'] ?? ''));
+            $file = null;
+            if (!empty($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
+                $file = Records::storeUpload('chat', $_FILES['file']);
+                if (str_starts_with($file, '!')) {
+                    json_out(['error' => substr($file, 1)], 400);
+                }
+                $body = $body !== '' ? $body : '📎 ' . preg_replace('/^[0-9a-f]{10}_/', '', basename($file));
+            }
+            if ($body === '') {
+                json_out(['error' => 'Tin nhắn trống'], 400);
+            }
+            Chat::send((int) $room['id'], $body, $file);
+            json_out(['ok' => true, 'messages' => Chat::messages((int) $room['id'], (int) ($_POST['after'] ?? 0))]);
+        }
+        json_out(['error' => 'Không rõ thao tác'], 400);
+
+    case 'chat-file':
+        $mid = (int) ($_GET['m'] ?? 0);
+        $msg = Records::query('SELECT room_id, file FROM ka_chat_messages WHERE id = ?', [$mid])[0] ?? null;
+        if (!$msg || !$msg['file'] || !Chat::room((int) $msg['room_id'])) {
+            deny($shared, 'Không tìm thấy tệp.');
+        }
+        $path = realpath(Records::uploadDir() . '/' . $msg['file']);
+        if (!$path || !str_starts_with($path, realpath(Records::uploadDir()) . DIRECTORY_SEPARATOR)) {
+            deny($shared, 'Không tìm thấy tệp.');
+        }
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($path));
+        header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode(preg_replace('/^[0-9a-f]{10}_/', '', basename($path))));
+        readfile($path);
+        exit;
+
+    // ------------------------------------------------------------ Thông báo
+    case 'thong-bao-doc':
+        if ($method === 'POST') {
+            Notify::markRead();
+        }
+        redirect(url('thong-bao'));
+
+    case 'thong-bao-mo':
+        $n = Records::query('SELECT * FROM ka_notifications WHERE id = ? AND username = ?', [$id, $user['username']])[0] ?? null;
+        if ($n) {
+            Notify::markRead($id);
+        }
+        redirect(safe_back($n['link'] ?? null, url('thong-bao')));
+}

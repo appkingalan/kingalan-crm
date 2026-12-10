@@ -1,6 +1,13 @@
 <?php
 /** @var array $nav @var array $user @var string $title @var string $active @var string $content @var string $bodyClass */
 $isActive = static fn (string $p): bool => $p === $active;
+// Thông báo thật + ẩn mục menu chưa được cấp quyền.
+$live = Records::ready();
+$notifs = $live ? Notify::latest(6) : [];
+$unread = $live ? Notify::unread() : 0;
+foreach (['top', 'sidebar', 'dock'] as $k) {
+    $nav[$k] = array_values(array_filter($nav[$k], static fn ($i) => Perm::canPage($i['page'])));
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -15,6 +22,7 @@ $isActive = static fn (string $p): bool => $p === $active;
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/dash.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/records.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
 <div class="app">
@@ -41,14 +49,14 @@ $isActive = static fn (string $p): bool => $p === $active;
         <div class="top-actions">
             <div class="dropdown">
                 <button class="icon-btn" type="button" data-dropdown aria-label="Thông báo">
-                    <?= icon('bell') ?><span class="badge">12</span>
+                    <?= icon('bell') ?><?php if ($unread): ?><span class="badge"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?>
                 </button>
                 <div class="dropdown-menu notif-menu">
                     <div class="dropdown-head">Thông báo <a href="<?= e(url('thong-bao')) ?>">Xem tất cả</a></div>
-                    <a href="<?= e(url('phe-duyet')) ?>"><b>Nguyễn Gia Huy</b> gửi đề xuất ngân sách quảng cáo Tết<small>8 phút trước</small></a>
-                    <a href="<?= e(url('lich-lam-viec')) ?>">Họp Ban Giám đốc bắt đầu lúc <b>09:00</b><small>15 phút trước</small></a>
-                    <a href="<?= e(url('tmdt')) ?>"><b>38 đơn</b> Shopee trễ bàn giao vận chuyển<small>32 phút trước</small></a>
-                    <a href="<?= e(url('kol-koc')) ?>"><b>@thuha.review</b> đạt 2.410 đơn trong tháng<small>1 giờ trước</small></a>
+                    <?php foreach ($notifs as $n): ?>
+                        <a class="<?= $n['read_at'] ? '' : 'unread' ?>" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><?= e($n['body']) ?><small><?= e(Notify::ago($n['created_at'])) ?></small></a>
+                    <?php endforeach; ?>
+                    <?php if (!$notifs): ?><a href="<?= e(url('thong-bao')) ?>">Chưa có thông báo mới<small>Khi được giao việc, có đề xuất cần duyệt hay bình luận, thông báo sẽ hiện ở đây.</small></a><?php endif; ?>
                 </div>
             </div>
             <a class="icon-btn" href="<?= e(url('ho-tro')) ?>" aria-label="Hỗ trợ"><?= icon('help') ?></a>
@@ -63,6 +71,8 @@ $isActive = static fn (string $p): bool => $p === $active;
                 </button>
                 <div class="dropdown-menu">
                     <div class="dropdown-head"><?= e($user['role']) ?></div>
+                    <a href="<?= e(url('du-lieu')) ?>"><?= icon('database', 'ico sm') ?> Dữ liệu các phân hệ</a>
+                    <?php if (Perm::isAdmin()): ?><a href="<?= e(url('tai-khoan')) ?>"><?= icon('users', 'ico sm') ?> Tài khoản & phân quyền</a><?php endif; ?>
                     <a href="<?= e(url('cai-dat')) ?>"><?= icon('settings', 'ico sm') ?> Cài đặt</a>
                     <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
@@ -142,6 +152,7 @@ $isActive = static fn (string $p): bool => $p === $active;
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('js/records.js')) ?>" defer></script>
 <?php if ($active === 'office'): ?>
 <script src="<?= e(asset('js/office.js')) ?>" defer></script>
 <?php endif; ?>

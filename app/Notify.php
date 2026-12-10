@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+
+/** Thông báo trong hệ thống (chuông trên thanh trên cùng + trang Thông báo). */
+final class Notify
+{
+    public static function send(string $username, string $icon, string $body, string $link = ''): void
+    {
+        try {
+            Records::pdo()?->prepare('INSERT INTO ka_notifications (username, icon, body, link) VALUES (?, ?, ?, ?)')
+                ->execute([$username, $icon, mb_substr($body, 0, 500), $link]);
+        } catch (Throwable) {
+        }
+    }
+
+    public static function unread(): int
+    {
+        return (int) Records::scalar('SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND read_at IS NULL', [Perm::me()['username']]);
+    }
+
+    public static function latest(int $limit = 8): array
+    {
+        return Records::query('SELECT * FROM ka_notifications WHERE username = ? ORDER BY id DESC LIMIT ' . max(1, $limit), [Perm::me()['username']]);
+    }
+
+    public static function markRead(?int $id = null): void
+    {
+        $sql = 'UPDATE ka_notifications SET read_at = NOW() WHERE username = ? AND read_at IS NULL' . ($id ? ' AND id = ?' : '');
+        Records::pdo()?->prepare($sql)->execute($id ? [Perm::me()['username'], $id] : [Perm::me()['username']]);
+    }
+
+    /** "5 phút trước", "Hôm qua 14:20"... */
+    public static function ago(string $datetime): string
+    {
+        $t = strtotime($datetime);
+        $s = time() - $t;
+        return match (true) {
+            $s < 60 => 'Vừa xong',
+            $s < 3600 => floor($s / 60) . ' phút trước',
+            date('Y-m-d', $t) === date('Y-m-d') => floor($s / 3600) . ' giờ trước',
+            date('Y-m-d', $t) === date('Y-m-d', strtotime('-1 day')) => 'Hôm qua ' . date('H:i', $t),
+            default => date('d/m H:i', $t),
+        };
+    }
+}

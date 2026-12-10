@@ -1,0 +1,582 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Thay dữ liệu mẫu của từng trang (app/pages.php) bằng số liệu thật từ MySQL.
+ * Giữ nguyên cấu trúc 'stats' / 'table' / 'side' / 'chart' nên các giao diện hiện có tự hiện số thật.
+ * Chưa nối được DB => trả lại nguyên dữ liệu mẫu.
+ */
+final class Live
+{
+    public static function apply(string $page, array $info): array
+    {
+        if (!Records::ready()) {
+            return $info;
+        }
+        $fn = 'p_' . str_replace('-', '_', $page);
+        if (!method_exists(self::class, $fn)) {
+            return $info;
+        }
+        try {
+            $real = self::$fn($info);
+            return array_merge($info, $real, ['real' => true, 'actions' => $real['actions'] ?? []]);
+        } catch (Throwable $e) {
+            error_log('Live ' . $page . ': ' . $e->getMessage());
+            return $info;
+        }
+    }
+
+    // ------------------------------------------------------------------ Tiện ích
+
+    private static function n(string $sql, array $p = []): float
+    {
+        return Records::scalar($sql, $p);
+    }
+
+    private static function add(string $e, array $prefill = []): string
+    {
+        return url('ql', ['e' => $e, 'new' => 1] + $prefill + ['back' => $_SERVER['REQUEST_URI'] ?? '']);
+    }
+
+    private static function open(string $e, int $id): string
+    {
+        return url('ql', ['e' => $e, 'id' => $id, 'back' => $_SERVER['REQUEST_URI'] ?? '']);
+    }
+
+    /** Ô bảng theo quy ước cell_html. */
+    public static function cell(array $d, string $col, array $row): string
+    {
+        $v = $row[$col] ?? null;
+        if ($v === null || $v === '') {
+            return '—';
+        }
+        $f = $d['fields'][$col] ?? [];
+        return match (Records::colType($d, $col)) {
+            'money' => vnd((float) $v),
+            'number' => num((float) $v, fmod((float) $v, 1) ? 2 : 0),
+            'number1' => num((float) $v, 1),
+            'percent' => '%' . (int) round(min(100, (float) $v)),
+            'date' => date('d/m/Y', strtotime((string) $v)),
+            'datetime' => date('d/m H:i', strtotime((string) $v)),
+            'user' => Users::names()[$v] ?? (string) $v,
+            'ref' => Records::options($f['ref'])[(int) $v] ?? '#' . $v,
+            'select' => ($t = Records::tone((string) $v)) ? $t . '|' . $v : (string) $v,
+            default => mb_strimwidth((string) $v, 0, 70, '…'),
+        };
+    }
+
+    /** Bảng dữ liệu thật theo một thực thể. */
+    private static function table(string $e, string $title, array $cols, array $o = [], array $prefill = []): array
+    {
+        $d = Records::def($e);
+        $rows = Records::rows($e, $o + ['limit' => 8]);
+        return [
+            'title' => $title, 'real' => true,
+            'cols' => array_map(static fn ($c) => Records::colLabel($d, $c), $cols),
+            'rows' => array_map(static fn ($r) => array_map(static fn ($c) => self::cell($d, $c, $r), $cols), $rows),
+            'links' => array_map(static fn ($r) => self::open($e, (int) $r['id']), $rows),
+            'add' => self::add($e, $prefill), 'more' => url('ql', ['e' => $e]),
+            'empty' => 'Chưa có ' . $d['one'] . ' nào.',
+        ];
+    }
+
+    private static function side(string $title, array $items, array $links = [], string $more = '', string $empty = 'Chưa có dữ liệu.'): array
+    {
+        return ['title' => $title, 'items' => $items, 'links' => $links, 'more' => $more, 'real' => true, 'empty' => $empty];
+    }
+
+    private static function month(): string
+    {
+        return date('Y-m-01');
+    }
+
+    /** 6 tháng gần nhất: ['labels' => ['T7',...], 'keys' => ['2026-07',...]] */
+    public static function months(int $n = 6): array
+    {
+        $labels = $keys = [];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $t = strtotime(date('Y-m-01') . " -$i month");
+            $keys[] = date('Y-m', $t);
+            $labels[] = 'T' . date('n', $t);
+        }
+        return ['labels' => $labels, 'keys' => $keys];
+    }
+
+    /** Doanh thu theo tháng: đơn tay (ka_orders) + TikTok Shop + Shopee. */
+    public static function revenueByMonth(int $n = 6): array
+    {
+        $m = self::months($n);
+        $vals = array_fill_keys($m['keys'], 0.0);
+        $from = $m['keys'][0] . '-01';
+        foreach (Records::query("SELECT DATE_FORMAT(order_date,'%Y-%m') k, SUM(total) v FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ' GROUP BY k", [$from]) as $r) {
+            if (isset($vals[$r['k']])) { $vals[$r['k']] += (float) $r['v']; }
+        }
+        foreach (['tiktok_orders', 'shopee_orders'] as $t) {
+            foreach (Records::query("SELECT FROM_UNIXTIME(create_time,'%Y-%m') k, SUM(total_amount) v FROM $t WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL') GROUP BY k", [strtotime($from)]) as $r) {
+                if (isset($vals[$r['k']])) { $vals[$r['k']] += (float) $r['v']; }
+            }
+        }
+        return ['labels' => $m['labels'], 'values' => array_values($vals), 'keys' => $m['keys']];
+    }
+
+    private static function stat(string $label, string $value, string $note = '', string $trend = 'flat'): array
+    {
+        return [$label, $value, $note, $trend];
+    }
+
+    // ------------------------------------------------------------------ Công việc
+
+    private static function p_cong_viec(array $info): array
+    {
+        $me = Perm::me()['username'];
+        $open = "status NOT IN ('Hoàn thành','Tạm dừng')";
+        $mine = self::n("SELECT COUNT(*) FROM ka_tasks WHERE assignee = ? AND $open", [$me]);
+        $mineToday = self::n("SELECT COUNT(*) FROM ka_tasks WHERE assignee = ? AND $open AND DATE(deadline) = CURDATE()", [$me]);
+        $all = self::n("SELECT COUNT(*) FROM ka_tasks WHERE $open");
+        $week = self::n('SELECT COUNT(*) FROM ka_tasks WHERE created_at >= NOW() - INTERVAL 7 DAY');
+        $wait = self::n("SELECT COUNT(*) FROM ka_tasks WHERE status = 'Chờ duyệt'");
+        $late = self::n("SELECT COUNT(*) FROM ka_tasks WHERE $open AND deadline < NOW()");
+        $projects = Records::query("SELECT p.id, p.name, p.progress, (SELECT COUNT(*) FROM ka_tasks t WHERE t.project_id = p.id AND t.status <> 'Hoàn thành') open_tasks
+            FROM ka_projects p WHERE p.status NOT IN ('Hoàn thành','Tạm dừng') ORDER BY p.deadline IS NULL, p.deadline LIMIT 5");
+        return [
+            'stats' => [
+                self::stat('Việc của tôi', num($mine), num($mineToday) . ' việc hạn hôm nay'),
+                self::stat('Đang xử lý (toàn công ty)', num($all), '+' . num($week) . ' việc mới trong 7 ngày', 'up'),
+                self::stat('Chờ duyệt', num($wait), 'việc chờ xác nhận hoàn thành'),
+                self::stat('Quá hạn', num($late), $late ? 'cần xử lý ngay' : 'không có việc trễ hạn', $late ? 'down' : 'flat'),
+            ],
+            'table' => self::table('tasks', 'Việc ưu tiên', ['title', 'assignee', 'department_id', 'deadline', 'status'], ['where' => "t.status <> 'Hoàn thành'"]),
+            'side' => self::side('Dự án đang chạy', array_map(static fn ($p) => [$p['name'], num((float) $p['progress']) . '% · ' . $p['open_tasks'] . ' việc đang mở'], $projects),
+                array_map(static fn ($p) => self::open('projects', (int) $p['id']), $projects), url('ql', ['e' => 'projects']), 'Chưa có dự án.'),
+            'buttons' => [['Giao việc mới', self::add('tasks'), 'plus'], ['Việc của tôi', url('ql', ['e' => 'tasks', 'mine' => 1]), 'user'], ['Tất cả công việc', url('ql', ['e' => 'tasks']), 'tasks']],
+        ];
+    }
+
+    private static function p_du_an(array $info): array
+    {
+        $running = self::n("SELECT COUNT(*) FROM ka_projects WHERE status NOT IN ('Hoàn thành','Tạm dừng')");
+        $ok = self::n("SELECT COUNT(*) FROM ka_projects WHERE status IN ('Đúng tiến độ','Lên kế hoạch')");
+        $late = self::n("SELECT COUNT(*) FROM ka_projects WHERE status = 'Chậm tiến độ' OR (status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < CURDATE())");
+        $done = self::n("SELECT COUNT(*) FROM ka_projects WHERE status = 'Hoàn thành' AND YEAR(updated_at) = YEAR(CURDATE())");
+        $paused = self::n("SELECT COUNT(*) FROM ka_projects WHERE status = 'Tạm dừng'");
+        $soon = Records::query("SELECT 'tasks' e, id, title n, deadline d FROM ka_tasks WHERE status <> 'Hoàn thành' AND deadline >= NOW()
+            UNION ALL SELECT 'projects', id, name, deadline FROM ka_projects WHERE status <> 'Hoàn thành' AND deadline >= CURDATE() ORDER BY d LIMIT 5");
+        return [
+            'stats' => [
+                self::stat('Dự án đang chạy', num($running), num(self::n("SELECT COUNT(*) FROM ka_projects WHERE created_at >= ?", [self::month()])) . ' dự án mới trong tháng'),
+                self::stat('Đúng tiến độ', num($ok), $running ? num(100 * $ok / max(1, $running)) . '%' : ''),
+                self::stat('Chậm tiến độ', num($late), $late ? 'cần họp xử lý' : '', $late ? 'down' : 'flat'),
+                self::stat('Hoàn thành năm ' . date('Y'), num($done)),
+            ],
+            'table' => self::table('projects', 'Dự án trọng điểm', ['name', 'owner', 'deadline', 'progress', 'status'], ['where' => "t.status <> 'Hoàn thành'"]),
+            'side' => self::side('Mốc sắp tới', array_map(static fn ($r) => [$r['n'], date('d/m', strtotime($r['d'])) . ' · ' . ($r['e'] === 'tasks' ? 'Công việc' : 'Dự án')], $soon),
+                array_map(static fn ($r) => self::open($r['e'], (int) $r['id']), $soon), '', 'Không có mốc nào sắp tới.'),
+            'cards' => Records::rows('projects', ['where' => "t.status <> 'Hoàn thành'", 'limit' => 3]),
+            'donut' => [['Đúng tiến độ', $ok, '#46d35a'], ['Chậm tiến độ', $late, '#f2c351'], ['Tạm dừng', $paused, '#b9c2d6']],
+            'buttons' => [['Tạo dự án', self::add('projects'), 'plus'], ['Tất cả dự án', url('ql', ['e' => 'projects']), 'layers']],
+        ];
+    }
+
+    private static function p_phe_duyet(array $info): array
+    {
+        $me = Perm::me()['username'];
+        $mineWhere = Perm::isAdmin() ? "(approver = ? OR approver IS NULL)" : 'approver = ?';
+        $wait = self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND $mineWhere", [$me]);
+        $urgent = self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND level = 'Khẩn cấp' AND $mineWhere", [$me]);
+        $recent = Records::rows('approvals', ['where' => "t.status <> 'Chờ duyệt'", 'order' => 'updated_at DESC', 'limit' => 5]);
+        $d = Records::def('approvals');
+        return [
+            'stats' => [
+                self::stat('Chờ tôi duyệt', num($wait), $urgent ? num($urgent) . ' khẩn' : ''),
+                self::stat('Đã duyệt 7 ngày', num(self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Đã duyệt' AND updated_at >= NOW() - INTERVAL 7 DAY"))),
+                self::stat('Từ chối 7 ngày', num(self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Từ chối' AND updated_at >= NOW() - INTERVAL 7 DAY"))),
+                self::stat('Giá trị đang chờ', money_short(self::n("SELECT COALESCE(SUM(amount),0) FROM ka_approvals WHERE status = 'Chờ duyệt'"))),
+            ],
+            'table' => self::table('approvals', 'Đề xuất chờ duyệt', ['title', 'created_by', 'amount', 'created_at', 'level'], ['where' => "t.status = 'Chờ duyệt'", 'limit' => 20]),
+            'side' => self::side('Vừa xử lý', array_map(static fn ($r) => [$r['title'], $r['status'] . ' · ' . (Users::names()[$r['approver']] ?? '—')], $recent),
+                array_map(static fn ($r) => self::open('approvals', (int) $r['id']), $recent), url('ql', ['e' => 'approvals'])),
+            'buttons' => [['Gửi đề xuất', self::add('approvals'), 'plus'], ['Tất cả đề xuất', url('ql', ['e' => 'approvals']), 'shield']],
+        ];
+    }
+
+    private static function p_danh_ba(array $info): array
+    {
+        $users = Users::all(true);
+        $depts = Records::options('departments');
+        $online = array_filter($users, static fn ($u) => $u['last_seen'] && strtotime($u['last_seen']) > time() - 600);
+        return [
+            'stats' => [
+                self::stat('Nhân sự có tài khoản', num(count($users)), num(count($online)) . ' đang trực tuyến'),
+                self::stat('Đại lý & NPP', num(self::n("SELECT COUNT(*) FROM ka_customers WHERE kind IN ('Đại lý','Nhà phân phối')"))),
+                self::stat('Nhà cung cấp', num(self::n('SELECT COUNT(*) FROM ka_suppliers'))),
+                self::stat('Đối tác khác', num(self::n('SELECT COUNT(*) FROM ka_contacts'))),
+            ],
+            'table' => ['title' => 'Nhân sự công ty', 'real' => true, 'cols' => ['Họ tên', 'Chức vụ', 'Phòng ban', 'Điện thoại', 'Trạng thái'],
+                'rows' => array_map(static fn ($u) => [$u['name'], $u['role'], $depts[(int) $u['department_id']] ?? '—', $u['phone'] ?: '—',
+                    $u['last_seen'] && strtotime($u['last_seen']) > time() - 600 ? 'ok|Trực tuyến' : 'info|' . ($u['last_seen'] ? Notify::ago($u['last_seen']) : 'Chưa đăng nhập')], $users),
+                'links' => Perm::can('chat') ? array_map(static fn ($u) => url('chat', ['dm' => $u['username']]), $users) : [],
+                'add' => Perm::isAdmin() ? url('tai-khoan', ['new' => 1]) : '', 'more' => Perm::isAdmin() ? url('tai-khoan') : ''],
+            'side' => (static function () {
+                $rows = Records::rows('contacts', ['limit' => 6, 'order' => 'created_at DESC']);
+                return self::side('Đối tác mới thêm', array_map(static fn ($r) => [$r['name'], trim(($r['company'] ?? '') . ' · ' . ($r['phone'] ?? ''), ' ·')], $rows),
+                    array_map(static fn ($r) => self::open('contacts', (int) $r['id']), $rows), url('ql', ['e' => 'contacts']));
+            })(),
+            'buttons' => [['Thêm liên hệ', self::add('contacts'), 'plus'], ['Danh bạ đối tác', url('ql', ['e' => 'contacts']), 'contacts']],
+        ];
+    }
+
+    private static function p_ho_tro(array $info): array
+    {
+        $faq = [
+            ['Thêm nhân viên và cấp quyền?', 'Quản trị vào menu tài khoản (góc phải) › Tài khoản & phân quyền › Thêm tài khoản.'],
+            ['Giao việc cho nhân viên?', 'Mở Công việc › Giao việc mới, chọn người nhận và hạn. Người nhận có thông báo ngay.'],
+            ['Xuất dữ liệu ra Excel?', 'Mở danh sách bất kỳ (VD: Khách hàng) › nút Xuất Excel. Bộ lọc đang chọn sẽ được áp dụng.'],
+            ['Đổi mật khẩu?', 'Menu tài khoản › Đổi mật khẩu. Quên mật khẩu: nhờ Quản trị đặt lại trong Tài khoản & phân quyền.'],
+        ];
+        return [
+            'stats' => [
+                self::stat('Yêu cầu mới', num(self::n("SELECT COUNT(*) FROM ka_tickets WHERE status = 'Mới'"))),
+                self::stat('Đang xử lý', num(self::n("SELECT COUNT(*) FROM ka_tickets WHERE status = 'Đang xử lý'"))),
+                self::stat('Đã xử lý 30 ngày', num(self::n("SELECT COUNT(*) FROM ka_tickets WHERE status = 'Đã xử lý' AND updated_at >= NOW() - INTERVAL 30 DAY"))),
+            ],
+            'table' => self::table('tickets', 'Yêu cầu hỗ trợ', ['title', 'created_by', 'priority', 'status']),
+            'side' => self::side('Câu hỏi thường gặp', $faq),
+            'buttons' => [['Gửi yêu cầu hỗ trợ', self::add('tickets'), 'plus']],
+        ];
+    }
+
+    // ------------------------------------------------------------------ Kinh doanh
+
+    public static function salesNumbers(): array
+    {
+        $m = self::month();
+        $prev = date('Y-m-01', strtotime($m . ' -1 month'));
+        return [
+            'month' => self::n("SELECT COALESCE(SUM(total),0) FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ'", [$m]),
+            'prev' => self::n("SELECT COALESCE(SUM(total),0) FROM ka_orders WHERE order_date >= ? AND order_date < ? AND status <> 'Đã huỷ'", [$prev, $m]),
+            'orders' => self::n("SELECT COUNT(*) FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ'", [$m]),
+            'agents' => self::n("SELECT COUNT(*) FROM ka_customers WHERE kind IN ('Đại lý','Nhà phân phối') AND status = 'Đang hoạt động'"),
+            'agentsNew' => self::n("SELECT COUNT(*) FROM ka_customers WHERE kind IN ('Đại lý','Nhà phân phối') AND created_at >= ?", [$m]),
+            'deals' => self::n("SELECT COUNT(*) FROM ka_deals WHERE stage NOT IN ('Chốt hợp đồng','Thất bại')"),
+            'dealsValue' => self::n("SELECT COALESCE(SUM(value),0) FROM ka_deals WHERE stage NOT IN ('Chốt hợp đồng','Thất bại')"),
+            'won' => self::n("SELECT COUNT(*) FROM ka_deals WHERE stage = 'Chốt hợp đồng'"),
+            'lost' => self::n("SELECT COUNT(*) FROM ka_deals WHERE stage = 'Thất bại'"),
+            'debt' => self::n("SELECT COALESCE(SUM(total - COALESCE(paid,0)),0) FROM ka_orders WHERE status <> 'Đã huỷ'"),
+            'customers' => self::n('SELECT COUNT(*) FROM ka_customers'),
+        ];
+    }
+
+    private static function p_kinh_doanh(array $info): array
+    {
+        $s = self::salesNumbers();
+        $rate = $s['won'] + $s['lost'] > 0 ? 100 * $s['won'] / ($s['won'] + $s['lost']) : 0;
+        $top = Records::query("SELECT owner, SUM(total) v, COUNT(*) c FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ' AND owner IS NOT NULL GROUP BY owner ORDER BY v DESC LIMIT 5", [self::month()]);
+        return [
+            'stats' => [
+                self::stat('Doanh số tháng (đơn đại lý/sỉ)', money_short($s['month']), num($s['orders']) . ' đơn'),
+                self::stat('Đại lý & NPP đang hoạt động', num($s['agents']), '+' . num($s['agentsNew']) . ' mới tháng này', 'up'),
+                self::stat('Cơ hội đang theo', num($s['deals']), 'giá trị ' . money_short($s['dealsValue'])),
+                self::stat('Công nợ phải thu', money_short($s['debt']), 'tỷ lệ chốt ' . num($rate) . '%'),
+            ],
+            'table' => self::table('deals', 'Cơ hội bán hàng lớn', ['name', 'customer_id', 'value', 'stage', 'owner'], ['where' => "t.stage NOT IN ('Thất bại')"]),
+            'side' => self::side('Top nhân viên kinh doanh tháng', array_map(static fn ($r) => [Users::names()[$r['owner']] ?? $r['owner'], money_short((float) $r['v']) . ' · ' . $r['c'] . ' đơn'], $top), [], url('ql', ['e' => 'orders']), 'Chưa có đơn trong tháng.'),
+            'orders' => self::table('orders', 'Đơn hàng mới', ['code', 'customer_id', 'order_date', 'total', 'status']),
+            'customers' => self::table('customers', 'Khách hàng & đại lý', ['name', 'kind', 'province', 'revenue', 'debt'], ['order' => 'revenue DESC']),
+            'chart' => (static function () {
+                $m = self::months(6);
+                $v = array_fill_keys($m['keys'], 0.0);
+                foreach (Records::query("SELECT DATE_FORMAT(order_date,'%Y-%m') k, SUM(total) v FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ' GROUP BY k", [$m['keys'][0] . '-01']) as $r) {
+                    if (isset($v[$r['k']])) { $v[$r['k']] = round((float) $r['v'] / 1e6, 1); }
+                }
+                return ['title' => 'Doanh số theo tháng (triệu đồng)', 'labels' => $m['labels'], 'values' => array_values($v)];
+            })(),
+            'buttons' => [['Tạo đơn hàng', self::add('orders'), 'plus'], ['Thêm khách hàng / đại lý', self::add('customers'), 'user-plus'], ['Thêm cơ hội', self::add('deals'), 'target'],
+                ['Danh sách đơn', url('ql', ['e' => 'orders']), 'cart']],
+        ];
+    }
+
+    // ------------------------------------------------------------------ Kho
+
+    public static function stockNumbers(): array
+    {
+        return [
+            'value' => self::n('SELECT COALESCE(SUM(m.qty * COALESCE(p.cost,0)),0) FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id'),
+            'skus' => self::n("SELECT COUNT(*) FROM ka_products WHERE status = 'Đang bán' OR status IS NULL"),
+            'in' => self::n("SELECT COALESCE(SUM(qty),0) FROM ka_stock_moves WHERE qty > 0 AND move_date >= ?", [self::month()]),
+            'out' => self::n("SELECT COALESCE(-SUM(qty),0) FROM ka_stock_moves WHERE qty < 0 AND move_date >= ?", [self::month()]),
+            'low' => self::n('SELECT COUNT(*) FROM ka_products p WHERE (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) <= COALESCE(p.min_stock,0) AND (p.status IS NULL OR p.status = \'Đang bán\')'),
+        ];
+    }
+
+    private static function p_kho(array $info): array
+    {
+        $s = self::stockNumbers();
+        $sup = Records::rows('suppliers', ['limit' => 5]);
+        $low = self::table('products', 'Hàng sắp hết (tồn ≤ mức tối thiểu)', ['sku', 'name', 'stock', 'min_stock', 'brand'],
+            ['where' => "(SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = t.id) <= COALESCE(t.min_stock,0) AND (t.status IS NULL OR t.status = 'Đang bán')", 'order' => 'stock ASC']);
+        $low['add'] = self::add('stock_moves');
+        $low['empty'] = 'Không có sản phẩm nào dưới mức tồn tối thiểu.';
+        // 8 tuần nhập / xuất
+        $labels = $in = $out = [];
+        for ($i = 7; $i >= 0; $i--) {
+            $start = date('Y-m-d', strtotime("monday this week -$i week"));
+            $end = date('Y-m-d', strtotime($start . ' +7 day'));
+            $labels[] = date('d/m', strtotime($start));
+            $in[] = self::n('SELECT COALESCE(SUM(qty),0) FROM ka_stock_moves WHERE qty > 0 AND move_date >= ? AND move_date < ?', [$start, $end]);
+            $out[] = self::n('SELECT COALESCE(-SUM(qty),0) FROM ka_stock_moves WHERE qty < 0 AND move_date >= ? AND move_date < ?', [$start, $end]);
+        }
+        $wh = Records::rows('warehouses', ['limit' => 6]);
+        return [
+            'stats' => [
+                self::stat('Giá trị tồn kho (giá vốn)', money_short($s['value'])),
+                self::stat('SKU đang bán', num($s['skus'])),
+                self::stat('Nhập / xuất tháng', num($s['in']) . ' / ' . num($s['out']), 'sản phẩm'),
+                self::stat('Sắp hết hàng', num($s['low']), $s['low'] ? 'cần đặt thêm' : 'đủ hàng', $s['low'] ? 'down' : 'flat'),
+            ],
+            'table' => $low,
+            'side' => self::side('Nhà cung cấp', array_map(static fn ($r) => [$r['name'], trim(($r['supplies'] ?? '') . ' · ' . ($r['phone'] ?? ''), ' ·')], $sup),
+                array_map(static fn ($r) => self::open('suppliers', (int) $r['id']), $sup), url('ql', ['e' => 'suppliers']), 'Chưa có nhà cung cấp.'),
+            'weeks' => ['labels' => $labels, 'in' => $in, 'out' => $out],
+            'warehouses' => array_map(static fn ($w) => [$w['name'], (float) $w['value']], $wh),
+            'moves' => self::table('stock_moves', 'Phiếu nhập / xuất gần đây', ['code', 'move_date', 'kind', 'product_id', 'qty']),
+            'buttons' => [['Nhập / xuất kho', self::add('stock_moves'), 'plus'], ['Sản phẩm / SKU', url('ql', ['e' => 'products']), 'package'],
+                ['Kho hàng', url('ql', ['e' => 'warehouses']), 'store'], ['Nhà cung cấp', url('ql', ['e' => 'suppliers']), 'store']],
+        ];
+    }
+
+    // ------------------------------------------------------------------ Tài chính
+
+    private static function p_tai_chinh(array $info): array
+    {
+        $m = self::month();
+        $thu = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+        $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+        $wait = self::n("SELECT COUNT(*) FROM ka_transactions WHERE status = 'Chờ duyệt'");
+        $debt = self::salesNumbers()['debt'];
+        $mm = self::months(6);
+        $net = array_fill_keys($mm['keys'], 0.0);
+        foreach (Records::query("SELECT DATE_FORMAT(tx_date,'%Y-%m') k, SUM(IF(kind='Thu',amount,-amount)) v FROM ka_transactions WHERE status = 'Đã ghi sổ' AND tx_date >= ? GROUP BY k", [$mm['keys'][0] . '-01']) as $r) {
+            if (isset($net[$r['k']])) { $net[$r['k']] = round((float) $r['v'] / 1e6, 1); }
+        }
+        $cats = Records::query("SELECT COALESCE(category,'Khác') c, SUM(amount) v FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? GROUP BY c ORDER BY v DESC LIMIT 5", [$m]);
+        $debtors = Records::rows('customers', ['where' => "(SELECT COALESCE(SUM(o.total - COALESCE(o.paid,0)),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ') > 0", 'order' => 'debt DESC', 'limit' => 5]);
+        return [
+            'stats' => [
+                self::stat('Tổng thu tháng', money_short($thu)),
+                self::stat('Tổng chi tháng', money_short($chi)),
+                self::stat('Chênh lệch thu – chi', money_short($thu - $chi), $thu - $chi >= 0 ? 'dương' : 'âm', $thu - $chi >= 0 ? 'flat' : 'down'),
+                self::stat('Phiếu chờ duyệt', num($wait), 'công nợ phải thu ' . money_short($debt)),
+            ],
+            'chart' => ['title' => 'Thu – chi ròng 6 tháng (triệu đồng)', 'labels' => $mm['labels'], 'values' => array_map(static fn ($v) => max(0, $v), array_values($net))],
+            'table' => self::table('transactions', 'Thu – chi gần đây', ['code', 'tx_date', 'kind', 'category', 'amount', 'status']),
+            'side' => self::side('Công nợ đại lý / khách hàng', array_map(static fn ($r) => [$r['name'], 'Còn nợ ' . vnd((float) $r['debt'])], $debtors),
+                array_map(static fn ($r) => self::open('customers', (int) $r['id']), $debtors), url('ql', ['e' => 'customers']), 'Không có công nợ.'),
+            'costs' => array_map(static fn ($r) => [$r['c'], (float) $r['v']], $cats),
+            'totals' => ['thu' => $thu, 'chi' => $chi],
+            'buttons' => [['Lập phiếu thu / chi', self::add('transactions'), 'plus'], ['Sổ thu chi', url('ql', ['e' => 'transactions']), 'wallet']],
+        ];
+    }
+
+    // ------------------------------------------------------------------ Nhân sự
+
+    private static function p_nhan_su(array $info): array
+    {
+        $period = date('Y-m');
+        $total = self::n("SELECT COUNT(*) FROM ka_employees WHERE status <> 'Nghỉ việc' OR status IS NULL");
+        $probation = self::n("SELECT COUNT(*) FROM ka_employees WHERE status = 'Thử việc'");
+        $new = self::n('SELECT COUNT(*) FROM ka_employees WHERE start_date >= ?', [self::month()]);
+        $kpi = self::n('SELECT AVG(LEAST(150, 100 * actual / NULLIF(target,0))) FROM ka_kpis WHERE period = ?', [$period]);
+        $bd = Records::query("SELECT id, name, birthday FROM ka_employees WHERE MONTH(birthday) = MONTH(CURDATE()) AND (status <> 'Nghỉ việc' OR status IS NULL) ORDER BY DAY(birthday)");
+        return [
+            'stats' => [
+                self::stat('Tổng nhân sự', num($total), num(count(Users::all(true))) . ' có tài khoản'),
+                self::stat('Đang thử việc', num($probation)),
+                self::stat('Vào làm tháng này', num($new)),
+                self::stat('KPI trung bình tháng', $kpi ? num($kpi) . '%' : '—', 'kỳ ' . $period),
+            ],
+            'table' => self::table('kpis', 'KPI tháng ' . date('m/Y'), ['employee_id', 'department_id', 'metric', 'target', 'actual', 'rate'], ['filters' => ['period' => $period], 'limit' => 12], ['period' => $period]),
+            'side' => self::side('Sinh nhật tháng ' . date('n'), array_map(static fn ($r) => [$r['name'], date('d/m', strtotime($r['birthday']))], $bd),
+                array_map(static fn ($r) => self::open('employees', (int) $r['id']), $bd), '', 'Không có sinh nhật trong tháng.'),
+            'employees' => self::table('employees', 'Hồ sơ nhân sự', ['name', 'position', 'department_id', 'phone', 'status']),
+            'buttons' => [['Thêm nhân sự', self::add('employees'), 'user-plus'], ['Giao KPI', self::add('kpis'), 'target'], ['Hồ sơ nhân sự', url('ql', ['e' => 'employees']), 'idcard'],
+                ['Phòng ban', url('ql', ['e' => 'departments']), 'users']],
+        ];
+    }
+
+    // ------------------------------------------------------------------ Marketing & KOL
+
+    private static function p_marketing(array $info): array
+    {
+        $run = "status = 'Đang chạy'";
+        $budget = self::n("SELECT COALESCE(SUM(budget),0) FROM ka_campaigns WHERE $run");
+        $spend = self::n("SELECT COALESCE(SUM(spend),0) FROM ka_campaigns WHERE $run");
+        $rev = self::n("SELECT COALESCE(SUM(revenue),0) FROM ka_campaigns WHERE $run");
+        $ev = Records::query("SELECT 'events' e, id, title n, start_at d FROM ka_events WHERE start_at >= NOW() AND kind IN ('Livestream','Sự kiện')
+            UNION ALL SELECT 'kol_bookings', id, title, air_at FROM ka_kol_bookings WHERE air_at >= NOW() AND status <> 'Đã huỷ' ORDER BY d LIMIT 5");
+        return [
+            'stats' => [
+                self::stat('Ngân sách đang chạy', money_short($budget), 'đã chi ' . ($budget ? num(100 * $spend / $budget) : 0) . '%'),
+                self::stat('Doanh thu từ quảng cáo', money_short($rev)),
+                self::stat('Chiến dịch đang chạy', num(self::n("SELECT COUNT(*) FROM ka_campaigns WHERE $run"))),
+                self::stat('ROAS trung bình', $spend > 0 ? num($rev / $spend, 1) : '—'),
+            ],
+            'table' => self::table('campaigns', 'Chiến dịch đang chạy', ['name', 'channel', 'budget', 'spend', 'roas', 'status'], ['where' => "t.status <> 'Hoàn thành'"]),
+            'side' => self::side('Lịch nội dung & livestream', array_map(static fn ($r) => [$r['n'], date('d/m H:i', strtotime($r['d']))], $ev),
+                array_map(static fn ($r) => self::open($r['e'], (int) $r['id']), $ev), '', 'Chưa có lịch sắp tới.'),
+            'buttons' => [['Tạo chiến dịch', self::add('campaigns'), 'plus'], ['Tất cả chiến dịch', url('ql', ['e' => 'campaigns']), 'megaphone']],
+        ];
+    }
+
+    private static function p_kol_koc(array $info): array
+    {
+        $m = self::month();
+        $up = Records::rows('kol_bookings', ['where' => "t.air_at >= NOW() AND t.status <> 'Đã huỷ'", 'order' => 'air_at ASC', 'limit' => 5]);
+        $kols = Records::options('kols');
+        return [
+            'stats' => [
+                self::stat('KOL/KOC đang hợp tác', num(self::n("SELECT COUNT(*) FROM ka_kols WHERE status = 'Đang hợp tác'")), num(self::n('SELECT COUNT(*) FROM ka_kols')) . ' trong danh sách'),
+                self::stat('Livestream / booking tháng', num(self::n("SELECT COUNT(*) FROM ka_kol_bookings WHERE air_at >= ? AND status <> 'Đã huỷ'", [$m]))),
+                self::stat('Đơn từ KOC tháng', num(self::n("SELECT COALESCE(SUM(orders),0) FROM ka_kol_bookings WHERE air_at >= ?", [$m]))),
+                self::stat('Doanh thu KOC tháng', money_short(self::n("SELECT COALESCE(SUM(revenue),0) FROM ka_kol_bookings WHERE air_at >= ?", [$m]))),
+            ],
+            'table' => self::table('kols', 'Bảng xếp hạng KOL/KOC', ['name', 'platform', 'followers', 'orders', 'revenue', 'status'], ['order' => 'revenue DESC']),
+            'side' => self::side('Lịch livestream', array_map(static fn ($r) => [$r['title'], date('d/m H:i', strtotime($r['air_at'])) . ' · ' . ($kols[(int) $r['kol_id']] ?? '')], $up),
+                array_map(static fn ($r) => self::open('kol_bookings', (int) $r['id']), $up), url('ql', ['e' => 'kol_bookings']), 'Chưa có lịch sắp tới.'),
+            'buttons' => [['Thêm KOL/KOC', self::add('kols'), 'user-plus'], ['Đặt lịch live / booking', self::add('kol_bookings'), 'video'], ['Danh sách KOL', url('ql', ['e' => 'kols']), 'users']],
+        ];
+    }
+
+    // ------------------------------------------------------------------ Tri thức, chiến lược, báo cáo, cài đặt
+
+    private static function p_tri_thuc(array $info): array
+    {
+        $cats = Records::query("SELECT COALESCE(category,'Khác') c, COUNT(*) n FROM ka_docs GROUP BY c ORDER BY n DESC");
+        return [
+            'stats' => [
+                self::stat('Tài liệu', num(self::n('SELECT COUNT(*) FROM ka_docs')), '+' . num(self::n('SELECT COUNT(*) FROM ka_docs WHERE created_at >= ?', [self::month()])) . ' tháng này', 'up'),
+                self::stat('Quy trình chuẩn (SOP)', num(self::n("SELECT COUNT(*) FROM ka_docs WHERE category = 'Quy trình (SOP)'"))),
+                self::stat('Tài liệu đào tạo', num(self::n("SELECT COUNT(*) FROM ka_docs WHERE category = 'Đào tạo'"))),
+                self::stat('Người đóng góp', num(self::n('SELECT COUNT(DISTINCT created_by) FROM ka_docs'))),
+            ],
+            'table' => self::table('docs', 'Tài liệu mới', ['title', 'category', 'created_by', 'updated_at']),
+            'side' => self::side('Danh mục', array_map(static fn ($r) => [$r['c'], $r['n'] . ' tài liệu'], $cats),
+                array_map(static fn ($r) => url('ql', ['e' => 'docs', 'category' => $r['c']]), $cats), '', 'Chưa có tài liệu.'),
+            'buttons' => [['Thêm tài liệu', self::add('docs'), 'plus'], ['Tất cả tài liệu', url('ql', ['e' => 'docs']), 'book']],
+        ];
+    }
+
+    private static function p_quan_tri_chien_luoc(array $info): array
+    {
+        $all = self::n('SELECT COUNT(*) FROM ka_goals');
+        return [
+            'stats' => [
+                self::stat('Mục tiêu chiến lược', num($all), num(self::n("SELECT COUNT(*) FROM ka_goals WHERE status = 'Đúng tiến độ'")) . ' đúng tiến độ'),
+                self::stat('Tiến độ trung bình', num(self::n('SELECT AVG(LEAST(100, 100 * current / NULLIF(target,0))) FROM ka_goals')) . '%'),
+                self::stat('Chậm tiến độ', num(self::n("SELECT COUNT(*) FROM ka_goals WHERE status = 'Chậm tiến độ'")), '', 'down'),
+                self::stat('Hoàn thành', num(self::n("SELECT COUNT(*) FROM ka_goals WHERE status = 'Hoàn thành'"))),
+            ],
+            'table' => self::table('goals', 'Mục tiêu chiến lược', ['name', 'owner', 'progress', 'status'], ['limit' => 10]),
+            'goals' => Records::rows('goals', ['limit' => 50]),
+            'buttons' => [['Thêm mục tiêu', self::add('goals'), 'plus'], ['Tất cả mục tiêu', url('ql', ['e' => 'goals']), 'target']],
+        ];
+    }
+
+    private static function p_bao_cao(array $info): array
+    {
+        $rev = self::revenueByMonth(6);
+        $m = self::month();
+        $thisMonth = end($rev['values']);
+        $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+        $mkt = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? AND category IN ('Quảng cáo','KOL / KOC')", [$m]);
+        $rows = []; $links = [];
+        foreach (Records::defs() as $k => $d) {
+            if (Perm::can($d['module'])) {
+                $rows[] = [$d['title'], num(self::n('SELECT COUNT(*) FROM ka_' . $k)) . ' ' . $d['one'], 'ok|Xuất Excel'];
+                $links[] = url('ql-csv', ['e' => $k]);
+            }
+        }
+        return [
+            'stats' => [
+                self::stat('Doanh thu tháng (mọi kênh)', money_short($thisMonth)),
+                self::stat('Chi phí tháng', money_short($chi)),
+                self::stat('Chi marketing / doanh thu', $thisMonth > 0 ? num(100 * $mkt / $thisMonth) . '%' : '—'),
+                self::stat('Khách hàng mới tháng', num(self::n('SELECT COUNT(*) FROM ka_customers WHERE created_at >= ?', [$m]))),
+            ],
+            'chart' => ['title' => 'Doanh thu 6 tháng (triệu đồng) · đơn tay + TikTok + Shopee', 'labels' => $rev['labels'], 'values' => array_map(static fn ($v) => round($v / 1e6, 1), $rev['values'])],
+            'table' => ['title' => 'Xuất dữ liệu ra Excel', 'real' => true, 'cols' => ['Dữ liệu', 'Số lượng', 'Tải về'], 'rows' => $rows, 'links' => $links],
+            'side' => self::side('Báo cáo nhanh', [['Doanh số đại lý', 'Trang Kinh doanh'], ['Thu chi, công nợ', 'Trang Tài chính'], ['Tồn kho', 'Trang Kho'], ['KPI nhân sự', 'Trang Nhân sự']],
+                [url('kinh-doanh'), url('tai-chinh'), url('kho'), url('nhan-su')]),
+            'buttons' => [['Dữ liệu các phân hệ', url('du-lieu'), 'database']],
+        ];
+    }
+
+    private static function p_cai_dat(array $info): array
+    {
+        $users = Users::all();
+        $ai = env('ANTHROPIC_API_KEY') !== null || env('OPENAI_API_KEY') !== null;
+        return [
+            'stats' => [
+                self::stat('Tài khoản', num(count($users)), num(count(array_filter($users, static fn ($u) => $u['level'] === 'admin'))) . ' quản trị'),
+                self::stat('Phòng ban', num(self::n('SELECT COUNT(*) FROM ka_departments'))),
+                self::stat('Thương hiệu', '3', 'KING ALAN, Q.P, ALAN Farm'),
+                self::stat('Kết nối sàn', num(self::n('SELECT COUNT(*) FROM tiktok_shops') + self::n('SELECT COUNT(*) FROM shopee_shops')), 'shop đã uỷ quyền'),
+            ],
+            'table' => ['title' => 'Thiết lập', 'real' => true, 'cols' => ['Mục', 'Mô tả', 'Trạng thái'],
+                'rows' => [
+                    ['Tài khoản & phân quyền', 'Thêm nhân sự, cấp quyền theo phân hệ, khoá tài khoản', 'ok|Đang dùng'],
+                    ['Phòng ban', 'Danh sách phòng ban, trưởng phòng', 'ok|Đang dùng'],
+                    ['Cơ sở dữ liệu', 'MySQL trên VPS, tự tạo bảng khi cập nhật', 'ok|Đã kết nối'],
+                    ['Kết nối sàn TMĐT', 'TikTok Shop, Shopee', 'info|Xem trang kết nối'],
+                    ['KA AI', 'Mô hình AI trả lời bằng dữ liệu thật', $ai ? 'ok|Đã cấu hình' : 'warn|Cần API key'],
+                ],
+                'links' => [Perm::isAdmin() ? url('tai-khoan') : '', url('ql', ['e' => 'departments']), url('du-lieu'), url('ka-ket-noi'), url('ka-ai')]],
+            'buttons' => Perm::isAdmin() ? [['Tài khoản & phân quyền', url('tai-khoan'), 'users'], ['Phòng ban', url('ql', ['e' => 'departments']), 'users']] : [],
+        ];
+    }
+
+    /** Số liệu cho trang Tổng quan (tính khi trang mở). */
+    public static function overview(): ?array
+    {
+        if (!Records::ready()) {
+            return null;
+        }
+        try {
+            $rev = self::revenueByMonth(6);
+            $m = self::month();
+            $prevStart = date('Y-m-01', strtotime($m . ' -1 month'));
+            $vals = $rev['values'];
+            $cur = end($vals);
+            $prev = $vals[count($vals) - 2] ?? 0;
+            $thu = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+            $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
+            $chiPrev = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? AND tx_date < ?", [$prevStart, $m]);
+            $channels = ['Đại lý / sỉ (đơn tay)' => self::n("SELECT COALESCE(SUM(total),0) FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ'", [$m])];
+            foreach (['TikTok Shop' => 'tiktok_orders', 'Shopee' => 'shopee_orders'] as $n => $t) {
+                $channels[$n] = self::n("SELECT COALESCE(SUM(total_amount),0) FROM $t WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL')", [strtotime($m)]);
+            }
+            $feed = Records::query("(SELECT 'tasks' e, id, CONCAT('Việc mới: ', title) t, created_at c FROM ka_tasks ORDER BY id DESC LIMIT 5)
+                UNION ALL (SELECT 'orders', id, CONCAT('Đơn hàng ', code, ': ', FORMAT(total, 0, 'de_DE'), ' đ'), created_at FROM ka_orders ORDER BY id DESC LIMIT 5)
+                UNION ALL (SELECT 'approvals', id, CONCAT('Đề xuất: ', title, ' (', COALESCE(status,''), ')'), created_at FROM ka_approvals ORDER BY id DESC LIMIT 5)
+                UNION ALL (SELECT 'customers', id, CONCAT('Khách hàng mới: ', name), created_at FROM ka_customers ORDER BY id DESC LIMIT 3)
+                ORDER BY c DESC LIMIT 5");
+            $goal = Records::query('SELECT name, target, current FROM ka_goals WHERE target > 0 ORDER BY deadline IS NULL, deadline LIMIT 1')[0] ?? null;
+            return [
+                'revenue' => $cur, 'revenue_prev' => $prev, 'months' => $rev['labels'], 'series' => $vals,
+                'profit' => $thu - $chi, 'chi' => $chi, 'chi_prev' => $chiPrev,
+                'projects' => self::n("SELECT COUNT(*) FROM ka_projects WHERE status NOT IN ('Hoàn thành','Tạm dừng')"),
+                'projects_late' => self::n("SELECT COUNT(*) FROM ka_projects WHERE status = 'Chậm tiến độ' OR (status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < CURDATE())"),
+                'staff' => self::n("SELECT COUNT(*) FROM ka_employees WHERE status <> 'Nghỉ việc' OR status IS NULL") ?: count(Users::all(true)),
+                'channels' => $channels,
+                'feed' => $feed,
+                'top' => Records::rows('projects', ['where' => "t.status <> 'Hoàn thành'", 'limit' => 3]),
+                'events' => Records::rows('events', ['where' => 't.start_at >= CURDATE()', 'order' => 'start_at ASC', 'limit' => 4]),
+                'goal' => $goal,
+                'late_tasks' => self::n("SELECT COUNT(*) FROM ka_tasks WHERE status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < NOW()"),
+                'pending' => self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt'"),
+            ];
+        } catch (Throwable $e) {
+            error_log('overview: ' . $e->getMessage());
+            return null;
+        }
+    }
+}

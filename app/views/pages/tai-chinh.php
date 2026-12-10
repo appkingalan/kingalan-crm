@@ -6,9 +6,12 @@
         <div class="dash-col">
             <div class="row c21">
                 <section class="panel">
-                    <?= ph('chart', $c['title'], data_tag(false)) ?>
+                    <?= ph('chart', $c['title'], data_tag(!empty($info['real']))) ?>
                     <?= chart_bars($c['labels'], $c['values'], ['labels' => true, 'height' => 230]) ?>
                 </section>
+                <?php if (isset($info['costs'])): ?>
+                    <?= donut_panel('pie', 'Cơ cấu chi phí tháng', $info['costs'], money_short($info['totals']['chi']), 'tổng chi') ?>
+                <?php else: ?>
                 <section class="panel">
                     <?= ph('pie', 'Cơ cấu chi phí tháng', data_tag(false)) ?>
                     <div class="donut-wrap">
@@ -21,6 +24,7 @@
                         </ul>
                     </div>
                 </section>
+                <?php endif; ?>
             </div>
             <?= table_panel($info['table'], 'file') ?>
             <div class="row c2">

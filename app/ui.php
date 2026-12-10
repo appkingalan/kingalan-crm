@@ -34,7 +34,7 @@ function num(float|int $n, int $dec = 0): string
 function data_tag(bool $real, string $realText = 'Dữ liệu thật'): string
 {
     return $real
-        ? '<span class="data-tag real" title="Lấy từ TikTok Shop / Shopee đã kết nối">' . e($realText) . '</span>'
+        ? '<span class="data-tag real" title="Lấy từ dữ liệu thật của công ty (CSDL, TikTok Shop, Shopee)">' . e($realText) . '</span>'
         : '<span class="data-tag" title="Số liệu minh hoạ, chưa nối dữ liệu thật">Dữ liệu mẫu</span>';
 }
 
@@ -239,28 +239,53 @@ function kpi_row(array $stats, array $icons = []): string
     return $out . '</div>';
 }
 
-/** Khung bảng từ 'table' của pages.php. */
+/** Khung bảng từ 'table' của pages.php. Bảng dữ liệu thật (Live.php) có thêm: real, add, more, links, empty. */
 function table_panel(array $t, string $icon = 'file', string $right = ''): string
 {
-    $out = '<section class="panel">' . ph($icon, $t['title'], $right !== '' ? $right : data_tag(false)) . '<div class="tbl-wrap"><table class="tbl"><thead><tr>';
+    if ($right === '') {
+        $right = !empty($t['real'])
+            ? (!empty($t['add']) ? '<a class="live-add" href="' . e($t['add']) . '">' . icon('plus', 'ico xs') . ' Thêm</a>' : '')
+              . (!empty($t['more']) ? '<a class="more" href="' . e($t['more']) . '">Xem tất cả ' . icon('arrow-right', 'ico xs') . '</a>' : '') . data_tag(true)
+            : data_tag(false);
+    }
+    $out = '<section class="panel">' . ph($icon, $t['title'], $right) . '<div class="tbl-wrap"><table class="tbl' . (!empty($t['links']) ? ' rec-tbl' : '') . '"><thead><tr>';
     foreach ($t['cols'] as $c) { $out .= '<th>' . e($c) . '</th>'; }
     $out .= '</tr></thead><tbody>';
-    foreach ($t['rows'] as $row) {
-        $out .= '<tr>';
-        foreach ($row as $c) { $out .= '<td>' . cell_html((string) $c) . '</td>'; }
+    foreach ($t['rows'] as $i => $row) {
+        $link = $t['links'][$i] ?? null;
+        $out .= $link ? '<tr data-href="' . e($link) . '">' : '<tr>';
+        foreach (array_values($row) as $j => $c) {
+            $html = cell_html((string) $c);
+            $out .= '<td>' . ($link && $j === 0 ? '<a href="' . e($link) . '">' . $html . '</a>' : $html) . '</td>';
+        }
         $out .= '</tr>';
+    }
+    if (!$t['rows'] && !empty($t['real'])) {
+        $out .= '<tr><td colspan="' . count($t['cols']) . '" class="muted" style="text-align:center;padding:18px">' . e($t['empty'] ?? 'Chưa có dữ liệu.')
+            . (!empty($t['add']) ? ' <a class="gold" href="' . e($t['add']) . '">Thêm ngay</a>' : '') . '</td></tr>';
     }
     return $out . '</tbody></table></div></section>';
 }
 
-/** Khung danh sách từ 'side' của pages.php. */
+/** Khung danh sách từ 'side' của pages.php (Live.php thêm: real, links, more, empty). */
 function list_panel(array $side, string $icon = 'bell', string $itemIcon = 'dot'): string
 {
-    $out = '<section class="panel">' . ph($icon, $side['title']) . '<ul class="list">';
-    foreach ($side['items'] as [$a, $b]) {
-        $out .= '<li>' . icon($itemIcon) . '<span class="t" style="white-space:normal">' . e($a) . '<br><small class="muted">' . e($b) . '</small></span></li>';
+    $right = !empty($side['real']) ? (!empty($side['more']) ? more_link_url($side['more']) : '') . data_tag(true) : '';
+    $out = '<section class="panel">' . ph($icon, $side['title'], $right) . '<ul class="list">';
+    foreach ($side['items'] as $i => [$a, $b]) {
+        $text = '<span class="t" style="white-space:normal">' . e($a) . '<br><small class="muted">' . e($b) . '</small></span>';
+        $link = $side['links'][$i] ?? null;
+        $out .= '<li>' . icon($itemIcon) . ($link ? '<a class="t" style="white-space:normal" href="' . e($link) . '">' . e($a) . '<br><small class="muted">' . e($b) . '</small></a>' : $text) . '</li>';
+    }
+    if (!$side['items'] && !empty($side['real'])) {
+        $out .= '<li class="muted">' . e($side['empty'] ?? 'Chưa có dữ liệu.') . '</li>';
     }
     return $out . '</ul></section>';
+}
+
+function more_link_url(string $href, string $label = 'Xem tất cả'): string
+{
+    return '<a class="more" href="' . e($href) . '">' . e($label) . ' ' . icon('arrow-right', 'ico xs') . '</a>';
 }
 
 /** Banner không cần ảnh: tiêu đề + nút + biểu tượng phát sáng bên phải. */
@@ -272,16 +297,38 @@ function hero_deco(string $icon, string $title, string $sub, string $extra = '',
     return '<section class="hero">' . '<div class="hero-text"><span class="hero-ico">' . icon($icon) . '</span><div><h1>' . e($title) . '</h1><p>' . e($sub) . '</p>' . $extra . '</div></div>' . $right . '</section>';
 }
 
-/** Nút hành động trong banner: links (trang thật) + actions (bản mẫu). */
+/** Nút hành động trong banner: buttons (dữ liệu thật: [nhãn, url, icon]), links (trang thật), actions (bản mẫu). */
 function hero_buttons(array $info, bool $sample = true): string
 {
     $out = '';
+    foreach ($info['buttons'] ?? [] as $i => [$label, $href, $ic]) {
+        $out .= '<a class="' . ($i === 0 ? 'btn-gold' : 'btn-ghost') . '" href="' . e($href) . '">' . icon($ic, 'ico sm') . e($label) . '</a>';
+    }
     foreach ($info['links'] ?? [] as $label => $target) {
         $out .= '<a class="btn-gold" href="' . e(url($target)) . '">' . icon('link', 'ico sm') . e($label) . '</a>';
     }
     foreach ($info['actions'] ?? [] as $i => $label) {
-        $out .= '<button type="button" class="' . ($i === 0 && empty($info['links']) ? 'btn-gold' : 'btn-ghost') . '" data-demo="' . e($label) . '">' . ($i === 0 ? icon('plus', 'ico sm') : '') . e($label) . '</button>';
+        $out .= '<button type="button" class="' . ($i === 0 && empty($info['links']) && empty($info['buttons']) ? 'btn-gold' : 'btn-ghost') . '" data-demo="' . e($label) . '">' . ($i === 0 ? icon('plus', 'ico sm') : '') . e($label) . '</button>';
     }
-    if ($sample) { $out .= data_tag(false); }
+    if ($sample) { $out .= data_tag(!empty($info['real'])); }
     return $out !== '' ? '<div class="hero-btns">' . $out . '</div>' : '';
+}
+
+/** Khung biểu đồ vành khuyên từ dữ liệu thật. $items: [[nhãn, giá trị], ...] */
+function donut_panel(string $icon, string $title, array $items, string $big, string $small, bool $real = true, int $size = 140): string
+{
+    $colors = ['#f2c351', '#2f80ff', '#46d35a', '#b06bff', '#ff7a59', '#b9c2d6', '#35d0c8'];
+    $total = array_sum(array_column($items, 1));
+    $seg = []; $legend = '';
+    foreach (array_values($items) as $i => [$label, $v]) {
+        $c = $colors[$i % count($colors)];
+        $seg[] = [$label, $v, $c];
+        $legend .= '<li><i style="background:' . $c . ';color:' . $c . '"></i><span>' . e($label) . '</span><b>' . ($total > 0 ? num(100 * $v / $total) : 0) . '%</b></li>';
+    }
+    if (!$total) {
+        $seg = [['Chưa có', 1, '#3a4a6b']];
+        $legend = '<li class="muted">Chưa có dữ liệu</li>';
+    }
+    return '<section class="panel">' . ph('pie', $title, data_tag($real)) . '<div class="donut-wrap">' . chart_donut($seg, $big, $small, $size)
+        . '<ul class="legend" style="min-width:140px;gap:8px">' . $legend . '</ul></div></section>';
 }

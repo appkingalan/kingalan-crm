@@ -5,23 +5,28 @@
     <div class="dash-grid">
         <div class="dash-col">
             <div class="row c3">
-                <?php foreach ([['Ra mắt serum Q.P mùa Tết', 'Marketing', 78, 'qp-cosmetique.png'], ['Mở 20 đại lý ALAN Farm miền Tây', 'Kinh doanh', 45, 'alan-farm.png'], ['Hệ thống KING ALAN AI OS', 'Ban Công nghệ', 20, 'ka-mark.png']] as [$n, $o, $v, $logo]): ?>
-                    <section class="panel proj-card">
+                <?php
+                $cards = [['Ra mắt serum Q.P mùa Tết', 'Marketing', 78, 'qp-cosmetique.png', ''], ['Mở 20 đại lý ALAN Farm miền Tây', 'Kinh doanh', 45, 'alan-farm.png', ''], ['Hệ thống KING ALAN AI OS', 'Ban Công nghệ', 20, 'ka-mark.png', '']];
+                if (isset($info['cards'])) {
+                    $logos = ['Q.P Cosmétique' => 'qp-cosmetique.png', 'ALAN Farm' => 'alan-farm.png'];
+                    $cards = array_map(static fn ($p) => [$p['name'], Users::names()[$p['owner']] ?? ($p['status'] ?? ''), (float) $p['progress'], $logos[$p['brand'] ?? ''] ?? 'ka-mark.png', url('ql', ['e' => 'projects', 'id' => $p['id']])], $info['cards']);
+                }
+                foreach ($cards as [$n, $o, $v, $logo, $href]): ?>
+                    <<?= $href ? 'a href="' . e($href) . '"' : 'section' ?> class="panel proj-card">
                         <div class="proj"><img src="<?= e(asset('img/' . $logo)) ?>" alt=""><span><b style="font-size:14.5px"><?= e($n) ?></b><br><small class="muted"><?= e($o) ?></small></span><?= ring($v, $v >= 70 ? '#3ecf8e' : '#f2c351', 64) ?></div>
                         <?= bar($v) ?>
-                    </section>
+                    </<?= $href ? 'a' : 'section' ?>>
                 <?php endforeach; ?>
             </div>
             <?= table_panel($info['table'], 'layers') ?>
             <div class="row c2">
                 <section class="panel">
-                    <?= ph('pie', 'Trạng thái dự án', data_tag(false)) ?>
+                    <?php $dn = $info['donut'] ?? [['Đúng tiến độ', 10, '#46d35a'], ['Chậm tiến độ', 3, '#f2c351'], ['Tạm dừng', 1, '#b9c2d6']]; $dt = array_sum(array_column($dn, 1)); ?>
+                    <?= ph('pie', 'Trạng thái dự án', data_tag(isset($info['donut']))) ?>
                     <div class="donut-wrap">
-                        <?= chart_donut([['Đúng tiến độ', 10, '#46d35a'], ['Chậm tiến độ', 3, '#f2c351'], ['Tạm dừng', 1, '#b9c2d6']], '14', 'dự án', 130) ?>
+                        <?= chart_donut($dt ? $dn : [['Chưa có', 1, '#3a4a6b']], num($dt), 'dự án', 130) ?>
                         <ul class="legend" style="min-width:140px;gap:8px">
-                            <li><i style="background:#46d35a;color:#46d35a"></i><span>Đúng tiến độ</span><b>10</b></li>
-                            <li><i style="background:#f2c351;color:#f2c351"></i><span>Chậm tiến độ</span><b>3</b></li>
-                            <li><i style="background:#b9c2d6;color:#b9c2d6"></i><span>Tạm dừng</span><b>1</b></li>
+                            <?php foreach ($dn as [$l, $v, $c]): ?><li><i style="background:<?= $c ?>;color:<?= $c ?>"></i><span><?= e($l) ?></span><b><?= num($v) ?></b></li><?php endforeach; ?>
                         </ul>
                     </div>
                 </section>

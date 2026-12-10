@@ -1,0 +1,80 @@
+<?php
+/** @var array $def @var array $res @var array $filters @var int $pg @var int $per @var ?string $flash */
+$cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
+$q = (string) ($_GET['q'] ?? '');
+$query = array_filter(['e' => $def['key'], 'q' => $q] + $filters + ['mine' => $_GET['mine'] ?? ''], static fn ($v) => $v !== '');
+$pages = (int) ceil($res['total'] / $per);
+$here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
+?>
+<div class="dash">
+    <?= hero_deco($def['icon'], $def['title'], 'Có ' . num($res['total']) . ' ' . $def['one'] . ($q !== '' || array_filter($filters) ? ' khớp điều kiện lọc' : '') . '. Bấm vào một dòng để xem, sửa, bình luận.',
+        '<div class="hero-btns"><a class="btn-gold" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) . '">' . icon('plus', 'ico sm') . 'Thêm ' . e($def['one']) . '</a>'
+        . '<a class="btn-ghost" href="' . e(url('ql-csv', $query)) . '">' . icon('download', 'ico sm') . 'Xuất Excel</a>'
+        . (isset($def['page']) ? '<a class="btn-ghost" href="' . e(url($def['page'])) . '">' . icon('chart', 'ico sm') . 'Bảng điều hành</a>' : '') . data_tag(true) . '</div>') ?>
+    <?php require __DIR__ . '/_flash.php'; ?>
+    <?php require __DIR__ . '/_tabs.php'; ?>
+
+    <form class="panel rec-filter" method="get" action="/">
+        <input type="hidden" name="p" value="ql"><input type="hidden" name="e" value="<?= e($def['key']) ?>">
+        <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="Tìm <?= e($def['one']) ?>..."></label>
+        <?php foreach ($def['filters'] ?? [] as $col): $f = $def['fields'][$col]; ?>
+            <select name="<?= e($col) ?>" onchange="this.form.submit()" aria-label="<?= e($f['label']) ?>">
+                <option value=""><?= e($f['label']) ?>: tất cả</option>
+                <?php
+                $opts = match ($f['type']) {
+                    'select' => array_combine($f['options'], $f['options']),
+                    'user' => Users::names(),
+                    'ref' => Records::options($f['ref']),
+                    default => array_column(Records::query("SELECT DISTINCT `$col` v FROM {$def['table']} WHERE `$col` IS NOT NULL ORDER BY v DESC LIMIT 50"), 'v', 'v'),
+                };
+                foreach ($opts as $v => $l): ?>
+                    <option value="<?= e($v) ?>" <?= (string) $v === $filters[$col] ? 'selected' : '' ?>><?= e($l) ?></option>
+                <?php endforeach; ?>
+            </select>
+        <?php endforeach; ?>
+        <label class="rec-check"><input type="checkbox" name="mine" value="1" <?= ($_GET['mine'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Của tôi</label>
+        <button class="btn-ghost sm" type="submit">Lọc</button>
+        <?php if (count($query) > 1): ?><a class="more" href="<?= e(url('ql', ['e' => $def['key']])) ?>">Xoá lọc</a><?php endif; ?>
+    </form>
+
+    <section class="panel">
+        <?php if (!$res['rows']): ?>
+            <div class="rec-empty">
+                <?= icon($def['icon']) ?>
+                <h2><?= $q !== '' || array_filter($filters) ? 'Không có kết quả' : 'Chưa có ' . e($def['one']) . ' nào' ?></h2>
+                <p class="muted">Bấm "Thêm <?= e($def['one']) ?>" để nhập dữ liệu đầu tiên.</p>
+                <a class="btn-gold" href="<?= e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) ?>"><?= icon('plus', 'ico sm') ?> Thêm <?= e($def['one']) ?></a>
+            </div>
+        <?php else: ?>
+            <div class="tbl-wrap">
+                <table class="tbl rec-tbl">
+                    <thead><tr>
+                        <?php foreach ($cols as $c): $t = Records::colType($def, $c); ?>
+                            <th class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>"><?= e(Records::colLabel($def, $c)) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($res['rows'] as $r): $link = url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here]); ?>
+                            <tr data-href="<?= e($link) ?>">
+                                <?php foreach ($cols as $i => $c): $t = Records::colType($def, $c); ?>
+                                    <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>">
+                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
+                                    </td>
+                                <?php endforeach; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($pages > 1): ?>
+                <nav class="rec-pager">
+                    <?php for ($i = 1; $i <= $pages; $i++): ?>
+                        <?php if ($i === 1 || $i === $pages || abs($i - $pg) <= 2): ?>
+                            <a class="<?= $i === $pg ? 'on' : '' ?>" href="<?= e(url('ql', $query + ['trang' => $i])) ?>"><?= $i ?></a>
+                        <?php elseif (abs($i - $pg) === 3): ?><span>…</span><?php endif; ?>
+                    <?php endfor; ?>
+                </nav>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+</div>

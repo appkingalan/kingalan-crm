@@ -88,6 +88,8 @@ jobs:
           # Đưa code về đúng bản trên GitHub. Không đụng tới file không có trong git
           # (.user.ini, .env, storage/, uploads...) nên không mất dữ liệu trên server.
           git reset --hard "origin/$BRANCH" || fail "git reset lỗi."
+          # Thư mục lưu tệp tải lên (ngoài public/), PHP (user www) cần ghi được.
+          mkdir -p storage/uploads && { chgrp www storage storage/uploads 2>/dev/null && chmod 2775 storage storage/uploads || chmod 2777 storage storage/uploads; } || true
           if [ -f composer.json ] && command -v composer >/dev/null 2>&1; then
             composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader || fail "composer install lỗi."
           fi
