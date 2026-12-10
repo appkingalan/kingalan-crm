@@ -327,10 +327,19 @@ final class TikTokShop
         if ($access === '' || $refresh === '') {
             throw new TikTokShopError('TikTok không trả về token.');
         }
-        // TikTok trả thời điểm hết hạn dạng Unix timestamp; phòng khi là số giây thì cộng thêm thời gian hiện tại.
+        // TikTok trả thời điểm hết hạn dạng Unix timestamp (có app trả mili-giây, hoặc số rất lớn = gần như vĩnh viễn);
+        // phòng khi là số giây thì cộng thêm thời gian hiện tại. Giới hạn tối đa 10 năm cho vừa cột INT UNSIGNED.
         $abs = static function (mixed $v, int $fallback): int {
             $v = (int) $v;
-            return $v <= 0 ? time() + $fallback : ($v < 1_000_000_000 ? time() + $v : $v);
+            if ($v <= 0) {
+                return time() + $fallback;
+            }
+            if ($v < 1_000_000_000) {
+                $v += time();
+            } elseif ($v > 100_000_000_000) {
+                $v = intdiv($v, 1000);
+            }
+            return min($v, time() + 10 * 365 * 86400);
         };
         return [$access, $refresh, $abs($tok['access_token_expire_in'] ?? 0, 6 * 86400), $abs($tok['refresh_token_expire_in'] ?? 0, 30 * 86400)];
     }
