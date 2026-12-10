@@ -12,6 +12,8 @@ define('APP_PATH', __DIR__);
 require APP_PATH . '/helpers.php';
 require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
+require APP_PATH . '/ui.php';
+require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
 
