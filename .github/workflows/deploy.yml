@@ -1,0 +1,67 @@
+name: Deploy to VPS
+
+# Mỗi lần có code mới trên nhánh main -> tự động cập nhật app.kingalan.com.vn
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}   # cho phép bấm "Run workflow" bằng tay trong tab Actions
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_DIR: /www/wwwroot/app.kingalan.com.vn
+      BRANCH: main
+    steps:
+      - name: Prepare SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_HOST" ]; then
+            echo "::error::Chưa khai báo secret VPS_SSH_KEY hoặc VPS_HOST (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${VPS_PORT:-22}" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Pull latest code on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=20 \
+            "${VPS_USER:-root}@${VPS_HOST}" \
+            "APP_DIR='$APP_DIR' BRANCH='$BRANCH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_DIR"
+          # aaPanel tạo thư mục web với chủ sở hữu "www"; git (chạy bằng root) cần được phép đọc.
+          git config --global --get-all safe.directory | grep -qx "$APP_DIR" \
+            || git config --global --add safe.directory "$APP_DIR"
+          git fetch --prune origin "$BRANCH"
+          # Đưa code về đúng bản trên GitHub. Không đụng tới file không có trong git
+          # (.user.ini, .env, storage/, uploads...) nên không mất dữ liệu trên server.
+          git reset --hard "origin/$BRANCH"
+          if [ -f composer.json ] && command -v composer >/dev/null 2>&1; then
+            COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          fi
+          # PHP của aaPanel chạy bằng user www. .user.ini bị khoá (chattr +i) nên bỏ qua lỗi của file đó.
+          chown -R www:www "$APP_DIR" 2>/dev/null || true
+          echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
+          REMOTE
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
