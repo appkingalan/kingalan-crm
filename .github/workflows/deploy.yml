@@ -43,23 +43,33 @@ jobs:
         run: |
           set -euo pipefail
           ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=20 \
-            "${VPS_USER:-root}@${VPS_HOST}" \
+            "${VPS_USER:-ubuntu}@${VPS_HOST}" \
             "APP_DIR='$APP_DIR' BRANCH='$BRANCH' bash -s" <<'REMOTE'
           set -euo pipefail
           cd "$APP_DIR"
-          # aaPanel tạo thư mục web với chủ sở hữu "www"; git (chạy bằng root) cần được phép đọc.
-          git config --global --get-all safe.directory | grep -qx "$APP_DIR" \
-            || git config --global --add safe.directory "$APP_DIR"
-          git fetch --prune origin "$BRANCH"
+          # Nếu user SSH (vd: ubuntu) không có quyền ghi vào thư mục web thì dùng sudo (không hỏi mật khẩu).
+          SUDO=""
+          if [ "$(id -u)" != "0" ] && [ ! -w "$APP_DIR/.git" ]; then
+            SUDO="sudo -n"
+          fi
+          # Khi chạy qua sudo, vẫn dùng SSH key của user hiện tại để lấy code từ GitHub (deploy key).
+          export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new"
+          for k in "$HOME/.ssh/id_ed25519" "$HOME/.ssh/id_rsa"; do
+            if [ -f "$k" ]; then
+              GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+              break
+            fi
+          done
+          # safe.directory: thư mục do aaPanel tạo (chủ sở hữu www) khác user đang chạy git.
+          G() { $SUDO env GIT_SSH_COMMAND="$GIT_SSH_COMMAND" git -c safe.directory="$APP_DIR" "$@"; }
+          G fetch --prune origin "$BRANCH"
           # Đưa code về đúng bản trên GitHub. Không đụng tới file không có trong git
           # (.user.ini, .env, storage/, uploads...) nên không mất dữ liệu trên server.
-          git reset --hard "origin/$BRANCH"
+          G reset --hard "origin/$BRANCH"
           if [ -f composer.json ] && command -v composer >/dev/null 2>&1; then
-            COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+            $SUDO env COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           fi
-          # PHP của aaPanel chạy bằng user www. .user.ini bị khoá (chattr +i) nên bỏ qua lỗi của file đó.
-          chown -R www:www "$APP_DIR" 2>/dev/null || true
-          echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
+          echo "Deployed commit: $(G rev-parse --short HEAD) - $(G log -1 --pretty=%s)"
           REMOTE
 
       - name: Clean up key

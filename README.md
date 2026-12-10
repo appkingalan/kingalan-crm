@@ -13,7 +13,7 @@ CRM King Alan (PHP 8.3) chạy tại https://app.kingalan.com.vn trên VPS aaPan
 | Tên | Giá trị |
 |---|---|
 | `VPS_HOST` | `103.82.32.70` |
-| `VPS_USER` | `root` |
+| `VPS_USER` | `ubuntu` (kết quả lệnh `whoami` trên VPS) |
 | `VPS_PORT` | cổng SSH (bỏ trống nếu là 22) |
 | `VPS_SSH_KEY` | private key `~/.ssh/github_actions` tạo trên VPS |
 
