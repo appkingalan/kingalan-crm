@@ -63,6 +63,7 @@ $isActive = static fn (string $p): bool => $p === $active;
                 <div class="dropdown-menu">
                     <div class="dropdown-head"><?= e($user['role']) ?></div>
                     <a href="<?= e(url('cai-dat')) ?>"><?= icon('settings', 'ico sm') ?> Cài đặt</a>
+                    <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
                         <?= csrf_field() ?>
                         <button type="submit"><?= icon('logout', 'ico sm') ?> Đăng xuất</button>

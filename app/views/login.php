@@ -1,4 +1,4 @@
-<?php /** @var ?string $error @var bool $configured @var string $old */ ?>
+<?php /** @var ?string $error @var bool $needsSetup @var bool $noAccount @var ?string $dbError @var string $old */ ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -28,11 +28,17 @@
             <h2>Đăng nhập</h2>
             <p class="muted">Chào mừng trở lại văn phòng.</p>
 
-            <?php if (!$configured): ?>
+            <?php if ($needsSetup): ?>
+                <div class="alert ok">
+                    Hệ thống chưa có tài khoản nào.
+                    <a class="btn-gold sm" href="<?= e(url('setup')) ?>">Tạo tài khoản quản trị</a>
+                </div>
+            <?php elseif ($dbError): ?>
+                <div class="alert warn">Chưa kết nối được cơ sở dữ liệu: <?= e($dbError) ?></div>
+            <?php elseif ($noAccount): ?>
                 <div class="alert warn">
-                    Chưa có tài khoản quản trị. Tạo file <code>.env</code> trong thư mục website trên VPS
-                    (cùng cấp thư mục <code>public</code>) với các dòng <code>KA_ADMIN_USER</code> và
-                    <code>KA_ADMIN_PASSWORD</code>, xem mẫu trong <code>.env.example</code>.
+                    Chưa có tài khoản. Khai báo <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code>
+                    trong file <code>.env</code> (cùng cấp thư mục <code>public</code>) rồi tải lại trang này.
                 </div>
             <?php endif; ?>
             <?php if ($error): ?>
