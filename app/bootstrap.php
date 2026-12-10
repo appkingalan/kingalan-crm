@@ -12,6 +12,7 @@ define('APP_PATH', __DIR__);
 require APP_PATH . '/helpers.php';
 require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
+require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
 
 load_env(BASE_PATH . '/.env');
