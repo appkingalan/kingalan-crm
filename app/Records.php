@@ -89,6 +89,7 @@ final class Records
             'ka_ai_messages' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, role VARCHAR(12) NOT NULL, content MEDIUMTEXT NOT NULL,
                 model VARCHAR(60) NULL, tokens_in INT UNSIGNED NOT NULL DEFAULT 0, tokens_out INT UNSIGNED NOT NULL DEFAULT 0, ms INT UNSIGNED NOT NULL DEFAULT 0,
                 error TINYINT(1) NOT NULL DEFAULT 0, archived TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY u (username, archived, id)',
+            'ka_settings' => 'k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by VARCHAR(64) NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
             'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
         ];
     }

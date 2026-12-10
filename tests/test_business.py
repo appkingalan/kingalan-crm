@@ -1,6 +1,6 @@
 # Kiểm thử nghiệp vụ: tạo dữ liệu ở mọi phân hệ, đơn hàng trừ kho, công nợ, phê duyệt, chat, xuất Excel.
 # Chạy trên CSDL TRỐNG (tạo tài khoản quản trị hoang / matkhau123).
-import sys, os, re, json
+import sys, os, re, json, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from http_client import *
 FAILS=[]
@@ -48,6 +48,15 @@ h=get('?p=ql-csv&e=orders'); ok('Mã đơn' in h and 'NPP Miền Trung' in h,'cs
 h=get('?p=chat'); room=re.search(r'data-live-chat="(\d+)"',h).group(1)
 r,u=post('?p=chat-api&a=send',{'a':'send','room':room,'body':'Xin chào cả nhà','after':'0'},h); ok('Xin chào' in r,'chat send')
 r=get('?p=chat-api&a=messages&room='+room); ok('Xin chào' in r,'chat read')
+# Dashboard CFO: CEO đặt hạn mức, khoản trong hạn mức tự chuyển CFO duyệt
+h=get('?p=ql&e=employees&q='+urllib.parse.quote('Phạm Thúy Vy')); vyid=re.search(r'e=employees&amp;id=(\d+)',h).group(1)
+r,u=post('?p=tai-khoan-luu',{'name':'Phạm Thúy Vy','username':'thuyvy','role':'CFO','level':'staff','modules[]':['tai-chinh'],'active':'1','password':'Matkhau@123','password_confirm':'Matkhau@123','employee_id':vyid})
+r,u=post('?p=tc-han-muc',{'limit':'20tr'}); ok('20.000.000' in r and 'Duyệt chi' in r,'CFO limit set')
+r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':'Thanh toán in bao bì','kind':'Thanh toán','amount':'5tr','level':'Bình thường'})
+ok('value="thuyvy" selected' in r and 'trong hạn mức' in r,'small payment routed to CFO')
+r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':'Thanh toán máy đóng gói','kind':'Thanh toán','amount':'90tr','level':'Cao'})
+ok('cần <b>CEO</b>' in r,'large payment needs CEO')
+h=get('?p=tai-chinh'); ok('Cần CEO' in h and 'CFO duyệt' in h and 'Biên lợi nhuận gộp' in h,'CFO dashboard lists payments')
 # Ý tưởng CEO -> kế hoạch -> gửi duyệt -> CEO duyệt -> tự tạo dự án, việc, hồ sơ
 r,u=post('?p=ql-save',{'e':'ideas','id':'0','title':'Mở kênh livestream ALAN Farm','brand':'ALAN Farm','budget':'80tr','priority':'Cao','status':'Mới','description':'Bán rau hữu cơ qua live mỗi tối'})
 ok('y-tuong' in u,'idea saved -> workspace')

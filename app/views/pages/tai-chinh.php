@@ -26,15 +26,41 @@
                 </section>
                 <?php endif; ?>
             </div>
+            <?php if (isset($info['payments'])): $lim = Finance::limit(); $nm = Users::names(); ?>
+                <section class="panel" id="duyet-chi">
+                    <?= ph('shield', 'Dashboard CFO · Duyệt chi', '<a class="more" href="' . e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Thanh toán'])) . '">' . icon('plus', 'ico xs') . ' Đề xuất chi</a>') ?>
+                    <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+                    <div class="cfo-limit">
+                        <div><small class="muted">Hạn mức CFO <?= e(Finance::cfo() ? '(' . ($nm[Finance::cfo()] ?? '') . ')' : '(chưa gắn tài khoản CFO)') ?> tự duyệt mỗi khoản</small>
+                            <strong><?= $lim > 0 ? e(vnd($lim)) : 'Chưa đặt' ?></strong>
+                            <small class="muted"><?= $lim > 0 ? 'Khoản lớn hơn tự chuyển CEO duyệt.' : 'Mọi khoản chi đang chuyển CEO duyệt.' ?></small></div>
+                        <?php if (Perm::isAdmin()): ?>
+                            <form method="post" action="<?= e(url('tc-han-muc')) ?>" class="form cfo-limit-form">
+                                <?= csrf_field() ?>
+                                <label><span>CEO đặt hạn mức (VD: 20tr)</span><input name="limit" value="<?= $lim > 0 ? e(number_format($lim, 0, ',', '.')) : '' ?>" placeholder="20.000.000" data-num></label>
+                                <button class="btn-gold"><?= icon('check', 'ico sm') ?> Lưu</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                    <ul class="list">
+                        <?php foreach ($info['payments'] as $p): $over = (int) $p['amount'] > $lim; ?>
+                            <li><?= icon('wallet') ?><a class="t" href="<?= e(url('ql', ['e' => 'approvals', 'id' => $p['id']])) ?>"><?= e($p['title']) ?><br><small class="muted"><?= e($p['kind']) ?> · <?= e($nm[$p['created_by']] ?? '') ?> · người duyệt: <?= e($nm[$p['approver']] ?? 'Quản trị') ?></small></a>
+                                <span><b><?= e(money_short((float) $p['amount'])) ?></b> <?= cell_html(($over ? 'warn|Cần CEO' : 'ok|CFO duyệt')) ?></span></li>
+                        <?php endforeach; ?>
+                        <?php if (!$info['payments']): ?><li class="muted">Không có khoản chi nào đang chờ duyệt.</li><?php endif; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'file') ?>
             <div class="row c2">
                 <?= list_panel($info['side'], 'clock', 'clock') ?>
                 <section class="panel">
-                    <?= ph('target', 'Chỉ số tài chính', data_tag(false)) ?>
+                    <?= ph('target', 'Chỉ số tài chính', data_tag(isset($info['ratios']))) ?>
                     <div class="hbars">
-                        <?php foreach ([['Biên lợi nhuận gộp', 48], ['Biên lợi nhuận ròng', 27], ['Tỷ lệ thu hồi công nợ', 86], ['Ngân sách đã dùng', 71]] as [$n, $v]): ?>
-                            <div style="grid-template-columns:minmax(0,1fr) 120px 44px"><span><?= e($n) ?></span><?= bar($v, 'gold') ?><b><?= $v ?>%</b></div>
+                        <?php foreach ($info['ratios'] ?? [] as [$n, $v, $note]): ?>
+                            <div style="grid-template-columns:minmax(0,1fr) 120px 52px"><span><?= e($n) ?><br><small class="muted"><?= e($note) ?></small></span><?= $v === null ? '<span class="muted" style="font-size:12px">chưa có dữ liệu</span>' : bar(min(100, max(0, $v)), 'gold') ?><b><?= $v === null ? '—' : num($v, 1) . '%' ?></b></div>
                         <?php endforeach; ?>
+                        <?php if (!isset($info['ratios'])): ?><p class="muted">Chưa kết nối cơ sở dữ liệu.</p><?php endif; ?>
                     </div>
                 </section>
             </div>

@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -206,6 +206,10 @@ switch ($page) {
         if (!$row || $method !== 'POST' || !in_array($decision, ['Đã duyệt', 'Từ chối', 'Chờ duyệt'], true)
             || !(Perm::isAdmin() || $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager()))) {
             deny($shared, 'Chỉ người được chỉ định duyệt (hoặc quản trị) mới duyệt được đề xuất này.');
+        }
+        if ($decision === 'Đã duyệt' && ($why = Finance::blocks($row, $user['username']))) {
+            flash('rec', 'bad|' . $why);
+            redirect(safe_back($_POST['back'] ?? null, url('ql', ['e' => 'approvals', 'id' => $id])));
         }
         Records::pdo()->prepare('UPDATE ka_approvals SET status = ?, decision_note = ?, approver = COALESCE(approver, ?) WHERE id = ?')
             ->execute([$decision, trim((string) ($_POST['note'] ?? '')) ?: null, $user['username'], $id]);
@@ -516,4 +520,17 @@ switch ($page) {
         @set_time_limit(90);
         session_write_close();
         json_out(Ai::ask($q));
+    // ------------------------------------------------------------ Tài chính: hạn mức duyệt chi của CFO (CEO / quản trị đặt)
+    case 'tc-han-muc':
+        if ($method !== 'POST' || !Perm::isAdmin()) {
+            deny($shared, 'Chỉ CEO / quản trị đặt được hạn mức duyệt chi.');
+        }
+        $lim = (int) Records::parse(['type' => 'money'], $_POST['limit'] ?? '');
+        Settings::set('cfo_limit', (string) max(0, $lim));
+        Records::log('sua', 'settings', 0, 'Đặt hạn mức CFO tự duyệt mỗi khoản chi: ' . vnd($lim));
+        if (($cfo = Finance::cfo()) && $cfo !== $user['username']) {
+            Notify::send($cfo, 'wallet', $user['name'] . ' đặt hạn mức duyệt chi của bạn: ' . vnd($lim) . ' mỗi khoản.', url('tai-chinh'));
+        }
+        flash('rec', 'ok|Đã đặt hạn mức CFO duyệt: ' . vnd($lim) . ' mỗi khoản.');
+        redirect(url('tai-chinh'));
 }

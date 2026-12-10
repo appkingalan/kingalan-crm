@@ -373,7 +373,32 @@ final class Live
                 array_map(static fn ($r) => self::open('customers', (int) $r['id']), $debtors), url('ql', ['e' => 'customers']), 'Không có công nợ.'),
             'costs' => array_map(static fn ($r) => [$r['c'], (float) $r['v']], $cats),
             'totals' => ['thu' => $thu, 'chi' => $chi],
+            'ratios' => self::ratios($m, $thu, $chi),
+            'payments' => Records::query("SELECT id, title, kind, amount, approver, created_by, level FROM ka_approvals WHERE status = 'Chờ duyệt' AND kind IN ('Thanh toán','Mua hàng','Ngân sách') ORDER BY FIELD(level,'Khẩn cấp','Cao','Bình thường'), id DESC LIMIT 8"),
             'buttons' => [['Lập phiếu thu / chi', self::add('transactions'), 'plus'], ['Sổ thu chi', url('ql', ['e' => 'transactions']), 'wallet']],
+        ];
+    }
+
+    /** Chỉ số tài chính tính từ dữ liệu thật tháng này (null = chưa đủ dữ liệu). */
+    private static function ratios(string $m, float $thu, float $chi): array
+    {
+        $rev = $cost = 0.0;
+        $costs = array_column(Records::query('SELECT id, cost FROM ka_products'), 'cost', 'id');
+        foreach (Records::query("SELECT items FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ'", [$m]) as $o) {
+            foreach (json_decode((string) $o['items'], true) ?: [] as $i) {
+                $rev += $i['qty'] * $i['price'];
+                $cost += $i['qty'] * (float) ($costs[$i['product_id']] ?? 0);
+            }
+        }
+        $tot = self::n("SELECT COALESCE(SUM(total),0) FROM ka_orders WHERE status <> 'Đã huỷ'");
+        $paid = self::n("SELECT COALESCE(SUM(LEAST(COALESCE(paid,0), total)),0) FROM ka_orders WHERE status <> 'Đã huỷ'");
+        $bud = self::n("SELECT COALESCE(SUM(budget),0) FROM ka_campaigns WHERE status = 'Đang chạy'");
+        $spend = self::n("SELECT COALESCE(SUM(spend),0) FROM ka_campaigns WHERE status = 'Đang chạy'");
+        return [
+            ['Biên lợi nhuận gộp (đơn tháng này)', $rev > 0 ? 100 * ($rev - $cost) / $rev : null, 'theo giá vốn sản phẩm'],
+            ['Tỷ lệ thu hồi công nợ', $tot > 0 ? 100 * $paid / $tot : null, 'đã thu / tổng giá trị đơn'],
+            ['Chi / thu tháng này', $thu > 0 ? 100 * $chi / $thu : null, 'theo sổ thu chi'],
+            ['Ngân sách quảng cáo đã dùng', $bud > 0 ? 100 * $spend / $bud : null, 'chiến dịch đang chạy'],
         ];
     }
 
