@@ -516,6 +516,8 @@ final class Live
             'side' => self::side('Danh mục', array_map(static fn ($r) => [$r['c'], $r['n'] . ' tài liệu'], $cats),
                 array_map(static fn ($r) => url('ql', ['e' => 'docs', 'category' => $r['c']]), $cats), '', 'Chưa có tài liệu.'),
             'buttons' => [['Thêm tài liệu', self::add('docs'), 'plus'], ['Tất cả tài liệu', url('ql', ['e' => 'docs']), 'book']],
+            'cats' => array_column($cats, 'n', 'c'),
+            'training' => self::table('docs', 'Tài liệu đào tạo', ['title', 'created_by', 'updated_at'], ['where' => "t.category = 'Đào tạo'"], ['category' => 'Đào tạo']),
         ];
     }
 
@@ -603,6 +605,131 @@ final class Live
         return array_map(static fn ($r) => ['id' => (int) $r['id'], 'code' => $r['code'], 'name' => $r['name'], 'position' => $r['position'],
             'department' => $r['department'], 'department_id' => $r['department_id'] !== null ? (int) $r['department_id'] : null, 'username' => $r['username'],
             'online' => $r['last_seen'] !== null && strtotime($r['last_seen']) > time() - 600, 'status' => $r['status'], 'gender' => $r['gender']], $rows);
+    }
+
+    /** Thương hiệu & Sản phẩm: đếm từ ka_products, doanh thu theo sản phẩm từ dòng hàng của đơn tay (ka_orders.items). */
+    private static function p_thuong_hieu(array $info): array
+    {
+        $brands = Records::def('products')['fields']['brand']['options'];
+        $statuses = Records::def('products')['fields']['status']['options'];
+        $byBrand = array_fill_keys($brands, ['total' => 0, 'selling' => 0, 'dev' => 0, 'revenue' => 0.0, 'stock' => 0.0]);
+        $byStatus = array_fill_keys($statuses, 0);
+        $products = Records::query('SELECT p.id, p.sku, p.name, p.brand, p.status, p.price, p.min_stock, p.launch_date,
+            (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock FROM ka_products p ORDER BY p.brand, p.name');
+        $prod = [];
+        foreach ($products as $p) {
+            $st = $p['status'] ?: 'Đang bán';
+            $byStatus[$st] = ($byStatus[$st] ?? 0) + 1;
+            $b = $p['brand'] ?: 'Chưa gán thương hiệu';
+            $byBrand[$b] ??= ['total' => 0, 'selling' => 0, 'dev' => 0, 'revenue' => 0.0, 'stock' => 0.0];
+            $byBrand[$b]['total']++;
+            $byBrand[$b]['selling'] += $st === 'Đang bán' ? 1 : 0;
+            $byBrand[$b]['dev'] += in_array($st, ['Đang phát triển', 'Chuẩn bị ra mắt'], true) ? 1 : 0;
+            $byBrand[$b]['stock'] += (float) $p['stock'];
+            $prod[(int) $p['id']] = $p + ['revenue' => 0.0, 'qty' => 0.0];
+        }
+        // Doanh thu 12 tháng theo sản phẩm (đơn tay, không tính đơn huỷ)
+        $m = self::months(12);
+        $monthly = array_fill_keys($m['keys'], 0.0);
+        $from = $m['keys'][0] . '-01';
+        foreach (Records::query("SELECT order_date, items FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ' AND items IS NOT NULL", [$from]) as $o) {
+            foreach (json_decode((string) $o['items'], true) ?: [] as $it) {
+                $v = (float) ($it['qty'] ?? 0) * (float) ($it['price'] ?? 0);
+                $k = substr((string) $o['order_date'], 0, 7);
+                if (isset($monthly[$k])) { $monthly[$k] += $v; }
+                $id = (int) ($it['product_id'] ?? 0);
+                if (isset($prod[$id])) {
+                    $prod[$id]['revenue'] += $v;
+                    $prod[$id]['qty'] += (float) ($it['qty'] ?? 0);
+                    $b = $prod[$id]['brand'] ?: 'Chưa gán thương hiệu';
+                    $byBrand[$b]['revenue'] += $v;
+                }
+            }
+        }
+        $top = array_values(array_filter($prod, static fn ($p) => $p['revenue'] > 0));
+        usort($top, static fn ($a, $b) => $b['revenue'] <=> $a['revenue']);
+        $dev = array_values(array_filter($prod, static fn ($p) => in_array($p['status'], ['Đang phát triển', 'Chuẩn bị ra mắt'], true)));
+        usort($dev, static fn ($a, $b) => strcmp((string) ($a['launch_date'] ?: '9999'), (string) ($b['launch_date'] ?: '9999')));
+        return [
+            'brand' => [
+                'count' => count($products), 'by_brand' => $byBrand, 'by_status' => $byStatus,
+                'top' => array_slice($top, 0, 5), 'dev' => $dev, 'stopped' => array_values(array_filter($prod, static fn ($p) => $p['status'] === 'Ngừng')),
+                'chart' => ['labels' => $m['labels'], 'values' => array_map(static fn ($v) => round($v / 1e6, 1), array_values($monthly))],
+                'launch_soon' => count(array_filter($dev, static fn ($p) => $p['status'] === 'Chuẩn bị ra mắt')),
+                'next_launch' => $dev[0]['launch_date'] ?? null,
+            ],
+            'sku_table' => self::table('products', 'Danh mục sản phẩm (SKU)', ['sku', 'name', 'brand', 'price', 'stock', 'status'], ['order' => 'brand, name', 'limit' => 50]),
+        ];
+    }
+
+    /** TMĐT: trạng thái từng sàn và số đơn / doanh thu 30 ngày đã đồng bộ (không có số mẫu). */
+    private static function p_tmdt(array $info): array
+    {
+        $safe = static function (callable $fn, $def) {
+            try {
+                return $fn();
+            } catch (Throwable) {
+                return $def;
+            }
+        };
+        $from = strtotime('today') - 29 * 86400;
+        $rows = $links = $side = [];
+        $shopsTotal = $orders = 0; $rev = 0.0;
+        foreach (['TikTok Shop' => [TikTokShop::class, 'tiktok_orders', 'tiktok'], 'Shopee' => [Shopee::class, 'shopee_orders', 'shopee']] as $name => [$cls, $table, $page]) {
+            $configured = $safe(static fn () => $cls::configured(), false);
+            $shops = $safe(static fn () => count($cls::shops()), 0);
+            $o = $safe(static fn () => Records::query("SELECT COUNT(*) c, COALESCE(SUM(total_amount),0) v FROM $table WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL')", [$from])[0], ['c' => 0, 'v' => 0]);
+            $shopsTotal += $shops; $orders += (int) $o['c']; $rev += (float) $o['v'];
+            $status = $shops > 0 ? 'ok|Đã kết nối' : ($configured ? 'warn|Chưa kết nối shop' : 'info|Chưa cấu hình');
+            $rows[] = [$name, num($shops), num((int) $o['c']), money_short((float) $o['v']), $status];
+            $links[] = url($page);
+            if ($shops === 0) {
+                $side[] = [$name . ': ' . ($configured ? 'chưa kết nối shop' : 'chưa cấu hình khoá app'), $configured ? 'Mở trang ' . $name . ' để bấm kết nối' : 'Cần thêm khoá app vào .env trên máy chủ'];
+            }
+        }
+        $rows[] = ['Lazada', '—', '—', '—', 'info|Chưa làm'];
+        $rows[] = ['Website', '—', '—', '—', 'info|Chưa làm'];
+        $links[] = ''; $links[] = '';
+        $sku = Metrics::skuCount();
+        return [
+            'stats' => [
+                self::stat('Shop đã kết nối', num($shopsTotal), 'TikTok Shop + Shopee'),
+                self::stat('Đơn 30 ngày', num($orders), 'đã trừ đơn huỷ'),
+                self::stat('Doanh thu 30 ngày', money_short($rev)),
+                self::stat('SKU trên sàn', $sku !== null ? num($sku) : '0', $sku !== null ? '' : 'chưa đồng bộ sản phẩm'),
+            ],
+            'table' => ['title' => 'Hiệu quả theo sàn (30 ngày)', 'real' => true, 'cols' => ['Sàn', 'Shop', 'Đơn 30 ngày', 'Doanh thu 30 ngày', 'Trạng thái'], 'rows' => $rows, 'links' => $links],
+            'side' => self::side('Việc cần làm để có dữ liệu sàn', $side, [], '', 'Các sàn đã kết nối. Đơn hàng tự đồng bộ.'),
+        ];
+    }
+
+    /** KA Kết nối: trạng thái thật của từng kết nối. */
+    private static function p_ka_ket_noi(array $info): array
+    {
+        $count = static function (callable $fn): int {
+            try {
+                return count($fn());
+            } catch (Throwable) {
+                return 0;
+            }
+        };
+        $sp = $count(static fn () => Shopee::shops());
+        $tt = $count(static fn () => TikTokShop::shops());
+        $st = static fn (bool $ok, string $yes, string $no) => ($ok ? 'ok|' . $yes : 'warn|' . $no);
+        $rows = [
+            ['TikTok Shop', 'Đồng bộ đơn hàng, sản phẩm', $st($tt > 0, $tt . ' shop đã kết nối', TikTokShop::configured() ? 'Đã cấu hình app, chưa kết nối shop' : 'Chưa cấu hình (thiếu khoá app trong .env)')],
+            ['Shopee', 'Đồng bộ đơn hàng và tồn kho', $st($sp > 0, $sp . ' shop đã kết nối', Shopee::configured() ? 'Đã cấu hình app, chưa kết nối shop' : 'Chưa cấu hình (thiếu khoá app trong .env)')],
+            ['KA AI (Claude)', 'Trợ lý điều hành, lập kế hoạch', $st(Ai::ready(), 'Đã kết nối', (string) Ai::problem())],
+            ['Cơ sở dữ liệu MySQL', 'Lưu toàn bộ dữ liệu', 'ok|Đang hoạt động'],
+            ['Facebook / Zalo OA', 'Tin nhắn khách hàng, quảng cáo', 'info|Chưa làm (chưa có trong kế hoạch)'],
+            ['Ngân hàng', 'Đối soát thu chi tự động', 'info|Chưa làm (chưa có trong kế hoạch)'],
+        ];
+        $connected = ($tt > 0 ? 1 : 0) + ($sp > 0 ? 1 : 0) + (Ai::ready() ? 1 : 0);
+        return [
+            'stats' => [self::stat('Đã kết nối', num($connected) . '/3', 'TikTok Shop, Shopee, KA AI'), self::stat('Shop TikTok', num($tt)), self::stat('Shop Shopee', num($sp)),
+                self::stat('KA AI', Ai::ready() ? 'Đã kết nối' : 'Chưa kết nối')],
+            'table' => ['title' => 'Kết nối dữ liệu', 'real' => true, 'cols' => ['Dịch vụ', 'Dùng cho', 'Trạng thái'], 'rows' => $rows],
+        ];
     }
 
     /** Số liệu cho trang Tổng quan (tính khi trang mở). */

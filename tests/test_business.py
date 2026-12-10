@@ -80,6 +80,13 @@ j=json.loads(get('?p=ai-api&a=history')); ok(j['ready'] is False and 'ANTHROPIC_
 r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok('chưa được kết nối' in j.get('text',''),'ai offline answer')
 j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==2,'ai history saved')
 r,u=post('?p=ai-api',{'a':'reset'}); j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==0,'ai reset')
+# Thương hiệu & Sản phẩm, TMĐT: chỉ số thật, không còn số mẫu
+r,u=post('?p=ql-save',{'e':'products','id':'0','sku':'AF-GR150','name':'Granola ALAN Farm 150g','brand':'ALAN Farm','unit':'Gói','price':'90.000','status':'Chuẩn bị ra mắt','launch_date':'2027-01-15'})
+h=get('?p=thuong-hieu'); ok('Serum Q.P 30ml' in h and '9 tr' in h and 'Dữ liệu mẫu' not in h,'brand page real top products')
+h=get('?p=thuong-hieu&tab=phat-trien'); ok('Granola ALAN Farm 150g' in h and '15/01/2027' in h,'brand page dev products')
+h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' in h,'brand page sku list')
+for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan']:
+    h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h,'no sample data on '+p)
 for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity']:
     try:
         h=get('?p='+p); b=bad(h)
