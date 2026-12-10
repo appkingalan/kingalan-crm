@@ -4,6 +4,9 @@ $m = Metrics::ecom();
 $d = Metrics::deltaToday();
 $months = [];
 for ($i = 5; $i >= 0; $i--) { $months[] = 'T' . date('n/Y', strtotime("first day of -$i month")); }
+$o = Live::overview();
+$pct = static fn ($a, $b) => $b > 0 ? num(abs(100 * ($a - $b) / $b), 1) . '%' : '';
+$evTone = ['Họp' => 'blue', 'Gặp đối tác' => 'green', 'Sự kiện' => 'red', 'Livestream' => 'gold', 'Đào tạo' => 'purple'];
 ?>
 <div class="dash">
     <div class="row top-goal">
@@ -21,18 +24,33 @@ for ($i = 5; $i >= 0; $i--) { $months[] = 'T' . date('n/Y', strtotime("first day
         </section>
         <a class="panel goal" href="<?= e(url('quan-tri-chien-luoc')) ?>">
             <?= ph('target', 'Mục tiêu tháng ' . date('n'), icon('chevron-right', 'ico sm')) ?>
+            <?php if ($o && $o['goal']): $gp = min(100, 100 * $o['goal']['current'] / $o['goal']['target']); ?>
+                <div class="line"><span class="big"><?= num($gp) ?>%</span><?= bar($gp, 'gold') ?></div>
+                <small><?= e($o['goal']['name']) ?>: <?= num((float) $o['goal']['current']) ?> / <?= num((float) $o['goal']['target']) ?> · <?= data_tag(true) ?></small>
+            <?php elseif ($o): ?>
+                <div class="line"><span class="big">—</span><?= bar(0, 'gold') ?></div>
+                <small>Chưa đặt mục tiêu. Bấm để thêm ở Quản trị chiến lược · <?= data_tag(true) ?></small>
+            <?php else: ?>
             <div class="line"><span class="big">78%</span><?= bar(78, 'gold') ?></div>
             <small>Doanh thu: 100 / 128 tỷ đồng · <?= data_tag(false) ?></small>
+            <?php endif; ?>
         </a>
     </div>
 
     <div class="dash-grid">
         <div class="dash-col">
             <div class="row c4">
+                <?php if ($o): ?>
+                <?= kpi('coins', 'Doanh thu tháng (mọi kênh)', money_short($o['revenue']), $pct($o['revenue'], $o['revenue_prev']), $o['revenue_prev'] > 0 ? 'so với tháng trước' : 'đơn tay + TikTok + Shopee', $o['revenue'] >= $o['revenue_prev'], url('bao-cao')) ?>
+                <?= kpi('trending', 'Thu – chi tháng', money_short($o['profit']), '', 'chi ' . money_short($o['chi']) . ' (sổ thu chi)', $o['profit'] >= 0, url('tai-chinh')) ?>
+                <?= kpi('folder', 'Dự án đang triển khai', num($o['projects']) . ' dự án', '', num($o['projects'] - $o['projects_late']) . ' đúng tiến độ · ' . num($o['projects_late']) . ' cần chú ý', true, url('du-an')) ?>
+                <?= kpi('users', 'Nhân sự', num($o['staff']) . ' nhân viên', '', num($o['late_tasks']) . ' việc quá hạn · ' . num($o['pending']) . ' chờ duyệt', true, url('nhan-su')) ?>
+                <?php else: ?>
                 <?= kpi('coins', 'Doanh thu', '100 tỷ đồng', '12,5%', 'so với tháng trước') ?>
                 <?= kpi('trending', 'Lợi nhuận', '28,5 tỷ đồng', '18,7%', 'so với tháng trước') ?>
                 <?= kpi('folder', 'Dự án đang triển khai', '24 dự án', '', '18 đúng tiến độ · 6 cần chú ý', true, url('du-an')) ?>
                 <?= kpi('users', 'Nhân sự', '320 nhân viên', '5,6%', 'so với tháng trước', true, url('nhan-su')) ?>
+                <?php endif; ?>
             </div>
             <?php if ($m['has']): ?>
             <a class="panel" href="<?= e(url('tmdt')) ?>" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:12px 18px">
@@ -44,9 +62,17 @@ for ($i = 5; $i >= 0; $i--) { $months[] = 'T' . date('n/Y', strtotime("first day
             <?php endif; ?>
             <div class="row c2">
                 <section class="panel">
+                    <?php if ($o): ?>
+                        <?= ph('chart', 'Tăng trưởng doanh thu', data_tag(true), '(6 tháng, mọi kênh)') ?>
+                        <?= chart_line($o['months'], $o['series'], ['fmt' => static fn ($v) => money_short($v), 'labels' => true]) ?>
+                    <?php else: ?>
                     <?= ph('chart', 'Tăng trưởng doanh thu', data_tag(false), '(6 tháng gần nhất)') ?>
                     <?= chart_line($months, [62, 70, 76, 84, 89, 100], ['fmt' => static fn ($v) => num($v) . ' tỷ', 'labels' => true]) ?>
+                    <?php endif; ?>
                 </section>
+                <?php if ($o): $chs = []; foreach ($o['channels'] as $k => $v) { $chs[] = [$k, $v]; } ?>
+                    <?= donut_panel('target', 'Cơ cấu doanh thu tháng theo kênh', $chs, money_short(array_sum($o['channels'])), 'Tổng', true, 180) ?>
+                <?php else: ?>
                 <section class="panel">
                     <?= ph('target', 'Cơ cấu doanh thu theo thương hiệu', data_tag(false)) ?>
                     <div class="donut-wrap">
@@ -58,6 +84,7 @@ for ($i = 5; $i >= 0; $i--) { $months[] = 'T' . date('n/Y', strtotime("first day
                         </ul>
                     </div>
                 </section>
+                <?php endif; ?>
             </div>
         </div>
         <div class="dash-side">
@@ -70,6 +97,35 @@ for ($i = 5; $i >= 0; $i--) { $months[] = 'T' . date('n/Y', strtotime("first day
         </div>
     </div>
 
+    <?php if ($o): ?>
+    <div class="row c3">
+        <section class="panel">
+            <?= ph('bell', 'Hoạt động gần đây', more_link('thong-bao')) ?>
+            <ul class="list">
+                <?php foreach ($o['feed'] as $f): ?>
+                    <li><?= icon(['tasks' => 'tasks', 'orders' => 'cart', 'approvals' => 'shield', 'customers' => 'user-plus'][$f['e']] ?? 'dot') ?><a class="t" href="<?= e(url('ql', ['e' => $f['e'], 'id' => $f['id']])) ?>"><?= e($f['t']) ?></a><time><?= e(date('d/m', strtotime($f['c'])) === date('d/m') ? date('H:i', strtotime($f['c'])) : date('d/m', strtotime($f['c']))) ?></time></li>
+                <?php endforeach; ?>
+                <?php if (!$o['feed']): ?><li class="muted">Chưa có hoạt động. Bắt đầu bằng giao việc, tạo đơn hàng hoặc gửi đề xuất.</li><?php endif; ?>
+            </ul>
+        </section>
+        <section class="panel">
+            <?= ph('flag', 'Tiến độ các dự án trọng điểm', more_link('du-an')) ?>
+            <?php foreach ($o['top'] as $p): $logo = ['Q.P Cosmétique' => 'qp-cosmetique.png', 'ALAN Farm' => 'alan-farm.png'][$p['brand'] ?? ''] ?? 'ka-mark.png'; ?>
+                <a class="proj" href="<?= e(url('ql', ['e' => 'projects', 'id' => $p['id']])) ?>"><img src="<?= e(asset('img/' . $logo)) ?>" alt=""><span><?= e($p['name']) ?></span><b><?= num((float) $p['progress']) ?>%</b><?= bar((float) $p['progress']) ?></a>
+            <?php endforeach; ?>
+            <?php if (!$o['top']): ?><p class="muted">Chưa có dự án. <a class="gold" href="<?= e(url('ql', ['e' => 'projects', 'new' => 1])) ?>">Tạo dự án</a></p><?php endif; ?>
+        </section>
+        <section class="panel">
+            <?= ph('megaphone', 'Lịch & sự kiện sắp tới', more_link('lich-lam-viec')) ?>
+            <ul class="list">
+                <?php foreach ($o['events'] as $ev): ?>
+                    <li><?= icon('calendar') ?><time><?= e(date('d/m', strtotime($ev['start_at'])) === date('d/m') ? date('H:i', strtotime($ev['start_at'])) : date('d/m', strtotime($ev['start_at']))) ?></time><a class="t" href="<?= e(url('ql', ['e' => 'events', 'id' => $ev['id']])) ?>"><?= e($ev['title']) ?></a><span class="pill <?= $evTone[$ev['kind']] ?? 'blue' ?>"><?= e($ev['kind']) ?></span></li>
+                <?php endforeach; ?>
+                <?php if (!$o['events']): ?><li class="muted">Chưa có lịch sắp tới. <a class="gold" href="<?= e(url('ql', ['e' => 'events', 'new' => 1])) ?>">Tạo lịch</a></li><?php endif; ?>
+            </ul>
+        </section>
+    </div>
+    <?php else: ?>
     <div class="row c3">
         <section class="panel">
             <?= ph('bell', 'Hoạt động gần đây', more_link('thong-bao')) ?>
@@ -97,6 +153,8 @@ for ($i = 5; $i >= 0; $i--) { $months[] = 'T' . date('n/Y', strtotime("first day
             </ul>
         </section>
     </div>
+
+    <?php endif; ?>
 
     <?= tiles([
         ['tong-quan', 'Tổng quan', 'chart'], ['kinh-doanh', 'Doanh thu', 'coins'], ['du-an', 'Dự án', 'folder'],

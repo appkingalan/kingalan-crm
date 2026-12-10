@@ -1,0 +1,665 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Bộ máy dữ liệu chung cho mọi phân hệ: tự tạo / nâng cấp bảng MySQL theo app/entities.php,
+ * đọc danh sách (tìm kiếm, lọc, phân trang), lưu, xoá, bình luận, thông báo.
+ */
+final class Records
+{
+    private static ?array $conf = null;
+    private static bool $migrated = false;
+    private static array $optCache = [];
+
+    public static function conf(): array
+    {
+        return self::$conf ??= require APP_PATH . '/entities.php';
+    }
+
+    public static function defs(): array
+    {
+        return self::conf()['entities'];
+    }
+
+    public static function def(string $key): ?array
+    {
+        $d = self::defs()[$key] ?? null;
+        return $d ? $d + ['key' => $key, 'table' => 'ka_' . $key] : null;
+    }
+
+    public static function tone(string $value): ?string
+    {
+        return self::conf()['tones'][$value] ?? null;
+    }
+
+    /** PDO đã sẵn bảng; null nếu chưa nối DB. */
+    public static function pdo(): ?PDO
+    {
+        $pdo = Users::pdo();
+        if ($pdo && !self::$migrated) {
+            self::$migrated = true;
+            self::migrate($pdo);
+        }
+        return $pdo;
+    }
+
+    public static function ready(): bool
+    {
+        try {
+            return self::pdo() !== null;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ Lược đồ
+
+    private static function sqlType(array $f): string
+    {
+        return match ($f['type']) {
+            'textarea' => 'TEXT NULL',
+            'lines' => 'MEDIUMTEXT NULL',
+            'number' => 'DECIMAL(16,2) NULL',
+            'money' => 'BIGINT NULL',
+            'percent' => 'DECIMAL(6,2) NULL',
+            'date' => 'DATE NULL',
+            'datetime' => 'DATETIME NULL',
+            'ref' => 'INT UNSIGNED NULL',
+            'user' => 'VARCHAR(64) NULL',
+            'select' => 'VARCHAR(80) NULL',
+            default => 'VARCHAR(255) NULL',
+        };
+    }
+
+    /** Bảng hệ thống ngoài entities (bình luận, thông báo, chat). */
+    private static function systemTables(): array
+    {
+        return [
+            'ka_comments' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, entity VARCHAR(40) NOT NULL, record_id INT UNSIGNED NOT NULL,
+                username VARCHAR(64) NOT NULL, body TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY er (entity, record_id)',
+            'ka_notifications' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, icon VARCHAR(30) NULL, body VARCHAR(500) NOT NULL,
+                link VARCHAR(255) NULL, read_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY u (username, read_at)',
+            'ka_chat_rooms' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, kind VARCHAR(20) NOT NULL DEFAULT \'group\',
+                department_id INT UNSIGNED NULL, members TEXT NULL, topic VARCHAR(255) NULL, created_by VARCHAR(64) NULL,
+                last_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            'ka_chat_messages' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL,
+                body TEXT NOT NULL, file VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY r (room_id, id)',
+            'ka_activity' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, action VARCHAR(30) NOT NULL, entity VARCHAR(40) NOT NULL,
+                record_id INT UNSIGNED NULL, summary VARCHAR(500) NULL, ip VARCHAR(45) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY e (entity, record_id), KEY c (created_at)',
+            'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
+        ];
+    }
+
+    /** Tạo / bổ sung bảng khi định nghĩa thay đổi (so khớp mã băm, nên bình thường chỉ tốn 1 truy vấn). */
+    private static function migrate(PDO $pdo): void
+    {
+        $pdo->exec('CREATE TABLE IF NOT EXISTS ka_schema (k VARCHAR(40) PRIMARY KEY, v VARCHAR(64) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '4');
+        $st = $pdo->prepare('SELECT v FROM ka_schema WHERE k = ?');
+        $st->execute(['entities']);
+        if ($st->fetchColumn() === $hash) {
+            return;
+        }
+        $opts = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        foreach (self::systemTables() as $t => $cols) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS $t ($cols)$opts");
+        }
+        foreach (array_keys(self::defs()) as $key) {
+            $d = self::def($key);
+            $cols = [];
+            foreach ($d['fields'] as $name => $f) {
+                $cols[$name] = self::sqlType($f);
+            }
+            foreach ($d['hidden'] ?? [] as $name => $type) {
+                $cols[$name] = $type;
+            }
+            $cols['created_by'] = 'VARCHAR(64) NULL';
+            $cols['created_at'] = 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP';
+            $cols['updated_at'] = 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP';
+            $sql = 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
+            foreach ($cols as $c => $t) {
+                $sql .= ", `$c` $t";
+            }
+            $pdo->exec("CREATE TABLE IF NOT EXISTS {$d['table']} ($sql)$opts");
+            $have = array_column($pdo->query("SHOW COLUMNS FROM {$d['table']}")->fetchAll(), 'Field');
+            if (array_diff(array_keys($cols), $have)) {
+                self::backup($pdo, $d['table']);
+            }
+            foreach ($cols as $c => $t) {
+                if (!in_array($c, $have, true)) {
+                    $pdo->exec("ALTER TABLE {$d['table']} ADD COLUMN `$c` $t");
+                }
+            }
+        }
+        self::seed($pdo);
+        $pdo->prepare('REPLACE INTO ka_schema (k, v) VALUES (?, ?)')->execute(['entities', $hash]);
+    }
+
+    /**
+     * Dữ liệu khởi tạo theo cơ cấu chính thức (đặc tả V2.0): phòng ban + 15 nhân sự.
+     * Chỉ thêm cái còn thiếu (so tên phòng / mã nhân viên), không ghi đè, không tạo trùng, không tạo tài khoản đăng nhập.
+     */
+    private static function seed(PDO $pdo): void
+    {
+        $depts = [
+            ['Ban điều hành', null, 'Chiến lược, quyết định kinh doanh, phê duyệt ngân sách và dự án'],
+            ['Tài chính, Kế toán và Kho vận', null, 'Dòng tiền, ngân sách, thu chi, công nợ, chứng từ, tồn kho, nhập xuất, nhà cung cấp'],
+            ['Kế toán', 'Tài chính, Kế toán và Kho vận', 'Thu chi, công nợ, chứng từ, đối soát TMĐT'],
+            ['Design', null, 'Nhận diện thương hiệu, bao bì, hình ảnh sản phẩm, thiết kế quảng cáo'],
+            ['Ecommerce', null, 'Vận hành TikTok Shop, Shopee, flash sale, livestream'],
+            ['MCN/KOL/KOC', null, 'Mạng lưới nhà sáng tạo, booking, affiliate, hoa hồng'],
+            ['Digital Marketing', null, 'Quảng cáo, phân tích hiệu quả, ROAS, CPA, CTR'],
+            ['Media', null, 'Ý tưởng, kịch bản, quay dựng video, lịch đăng'],
+            ['Chăm sóc khách hàng', null, 'Phản hồi, khiếu nại, đánh giá, hoàn trả'],
+        ];
+        $have = array_column($pdo->query('SELECT id, name FROM ka_departments')->fetchAll(), 'id', 'name');
+        $ins = $pdo->prepare('INSERT INTO ka_departments (name, parent_id, note, created_by) VALUES (?, ?, ?, ?)');
+        foreach ($depts as [$name, $parent, $note]) {
+            if (!isset($have[$name])) {
+                $ins->execute([$name, $parent ? ($have[$parent] ?? null) : null, $note, 'he-thong']);
+                $have[$name] = (int) $pdo->lastInsertId();
+            }
+        }
+        $staff = [
+            ['KA000', 'Nguyễn Bảo Hoàng', 'CEO', 'Ban điều hành', null],
+            ['KA014', 'Phạm Thúy Vy', 'CFO', 'Tài chính, Kế toán và Kho vận', 'KA000'],
+            ['KA001', 'Đỗ Định Nguyên Vũ', 'Trưởng phòng', 'Design', 'KA000'],
+            ['KA002', 'Phạm Nhật Hoàng', 'Trưởng phòng', 'Ecommerce', 'KA000'],
+            ['KA003', 'Nguyễn Tấn Tú', 'Nhân viên', 'MCN/KOL/KOC', null],
+            ['KA004', 'Trần Thị Lệ Thuỷ', 'Nhân viên', 'Ecommerce', 'KA002'],
+            ['KA005', 'Mạc Nữ Kim Thùy', 'Nhân viên', 'Ecommerce', 'KA002'],
+            ['KA006', 'Đinh Thị Phương Thảo', 'Nhân viên', 'Chăm sóc khách hàng', null],
+            ['KA007', 'Cao Hoàng Diệu Linh', 'Nhân viên', 'Digital Marketing', null],
+            ['KA008', 'Nguyễn Huỳnh Bảo', 'Nhân viên', 'Digital Marketing', null],
+            ['KA009', 'Đặng Tuyết Nhi', 'Nhân viên', 'Media', null],
+            ['KA010', 'Nguyễn Đỗ Duyên', 'Nhân viên', 'Media', null],
+            ['KA011', 'Lương Bích Thụy', 'Nhân viên', 'Media', null],
+            ['KA012', 'Lê Thị Diễm My', 'Nhân viên', 'Media', null],
+            ['KA013', 'Nguyễn Thị Kim Yến', 'Nhân viên', 'Kế toán', 'KA014'],
+        ];
+        $codes = array_column($pdo->query('SELECT id, code FROM ka_employees WHERE code IS NOT NULL')->fetchAll(), 'id', 'code');
+        $names = array_column($pdo->query('SELECT id, name FROM ka_employees')->fetchAll(), 'id', 'name');
+        $ins = $pdo->prepare("INSERT INTO ka_employees (code, name, position, department_id, status, created_by) VALUES (?, ?, ?, ?, 'Chính thức', 'he-thong')");
+        foreach ($staff as [$code, $name, $pos, $dept]) {
+            if (isset($codes[$code])) {
+                continue;
+            }
+            if (isset($names[$name])) { // đã có người này (nhập tay) => chỉ gắn mã, không tạo trùng
+                $pdo->prepare('UPDATE ka_employees SET code = ? WHERE id = ? AND code IS NULL')->execute([$code, $names[$name]]);
+                $codes[$code] = $names[$name];
+                continue;
+            }
+            $ins->execute([$code, $name, $pos, $have[$dept] ?? null]);
+            $codes[$code] = (int) $pdo->lastInsertId();
+        }
+        foreach ($staff as [$code, , , , $mgr]) {
+            if ($mgr && isset($codes[$mgr])) {
+                $pdo->prepare('UPDATE ka_employees SET manager_id = ? WHERE id = ? AND manager_id IS NULL')->execute([$codes[$mgr], $codes[$code]]);
+            }
+        }
+        // Trưởng phòng đã xác nhận trong đặc tả; phòng khác để trống = chưa bổ nhiệm.
+        foreach (['Ban điều hành' => 'KA000', 'Tài chính, Kế toán và Kho vận' => 'KA014', 'Kế toán' => 'KA014', 'Design' => 'KA001', 'Ecommerce' => 'KA002'] as $d => $code) {
+            if (isset($have[$d], $codes[$code])) {
+                $pdo->prepare('UPDATE ka_departments SET head_employee_id = ? WHERE id = ? AND head_employee_id IS NULL')->execute([$codes[$code], $have[$d]]);
+            }
+        }
+        if ((int) $pdo->query('SELECT COUNT(*) FROM ka_warehouses')->fetchColumn() === 0) {
+            $pdo->exec("INSERT INTO ka_warehouses (name, address, created_by) VALUES ('Kho chính', '', 'he-thong')");
+        }
+    }
+
+    /** Ghi nhật ký hoạt động (ai làm gì, lúc nào). */
+    public static function log(string $action, string $entity, int $id, string $summary): void
+    {
+        try {
+            self::pdo()?->prepare('INSERT INTO ka_activity (username, action, entity, record_id, summary, ip) VALUES (?, ?, ?, ?, ?, ?)')
+                ->execute([Perm::me()['username'] ?: 'he-thong', $action, $entity, $id, mb_substr($summary, 0, 500), $_SERVER['REMOTE_ADDR'] ?? null]);
+        } catch (Throwable) {
+        }
+    }
+
+    // ------------------------------------------------------------------ Đọc
+
+    /** Câu SELECT có kèm các cột tính toán (virtual). */
+    private static function selectSql(array $d): string
+    {
+        $sql = 'SELECT t.*';
+        foreach ($d['virtual'] ?? [] as $name => $v) {
+            $sql .= ', ' . $v['sql'] . ' AS `' . $name . '`';
+        }
+        return $sql . ' FROM ' . $d['table'] . ' t';
+    }
+
+    /**
+     * Danh sách. $o: q (từ khoá), filters [cột => giá trị], where (SQL thô + params), order, limit, offset.
+     * @return array{rows: array, total: int}
+     */
+    public static function list(string $key, array $o = []): array
+    {
+        $d = self::def($key);
+        $pdo = self::pdo();
+        if (!$d || !$pdo) {
+            return ['rows' => [], 'total' => 0];
+        }
+        [$where, $params] = self::whereSql($d, $o);
+        $order = $o['order'] ?? $d['order'] ?? 'id DESC';
+        $limit = max(1, min(1000, (int) ($o['limit'] ?? 50)));
+        $offset = max(0, (int) ($o['offset'] ?? 0));
+        $st = $pdo->prepare(self::selectSql($d) . $where . ' ORDER BY ' . $order . ", t.id DESC LIMIT $limit OFFSET $offset");
+        $st->execute($params);
+        $rows = $st->fetchAll();
+        $total = count($rows) + $offset;
+        if (count($rows) === $limit || $offset > 0) {
+            $c = $pdo->prepare('SELECT COUNT(*) FROM ' . $d['table'] . ' t' . $where);
+            $c->execute($params);
+            $total = (int) $c->fetchColumn();
+        }
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    public static function rows(string $key, array $o = []): array
+    {
+        return self::list($key, $o)['rows'];
+    }
+
+    private static function whereSql(array $d, array $o): array
+    {
+        $w = []; $p = [];
+        foreach ($o['filters'] ?? [] as $col => $val) {
+            if ($val === '' || $val === null) {
+                continue;
+            }
+            if (isset($d['fields'][$col]) || in_array($col, ['created_by'], true)) {
+                $w[] = "t.`$col` = ?"; $p[] = $val;
+            }
+        }
+        $q = trim((string) ($o['q'] ?? ''));
+        if ($q !== '') {
+            $or = [];
+            foreach ($d['search'] ?? [$d['label']] as $col) {
+                $or[] = "t.`$col` LIKE ?"; $p[] = '%' . $q . '%';
+            }
+            $w[] = '(' . implode(' OR ', $or) . ')';
+        }
+        if (!empty($o['where'])) {
+            $w[] = '(' . $o['where'] . ')';
+            array_push($p, ...($o['params'] ?? []));
+        }
+        return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
+    }
+
+    public static function find(string $key, int $id): ?array
+    {
+        $d = self::def($key);
+        $pdo = self::pdo();
+        if (!$d || !$pdo) {
+            return null;
+        }
+        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?');
+        $st->execute([$id]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Giá trị đơn: SUM/COUNT... trên một thực thể. */
+    public static function scalar(string $sql, array $params = []): float
+    {
+        $pdo = self::pdo();
+        if (!$pdo) {
+            return 0.0;
+        }
+        try {
+            $st = $pdo->prepare($sql);
+            $st->execute($params);
+            return (float) $st->fetchColumn();
+        } catch (Throwable) {
+            return 0.0;
+        }
+    }
+
+    public static function query(string $sql, array $params = []): array
+    {
+        $pdo = self::pdo();
+        if (!$pdo) {
+            return [];
+        }
+        try {
+            $st = $pdo->prepare($sql);
+            $st->execute($params);
+            return $st->fetchAll();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /** id => nhãn cho ô chọn tham chiếu. */
+    public static function options(string $key): array
+    {
+        if (isset(self::$optCache[$key])) {
+            return self::$optCache[$key];
+        }
+        $d = self::def($key);
+        $out = [];
+        if ($d && self::pdo()) {
+            $label = $d['label'];
+            $extra = $key === 'products' ? ", sku" : '';
+            foreach (self::pdo()->query("SELECT id, `$label` AS l$extra FROM {$d['table']} ORDER BY `$label` LIMIT 2000") as $r) {
+                $out[(int) $r['id']] = ($extra ? $r['sku'] . ' · ' : '') . $r['l'];
+            }
+        }
+        return self::$optCache[$key] = $out;
+    }
+
+    // ------------------------------------------------------------------ Hiển thị
+
+    /** Nhãn của một cột (kể cả cột hệ thống / tính toán). */
+    public static function colLabel(array $d, string $col): string
+    {
+        return $d['fields'][$col]['label'] ?? $d['virtual'][$col]['label'] ?? match ($col) {
+            'created_by' => 'Người tạo', 'created_at' => 'Ngày tạo', 'updated_at' => 'Cập nhật', default => $col,
+        };
+    }
+
+    public static function colType(array $d, string $col): string
+    {
+        return $d['fields'][$col]['type'] ?? $d['virtual'][$col]['type'] ?? match ($col) {
+            'created_by' => 'user', 'created_at', 'updated_at' => 'datetime', default => 'text',
+        };
+    }
+
+    /** Giá trị ô dạng HTML. */
+    public static function display(array $d, string $col, array $row): string
+    {
+        $v = $row[$col] ?? null;
+        $type = self::colType($d, $col);
+        $f = $d['fields'][$col] ?? [];
+        if ($v === null || $v === '') {
+            return '<span class="muted">—</span>';
+        }
+        switch ($type) {
+            case 'money':
+                return '<span class="num">' . e(vnd((float) $v)) . '</span>';
+            case 'number':
+                return '<span class="num">' . e(num((float) $v, fmod((float) $v, 1) ? 2 : 0)) . '</span>';
+            case 'number1':
+                return '<span class="num">' . e(num((float) $v, 1)) . '</span>';
+            case 'percent':
+                $p = (float) $v;
+                return '<span class="pcell">' . bar(min(100, $p)) . '<b>' . e(num($p)) . '%</b></span>';
+            case 'date':
+                return e(date('d/m/Y', strtotime((string) $v)));
+            case 'datetime':
+                $t = strtotime((string) $v);
+                return e(date('Y', $t) === date('Y') ? date('d/m H:i', $t) : date('d/m/Y H:i', $t));
+            case 'user':
+                return e(Users::names()[$v] ?? $v);
+            case 'ref':
+                return e(self::options($f['ref'])[(int) $v] ?? ('#' . $v));
+            case 'select':
+                $tone = self::tone((string) $v);
+                return $tone ? cell_html($tone . '|' . $v) : e($v);
+            case 'lines':
+                $items = json_decode((string) $v, true) ?: [];
+                return e(count($items) . ' dòng');
+            case 'file':
+                return e(basename((string) $v));
+            case 'textarea':
+                return e(mb_strimwidth((string) $v, 0, 80, '…'));
+            default:
+                return e($v);
+        }
+    }
+
+    /** Giá trị dạng chữ thuần (xuất CSV). */
+    public static function plain(array $d, string $col, array $row): string
+    {
+        $v = $row[$col] ?? null;
+        if ($v === null || $v === '') {
+            return '';
+        }
+        $f = $d['fields'][$col] ?? [];
+        return match (self::colType($d, $col)) {
+            'user' => Users::names()[$v] ?? (string) $v,
+            'ref' => self::options($f['ref'])[(int) $v] ?? (string) $v,
+            'lines' => implode('; ', array_map(static fn ($i) => ($i['name'] ?? '') . ' x' . ($i['qty'] ?? 0), json_decode((string) $v, true) ?: [])),
+            'money', 'number' => (string) (float) $v,
+            default => (string) $v,
+        };
+    }
+
+    // ------------------------------------------------------------------ Ghi
+
+    /** Giá trị mặc định cho biểu mẫu thêm mới. */
+    public static function defaults(array $d): array
+    {
+        $row = [];
+        foreach ($d['fields'] as $name => $f) {
+            $def = $f['default'] ?? null;
+            $row[$name] = match ($def) {
+                '@me' => Perm::me()['username'],
+                'today' => date('Y-m-d'),
+                'now' => date('Y-m-d H:00:00', time() + 3600),
+                'month' => date('Y-m'),
+                'year' => date('Y'),
+                default => $def,
+            };
+        }
+        return $row;
+    }
+
+    /**
+     * Lưu từ dữ liệu biểu mẫu. Trả về [id, lỗi|null].
+     * @param array $in  thường là $_POST
+     */
+    public static function save(string $key, array $in, ?int $id = null, array $files = []): array
+    {
+        $d = self::def($key);
+        $pdo = self::pdo();
+        $old = $id ? self::find($key, $id) : null;
+        $data = [];
+        foreach ($d['fields'] as $name => $f) {
+            if (!empty($f['readonly']) || !empty($f['auto'])) {
+                continue;
+            }
+            if (!empty($f['private']) && !Perm::isManager()) {
+                continue;
+            }
+            if ($f['type'] === 'file') {
+                $up = $files[$name] ?? null;
+                if ($up && ($up['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                    $saved = self::storeUpload($key, $up);
+                    if (is_string($saved) && str_starts_with($saved, '!')) {
+                        return [$id, substr($saved, 1)];
+                    }
+                    $data[$name] = $saved;
+                } elseif (!empty($in[$name . '__remove'])) {
+                    $data[$name] = null;
+                }
+                continue;
+            }
+            $raw = $in[$name] ?? null;
+            $val = self::parse($f, $raw);
+            if (!empty($f['required']) && ($val === null || $val === '')) {
+                return [$id, 'Vui lòng nhập "' . $f['label'] . '".'];
+            }
+            if ($f['type'] === 'email' && $val !== null && !filter_var($val, FILTER_VALIDATE_EMAIL)) {
+                return [$id, 'Email không hợp lệ.'];
+            }
+            if (!empty($f['unique']) && $val !== null) {
+                $st = $pdo->prepare("SELECT id FROM {$d['table']} WHERE `$name` = ? AND id <> ?");
+                $st->execute([$val, (int) $id]);
+                if ($st->fetchColumn()) {
+                    return [$id, '"' . $f['label'] . '" = ' . $val . ' đã tồn tại.'];
+                }
+            }
+            $data[$name] = $val;
+        }
+
+        $data = Hooks::before($key, $data, $old);
+        if (is_string($data)) {
+            return [$id, $data];
+        }
+
+        if ($old) {
+            $sets = [];
+            foreach (array_keys($data) as $c) {
+                $sets[] = "`$c` = ?";
+            }
+            if ($sets) {
+                $pdo->prepare("UPDATE {$d['table']} SET " . implode(', ', $sets) . ' WHERE id = ?')->execute([...array_values($data), $id]);
+            }
+        } else {
+            $data['created_by'] = Perm::me()['username'];
+            $cols = '`' . implode('`, `', array_keys($data)) . '`';
+            $pdo->prepare("INSERT INTO {$d['table']} ($cols) VALUES (" . rtrim(str_repeat('?, ', count($data)), ', ') . ')')->execute(array_values($data));
+            $id = (int) $pdo->lastInsertId();
+            foreach ($d['fields'] as $name => $f) {
+                if (!empty($f['auto'])) {
+                    $prefix = Hooks::codePrefix($key, $f['auto'], $data);
+                    $pdo->prepare("UPDATE {$d['table']} SET `$name` = ? WHERE id = ?")->execute([$prefix . date('ym') . '-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT), $id]);
+                }
+            }
+        }
+        $new = self::find($key, $id);
+        Hooks::after($key, $id, $old, $new);
+        $changed = $old ? array_keys(array_filter($data, static fn ($v, $k) => (string) ($old[$k] ?? '') !== (string) $v, ARRAY_FILTER_USE_BOTH)) : [];
+        self::log($old ? 'sua' : 'tao', $key, $id, ($old ? 'Sửa ' : 'Tạo ') . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '"'
+            . ($changed ? ': ' . implode(', ', array_map(static fn ($c) => self::colLabel($d, $c), $changed)) : ''));
+        return [$id, null];
+    }
+
+    /** Chuyển dữ liệu nhập về giá trị lưu DB. */
+    public static function parse(array $f, mixed $raw): mixed
+    {
+        if (is_array($raw) && $f['type'] !== 'lines') {
+            return null;
+        }
+        switch ($f['type']) {
+            case 'money':
+            case 'number':
+            case 'percent':
+                $s = trim((string) $raw);
+                if ($s === '') {
+                    return null;
+                }
+                // Cho phép gõ "1.250.000" hoặc "1,5" hoặc "1.5tr"
+                $mult = 1;
+                if (preg_match('/(tỷ|ty)$/iu', $s)) { $mult = 1e9; } elseif (preg_match('/(tr|triệu|trieu)$/iu', $s)) { $mult = 1e6; } elseif (preg_match('/k$/i', $s)) { $mult = 1e3; }
+                $s = preg_replace('/[^\d,.\-]/', '', $s);
+                if ($f['type'] === 'money' && $mult === 1) {
+                    $s = str_replace([',', '.'], '', $s);
+                } elseif (substr_count($s, '.') > 1 || (str_contains($s, '.') && str_contains($s, ','))) {
+                    $s = str_replace(',', '.', str_replace('.', '', $s));
+                } else {
+                    $s = str_replace(',', '.', $s);
+                }
+                if (!is_numeric($s)) {
+                    return null;
+                }
+                $n = (float) $s * $mult;
+                return $f['type'] === 'money' ? (int) round($n) : $n;
+            case 'date':
+                $s = trim((string) $raw);
+                return preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) ? $s : null;
+            case 'datetime':
+                $s = trim((string) $raw);
+                return preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $s) ? str_replace('T', ' ', substr($s, 0, 16)) . ':00' : null;
+            case 'ref':
+                $n = (int) $raw;
+                return $n > 0 ? $n : null;
+            case 'select':
+                $s = trim((string) $raw);
+                return in_array($s, $f['options'], true) ? $s : null;
+            case 'user':
+                $s = trim((string) $raw);
+                return isset(Users::names()[$s]) ? $s : null;
+            case 'lines':
+                $items = [];
+                $rows = is_array($raw) ? $raw : [];
+                foreach ($rows['product_id'] ?? [] as $i => $pid) {
+                    $qty = (float) str_replace(',', '.', (string) ($rows['qty'][$i] ?? 0));
+                    $price = (int) preg_replace('/\D/', '', (string) ($rows['price'][$i] ?? 0));
+                    $pid = (int) $pid;
+                    if ($pid > 0 && $qty > 0) {
+                        $items[] = ['product_id' => $pid, 'name' => self::options('products')[$pid] ?? ('#' . $pid), 'qty' => $qty, 'price' => $price];
+                    }
+                }
+                return $items ? json_encode($items, JSON_UNESCAPED_UNICODE) : null;
+            default:
+                $s = trim(str_replace("\r\n", "\n", (string) $raw));
+                if ($s === '') {
+                    return null;
+                }
+                return $f['type'] === 'textarea' ? mb_substr($s, 0, 60000) : mb_substr($s, 0, 255);
+        }
+    }
+
+    public static function delete(string $key, int $id): void
+    {
+        $d = self::def($key);
+        $row = self::find($key, $id);
+        self::pdo()->prepare("DELETE FROM {$d['table']} WHERE id = ?")->execute([$id]);
+        self::pdo()->prepare('DELETE FROM ka_comments WHERE entity = ? AND record_id = ?')->execute([$key, $id]);
+        foreach ($d['fields'] as $name => $f) {
+            if ($f['type'] === 'file' && !empty($row[$name])) {
+                @unlink(self::uploadDir() . '/' . $row[$name]);
+            }
+        }
+        Hooks::deleted($key, $row);
+        self::log('xoa', $key, $id, 'Xoá ' . $d['one'] . ' "' . ($row[$d['label']] ?? '') . '"');
+    }
+
+    // ------------------------------------------------------------------ Tệp
+
+    public static function uploadDir(): string
+    {
+        return BASE_PATH . '/storage/uploads';
+    }
+
+    /** Lưu tệp tải lên ngoài thư mục public. Trả về đường dẫn tương đối, hoặc "!lỗi". */
+    public static function storeUpload(string $key, array $up): string
+    {
+        if (($up['size'] ?? 0) > 25 * 1024 * 1024) {
+            return '!Tệp lớn hơn 25 MB.';
+        }
+        $name = preg_replace('/[^\pL\pN._-]+/u', '-', basename((string) $up['name'])) ?: 'tep';
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        if (in_array($ext, ['php', 'phtml', 'phar', 'cgi', 'pl', 'sh', 'exe', 'htaccess'], true)) {
+            return '!Không cho phép loại tệp này.';
+        }
+        $dir = self::uploadDir() . '/' . $key . '/' . date('Y-m');
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            return '!Máy chủ không cho ghi thư mục storage/uploads.';
+        }
+        $rel = $key . '/' . date('Y-m') . '/' . bin2hex(random_bytes(5)) . '_' . mb_substr($name, -120);
+        if (!move_uploaded_file($up['tmp_name'], self::uploadDir() . '/' . $rel)) {
+            return '!Không lưu được tệp.';
+        }
+        return $rel;
+    }
+
+    // ------------------------------------------------------------------ Bình luận & thông báo
+
+    public static function comments(string $key, int $id): array
+    {
+        return self::query('SELECT * FROM ka_comments WHERE entity = ? AND record_id = ? ORDER BY id', [$key, $id]);
+    }
+
+    public static function addComment(string $key, int $id, string $body): void
+    {
+        $me = Perm::me();
+        self::pdo()->prepare('INSERT INTO ka_comments (entity, record_id, username, body) VALUES (?, ?, ?, ?)')
+            ->execute([$key, $id, $me['username'], mb_substr($body, 0, 5000)]);
+        $d = self::def($key);
+        $row = self::find($key, $id);
+        if (!$row) {
+            return;
+        }
+        $who = array_filter(array_unique(array_merge([$row['created_by'] ?? null], array_map(static fn ($c) => $row[$c] ?? null, $d['own'] ?? []),
+            array_column(self::comments($key, $id), 'username'))));
+        foreach ($who as $u) {
+            if ($u !== $me['username']) {
+                Notify::send($u, 'chat', $me['name'] . ' bình luận ở ' . $d['one'] . ' "' . mb_strimwidth((string) $row[$d['label']], 0, 60, '…') . '"', url('ql', ['e' => $key, 'id' => $id]));
+            }
+        }
+    }
+}

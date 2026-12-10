@@ -1,18 +1,25 @@
-<?php /** @var array $info @var array $user */ ?>
+<?php /** @var array $info @var array $user */ $real = !empty($info['real']); ?>
 <div class="dash">
     <?= hero('video', 'Nội dung & Truyền thông', 'Ý tưởng · Kịch bản · Sản xuất video · Lịch đăng · Hiệu quả nội dung', ['chat-mkt.jpg'], hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['video', 'clock', 'shield', 'eye']) ?>
     <div class="dash-grid">
         <div class="dash-col">
             <section class="panel">
-                <?= ph('layers', 'Quy trình sản xuất nội dung', data_tag(false)) ?>
+                <?= ph('layers', 'Quy trình sản xuất nội dung', data_tag($real)) ?>
                 <div class="pipeline">
-                    <?php foreach ([['bulb', 'Ý tưởng', 9], ['file', 'Kịch bản', 7], ['video', 'Quay phim', 5], ['layers', 'Dựng phim', 9], ['shield', 'Chờ duyệt', 6], ['send', 'Đã đăng', 50]] as $i => [$ic, $n, $c]): ?>
-                        <div class="pipe-step"><span class="room-ico"><?= icon($ic) ?></span><b><?= $c ?></b><small><?= e($n) ?></small></div>
+                    <?php foreach ($info['pipeline'] ?? [['bulb', 'Ý tưởng', 9], ['file', 'Kịch bản', 7], ['video', 'Quay phim', 5], ['layers', 'Dựng phim', 9], ['shield', 'Chờ duyệt', 6], ['send', 'Đã đăng', 50]] as $i => [$ic, $n, $c]): ?>
+                        <<?= $real ? 'a href="' . e(url('ql', ['e' => 'contents', 'stage' => $n])) . '"' : 'div' ?> class="pipe-step"><span class="room-ico"><?= icon($ic) ?></span><b><?= $c ?></b><small><?= e($n) ?></small></<?= $real ? 'a' : 'div' ?>>
                     <?php endforeach; ?>
                 </div>
             </section>
             <div class="row c21">
+                <?php if ($real): ?>
+                    <section class="panel">
+                        <?= ph('chart', 'Lượt xem theo tuần', data_tag(true), '(nội dung đã đăng)') ?>
+                        <?= chart_line($info['weeks']['labels'], $info['weeks']['values'], ['labels' => true, 'height' => 220]) ?>
+                    </section>
+                    <?= donut_panel('pie', 'Nội dung theo kênh', $info['channels'], num(array_sum(array_column($info['channels'], 1))), 'nội dung') ?>
+                <?php else: ?>
                 <section class="panel">
                     <?= ph('chart', 'Lượt xem theo tuần', data_tag(false), '(nghìn lượt)') ?>
                     <?= chart_line(['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'], [210, 260, 240, 330, 380, 420, 520, 610], ['labels' => true, 'height' => 220]) ?>
@@ -29,6 +36,7 @@
                         </ul>
                     </div>
                 </section>
+                <?php endif; ?>
             </div>
             <?= table_panel($info['table'], 'calendar') ?>
             <?= list_panel($info['side'], 'bulb', 'bulb') ?>

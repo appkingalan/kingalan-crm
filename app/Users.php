@@ -33,6 +33,8 @@ final class Users
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_TIMEOUT => 5,
             ]);
+            // Giờ MySQL theo giờ của ứng dụng (Asia/Ho_Chi_Minh) để NOW() và giờ hiển thị khớp nhau.
+            $pdo->exec("SET time_zone = '" . date('P') . "'");
             $pdo->exec('CREATE TABLE IF NOT EXISTS users (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 username VARCHAR(64) NOT NULL UNIQUE,
@@ -43,6 +45,7 @@ final class Users
                 updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
             self::$pdo = $pdo;
+            self::upgrade($pdo);
         } catch (Throwable $e) {
             // Chỉ giữ phần lỗi dễ hiểu, không lộ mật khẩu.
             $msg = $e->getMessage();
@@ -55,6 +58,100 @@ final class Users
             };
         }
         return self::$pdo;
+    }
+
+    /** Thêm các cột phân quyền cho bảng users cũ (chạy một lần). Tài khoản có sẵn trước đó là Quản trị. */
+    private static function upgrade(PDO $pdo): void
+    {
+        $cols = array_column($pdo->query('SHOW COLUMNS FROM users')->fetchAll(), 'Field');
+        $add = [
+            'level' => "VARCHAR(20) NOT NULL DEFAULT 'admin'",
+            'department_id' => 'INT UNSIGNED NULL',
+            'email' => 'VARCHAR(120) NULL',
+            'phone' => 'VARCHAR(40) NULL',
+            'modules' => 'TEXT NULL',
+            'active' => 'TINYINT(1) NOT NULL DEFAULT 1',
+            'last_seen' => 'DATETIME NULL',
+            'invite_token' => 'VARCHAR(64) NULL',
+            'invite_expires' => 'DATETIME NULL',
+        ];
+        if (array_diff(array_keys($add), $cols) && (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS bak_users_' . date('Ymd_His') . ' AS SELECT * FROM users'); // sao lưu trước khi đổi bảng
+        }
+        foreach ($add as $col => $type) {
+            if (!in_array($col, $cols, true)) {
+                $pdo->exec("ALTER TABLE users ADD COLUMN `$col` $type");
+            }
+        }
+    }
+
+    /** Tất cả tài khoản, sắp theo tên. */
+    public static function all(bool $activeOnly = false): array
+    {
+        $pdo = self::pdo();
+        if (!$pdo) {
+            return [];
+        }
+        return $pdo->query('SELECT id, username, name, role, level, department_id, email, phone, modules, active, last_seen, invite_expires, created_at FROM users'
+            . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY active DESC, name')->fetchAll();
+    }
+
+    /** username => họ tên (dùng hiển thị). */
+    public static function names(): array
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach (self::all() as $u) {
+                $map[$u['username']] = $u['name'];
+            }
+        }
+        return $map;
+    }
+
+    public static function update(int $id, array $data): void
+    {
+        $allowed = ['name', 'role', 'level', 'department_id', 'email', 'phone', 'modules', 'active'];
+        $sets = []; $vals = [];
+        foreach ($data as $k => $v) {
+            if (in_array($k, $allowed, true)) { $sets[] = "`$k` = ?"; $vals[] = $v; }
+        }
+        if ($sets) {
+            $vals[] = $id;
+            self::pdo()?->prepare('UPDATE users SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
+        }
+    }
+
+    /** Tạo mã mời kích hoạt (7 ngày). Nhân viên mở link để tự đặt mật khẩu. */
+    public static function invite(int $id): string
+    {
+        $token = bin2hex(random_bytes(24));
+        self::pdo()?->prepare('UPDATE users SET invite_token = ?, invite_expires = NOW() + INTERVAL 7 DAY WHERE id = ?')->execute([hash('sha256', $token), $id]);
+        return $token;
+    }
+
+    public static function byInvite(string $token): ?array
+    {
+        if (!preg_match('/^[0-9a-f]{48}$/', $token) || !self::pdo()) {
+            return null;
+        }
+        $st = self::pdo()->prepare('SELECT * FROM users WHERE invite_token = ? AND invite_expires > NOW() AND active = 1');
+        $st->execute([hash('sha256', $token)]);
+        return $st->fetch() ?: null;
+    }
+
+    public static function acceptInvite(int $id, string $password): void
+    {
+        self::pdo()?->prepare('UPDATE users SET password_hash = ?, invite_token = NULL, invite_expires = NULL WHERE id = ?')
+            ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    }
+
+    public static function touch(string $username): void
+    {
+        try {
+            self::pdo()?->prepare('UPDATE users SET last_seen = NOW() WHERE username = ? AND (last_seen IS NULL OR last_seen < NOW() - INTERVAL 1 MINUTE)')->execute([$username]);
+        } catch (Throwable) {
+        }
     }
 
     public static function lastError(): ?string
@@ -79,10 +176,10 @@ final class Users
         return $st->fetch() ?: null;
     }
 
-    public static function create(string $username, string $name, string $password, string $role = 'Tổng Giám đốc'): void
+    public static function create(string $username, string $name, string $password, string $role = 'Tổng Giám đốc', string $level = 'admin'): void
     {
-        $st = self::pdo()?->prepare('INSERT INTO users (username, name, role, password_hash) VALUES (?, ?, ?, ?)');
-        $st?->execute([mb_strtolower(trim($username)), trim($name), $role, password_hash($password, PASSWORD_DEFAULT)]);
+        $st = self::pdo()?->prepare('INSERT INTO users (username, name, role, password_hash, level) VALUES (?, ?, ?, ?, ?)');
+        $st?->execute([mb_strtolower(trim($username)), trim($name), $role, password_hash($password, PASSWORD_DEFAULT), $level]);
     }
 
     public static function setPassword(string $username, string $password): void

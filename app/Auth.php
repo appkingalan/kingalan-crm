@@ -64,6 +64,10 @@ final class Auth
         }
         // 1) Tài khoản trong cơ sở dữ liệu
         $row = Users::pdo() ? Users::find($username) : null;
+        if ($row && (int) ($row['active'] ?? 1) === 0) {
+            self::registerFail();
+            return false;
+        }
         if ($row && password_verify($password, $row['password_hash'])) {
             self::loginAs($row['username'], $row['name'], $row['role']);
             return true;

@@ -17,7 +17,7 @@ return [
     'sidebar' => [
         ['page' => 'tong-quan', 'label' => 'Tổng quan', 'icon' => 'home', 'sub' => [
             ['label' => 'Dashboard CEO', 'page' => 'tong-quan'],
-            ['label' => 'Dashboard CFO', 'soon' => true],
+            ['label' => 'Dashboard CFO', 'page' => 'tai-chinh'],
             ['label' => 'Báo cáo nhanh', 'page' => 'bao-cao'],
         ]],
         ['page' => 'ka-ai', 'label' => 'Trung tâm KA AI', 'icon' => 'brain', 'sub' => [
@@ -28,7 +28,7 @@ return [
         ['page' => 'quan-tri-chien-luoc', 'label' => 'Quản trị chiến lược', 'icon' => 'crown', 'feature' => true, 'sub' => [
             ['label' => 'Bản đồ chiến lược', 'page' => 'quan-tri-chien-luoc'],
             ['label' => 'Ý tưởng CEO → KA AI', 'soon' => true],
-            ['label' => 'Mục tiêu & KPI chiến lược', 'soon' => true],
+            ['label' => 'Mục tiêu & KPI chiến lược', 'page' => 'ql', 'q' => ['e' => 'goals']],
             ['label' => 'Phê duyệt', 'page' => 'phe-duyet'],
         ]],
         ['page' => 'chat', 'label' => 'Chat & Giao tiếp', 'icon' => 'chat', 'sub' => [
@@ -44,8 +44,9 @@ return [
         ]],
         ['page' => 'kinh-doanh', 'label' => 'Kinh doanh', 'icon' => 'trending', 'sub' => [
             ['label' => 'Tổng quan kinh doanh', 'page' => 'kinh-doanh'],
-            ['label' => 'Khách hàng & Đại lý', 'soon' => true],
-            ['label' => 'Báo giá & Đơn hàng', 'soon' => true],
+            ['label' => 'Khách hàng & Đại lý', 'page' => 'ql', 'q' => ['e' => 'customers']],
+            ['label' => 'Cơ hội bán hàng', 'page' => 'ql', 'q' => ['e' => 'deals']],
+            ['label' => 'Đơn hàng', 'page' => 'ql', 'q' => ['e' => 'orders']],
         ]],
         ['page' => 'thuong-hieu', 'label' => 'Thương hiệu & Sản phẩm', 'icon' => 'package', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'thuong-hieu'],
@@ -55,43 +56,46 @@ return [
         ]],
         ['page' => 'marketing', 'label' => 'Marketing & Quảng cáo', 'icon' => 'megaphone', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'marketing'],
-            ['label' => 'Chiến dịch quảng cáo', 'soon' => true],
+            ['label' => 'Chiến dịch quảng cáo', 'page' => 'ql', 'q' => ['e' => 'campaigns']],
             ['label' => 'Báo cáo ROAS, CPA, CTR', 'soon' => true],
             ['label' => 'Design', 'soon' => true],
         ]],
         ['page' => 'kol-koc', 'label' => 'MCN/KOL/KOC & Affiliate', 'icon' => 'users', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'kol-koc'],
-            ['label' => 'Booking & hợp tác', 'soon' => true],
+            ['label' => 'Danh sách KOL/KOC', 'page' => 'ql', 'q' => ['e' => 'kols']],
+            ['label' => 'Booking & livestream', 'page' => 'ql', 'q' => ['e' => 'kol_bookings']],
             ['label' => 'Hoa hồng affiliate', 'soon' => true],
         ]],
         ['page' => 'tmdt', 'label' => 'Thương mại điện tử', 'icon' => 'cart', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'tmdt'],
             ['label' => 'TikTok Shop', 'page' => 'tiktok'],
             ['label' => 'Shopee', 'page' => 'shopee'],
-            ['label' => 'Chăm sóc khách hàng', 'soon' => true],
+            ['label' => 'Chăm sóc khách hàng', 'page' => 'ql', 'q' => ['e' => 'tickets']],
         ]],
         ['page' => 'noi-dung', 'label' => 'Nội dung & Truyền thông', 'icon' => 'video', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'noi-dung'],
-            ['label' => 'Lịch đăng', 'soon' => true],
-            ['label' => 'Ý tưởng & kịch bản', 'soon' => true],
+            ['label' => 'Lịch đăng & nội dung', 'page' => 'ql', 'q' => ['e' => 'contents']],
+            ['label' => 'Ý tưởng & kịch bản', 'page' => 'ql', 'q' => ['e' => 'contents', 'stage' => 'Ý tưởng']],
             ['label' => 'Hiệu quả video', 'soon' => true],
         ]],
         ['page' => 'tai-chinh', 'label' => 'Tài chính & Kế toán', 'icon' => 'wallet', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'tai-chinh'],
-            ['label' => 'Thu chi & chứng từ', 'soon' => true],
-            ['label' => 'Công nợ', 'soon' => true],
+            ['label' => 'Thu chi & chứng từ', 'page' => 'ql', 'q' => ['e' => 'transactions']],
+            ['label' => 'Công nợ khách hàng', 'page' => 'ql', 'q' => ['e' => 'customers']],
             ['label' => 'Đối soát TMĐT', 'soon' => true],
         ]],
         ['page' => 'nhan-su', 'label' => 'Nhân sự & KPI', 'icon' => 'idcard', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'nhan-su'],
-            ['label' => 'Sơ đồ tổ chức', 'soon' => true],
+            ['label' => 'Phòng ban', 'page' => 'ql', 'q' => ['e' => 'departments']],
+            ['label' => 'Hồ sơ nhân sự', 'page' => 'ql', 'q' => ['e' => 'employees']],
             ['label' => 'Danh bạ nhân sự', 'page' => 'danh-ba'],
-            ['label' => 'KPI phòng ban', 'soon' => true],
+            ['label' => 'KPI', 'page' => 'ql', 'q' => ['e' => 'kpis']],
         ]],
         ['page' => 'kho', 'label' => 'Kho & Cung ứng', 'icon' => 'store', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'kho'],
-            ['label' => 'Nhập / xuất kho', 'soon' => true],
-            ['label' => 'Nhà cung cấp & đơn mua', 'soon' => true],
+            ['label' => 'Sản phẩm / SKU', 'page' => 'ql', 'q' => ['e' => 'products']],
+            ['label' => 'Nhập / xuất kho', 'page' => 'ql', 'q' => ['e' => 'stock_moves']],
+            ['label' => 'Nhà cung cấp', 'page' => 'ql', 'q' => ['e' => 'suppliers']],
         ]],
         ['page' => 'thu-ky-ceo', 'label' => 'Thư ký CEO', 'icon' => 'contacts', 'sub' => [
             ['label' => 'Lịch & nhắc việc', 'page' => 'thu-ky-ceo'],
@@ -100,8 +104,8 @@ return [
         ]],
         ['page' => 'tri-thuc', 'label' => 'Kho tri thức', 'icon' => 'book', 'sub' => [
             ['label' => 'Tài liệu', 'page' => 'tri-thuc'],
-            ['label' => 'Quy trình (SOP)', 'soon' => true],
-            ['label' => 'Đào tạo', 'soon' => true],
+            ['label' => 'Quy trình (SOP)', 'page' => 'ql', 'q' => ['e' => 'docs', 'category' => 'Quy trình (SOP)']],
+            ['label' => 'Đào tạo', 'page' => 'ql', 'q' => ['e' => 'docs', 'category' => 'Đào tạo']],
         ]],
         ['page' => 'khu-thu-gian', 'label' => 'Khu thư giãn', 'icon' => 'gamepad', 'sub' => [
             ['label' => 'KA Game Center', 'page' => 'khu-thu-gian'],
@@ -111,7 +115,9 @@ return [
             ['label' => 'Tổng quan', 'page' => 'cai-dat'],
             ['label' => 'Đổi mật khẩu', 'page' => 'doi-mat-khau'],
             ['label' => 'Kết nối dữ liệu', 'page' => 'ka-ket-noi'],
-            ['label' => 'Phân quyền', 'soon' => true],
+            ['label' => 'Tài khoản & phân quyền', 'page' => 'tai-khoan'],
+            ['label' => 'Dữ liệu các phân hệ', 'page' => 'du-lieu'],
+            ['label' => 'Nhật ký hoạt động', 'page' => 'nhat-ky'],
         ]],
     ],
     'dock' => [

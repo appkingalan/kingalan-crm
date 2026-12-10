@@ -72,6 +72,26 @@ if ($page === 'setup') {
     exit;
 }
 
+// ---- Nhân viên kích hoạt tài khoản qua link mời (tự đặt mật khẩu) ----
+if ($page === 'kich-hoat') {
+    $token = (string) ($_GET['t'] ?? $_POST['t'] ?? '');
+    $invited = Users::byInvite($token);
+    $error = null;
+    if ($invited && $method === 'POST') {
+        if (!csrf_valid()) {
+            $error = 'Phiên làm việc đã hết hạn, vui lòng thử lại.';
+        } elseif ($msg = Users::validate(null, (string) ($_POST['password'] ?? ''), (string) ($_POST['password_confirm'] ?? ''))) {
+            $error = $msg;
+        } else {
+            Users::acceptInvite((int) $invited['id'], (string) $_POST['password']);
+            Auth::loginAs($invited['username'], $invited['name'], $invited['role']);
+            redirect(url());
+        }
+    }
+    echo view('activate', ['invited' => $invited, 'token' => $token, 'error' => $error]);
+    exit;
+}
+
 if ($page === 'logout') {
     if ($method === 'POST' && csrf_valid()) {
         Auth::logout();
@@ -99,6 +119,9 @@ if ($page === 'pref-nav') {
     echo json_encode(['ok' => Prefs::set($user['username'], 'nav_open', array_slice($open, 0, 30))]);
     exit;
 }
+
+// Dữ liệu thật: danh sách / thêm / sửa / xoá, tài khoản, chat, thông báo + kiểm tra quyền.
+require APP_PATH . '/routes.php';
 
 if ($page === 'doi-mat-khau') {
     $error = $ok = null;
@@ -244,7 +267,7 @@ if ($page === 'office') {
 }
 
 if (isset($pages[$page])) {
-    $info = $pages[$page];
+    $info = Live::apply($page, $pages[$page]);
     // Trang có giao diện riêng (app/views/pages/{slug}.php) thì dùng bản đó, còn lại dùng khung module chung.
     $custom = is_file(APP_PATH . '/views/pages/' . $page . '.php');
     $content = view($custom ? 'pages/' . $page : 'module', $shared + ['slug' => $page, 'info' => $info]);

@@ -1,0 +1,118 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Phân quyền. Ba cấp:
+ *  - admin   (Quản trị): toàn quyền, quản lý tài khoản.
+ *  - manager (Quản lý): xem / sửa / xoá mọi dữ liệu ở mọi phân hệ.
+ *  - staff   (Nhân viên): chỉ vào các phân hệ được cấp; sửa / xoá dữ liệu do mình tạo hoặc được giao.
+ */
+final class Perm
+{
+    public const LEVELS = [
+        'admin' => 'Quản trị (toàn quyền)',
+        'manager' => 'Quản lý (mọi phân hệ)',
+        'staff' => 'Nhân viên (theo phân quyền)',
+    ];
+
+    /** Nhóm quyền theo phân hệ. */
+    public const MODULES = [
+        'cong-viec' => 'Công việc, dự án, lịch, phê duyệt, danh bạ',
+        'chat' => 'Chat nội bộ',
+        'tri-thuc' => 'Kho tri thức',
+        'kinh-doanh' => 'Kinh doanh: khách hàng, đại lý, đơn hàng',
+        'kho' => 'Sản phẩm & Kho',
+        'tmdt' => 'Thương mại điện tử (TikTok Shop, Shopee)',
+        'marketing' => 'Marketing, Nội dung, KOL/KOC',
+        'tai-chinh' => 'Tài chính & Kế toán',
+        'nhan-su' => 'Nhân sự & KPI',
+        'chien-luoc' => 'Quản trị chiến lược',
+        'bao-cao' => 'Tổng quan, báo cáo doanh thu, Thư ký CEO',
+    ];
+
+    /** Nhân viên nào cũng có. */
+    public const BASE = ['cong-viec', 'chat', 'tri-thuc'];
+
+    /** Trang => phân hệ cần quyền. Trang không có ở đây thì ai đăng nhập cũng vào được. */
+    public const PAGES = [
+        'tong-quan' => 'bao-cao', 'bao-cao' => 'bao-cao', 'thu-ky-ceo' => 'bao-cao',
+        'kinh-doanh' => 'kinh-doanh',
+        'thuong-hieu' => 'kho', 'kho' => 'kho',
+        'marketing' => 'marketing', 'kol-koc' => 'marketing', 'noi-dung' => 'marketing',
+        'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'ka-ket-noi' => 'tmdt',
+        'tai-chinh' => 'tai-chinh',
+        'nhan-su' => 'nhan-su',
+        'quan-tri-chien-luoc' => 'chien-luoc',
+        'cong-viec' => 'cong-viec', 'du-an' => 'cong-viec', 'giao-viec' => 'cong-viec', 'lich-lam-viec' => 'cong-viec', 'phe-duyet' => 'cong-viec', 'danh-ba' => 'cong-viec',
+        'chat' => 'chat', 'tri-thuc' => 'tri-thuc',
+    ];
+
+    private static ?array $me = null;
+
+    /** Người đang đăng nhập, đọc lại từ DB mỗi lượt để quyền mới có hiệu lực ngay. */
+    public static function me(): array
+    {
+        if (self::$me !== null) {
+            return self::$me;
+        }
+        $s = Auth::user() ?? ['username' => '', 'name' => '', 'role' => '', 'initials' => '?'];
+        $me = $s + ['level' => 'admin', 'modules' => array_keys(self::MODULES), 'department_id' => null, 'active' => 1, 'id' => 0];
+        $row = $s['username'] !== '' && Users::pdo() ? Users::find($s['username']) : null;
+        if ($row) {
+            $level = isset(self::LEVELS[$row['level'] ?? '']) ? $row['level'] : 'staff';
+            $mods = array_values(array_filter(array_map('trim', explode(',', (string) ($row['modules'] ?? '')))));
+            $me = array_merge($me, [
+                'id' => (int) $row['id'], 'name' => $row['name'], 'role' => $row['role'], 'level' => $level,
+                'modules' => $level === 'staff' ? array_values(array_unique(array_merge(self::BASE, $mods))) : array_keys(self::MODULES),
+                'department_id' => $row['department_id'] !== null ? (int) $row['department_id'] : null,
+                'active' => (int) $row['active'],
+            ]);
+        }
+        return self::$me = $me;
+    }
+
+    public static function isAdmin(): bool
+    {
+        return self::me()['level'] === 'admin';
+    }
+
+    public static function isManager(): bool
+    {
+        return in_array(self::me()['level'], ['admin', 'manager'], true);
+    }
+
+    public static function can(?string $module): bool
+    {
+        return $module === null || in_array($module, self::me()['modules'], true);
+    }
+
+    public static function canPage(string $page): bool
+    {
+        return self::can(self::PAGES[$page] ?? null);
+    }
+
+    /** Dòng dữ liệu này có thuộc về mình không (mình tạo, hoặc mình là người được giao / phụ trách). */
+    public static function owns(array $def, array $row): bool
+    {
+        $me = self::me()['username'];
+        if (($row['created_by'] ?? null) === $me) {
+            return true;
+        }
+        foreach ($def['own'] ?? [] as $col) {
+            if (($row[$col] ?? null) === $me) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static function canEdit(array $def, array $row): bool
+    {
+        return self::can($def['module']) && (self::isManager() || self::owns($def, $row));
+    }
+
+    public static function canDelete(array $def, array $row): bool
+    {
+        return self::can($def['module']) && (self::isManager() || ($row['created_by'] ?? null) === self::me()['username']);
+    }
+}

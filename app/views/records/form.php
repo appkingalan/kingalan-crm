@@ -1,0 +1,208 @@
+<?php
+/** @var array $def @var ?array $row @var array $values @var array $prefill @var ?string $flash @var string $back */
+$old = $_SESSION['_old_input'] ?? null;
+unset($_SESSION['_old_input']);
+if (is_array($old) && ($old['e'] ?? '') === $def['key']) {
+    $values = array_merge($values, array_intersect_key($old, $def['fields']));
+}
+$values = array_merge($values, $prefill);
+$canEdit = !$row || Perm::canEdit($def, $row);
+$canDelete = $row && Perm::canDelete($def, $row);
+$dis = $canEdit ? '' : ' disabled';
+$title = $row ? (string) ($row[$def['label']] ?? ('#' . $row['id'])) : 'Thêm ' . $def['one'];
+$products = null;
+?>
+<div class="dash">
+    <?= hero_deco($def['icon'], $title, $def['title'] . ($row ? ' · tạo bởi ' . (Users::names()[$row['created_by']] ?? $row['created_by'] ?? '—') . ' lúc ' . date('d/m/Y H:i', strtotime($row['created_at'])) : ''),
+        '<div class="hero-btns"><a class="btn-ghost" href="' . e($back) . '">' . icon('arrow-left', 'ico sm') . 'Quay lại</a>'
+        . ($row ? '<a class="btn-ghost" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $back])) . '">' . icon('plus', 'ico sm') . 'Thêm mới</a>' : '') . '</div>') ?>
+    <?php require __DIR__ . '/_flash.php'; ?>
+
+    <div class="rec-detail<?= $row ? '' : ' single' ?>">
+        <form class="panel form rec-form" method="post" action="<?= e(url('ql-save')) ?>" enctype="multipart/form-data">
+            <?= csrf_field() ?>
+            <input type="hidden" name="e" value="<?= e($def['key']) ?>">
+            <input type="hidden" name="id" value="<?= (int) ($row['id'] ?? 0) ?>">
+            <input type="hidden" name="back" value="<?= e($back) ?>">
+            <?php if ($def['key'] === 'approvals' && $row): ?>
+                <div class="rec-approve">
+                    <?= cell_html((Records::tone((string) $row['status']) ?? 'info') . '|' . ($row['status'] ?: 'Chờ duyệt')) ?>
+                    <?php if ($row['decision_note']): ?><span class="muted">Ý kiến: <?= e($row['decision_note']) ?></span><?php endif; ?>
+                </div>
+            <?php endif; ?>
+            <div class="form-grid">
+                <?php foreach ($def['fields'] as $name => $f):
+                    if (!empty($f['private']) && !Perm::isManager()) { continue; }
+                    $v = $values[$name] ?? null;
+                    $ro = !empty($f['readonly']) || !empty($f['auto']);
+                    if ($ro && !$row) { continue; }
+                    $wide = in_array($f['type'], ['textarea', 'lines'], true) || ($f['wide'] ?? false);
+                    $req = !empty($f['required']) ? ' required' : '';
+                ?>
+                    <label class="<?= $wide ? 'span-2' : '' ?>">
+                        <span><?= e($f['label']) ?><?= $req ? ' <b class="req">*</b>' : '' ?></span>
+                        <?php if ($ro): ?>
+                            <div class="rec-ro"><?= Records::display($def, $name, $row) ?></div>
+                        <?php elseif ($f['type'] === 'textarea'): ?>
+                            <textarea name="<?= e($name) ?>" rows="<?= (int) ($f['rows'] ?? 4) ?>"<?= $req . $dis ?>><?= e($v) ?></textarea>
+                        <?php elseif ($f['type'] === 'select'): ?>
+                            <select name="<?= e($name) ?>"<?= $req . $dis ?>>
+                                <?php if (!$req): ?><option value="">—</option><?php endif; ?>
+                                <?php foreach ($f['options'] as $o): ?><option <?= (string) $v === $o ? 'selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?>
+                            </select>
+                        <?php elseif ($f['type'] === 'user'): ?>
+                            <select name="<?= e($name) ?>"<?= $req . $dis ?>>
+                                <option value="">— Chọn người —</option>
+                                <?php foreach (Users::all(true) as $u): ?><option value="<?= e($u['username']) ?>" <?= (string) $v === $u['username'] ? 'selected' : '' ?>><?= e($u['name']) ?> · <?= e($u['role']) ?></option><?php endforeach; ?>
+                            </select>
+                        <?php elseif ($f['type'] === 'ref'): $opts = Records::options($f['ref']); ?>
+                            <span class="rec-ref">
+                                <select name="<?= e($name) ?>"<?= $req . $dis ?>>
+                                    <option value="">— Chọn —</option>
+                                    <?php foreach ($opts as $oid => $ol): ?><option value="<?= (int) $oid ?>" <?= (int) $v === $oid ? 'selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?>
+                                </select>
+                                <?php if ($canEdit): ?><a class="icon-btn" title="Thêm mới" href="<?= e(url('ql', ['e' => $f['ref'], 'new' => 1, 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('plus', 'ico sm') ?></a><?php endif; ?>
+                            </span>
+                        <?php elseif ($f['type'] === 'lines'):
+                            $products ??= Records::rows('products', ['limit' => 1000, 'order' => 'name']);
+                            $items = is_string($v) ? (json_decode($v, true) ?: []) : [];
+                        ?>
+                            <div class="lines" data-lines>
+                                <table class="tbl">
+                                    <thead><tr><th>Sản phẩm</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th></th></tr></thead>
+                                    <tbody>
+                                        <?php foreach (array_merge($items, [['product_id' => 0, 'qty' => 1, 'price' => 0]]) as $i => $it): ?>
+                                            <tr data-line<?= $i === count($items) && $items ? ' data-blank' : '' ?>>
+                                                <td><select name="items[product_id][]"<?= $dis ?>><option value="">— Chọn sản phẩm —</option>
+                                                    <?php foreach ($products as $p): ?><option value="<?= (int) $p['id'] ?>" data-price="<?= (int) ($p['wholesale_price'] ?: $p['price']) ?>" data-retail="<?= (int) $p['price'] ?>" <?= (int) $it['product_id'] === (int) $p['id'] ? 'selected' : '' ?>><?= e($p['sku'] . ' · ' . $p['name']) ?> (tồn <?= num((float) $p['stock']) ?>)</option><?php endforeach; ?>
+                                                </select></td>
+                                                <td><input name="items[qty][]" inputmode="decimal" value="<?= e(num((float) $it['qty'], fmod((float) $it['qty'], 1) ? 2 : 0)) ?>"<?= $dis ?>></td>
+                                                <td><input name="items[price][]" inputmode="numeric" value="<?= e(num((float) $it['price'])) ?>"<?= $dis ?>></td>
+                                                <td class="num" data-line-total></td>
+                                                <td><button type="button" class="icon-btn" data-line-del title="Xoá dòng"<?= $dis ?>><?= icon('x', 'ico sm') ?></button></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                    <tfoot><tr><td colspan="3"><?php if ($canEdit): ?><button type="button" class="btn-ghost sm" data-line-add><?= icon('plus', 'ico sm') ?> Thêm dòng</button><?php endif; ?>
+                                        <?php if (!$products): ?><span class="muted">Chưa có sản phẩm. <a class="gold" href="<?= e(url('ql', ['e' => 'products', 'new' => 1])) ?>">Thêm sản phẩm</a></span><?php endif; ?></td>
+                                        <td class="num"><b data-lines-sum></b></td><td></td></tr></tfoot>
+                                </table>
+                            </div>
+                        <?php elseif ($f['type'] === 'file'): ?>
+                            <?php if ($row && !empty($row[$name])): ?>
+                                <span class="rec-file"><a class="gold" href="<?= e(url('tep', ['e' => $def['key'], 'id' => $row['id'], 'f' => $name])) ?>"><?= icon('download', 'ico sm') ?> <?= e(preg_replace('/^[0-9a-f]{10}_/', '', basename((string) $row[$name]))) ?></a>
+                                <?php if ($canEdit): ?><label class="rec-check"><input type="checkbox" name="<?= e($name) ?>__remove" value="1"> Gỡ tệp</label><?php endif; ?></span>
+                            <?php endif; ?>
+                            <?php if ($canEdit): ?><input type="file" name="<?= e($name) ?>"><?php endif; ?>
+                        <?php else:
+                            $type = match ($f['type']) { 'date' => 'date', 'datetime' => 'datetime-local', 'email' => 'email', 'phone' => 'tel', default => 'text' };
+                            $val = match ($f['type']) {
+                                'datetime' => $v ? date('Y-m-d\TH:i', strtotime((string) $v)) : '',
+                                'money' => $v !== null && $v !== '' && is_numeric($v) ? num((float) $v) : $v,
+                                'number', 'percent' => $v !== null && $v !== '' && is_numeric($v) ? num((float) $v, fmod((float) $v, 1) ? 2 : 0) : $v,
+                                default => $v,
+                            };
+                            $mode = in_array($f['type'], ['money', 'number', 'percent'], true) ? ' inputmode="decimal" data-num' : '';
+                        ?>
+                            <input type="<?= $type ?>" name="<?= e($name) ?>" value="<?= e($val) ?>"<?= $mode . $req . $dis ?><?= $f['type'] === 'money' ? ' placeholder="VD: 1.500.000 hoặc 1,5tr"' : '' ?>>
+                        <?php endif; ?>
+                        <?php if (!empty($f['hint'])): ?><small class="muted"><?= e($f['hint']) ?></small><?php endif; ?>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($canEdit): ?>
+                <div class="form-foot">
+                    <?php if (!$row): ?><button type="submit" name="after" value="new" class="btn-ghost">Lưu &amp; thêm tiếp</button><?php endif; ?>
+                    <button type="submit" name="after" value="back" class="btn-ghost">Lưu &amp; quay lại</button>
+                    <button type="submit" class="btn-gold"><?= icon('check', 'ico sm') ?> Lưu</button>
+                </div>
+            <?php else: ?>
+                <p class="muted" style="margin-top:14px"><?= icon('lock', 'ico xs') ?> Bạn chỉ xem được mục này (sửa: người tạo, người được giao hoặc quản lý).</p>
+            <?php endif; ?>
+        </form>
+
+        <?php if ($row): ?>
+            <aside class="rec-side">
+                <?php if ($def['key'] === 'approvals' && (Perm::isAdmin() || $row['approver'] === Perm::me()['username'] || (!$row['approver'] && Perm::isManager()))): ?>
+                    <form class="panel form" method="post" action="<?= e(url('ql-duyet')) ?>">
+                        <?= ph('shield', 'Duyệt đề xuất') ?>
+                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                        <label><span>Ý kiến (không bắt buộc)</span><textarea name="note" rows="2"><?= e($row['decision_note']) ?></textarea></label>
+                        <div class="form-foot">
+                            <button class="btn-ghost" name="decision" value="Từ chối"><?= icon('x', 'ico sm') ?> Từ chối</button>
+                            <button class="btn-gold" name="decision" value="Đã duyệt"><?= icon('check', 'ico sm') ?> Duyệt</button>
+                        </div>
+                    </form>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'projects'): $ptasks = Records::rows('tasks', ['filters' => ['project_id' => $row['id']], 'limit' => 50]); ?>
+                    <section class="panel">
+                        <?= ph('tasks', 'Công việc của dự án', '<a class="more" href="' . e(url('ql', ['e' => 'tasks', 'new' => 1, 'project_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Thêm việc</a>') ?>
+                        <ul class="list">
+                            <?php foreach ($ptasks as $t): ?>
+                                <li><?= icon($t['status'] === 'Hoàn thành' ? 'check' : 'dot') ?><a class="t" href="<?= e(url('ql', ['e' => 'tasks', 'id' => $t['id']])) ?>"><?= e($t['title']) ?><br><small class="muted"><?= e(Users::names()[$t['assignee']] ?? '—') ?><?= $t['deadline'] ? ' · hạn ' . date('d/m', strtotime($t['deadline'])) : '' ?></small></a><?= cell_html((Records::tone((string) $t['status']) ?? 'info') . '|' . $t['status']) ?></li>
+                            <?php endforeach; ?>
+                            <?php if (!$ptasks): ?><li class="muted">Chưa có công việc nào.</li><?php endif; ?>
+                        </ul>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'customers'): $corders = Records::rows('orders', ['filters' => ['customer_id' => $row['id']], 'limit' => 20]); ?>
+                    <section class="panel">
+                        <?= ph('cart', 'Đơn hàng', '<a class="more" href="' . e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Tạo đơn</a>') ?>
+                        <p class="muted" style="margin:0 0 8px">Doanh số: <b class="gold"><?= e(vnd((float) $row['revenue'])) ?></b> · Công nợ: <b class="<?= $row['debt'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['debt'])) ?></b></p>
+                        <ul class="list">
+                            <?php foreach ($corders as $o): ?>
+                                <li><?= icon('cart') ?><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $o['id']])) ?>"><?= e($o['code']) ?> · <?= e(vnd((float) $o['total'])) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($o['order_date']))) ?></small></a><?= Records::display(Records::def('orders'), 'status', $o) ?></li>
+                            <?php endforeach; ?>
+                            <?php if (!$corders): ?><li class="muted">Chưa có đơn hàng.</li><?php endif; ?>
+                        </ul>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'employees' && Perm::isAdmin()): ?>
+                    <section class="panel">
+                        <?= ph('user', 'Tài khoản đăng nhập') ?>
+                        <?php if ($row['username']): ?>
+                            <p>Đã có tài khoản <b class="gold"><?= e($row['username']) ?></b>.</p>
+                            <a class="btn-ghost" href="<?= e(url('tai-khoan', ['id' => (int) Records::scalar('SELECT id FROM users WHERE username = ?', [$row['username']])])) ?>"><?= icon('settings', 'ico sm') ?> Phân quyền / mật khẩu</a>
+                        <?php else: ?>
+                            <p class="muted">Nhân sự này chưa có tài khoản. Tạo tài khoản và gửi link kích hoạt để họ tự đặt mật khẩu.</p>
+                            <a class="btn-gold" href="<?= e(url('tai-khoan', ['new' => 1, 'emp' => $row['id']])) ?>"><?= icon('user-plus', 'ico sm') ?> Tạo tài khoản</a>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'products'): $moves = Records::rows('stock_moves', ['filters' => ['product_id' => $row['id']], 'limit' => 15]); ?>
+                    <section class="panel">
+                        <?= ph('package', 'Tồn kho: ' . num((float) $row['stock']) . ' ' . ($row['unit'] ?? ''), '<a class="more" href="' . e(url('ql', ['e' => 'stock_moves', 'new' => 1, 'product_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Nhập / xuất</a>') ?>
+                        <ul class="list">
+                            <?php foreach ($moves as $m): ?>
+                                <li><?= icon($m['qty'] > 0 ? 'download' : 'upload') ?><span class="t"><?= e($m['kind']) ?> <?= e(num((float) $m['qty'])) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($m['move_date']))) ?> · <?= e($m['ref_doc'] ?: $m['code']) ?></small></span></li>
+                            <?php endforeach; ?>
+                            <?php if (!$moves): ?><li class="muted">Chưa có phiếu nhập / xuất.</li><?php endif; ?>
+                        </ul>
+                    </section>
+                <?php endif; ?>
+
+                <section class="panel" id="binh-luan">
+                    <?= ph('chat', 'Trao đổi', '', '(' . count($comments = Records::comments($def['key'], (int) $row['id'])) . ')') ?>
+                    <div class="rec-comments">
+                        <?php foreach ($comments as $c): $mine = $c['username'] === Perm::me()['username']; ?>
+                            <div class="msg <?= $mine ? 'me' : 'other' ?>"><b><?= e(Users::names()[$c['username']] ?? $c['username']) ?></b><?= nl2br(e($c['body'])) ?><small><?= e(Notify::ago($c['created_at'])) ?></small></div>
+                        <?php endforeach; ?>
+                        <?php if (!$comments): ?><p class="muted">Chưa có trao đổi. Bình luận sẽ được báo cho người tạo và người được giao.</p><?php endif; ?>
+                    </div>
+                    <form class="rec-comment-form" method="post" action="<?= e(url('ql-comment')) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                        <textarea name="body" rows="2" placeholder="Viết bình luận, cập nhật tiến độ..." required></textarea>
+                        <button class="btn-gold icon-only" aria-label="Gửi"><?= icon('send') ?></button>
+                    </form>
+                </section>
+
+                <?php if ($canDelete): ?>
+                    <form method="post" action="<?= e(url('ql-delete')) ?>" data-confirm="Xoá <?= e($def['one']) ?> này? Không khôi phục được.">
+                        <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                        <button class="btn-ghost rec-del" type="submit"><?= icon('trash', 'ico sm') ?> Xoá <?= e($def['one']) ?></button>
+                    </form>
+                <?php endif; ?>
+            </aside>
+        <?php endif; ?>
+    </div>
+</div>

@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+
+/** Nghiệp vụ riêng khi lưu từng loại dữ liệu (tính tổng đơn, xuất kho, thông báo...). */
+final class Hooks
+{
+    /** Chỉnh dữ liệu trước khi lưu. Trả về chuỗi = lỗi. */
+    public static function before(string $key, array $data, ?array $old): array|string
+    {
+        $d = Records::def($key);
+        if (!$old) {
+            foreach ($d['fields'] as $name => $f) {
+                if (!empty($f['readonly']) && isset($f['default']) && !array_key_exists($name, $data)) {
+                    $data[$name] = $f['default'];
+                }
+            }
+        }
+        switch ($key) {
+            case 'orders':
+                $sum = 0;
+                foreach (json_decode((string) ($data['items'] ?? ''), true) ?: [] as $i) {
+                    $sum += $i['qty'] * $i['price'];
+                }
+                if (!$data['items']) {
+                    return 'Đơn hàng cần ít nhất 1 sản phẩm.';
+                }
+                $data['total'] = (int) round($sum - (int) ($data['discount'] ?? 0) + (int) ($data['shipping'] ?? 0));
+                break;
+            case 'stock_moves':
+                $q = abs((float) ($data['qty'] ?? 0));
+                if ($q == 0) {
+                    return 'Số lượng phải khác 0.';
+                }
+                $data['qty'] = match ($data['kind'] ?? 'Nhập') { 'Xuất' => -$q, 'Nhập' => $q, default => (float) $data['qty'] };
+                break;
+            case 'tasks':
+                if (($data['status'] ?? '') === 'Hoàn thành') {
+                    $data['progress'] = 100;
+                }
+                break;
+        }
+        return $data;
+    }
+
+    public static function codePrefix(string $key, string $prefix, array $data): string
+    {
+        return match ($key) {
+            'transactions' => ($data['kind'] ?? '') === 'Thu' ? 'PT' : 'PC',
+            'stock_moves' => match ($data['kind'] ?? '') { 'Xuất' => 'PX', 'Điều chỉnh' => 'DC', default => 'PN' },
+            default => $prefix,
+        };
+    }
+
+    public static function after(string $key, int $id, ?array $old, ?array $new): void
+    {
+        if (!$new) {
+            return;
+        }
+        $me = Perm::me();
+        $link = url('ql', ['e' => $key, 'id' => $id]);
+        switch ($key) {
+            case 'tasks':
+                if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
+                    Notify::send($new['assignee'], 'assign', $me['name'] . ' giao việc cho bạn: "' . $new['title'] . '"'
+                        . ($new['deadline'] ? ' · hạn ' . date('d/m H:i', strtotime($new['deadline'])) : ''), $link);
+                }
+                if ($old && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                    Notify::send($new['created_by'], 'tasks', $me['name'] . ' cập nhật "' . $new['title'] . '": ' . $new['status'], $link);
+                }
+                foreach (array_unique(array_filter([(int) ($old['project_id'] ?? 0), (int) $new['project_id']])) as $pid) {
+                    self::projectProgress($pid);
+                }
+                break;
+            case 'approvals':
+                if (!$old) {
+                    $to = $new['approver'] ? [$new['approver']] : array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username');
+                    foreach ($to as $u) {
+                        if ($u !== $me['username']) {
+                            Notify::send($u, 'shield', $me['name'] . ' gửi đề xuất cần duyệt: "' . $new['title'] . '"'
+                                . ($new['amount'] ? ' · ' . vnd((float) $new['amount']) : ''), $link);
+                        }
+                    }
+                }
+                break;
+            case 'tickets':
+                if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
+                    Notify::send($new['assignee'], 'headset', 'Yêu cầu hỗ trợ mới: "' . $new['title'] . '"', $link);
+                }
+                break;
+            case 'orders':
+                self::orderStock($new);
+                // Thu tiền đơn hàng => tự ghi phiếu thu vào sổ Tài chính (phần chênh lệch so với lần trước)
+                $delta = (int) $new['paid'] - (int) ($old['paid'] ?? 0);
+                if ($delta > 0) {
+                    $pdo = Records::pdo();
+                    $pdo->prepare("INSERT INTO ka_transactions (tx_date, kind, category, amount, account, partner, customer_id, status, note, created_by) VALUES (CURDATE(), 'Thu', 'Bán hàng', ?, 'Ngân hàng', ?, ?, 'Đã ghi sổ', ?, ?)")
+                        ->execute([$delta, Records::options('customers')[(int) $new['customer_id']] ?? null, $new['customer_id'], 'Thu tiền đơn ' . $new['code'] . ' (tự động)', $me['username']]);
+                    $tid = (int) $pdo->lastInsertId();
+                    $pdo->prepare('UPDATE ka_transactions SET code = ? WHERE id = ?')->execute(['PT' . date('ym') . '-' . str_pad((string) $tid, 4, '0', STR_PAD_LEFT), $tid]);
+                }
+                break;
+        }
+    }
+
+    public static function deleted(string $key, ?array $row): void
+    {
+        if ($key === 'orders' && $row && $row['code']) {
+            Records::pdo()->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$row['code'], 'Xuất']);
+        }
+        if ($key === 'tasks' && $row && $row['project_id']) {
+            self::projectProgress((int) $row['project_id']);
+        }
+    }
+
+    /** Tiến độ dự án = trung bình tiến độ các việc thuộc dự án. */
+    private static function projectProgress(int $pid): void
+    {
+        $rows = Records::query('SELECT status, progress FROM ka_tasks WHERE project_id = ?', [$pid]);
+        if (!$rows) {
+            return;
+        }
+        $sum = 0;
+        foreach ($rows as $r) {
+            $sum += $r['status'] === 'Hoàn thành' ? 100 : (float) $r['progress'];
+        }
+        Records::pdo()->prepare('UPDATE ka_projects SET progress = ? WHERE id = ?')->execute([round($sum / count($rows)), $pid]);
+    }
+
+    /** Đơn "Đã giao" => tự tạo phiếu xuất kho (một lần); đơn huỷ => gỡ phiếu xuất. */
+    private static function orderStock(array $o): void
+    {
+        $pdo = Records::pdo();
+        if ($o['status'] === 'Đã giao' && !(int) $o['stock_done']) {
+            $wh = $o['warehouse_id'] ?: ($pdo->query('SELECT MIN(id) FROM ka_warehouses')->fetchColumn() ?: null);
+            $st = $pdo->prepare('INSERT INTO ka_stock_moves (code, move_date, kind, product_id, warehouse_id, qty, unit_cost, ref_doc, note, created_by) VALUES (?, ?, \'Xuất\', ?, ?, ?, ?, ?, ?, ?)');
+            foreach (json_decode((string) $o['items'], true) ?: [] as $i) {
+                $st->execute(['PX-' . $o['code'], date('Y-m-d'), $i['product_id'], $wh, -abs((float) $i['qty']), $i['price'], $o['code'], 'Tự động từ đơn hàng', Perm::me()['username']]);
+            }
+            $pdo->prepare('UPDATE ka_orders SET stock_done = 1 WHERE id = ?')->execute([$o['id']]);
+        } elseif ($o['status'] === 'Đã huỷ' && (int) $o['stock_done']) {
+            $pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$o['code'], 'Xuất']);
+            $pdo->prepare('UPDATE ka_orders SET stock_done = 0 WHERE id = ?')->execute([$o['id']]);
+        }
+    }
+}
