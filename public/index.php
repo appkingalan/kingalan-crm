@@ -108,6 +108,61 @@ if ($page === 'doi-mat-khau') {
     exit;
 }
 
+// ---- Kết nối TikTok Shop ----
+if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect'], true)) {
+    if ($method !== 'POST' || !csrf_valid()) {
+        flash('tiktok', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+        redirect(url('tiktok'));
+    }
+    if (!TikTokShop::configured()) {
+        flash('tiktok', 'bad|Chưa khai báo TIKTOK_APP_KEY / TIKTOK_APP_SECRET trong file .env trên server.');
+        redirect(url('tiktok'));
+    }
+    if ($page === 'tiktok-connect') {
+        $_SESSION['tiktok_state'] = bin2hex(random_bytes(16));
+        $_SESSION['tiktok_auth_started'] = time();
+        redirect(TikTokShop::authUrl($_SESSION['tiktok_state']));
+    }
+    $shopId = preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['shop_id'] ?? ''));
+    try {
+        if ($page === 'tiktok-disconnect') {
+            TikTokShop::disconnect($shopId);
+            flash('tiktok', 'ok|Đã gỡ kết nối shop trong CRM (dữ liệu đơn cũ vẫn giữ). Muốn huỷ hẳn quyền: TikTok Shop Seller Center > App & Service > Quản lý ứng dụng.');
+        } else {
+            set_time_limit(180);
+            session_write_close(); // không khoá các tab khác trong lúc đồng bộ
+            $r = TikTokShop::sync($shopId, 100);
+            session_start();
+            flash('tiktok', 'ok|Đồng bộ xong: ' . $r['orders'] . ' đơn hàng, ' . $r['products'] . ' SKU sản phẩm.'
+                . ($r['done'] ? '' : ' Còn dữ liệu chưa lấy hết, bấm "Đồng bộ ngay" thêm lần nữa.'));
+        }
+    } catch (Throwable $e) {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        flash('tiktok', 'bad|' . ($e instanceof TikTokShopError ? $e->getMessage() : 'Lỗi: ' . $e->getMessage()));
+    }
+    redirect(url('tiktok'));
+}
+
+if ($page === 'tiktok') {
+    $data = ['configured' => TikTokShop::configured(), 'flash' => flash('tiktok'), 'dbError' => null,
+        'shops' => [], 'stats' => null, 'orders' => [], 'lowStock' => []];
+    try {
+        $data['shops'] = TikTokShop::shops();
+        if ($data['shops']) {
+            $data['stats'] = TikTokShop::stats();
+            $data['orders'] = TikTokShop::recentOrders(30);
+            $data['lowStock'] = TikTokShop::lowStock(12);
+        }
+    } catch (Throwable $e) {
+        $data['dbError'] = $e->getMessage();
+    }
+    $content = view('tiktok', $shared + $data);
+    echo view('layout', $shared + ['title' => 'Kết nối TikTok Shop', 'active' => 'tmdt', 'content' => $content, 'bodyClass' => 'is-module']);
+    exit;
+}
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);
