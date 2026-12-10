@@ -110,4 +110,15 @@
       input.value = '';
     });
   }
+  // Lọc danh sách phòng chat và chọn phòng
+  const chatFilter = $('[data-chat-filter]');
+  if (chatFilter) chatFilter.addEventListener('input', () => {
+    const q = chatFilter.value.trim().toLowerCase();
+    $$('[data-room-name]').forEach((r) => { r.hidden = q !== '' && !r.dataset.roomName.includes(q); });
+  });
+  $$('[data-room-name]').forEach((r) => r.addEventListener('click', () => {
+    $$('[data-room-name]').forEach((x) => x.classList.toggle('on', x === r));
+    if (!r.classList.contains('on')) return;
+    toast('Đang xem bản mẫu Phòng Marketing. Tin nhắn thật sẽ có khi nối cơ sở dữ liệu.');
+  }));
 })();
