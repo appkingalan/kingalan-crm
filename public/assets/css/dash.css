@@ -322,8 +322,6 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 0 26px rgba(231, 182, 7
 @media (max-width: 860px) { .row.c3.cl-bottom { grid-template-columns: 1fr; } }
 
 /* Khu thư giãn */
-.game-hero { min-height: 0; }
-.game-hero img { width: 100%; display: block; }
 .game-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .game-chips button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 600; background: rgba(10, 18, 38, .9); border: 1px solid rgba(231, 182, 74, .5); }
 .game-chips button .ico { color: var(--gold); }
@@ -334,10 +332,10 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 0 26px rgba(231, 182, 7
 .coin-head small { color: #cfd6e6; }
 .coin-head strong { display: block; font-size: 28px; font-weight: 800; color: var(--gold-2); line-height: 1.1; }
 .coin-head em { font-style: normal; font-size: 16px; }
-.game-bottom { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 230px; gap: 12px; }
-.game-bottom .tile { height: 110px; font-size: 12.5px; padding: 8px; }
-.game-cta { display: flex; flex-direction: column; gap: 10px; }
-.game-cta button { flex: 1; height: auto; font-size: 15px; }
+.game-bottom { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.game-bottom .tile { height: 100px; font-size: 12px; padding: 6px; }
+.game-cta { grid-column: 1 / -1; display: flex; gap: 10px; }
+.game-cta button { flex: 1; height: 50px; font-size: 15px; }
 .btn-ghost.blue { color: #9fd6ff; border-color: rgba(92, 182, 255, .7); box-shadow: 0 0 14px rgba(92, 182, 255, .3); }
 @media (max-width: 1280px) { .game-bottom { grid-template-columns: repeat(4, minmax(0, 1fr)); } .game-cta { grid-column: 1 / -1; flex-direction: row; } .game-cta button { height: 48px; } }
 @media (max-width: 860px) { .game-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -420,4 +418,24 @@ html, body { overflow-x: hidden; }
   .row.c4 .kpi-body small, .row.c5 .kpi-body small { font-size: 12px; }
   .row.c4 .kpi .ring, .row.c5 .kpi .ring { display: none; }
   .panel-head h2 small { display: none; }
+}
+
+/* Khu thư giãn: ảnh cảnh giữ đúng tỉ lệ, chữ và nhãn vẽ bằng HTML cho sắc nét */
+.game-scene { position: relative; width: 100%; aspect-ratio: 1108 / 677; border-radius: 18px; overflow: hidden; border: 1px solid rgba(231, 182, 74, .55);
+  box-shadow: 0 0 26px rgba(231, 182, 74, .2); container-type: inline-size; background: #0b1430; }
+.game-scene picture, .game-scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.game-title { position: absolute; left: 32%; top: 0; width: 43.5%; height: 18%; display: flex; align-items: center; justify-content: center; gap: 2cqw;
+  }
+.game-title > .ico { width: 6cqw; height: 6cqw; color: #ffd76a; filter: drop-shadow(0 0 8px rgba(255, 215, 106, .8)); stroke-width: 1.6; }
+.game-title h1 { margin: 0; font-size: 4.2cqw; line-height: 1; font-weight: 800; text-transform: uppercase; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.game-title strong { display: block; font-size: 2.2cqw; letter-spacing: .25em; color: #fff3cf; margin-top: .4cqw; }
+.game-title small { display: block; font-size: 1.45cqw; color: #e6eaf4; margin-top: .3cqw; }
+.game-spot { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .6cqw; white-space: nowrap;
+  padding: .55cqw 1.2cqw; border-radius: 999px; font-size: clamp(7px, 1.45cqw, 17px); font-weight: 700; color: #fff;
+  background: rgba(14, 10, 2, .92); border: 1px solid rgba(255, 215, 106, .85); box-shadow: 0 0 12px rgba(231, 182, 74, .45); transition: transform .15s, box-shadow .2s; }
+.game-spot .ico { color: #ffd76a; width: clamp(12px, 1.6cqw, 18px); height: clamp(12px, 1.6cqw, 18px); }
+.game-spot:hover { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 0 20px rgba(255, 215, 106, .8); }
+@container (max-width: 640px) {
+  .game-spot { font-size: 2.3cqw; padding: .6cqw 1.6cqw; gap: 0; }
+  .game-spot .ico { display: none; }
 }
