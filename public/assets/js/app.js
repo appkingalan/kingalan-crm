@@ -121,4 +121,24 @@
     if (!r.classList.contains('on')) return;
     toast('Đang xem bản mẫu Phòng Marketing. Tin nhắn thật sẽ có khi nối cơ sở dữ liệu.');
   }));
+  // Menu trái: mở/đóng menu con, lưu theo tài khoản
+  const navEl = document.querySelector('[data-nav]');
+  if (navEl) {
+    let saveTimer;
+    const save = () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        const fd = new FormData();
+        fd.append('_csrf', document.querySelector('meta[name=csrf-token]').content);
+        navEl.querySelectorAll('.nav-group.open').forEach((g) => fd.append('open[]', g.dataset.group));
+        fetch('/?p=pref-nav', { method: 'POST', body: fd, credentials: 'same-origin' }).catch(() => {});
+      }, 400);
+    };
+    navEl.querySelectorAll('[data-nav-toggle]').forEach((b) => b.addEventListener('click', () => {
+      const g = b.closest('.nav-group');
+      const open = g.classList.toggle('open');
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      save();
+    }));
+  }
 })();

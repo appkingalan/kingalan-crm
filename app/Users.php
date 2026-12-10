@@ -33,6 +33,8 @@ final class Users
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_TIMEOUT => 5,
             ]);
+            // Giờ MySQL theo giờ của ứng dụng (Asia/Ho_Chi_Minh) để NOW() và giờ hiển thị khớp nhau.
+            $pdo->exec("SET time_zone = '" . date('P') . "'");
             $pdo->exec('CREATE TABLE IF NOT EXISTS users (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 username VARCHAR(64) NOT NULL UNIQUE,

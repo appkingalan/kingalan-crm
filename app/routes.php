@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo'];
 
 // Tài khoản bị khoá giữa chừng => đăng xuất.
@@ -82,6 +82,20 @@ switch ($page) {
     // ------------------------------------------------------------ Danh mục dữ liệu
     case 'du-lieu':
         render_page($shared, 'Dữ liệu các phân hệ', '', view('records/hub', $shared));
+
+    case 'nhat-ky':
+        if (!Perm::isManager()) {
+            deny($shared, 'Chỉ Quản trị / Quản lý xem được nhật ký hoạt động.');
+        }
+        $who = (string) ($_GET['u'] ?? '');
+        $logs = Records::query('SELECT * FROM ka_activity' . ($who !== '' ? ' WHERE username = ?' : '') . ' ORDER BY id DESC LIMIT 300', $who !== '' ? [$who] : []);
+        $names = Users::names();
+        $t = ['title' => 'Nhật ký hoạt động (300 thao tác gần nhất)', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
+            'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
+                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời'][$l['action']] ?? $l['action']), $l['summary']], $logs),
+            'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
+            'empty' => 'Chưa có thao tác nào.'];
+        render_page($shared, 'Nhật ký hoạt động', 'cai-dat', '<div class="dash">' . hero_deco('activity', 'Nhật ký hoạt động', 'Ai tạo, sửa, xoá dữ liệu gì và lúc nào. Không ai sửa được nhật ký này.', '<div class="hero-btns">' . data_tag(true) . '</div>') . table_panel($t, 'activity') . '</div>');
 
     case 'ql':
         if (!$def) {

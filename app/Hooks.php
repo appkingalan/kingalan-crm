@@ -89,6 +89,15 @@ final class Hooks
                 break;
             case 'orders':
                 self::orderStock($new);
+                // Thu tiền đơn hàng => tự ghi phiếu thu vào sổ Tài chính (phần chênh lệch so với lần trước)
+                $delta = (int) $new['paid'] - (int) ($old['paid'] ?? 0);
+                if ($delta > 0) {
+                    $pdo = Records::pdo();
+                    $pdo->prepare("INSERT INTO ka_transactions (tx_date, kind, category, amount, account, partner, customer_id, status, note, created_by) VALUES (CURDATE(), 'Thu', 'Bán hàng', ?, 'Ngân hàng', ?, ?, 'Đã ghi sổ', ?, ?)")
+                        ->execute([$delta, Records::options('customers')[(int) $new['customer_id']] ?? null, $new['customer_id'], 'Thu tiền đơn ' . $new['code'] . ' (tự động)', $me['username']]);
+                    $tid = (int) $pdo->lastInsertId();
+                    $pdo->prepare('UPDATE ka_transactions SET code = ? WHERE id = ?')->execute(['PT' . date('ym') . '-' . str_pad((string) $tid, 4, '0', STR_PAD_LEFT), $tid]);
+                }
                 break;
         }
     }

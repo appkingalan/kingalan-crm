@@ -1,0 +1,25 @@
+name: Kiểm thử tự động
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+          MYSQL_DATABASE: ka_test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -ptestpass" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+      - name: Chạy kiểm thử
+        env:
+          DB_PASSWORD: testpass
+        run: tests/run.sh

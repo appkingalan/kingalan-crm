@@ -107,6 +107,19 @@ if (!Auth::check()) {
 $user = Auth::user();
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
 
+// ---- Lưu trạng thái mở/đóng nhóm menu trái theo tài khoản ----
+if ($page === 'pref-nav') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($method !== 'POST' || !csrf_valid()) {
+        http_response_code(400);
+        echo json_encode(['ok' => false]);
+        exit;
+    }
+    $open = array_values(array_filter((array) ($_POST['open'] ?? []), static fn ($v) => is_string($v) && preg_match('/^[a-z0-9-]{1,40}$/', $v)));
+    echo json_encode(['ok' => Prefs::set($user['username'], 'nav_open', array_slice($open, 0, 30))]);
+    exit;
+}
+
 // Dữ liệu thật: danh sách / thêm / sửa / xoá, tài khoản, chat, thông báo + kiểm tra quyền.
 require APP_PATH . '/routes.php';
 

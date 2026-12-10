@@ -20,6 +20,7 @@ require APP_PATH . '/Chat.php';
 require APP_PATH . '/Live.php';
 require APP_PATH . '/ui.php';
 require APP_PATH . '/Metrics.php';
+require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
 

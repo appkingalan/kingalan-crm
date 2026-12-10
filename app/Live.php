@@ -446,6 +446,35 @@ final class Live
         ];
     }
 
+    private static function p_noi_dung(array $info): array
+    {
+        $stages = ['Ý tưởng' => 'bulb', 'Viết kịch bản' => 'file', 'Quay / thiết kế' => 'video', 'Dựng / hoàn thiện' => 'layers', 'Chờ duyệt' => 'shield', 'Đã đăng' => 'send'];
+        $cnt = array_column(Records::query('SELECT stage, COUNT(*) n FROM ka_contents GROUP BY stage'), 'n', 'stage');
+        $ch = Records::query("SELECT channel c, COUNT(*) n FROM ka_contents WHERE channel IS NOT NULL GROUP BY channel ORDER BY n DESC");
+        $ideas = Records::rows('contents', ['filters' => ['stage' => 'Ý tưởng'], 'limit' => 6, 'order' => 'created_at DESC']);
+        $weeks = []; $views = [];
+        for ($i = 7; $i >= 0; $i--) {
+            $start = date('Y-m-d', strtotime("monday this week -$i week"));
+            $weeks[] = date('d/m', strtotime($start));
+            $views[] = self::n("SELECT COALESCE(SUM(views),0) FROM ka_contents WHERE stage = 'Đã đăng' AND publish_at >= ? AND publish_at < ?", [$start, date('Y-m-d', strtotime($start . ' +7 day'))]);
+        }
+        return [
+            'stats' => [
+                self::stat('Đã đăng tháng này', num(self::n("SELECT COUNT(*) FROM ka_contents WHERE stage = 'Đã đăng' AND publish_at >= ?", [self::month()]))),
+                self::stat('Đang sản xuất', num(self::n("SELECT COUNT(*) FROM ka_contents WHERE stage NOT IN ('Đã đăng','Ý tưởng')"))),
+                self::stat('Chờ duyệt', num((float) ($cnt['Chờ duyệt'] ?? 0))),
+                self::stat('Lượt xem tháng', num(self::n("SELECT COALESCE(SUM(views),0) FROM ka_contents WHERE publish_at >= ?", [self::month()]))),
+            ],
+            'pipeline' => array_map(static fn ($st, $ic) => [$ic, $st, (int) ($cnt[$st] ?? 0)], array_keys($stages), $stages),
+            'weeks' => ['labels' => $weeks, 'values' => $views],
+            'channels' => array_map(static fn ($r) => [$r['c'], (float) $r['n']], $ch),
+            'table' => self::table('contents', 'Lịch đăng sắp tới', ['title', 'channel', 'owner', 'publish_at', 'stage'], ['where' => "t.stage <> 'Đã đăng'"]),
+            'side' => self::side('Kho ý tưởng', array_map(static fn ($r) => [$r['title'], ($r['channel'] ?? '') . ' · ' . (Users::names()[$r['owner']] ?? '')], $ideas),
+                array_map(static fn ($r) => self::open('contents', (int) $r['id']), $ideas), url('ql', ['e' => 'contents', 'stage' => 'Ý tưởng']), 'Chưa có ý tưởng.'),
+            'buttons' => [['Thêm nội dung / ý tưởng', self::add('contents'), 'plus'], ['Lịch đăng', url('ql', ['e' => 'contents']), 'calendar']],
+        ];
+    }
+
     // ------------------------------------------------------------------ Tri thức, chiến lược, báo cáo, cài đặt
 
     private static function p_tri_thuc(array $info): array
@@ -532,6 +561,23 @@ final class Live
                 'links' => [Perm::isAdmin() ? url('tai-khoan') : '', url('ql', ['e' => 'departments']), url('du-lieu'), url('ka-ket-noi'), url('ka-ai')]],
             'buttons' => Perm::isAdmin() ? [['Tài khoản & phân quyền', url('tai-khoan'), 'users'], ['Phòng ban', url('ql', ['e' => 'departments']), 'users']] : [],
         ];
+    }
+
+    /**
+     * Danh sách nhân sự đang làm (cho văn phòng 3D, danh bạ...).
+     * @return list<array{id:int,code:?string,name:string,position:?string,department:?string,department_id:?int,username:?string,online:bool,status:?string}>
+     */
+    public static function staff(): array
+    {
+        if (!Records::ready()) {
+            return [];
+        }
+        $rows = Records::query("SELECT e.id, e.code, e.name, e.position, e.department_id, d.name department, e.username, e.status, u.last_seen
+            FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id LEFT JOIN users u ON u.username = e.username
+            WHERE e.status IS NULL OR e.status <> 'Nghỉ việc' ORDER BY e.code IS NULL, e.code, e.name");
+        return array_map(static fn ($r) => ['id' => (int) $r['id'], 'code' => $r['code'], 'name' => $r['name'], 'position' => $r['position'],
+            'department' => $r['department'], 'department_id' => $r['department_id'] !== null ? (int) $r['department_id'] : null, 'username' => $r['username'],
+            'online' => $r['last_seen'] !== null && strtotime($r['last_seen']) > time() - 600, 'status' => $r['status']], $rows);
     }
 
     /** Số liệu cho trang Tổng quan (tính khi trang mở). */
