@@ -238,6 +238,8 @@
       g.dataset.say = opt.say || 'Chào anh! Em đang xử lý công việc, anh cần gì cứ nhắn em nhé.';
       if (opt.room) g.dataset.room = opt.room;
       if (opt.code) g.dataset.code = opt.code;
+      if (opt.username) g.dataset.username = opt.username;
+      g.dataset.wx = x; g.dataset.wy = y;
       if (opt.online) el('circle', { cx: 9.5, cy: hy - 9.5, r: 3.4, fill: '#35d07f', stroke: '#ffffff', 'stroke-width': 1.2, class: 'npc-online' }, body);
     }
     if (!opt.seated && opt.solid !== false) block(x - 0.25, y - 0.25, x + 0.25, y + 0.25);
@@ -591,6 +593,7 @@
   // ---- Nhân sự thật (từ CSDL qua DATA.staff), xếp vào phòng theo phòng ban ----
   const STAFF = Array.isArray(DATA.staff) ? DATA.staff.filter((s) => s && s.name) : [];
   function roomOfStaff(s) {
+    if (s.room && R[s.room]) return s.room; // phòng do PHP xếp sẵn (office_room_of)
     const d = String(s.department || '').toLowerCase(), p = String(s.position || '').toLowerCase();
     if (s.code === 'KA000' || /(^|\W)ceo(\W|$)|tổng giám đốc/.test(p) || d.includes('ban điều hành')) return 'ceo';
     if (/(^|\W)cfo(\W|$)|giám đốc tài chính/.test(p) || d.includes('tài chính')) return 'cfo';
@@ -619,6 +622,7 @@
       role: [s.position, s.department].filter(Boolean).join(' · '),
       room,
       code: s.code || '',
+      username: s.username || '',
       online: !!s.online,
       female: s.gender ? /nữ|female|f/i.test(s.gender) : undefined,
       suit: SUITS[h % SUITS.length],
@@ -1250,6 +1254,27 @@
   }
 
   fit();
+  // ?u=<username>: làm nổi bật và đưa camera tới chỗ ngồi của nhân sự đó (dùng từ trang hồ sơ)
+  (() => {
+    const u = new URLSearchParams(window.location.search).get('u');
+    if (!u) return;
+    const node = Array.from(svg.querySelectorAll('.npc.clickable')).find((n) => n.dataset.username === u);
+    if (!node) {
+      const s = STAFF.find((x) => x.username === u);
+      const room = s && rooms.find((r) => r.def.id === roomOfStaff(s));
+      if (room) openRoom(room);
+      return;
+    }
+    el('ellipse', { cx: 0, cy: 0, rx: 18, ry: 9, class: 'focus-ring' }, node);
+    node.classList.add('focused');
+    const rr = stage.getBoundingClientRect();
+    cam.s = fitS * (mobile ? 1.3 : 1.7);
+    const [sx, sy] = iso(parseFloat(node.dataset.wx), parseFloat(node.dataset.wy));
+    cam.tx = rr.width / 2 - sx * cam.s;
+    cam.ty = rr.height * 0.66 - sy * cam.s;
+    apply();
+    showPop(node);
+  })();
   document.getElementById('office-loading')?.remove();
   stage.classList.add('ready');
   requestAnimationFrame(tick);

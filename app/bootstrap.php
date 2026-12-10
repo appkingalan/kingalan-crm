@@ -25,6 +25,7 @@ require APP_PATH . '/Ai.php';
 require APP_PATH . '/Ideas.php';
 require APP_PATH . '/Settings.php';
 require APP_PATH . '/ui.php';
+require APP_PATH . '/chibi.php';
 require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Shopee.php';
