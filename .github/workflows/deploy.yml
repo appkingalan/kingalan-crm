@@ -1,0 +1,77 @@
+name: Deploy to VPS
+
+# Mỗi lần có code mới trên nhánh main -> tự động cập nhật app.kingalan.com.vn
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}   # cho phép bấm "Run workflow" bằng tay trong tab Actions
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_DIR: /www/wwwroot/app.kingalan.com.vn
+      BRANCH: main
+    steps:
+      - name: Prepare SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_HOST" ]; then
+            echo "::error::Chưa khai báo secret VPS_SSH_KEY hoặc VPS_HOST (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${VPS_PORT:-22}" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Pull latest code on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=20 \
+            "${VPS_USER:-ubuntu}@${VPS_HOST}" \
+            "APP_DIR='$APP_DIR' BRANCH='$BRANCH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_DIR"
+          # Nếu user SSH (vd: ubuntu) không có quyền ghi vào thư mục web thì dùng sudo (không hỏi mật khẩu).
+          SUDO=""
+          if [ "$(id -u)" != "0" ] && [ ! -w "$APP_DIR/.git" ]; then
+            SUDO="sudo -n"
+          fi
+          # Khi chạy qua sudo, vẫn dùng SSH key của user hiện tại để lấy code từ GitHub (deploy key).
+          export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new"
+          for k in "$HOME/.ssh/id_ed25519" "$HOME/.ssh/id_rsa"; do
+            if [ -f "$k" ]; then
+              GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+              break
+            fi
+          done
+          # safe.directory: thư mục do aaPanel tạo (chủ sở hữu www) khác user đang chạy git.
+          G() { $SUDO env GIT_SSH_COMMAND="$GIT_SSH_COMMAND" git -c safe.directory="$APP_DIR" "$@"; }
+          G fetch --prune origin "$BRANCH"
+          # Đưa code về đúng bản trên GitHub. Không đụng tới file không có trong git
+          # (.user.ini, .env, storage/, uploads...) nên không mất dữ liệu trên server.
+          G reset --hard "origin/$BRANCH"
+          if [ -f composer.json ] && command -v composer >/dev/null 2>&1; then
+            $SUDO env COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          fi
+          echo "Deployed commit: $(G rev-parse --short HEAD) - $(G log -1 --pretty=%s)"
+          REMOTE
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

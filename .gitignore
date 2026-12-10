@@ -1,0 +1,22 @@
+# Bí mật và cấu hình riêng của server - KHÔNG BAO GIỜ đưa lên GitHub
+.env
+.env.*
+!.env.example
+
+# File aaPanel tự tạo trên server
+.user.ini
+/public/.user.ini
+.htaccess.bak
+
+# Thư viện và dữ liệu sinh ra
+/vendor/
+/node_modules/
+/storage/
+/public/uploads/
+
+# Rác hệ điều hành / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
