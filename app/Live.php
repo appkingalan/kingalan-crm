@@ -597,12 +597,12 @@ final class Live
         if (!Records::ready()) {
             return [];
         }
-        $rows = Records::query("SELECT e.id, e.code, e.name, e.position, e.department_id, d.name department, e.username, e.status, u.last_seen
+        $rows = Records::query("SELECT e.id, e.code, e.name, e.position, e.gender, e.department_id, d.name department, e.username, e.status, u.last_seen
             FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id LEFT JOIN users u ON u.username = e.username
             WHERE e.status IS NULL OR e.status <> 'Nghỉ việc' ORDER BY e.code IS NULL, e.code, e.name");
         return array_map(static fn ($r) => ['id' => (int) $r['id'], 'code' => $r['code'], 'name' => $r['name'], 'position' => $r['position'],
             'department' => $r['department'], 'department_id' => $r['department_id'] !== null ? (int) $r['department_id'] : null, 'username' => $r['username'],
-            'online' => $r['last_seen'] !== null && strtotime($r['last_seen']) > time() - 600, 'status' => $r['status']], $rows);
+            'online' => $r['last_seen'] !== null && strtotime($r['last_seen']) > time() - 600, 'status' => $r['status'], 'gender' => $r['gender']], $rows);
     }
 
     /** Số liệu cho trang Tổng quan (tính khi trang mở). */
