@@ -73,9 +73,10 @@ jobs:
             git init -q . || fail "git init lỗi."
             git remote add origin "$REPO_URL" || fail "git remote add lỗi."
           fi
-          # Không dùng sudo: user SSH phải là chủ thư mục web.
-          # Bỏ qua file git không quản lý: .user.ini (aaPanel khoá, có thể nằm ở gốc hoặc public/) và .env (cấu hình riêng của server).
-          bad=$(find . \( -name .user.ini -o -name '.env' -o -name '.env.*' \) -prune -o ! -user "$ME" -print 2>/dev/null | head -3 | tr '\n' ' ')
+          # Không dùng sudo: user SSH phải là chủ các file/thư mục mà git quản lý.
+          # File git không quản lý (.user.ini, .env, .well-known của SSL do aaPanel tạo...) được bỏ qua.
+          bad=$( { git ls-files; git ls-files | xargs -r -n1 dirname | sort -u; } 2>/dev/null \
+            | while IFS= read -r f; do [ -e "$f" ] && [ ! -O "$f" ] && echo "$f"; done | head -3 | tr '\n' ' ')
           if [ -n "$bad" ] || [ ! -w . ] || [ ! -w .git ]; then
             fail "User $ME chưa có quyền ghi (vd: ${bad:-.git}). Chạy trên VPS: sudo chown -R $ME:www $APP_DIR"
           fi
