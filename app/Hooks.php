@@ -43,6 +43,20 @@ final class Hooks
                     $data['approver'] = Finance::route((int) $data['amount']);
                 }
                 break;
+            case 'ecom_settlements':
+                if (!empty($data['period_from']) && !empty($data['period_to']) && $data['period_to'] < $data['period_from']) {
+                    return '"Đến ngày" phải sau "Từ ngày".';
+                }
+                // Bỏ trống doanh thu: tự cộng đơn đã đồng bộ của sàn trong kỳ (trừ đơn huỷ / chưa thanh toán)
+                if (($data['expected'] ?? null) === null && !empty($data['period_from']) && !empty($data['period_to'])) {
+                    $data['expected'] = Finance::platformRevenue((string) $data['platform'], (string) $data['period_from'], (string) $data['period_to']);
+                }
+                // Đã nhập tiền thực nhận mà còn "Chờ đối soát" => tự xếp Khớp / Lệch (lệch dưới 1.000đ coi như khớp)
+                if (($data['received'] ?? null) !== null && ($data['status'] ?? 'Chờ đối soát') === 'Chờ đối soát' && $data['expected'] !== null) {
+                    $diff = (int) $data['received'] - ((int) $data['expected'] - (int) ($data['fees'] ?? 0));
+                    $data['status'] = abs($diff) < 1000 ? 'Khớp' : 'Lệch cần xử lý';
+                }
+                break;
             case 'tasks':
                 if (($data['status'] ?? '') === 'Hoàn thành') {
                     $data['progress'] = 100;
@@ -90,6 +104,15 @@ final class Hooks
                                 . ($new['amount'] ? ' · ' . vnd((float) $new['amount']) : ''), $link);
                         }
                     }
+                }
+                break;
+            case 'design_requests':
+                if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
+                    Notify::send($new['assignee'], 'star', $me['name'] . ' gửi yêu cầu thiết kế: "' . $new['title'] . '"'
+                        . ($new['deadline'] ? ' · hạn ' . date('d/m', strtotime($new['deadline'])) : ''), $link);
+                }
+                if ($old && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                    Notify::send($new['created_by'], 'star', $me['name'] . ' cập nhật thiết kế "' . $new['title'] . '": ' . $new['status'], $link);
                 }
                 break;
             case 'tickets':

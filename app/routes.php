@@ -104,15 +104,44 @@ switch ($page) {
         if (!Perm::isManager()) {
             deny($shared, 'Chỉ Quản trị / Quản lý xem được nhật ký hoạt động.');
         }
+        // Lọc theo người (u) và/hoặc theo phân hệ dữ liệu (e), có phân trang
         $who = (string) ($_GET['u'] ?? '');
-        $logs = Records::query('SELECT * FROM ka_activity' . ($who !== '' ? ' WHERE username = ?' : '') . ' ORDER BY id DESC LIMIT 300', $who !== '' ? [$who] : []);
+        $ent = Records::def((string) ($_GET['e'] ?? '')) ? (string) $_GET['e'] : '';
+        $where = []; $args = [];
+        if ($who !== '') { $where[] = 'username = ?'; $args[] = $who; }
+        if ($ent !== '') { $where[] = 'entity = ?'; $args[] = $ent; }
+        $wsql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+        $per = 50;
+        $total = (int) Records::scalar('SELECT COUNT(*) FROM ka_activity' . $wsql, $args);
+        $pg = max(1, min((int) ($_GET['pg'] ?? 1), max(1, (int) ceil($total / $per))));
+        $logs = Records::query('SELECT * FROM ka_activity' . $wsql . ' ORDER BY id DESC LIMIT ' . $per . ' OFFSET ' . (($pg - 1) * $per), $args);
         $names = Users::names();
-        $t = ['title' => 'Nhật ký hoạt động (300 thao tác gần nhất)', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
+        $t = ['title' => 'Nhật ký hoạt động' . ($ent !== '' ? ': ' . Records::def($ent)['title'] : '') . ' (' . num($total) . ' thao tác, trang ' . $pg . ')', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
             'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
                 (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai'][$l['action']] ?? $l['action']), $l['summary']], $logs),
             'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
             'empty' => 'Chưa có thao tác nào.'];
-        render_page($shared, 'Nhật ký hoạt động', 'cai-dat', '<div class="dash">' . hero_deco('activity', 'Nhật ký hoạt động', 'Ai tạo, sửa, xoá dữ liệu gì và lúc nào. Không ai sửa được nhật ký này.', '<div class="hero-btns">' . data_tag(true) . '</div>') . table_panel($t, 'activity') . '</div>');
+        $ents = Records::query('SELECT DISTINCT entity FROM ka_activity ORDER BY entity');
+        $filter = '<form class="panel" method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 14px"><input type="hidden" name="p" value="nhat-ky">'
+            . '<select name="e"><option value="">Tất cả phân hệ</option>';
+        foreach ($ents as $r) {
+            if ($d = Records::def((string) $r['entity'])) {
+                $filter .= '<option value="' . e($r['entity']) . '"' . ($r['entity'] === $ent ? ' selected' : '') . '>' . e($d['title']) . '</option>';
+            }
+        }
+        $filter .= '</select><select name="u"><option value="">Tất cả người dùng</option>';
+        foreach ($names as $un => $nm) {
+            $filter .= '<option value="' . e($un) . '"' . ($un === $who ? ' selected' : '') . '>' . e($nm) . '</option>';
+        }
+        $filter .= '</select><button class="btn-gold" type="submit">' . icon('filter', 'ico sm') . 'Lọc</button></form>';
+        $pager = '';
+        if ($total > $per) {
+            $q = array_filter(['e' => $ent, 'u' => $who]);
+            $pager = '<div class="pager" style="display:flex;gap:10px;justify-content:center">'
+                . ($pg > 1 ? '<a class="btn-ghost" href="' . e(url('nhat-ky', $q + ['pg' => $pg - 1])) . '">‹ Trang trước</a>' : '')
+                . ($pg * $per < $total ? '<a class="btn-ghost" href="' . e(url('nhat-ky', $q + ['pg' => $pg + 1])) . '">Trang sau ›</a>' : '') . '</div>';
+        }
+        render_page($shared, 'Nhật ký hoạt động', 'cai-dat', '<div class="dash">' . hero_deco('activity', 'Nhật ký hoạt động', 'Ai tạo, sửa, xoá dữ liệu gì và lúc nào. Không ai sửa được nhật ký này.', '<div class="hero-btns">' . data_tag(true) . '</div>') . $filter . table_panel($t, 'activity') . $pager . '</div>');
 
     case 'ql':
         if (!$def) {

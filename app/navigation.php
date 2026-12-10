@@ -22,8 +22,8 @@ return [
         ]],
         ['page' => 'ka-ai', 'label' => 'Trung tâm KA AI', 'icon' => 'brain', 'sub' => [
             ['label' => 'Trợ lý KA AI', 'page' => 'ka-ai'],
-            ['label' => 'Thư viện Prompt', 'soon' => true],
-            ['label' => 'Tự động hoá', 'soon' => true],
+            ['label' => 'Thư viện Prompt', 'page' => 'ql', 'q' => ['e' => 'prompts']],
+            ['label' => 'Tự động hoá', 'page' => 'tu-dong-hoa'],
         ]],
         ['page' => 'quan-tri-chien-luoc', 'label' => 'Quản trị chiến lược', 'icon' => 'crown', 'feature' => true, 'sub' => [
             ['label' => 'Bản đồ chiến lược', 'page' => 'quan-tri-chien-luoc'],
@@ -57,14 +57,14 @@ return [
         ['page' => 'marketing', 'label' => 'Marketing & Quảng cáo', 'icon' => 'megaphone', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'marketing'],
             ['label' => 'Chiến dịch quảng cáo', 'page' => 'ql', 'q' => ['e' => 'campaigns']],
-            ['label' => 'Báo cáo ROAS, CPA, CTR', 'soon' => true],
-            ['label' => 'Design', 'soon' => true],
+            ['label' => 'Báo cáo ROAS, CPA, CTR', 'page' => 'bao-cao-quang-cao'],
+            ['label' => 'Design', 'page' => 'ql', 'q' => ['e' => 'design_requests']],
         ]],
         ['page' => 'kol-koc', 'label' => 'MCN/KOL/KOC & Affiliate', 'icon' => 'users', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'kol-koc'],
             ['label' => 'Danh sách KOL/KOC', 'page' => 'ql', 'q' => ['e' => 'kols']],
             ['label' => 'Booking & livestream', 'page' => 'ql', 'q' => ['e' => 'kol_bookings']],
-            ['label' => 'Hoa hồng affiliate', 'soon' => true],
+            ['label' => 'Hoa hồng affiliate', 'page' => 'hoa-hong'],
         ]],
         ['page' => 'tmdt', 'label' => 'Thương mại điện tử', 'icon' => 'cart', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'tmdt'],
@@ -76,13 +76,13 @@ return [
             ['label' => 'Tổng quan', 'page' => 'noi-dung'],
             ['label' => 'Lịch đăng & nội dung', 'page' => 'ql', 'q' => ['e' => 'contents']],
             ['label' => 'Ý tưởng & kịch bản', 'page' => 'ql', 'q' => ['e' => 'contents', 'stage' => 'Ý tưởng']],
-            ['label' => 'Hiệu quả video', 'soon' => true],
+            ['label' => 'Hiệu quả video', 'page' => 'hieu-qua-video'],
         ]],
         ['page' => 'tai-chinh', 'label' => 'Tài chính & Kế toán', 'icon' => 'wallet', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'tai-chinh'],
             ['label' => 'Thu chi & chứng từ', 'page' => 'ql', 'q' => ['e' => 'transactions']],
             ['label' => 'Công nợ khách hàng', 'page' => 'ql', 'q' => ['e' => 'customers']],
-            ['label' => 'Đối soát TMĐT', 'soon' => true],
+            ['label' => 'Đối soát TMĐT', 'page' => 'ql', 'q' => ['e' => 'ecom_settlements']],
         ]],
         ['page' => 'nhan-su', 'label' => 'Nhân sự & KPI', 'icon' => 'idcard', 'sub' => [
             ['label' => 'Tổng quan', 'page' => 'nhan-su'],

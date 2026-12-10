@@ -123,6 +123,13 @@ $products = null;
 
         <?php if ($row): ?>
             <aside class="rec-side">
+                <?php if ($def['key'] === 'prompts' && !empty($row['content'])): ?>
+                    <section class="panel">
+                        <?= ph('sparkles', 'Dùng prompt này') ?>
+                        <p class="muted" style="margin-top:0">Gửi nguyên nội dung prompt cho KA AI. Nếu prompt có chỗ trống dạng [..], anh sửa trong khung chat trước khi gửi lại.</p>
+                        <button type="button" class="btn-gold" data-ai-ask="<?= e($row['content']) ?>"><?= icon('send', 'ico sm') ?> Gửi cho KA AI</button>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'approvals' && (Perm::isAdmin() || $row['approver'] === Perm::me()['username'] || (!$row['approver'] && Perm::isManager()))): ?>
                     <form class="panel form" method="post" action="<?= e(url('ql-duyet')) ?>">
                         <?= ph('shield', 'Duyệt đề xuất') ?>

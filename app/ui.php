@@ -20,7 +20,8 @@ function money_short(float|int $n): string
         return rtrim(rtrim(number_format($n / 1e9, 1, ',', '.'), '0'), ',') . ' tỷ';
     }
     if (abs($n) >= 1e6) {
-        return number_format($n / 1e6, 0, ',', '.') . ' tr';
+        // Dưới 100 triệu giữ 1 số lẻ (1,5 tr) để không làm tròn sai lệch
+        return (abs($n) < 1e8 ? rtrim(rtrim(number_format($n / 1e6, 1, ',', '.'), '0'), ',') : number_format($n / 1e6, 0, ',', '.')) . ' tr';
     }
     return number_format($n, 0, ',', '.') . ' đ';
 }

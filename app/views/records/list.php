@@ -10,7 +10,8 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
     <?= hero_deco($def['icon'], $def['title'], 'Có ' . num($res['total']) . ' ' . $def['one'] . ($q !== '' || array_filter($filters) ? ' khớp điều kiện lọc' : '') . '. Bấm vào một dòng để xem, sửa, bình luận.',
         '<div class="hero-btns"><a class="btn-gold" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) . '">' . icon('plus', 'ico sm') . 'Thêm ' . e($def['one']) . '</a>'
         . '<a class="btn-ghost" href="' . e(url('ql-csv', $query)) . '">' . icon('download', 'ico sm') . 'Xuất Excel</a>'
-        . (isset($def['page']) ? '<a class="btn-ghost" href="' . e(url($def['page'])) . '">' . icon('chart', 'ico sm') . 'Bảng điều hành</a>' : '') . data_tag(true) . '</div>') ?>
+        . (isset($def['page']) ? '<a class="btn-ghost" href="' . e(url($def['page'])) . '">' . icon('chart', 'ico sm') . 'Bảng điều hành</a>' : '')
+        . (Perm::isManager() ? '<a class="btn-ghost" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">' . icon('activity', 'ico sm') . 'Nhật ký thao tác</a>' : '') . data_tag(true) . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
     <?php require __DIR__ . '/_tabs.php'; ?>
 

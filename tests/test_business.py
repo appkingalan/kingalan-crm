@@ -87,7 +87,32 @@ h=get('?p=thuong-hieu&tab=phat-trien'); ok('Granola ALAN Farm 150g' in h and '15
 h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' in h,'brand page sku list')
 for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan']:
     h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h,'no sample data on '+p)
-for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity']:
+# Giai đoạn 2: 7 mục "Sắp có" giờ chạy thật
+r,u=post('?p=ql-save',{'e':'prompts','id':'0','title':'Kịch bản live 60 phút','category':'Nội dung & video','content':'Viết kịch bản livestream 60 phút cho [tên sản phẩm]'})
+ok('Gửi cho KA AI' in r and 'Viết kịch bản livestream' in r,'prompt saved + send to AI')
+r,u=post('?p=ql-save',{'e':'design_requests','id':'0','title':'Banner 12.12 Shopee','kind':'Banner / ảnh quảng cáo','assignee':'ka001','deadline':'2026-12-20','status':'Mới'})
+h=get('?p=ql&e=design_requests'); ok('Banner 12.12 Shopee' in h and 'TK' in h,'design request saved with code')
+r,u=post('?p=ql-save',{'e':'campaigns','id':'0','name':'Live sale ALAN Farm','channel':'Facebook Ads','start_date':'2026-12-01','spend':'4tr','revenue':'12tr','impressions':'100000','clicks':'2500','orders':'80','status':'Đang chạy'})
+h=get('?p=bao-cao-quang-cao&ky=all'); ok('Facebook Ads' in h and '3,0' in h and '50.000' in h and '2,50%' in h and 'Dữ liệu mẫu' not in h,'ads report ROAS/CPA/CTR')
+h=get('?p=ql&e=kols'); kid=re.search(r'e=kols&amp;id=(\d+)',h).group(1)
+h=get('?p=ql&e=kols&id='+kid); r,u=post('?p=ql-save',{'e':'kols','id':kid,'name':'Thu Hà Review','platform':'TikTok','status':'Đang hợp tác','commission':'10'},h)
+r,u=post('?p=ql-save',{'e':'kol_bookings','id':'0','kol_id':kid,'title':'Live serum','air_at':'2026-12-09T20:00','revenue':'20tr','commission_paid':'500000','status':'Hoàn thành'})
+h=get('?p=hoa-hong&ky=all'); ok('Thu Hà Review' in h and '2.000.000' in h and '1.500.000' in h,'affiliate commission due/paid/left')
+r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Video unbox granola','channel':'TikTok','stage':'Đã đăng','publish_at':'2026-12-08T19:00','views':'20000','likes':'900','comments':'80','shares':'20','orders':'15','revenue':'1350000'})
+h=get('?p=hieu-qua-video&ky=all'); ok('Video unbox granola' in h and '20.000' in h and '5,00%' in h,'video performance')
+r,u=post('?p=ql-save',{'e':'ecom_settlements','id':'0','platform':'Shopee','period_from':'2026-12-01','period_to':'2026-12-07','expected':'10tr','fees':'1tr','received':'9tr'})
+ok('Khớp' in r,'settlement auto matched')
+r,u=post('?p=ql-save',{'e':'ecom_settlements','id':'0','platform':'TikTok Shop','period_from':'2026-12-01','period_to':'2026-12-07','fees':'0','received':'300000'})
+ok('Lệch cần xử lý' in r,'settlement auto expected from synced orders (none) -> mismatch')
+h=get('?p=tu-dong-hoa'); ok('Đang bật' in h and 'Tự tạo phiếu xuất kho' in h and 'Dữ liệu mẫu' not in h,'automation page')
+h=get('?p=nhat-ky&e=prompts'); ok('Kịch bản live 60 phút' in h and 'Thư viện Prompt' in h,'activity log per module')
+h=get('?p=office'); ok(h.count('Sắp có')==0,'no more "Sắp có" in sidebar')
+# Đăng xuất, đăng nhập lại: dữ liệu vẫn còn
+post('?p=logout',{},h); h=get('?p=login'); ok('name="password"' in h,'logged out')
+post('?p=login',{'username':'hoang','password':'matkhau123'},h)
+h=get('?p=ql&e=prompts'); ok('Kịch bản live 60 phút' in h,'data persists after re-login')
+h=get('?p=ql&e=ecom_settlements'); ok('Shopee' in h and 'TikTok Shop' in h,'settlements persist after re-login')
+for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)

@@ -71,4 +71,19 @@ final class Finance
         }
         return null;
     }
+
+    /** Doanh thu đơn đã đồng bộ của một sàn trong kỳ (đơn vị đồng; sàn chưa nối => 0). */
+    public static function platformRevenue(string $platform, string $from, string $to): int
+    {
+        $table = ['TikTok Shop' => 'tiktok_orders', 'Shopee' => 'shopee_orders'][$platform] ?? null;
+        if (!$table) {
+            return 0;
+        }
+        try {
+            return (int) Records::scalar("SELECT COALESCE(SUM(total_amount),0) FROM $table WHERE create_time >= ? AND create_time < ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL')",
+                [strtotime($from), strtotime($to . ' +1 day')]);
+        } catch (Throwable) {
+            return 0;
+        }
+    }
 }

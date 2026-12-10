@@ -33,6 +33,7 @@ if (Records::ready()) {
                 <div style="flex:1"><strong>Trợ lý KA AI</strong>
                     <?php if ($ready): ?><small class="ai-status"><i class="online" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)"></i> Đã kết nối <?= e(Ai::MODEL) ?> · dùng số liệu thật</small>
                     <?php else: ?><small class="ai-status off"><?= icon('lock', 'ico xs') ?> Chưa kết nối mô hình AI: <?= e(Ai::problem()) ?> Em vẫn trả lời được doanh thu, lịch, việc cần duyệt, tồn kho bằng số liệu thật.</small><?php endif; ?></div>
+                <a class="btn-ghost" href="<?= e(url('ql', ['e' => 'prompts'])) ?>" title="Prompt mẫu đã lưu"><?= icon('sparkles', 'ico sm') ?> Thư viện Prompt</a>
                 <button type="button" class="btn-ghost" data-ai-reset title="Bắt đầu cuộc trò chuyện mới"><?= icon('plus', 'ico sm') ?> Mới</button>
             </header>
             <div class="ai-messages" data-ai-inline>
