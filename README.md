@@ -1,5 +1,12 @@
 # kingalan-crm
 
+KING ALAN AI OS (PHP 8.3, MySQL) chạy tại https://app.kingalan.com.vn trên VPS aaPanel.
+
+- **Tài liệu triển khai** (deploy, `.env`, sao lưu, cron, kiểm thử): [docs/TRIEN-KHAI.md](docs/TRIEN-KHAI.md)
+- **Hướng dẫn sử dụng từng phân hệ**: [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md), cũng có trong ứng dụng ở Cài đặt hệ thống → Hướng dẫn sử dụng (`/?p=huong-dan`).
+
+Phần dưới là ghi chú của bản đầu tiên (giữ lại để tham khảo).
+
 CRM King Alan (PHP 8.3) chạy tại https://app.kingalan.com.vn trên VPS aaPanel.
 
 ## KING ALAN AI OS – Văn phòng ảo 3D

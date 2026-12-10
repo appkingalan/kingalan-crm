@@ -1,0 +1,482 @@
+# Hướng dẫn sử dụng KING ALAN AI OS
+
+Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt hệ thống > Hướng dẫn sử dụng** trong ứng dụng, địa chỉ `/?p=huong-dan`).
+
+## Mục lục
+
+- [Thao tác chung (dùng ở mọi phân hệ)](#chung)
+- [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
+- [Trung tâm KA AI (Trợ lý, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)](#quan-tri-chien-luoc)
+- [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
+- [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
+- [Kinh doanh (Khách hàng & Đại lý, Cơ hội bán hàng, Đơn hàng)](#kinh-doanh)
+- [Thương hiệu & Sản phẩm](#thuong-hieu)
+- [Marketing & Quảng cáo (Chiến dịch, Báo cáo ROAS/CPA/CTR, Design)](#marketing)
+- [MCN/KOL/KOC & Affiliate (KOL, Booking & livestream, Hoa hồng)](#kol-koc)
+- [Thương mại điện tử (TikTok Shop, Shopee, Chăm sóc khách hàng)](#tmdt)
+- [Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)](#noi-dung)
+- [Tài chính & Kế toán (Thu chi, Công nợ, Phân cấp duyệt chi, Đối soát TMĐT)](#tai-chinh)
+- [Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)](#nhan-su)
+- [Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)](#kho)
+- [Thư ký CEO](#thu-ky-ceo)
+- [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
+- [Khu thư giãn (KA Game Center)](#khu-thu-gian)
+- [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký)](#cai-dat)
+
+<a id="chung"></a>
+
+## Thao tác chung (dùng ở mọi phân hệ)
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Cách đăng nhập, tìm kiếm, lọc, thêm, sửa, xoá, bình luận và xuất Excel. Mọi danh sách trong hệ thống dùng chung cách làm này.
+
+### Các bước
+
+1. Đăng nhập bằng tên đăng nhập và mật khẩu. Nhân viên mới nhận link kích hoạt từ quản trị, mở link để tự đặt mật khẩu.
+2. Mở phân hệ ở menu bên trái. Mỗi phân hệ có trang tổng quan (số liệu thật) và các danh sách con.
+3. Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.
+4. Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.
+5. Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).
+6. Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).
+
+### Hệ thống tự làm
+
+- Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).
+
+### Lưu ý
+
+- Nhân viên chỉ thấy các phân hệ được cấp quyền. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.
+- Xoá là xoá hẳn khỏi danh sách; nhật ký vẫn ghi lại việc xoá. Chỉ người tạo hoặc quản lý mới xoá được.
+- Dữ liệu lưu trên máy chủ (MySQL), tải lại trang hay đăng nhập lại vẫn còn.
+
+**Mở nhanh:** `/?p=du-lieu` (Dữ liệu các phân hệ)
+
+<a id="tong-quan"></a>
+
+## Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)
+
+**Ai dùng:** CEO, CFO, quản lý
+
+**Dùng để:** Nhìn nhanh doanh thu, lợi nhuận, dự án, việc trễ hạn, đề xuất chờ duyệt và hoạt động mới nhất của toàn công ty.
+
+### Các bước
+
+1. Mở "Tổng quan" > "Dashboard CEO" để xem doanh thu 6 tháng (đơn tay + TikTok Shop + Shopee), lợi nhuận tháng, dự án đang chạy.
+2. Bấm vào từng thẻ số liệu để đi tới danh sách chi tiết.
+3. "Dashboard CFO" mở trang Tài chính; "Báo cáo nhanh" tổng hợp doanh thu theo kênh.
+
+### Hệ thống tự làm
+
+- Số liệu tự tính lại mỗi lần mở trang, lấy từ đơn hàng, sổ thu chi, dự án và các sàn đã kết nối.
+
+### Lưu ý
+
+- Doanh thu chỉ gồm đơn không bị huỷ. Lợi nhuận tháng = Thu - Chi đã ghi sổ trong tháng.
+
+**Mở nhanh:** `/?p=tong-quan` (Dashboard CEO) · `/?p=bao-cao` (Báo cáo nhanh)
+
+<a id="ka-ai"></a>
+
+## Trung tâm KA AI (Trợ lý, Thư viện Prompt, Tự động hoá)
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Hỏi KA AI về số liệu công ty, nhờ soạn nội dung, lập kế hoạch. KA AI chỉ thấy dữ liệu thuộc các phân hệ bạn có quyền.
+
+### Các bước
+
+1. Mở "Trung tâm KA AI" > "Trợ lý KA AI", gõ câu hỏi (VD: "Doanh thu tháng này thế nào?") rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.
+2. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
+3. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
+
+### Hệ thống tự làm
+
+- Lịch sử trò chuyện được lưu theo từng tài khoản.
+
+### Lưu ý
+
+- KA AI dùng mô hình Claude. Khi máy chủ chưa có khoá ANTHROPIC_API_KEY, trang báo "chưa kết nối" và KA AI vẫn trả lời các câu về doanh thu, lịch, việc cần duyệt, tồn kho bằng số liệu thật.
+- Chưa có chức năng tự tạo quy tắc tự động mới trên giao diện.
+
+**Mở nhanh:** `/?p=ka-ai` (Trợ lý KA AI) · `/?p=ql&e=prompts` (Thư viện Prompt) · `/?p=tu-dong-hoa` (Tự động hoá)
+
+<a id="quan-tri-chien-luoc"></a>
+
+## Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)
+
+**Ai dùng:** CEO, quản lý được cấp quyền Chiến lược
+
+**Dùng để:** Biến một ý tưởng thành dự án có kế hoạch, công việc, người phụ trách, rồi theo dõi tiến độ và báo cáo.
+
+### Các bước
+
+1. Vào "Ý tưởng CEO → KA AI", bấm "Thêm ý tưởng", ghi ý tưởng, thương hiệu, ngân sách, thời hạn.
+2. Ở trang ý tưởng, bấm "KA AI phân tích" để AI lập chiến lược, mục tiêu, KPI, rủi ro và danh sách việc. Có thể tự sửa kế hoạch rồi bấm Lưu.
+3. Bấm "Gửi CEO duyệt". CEO mở Phê duyệt và bấm Duyệt hoặc Từ chối (có thể ghi ý kiến).
+4. Sau khi duyệt, bấm "Báo cáo tiến độ" ở trang ý tưởng để xem tiến độ và đề xuất tối ưu.
+5. "Mục tiêu & KPI chiến lược" dùng để đặt mục tiêu năm/quý và cập nhật số đạt được.
+
+### Hệ thống tự làm
+
+- Khi CEO duyệt kế hoạch: hệ thống tự tạo dự án, các công việc (giao đúng người) và hồ sơ kế hoạch trong Kho tri thức, rồi báo cho người được giao.
+
+### Lưu ý
+
+- Bước "KA AI phân tích" cần khoá ANTHROPIC_API_KEY trên máy chủ; chưa có khoá thì lập kế hoạch bằng tay.
+
+**Mở nhanh:** `/?p=quan-tri-chien-luoc` (Bản đồ chiến lược) · `/?p=ql&e=ideas` (Ý tưởng CEO) · `/?p=phe-duyet` (Phê duyệt)
+
+<a id="chat"></a>
+
+## Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Nhắn tin nội bộ theo phòng, tra cứu số điện thoại nhân sự và đối tác, xem thông báo.
+
+### Các bước
+
+1. Mở "Trò chuyện nội bộ", chọn phòng chat bên trái, gõ tin nhắn rồi bấm Gửi.
+2. Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.
+3. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục.
+
+### Hệ thống tự làm
+
+- Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.
+
+**Mở nhanh:** `/?p=chat` (Trò chuyện) · `/?p=danh-ba` (Danh bạ) · `/?p=thong-bao` (Thông báo)
+
+<a id="du-an"></a>
+
+## Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)
+
+**Ai dùng:** Mọi người dùng (nhân viên thấy việc của mình và việc chung)
+
+**Dùng để:** Tạo dự án, giao việc có hạn chót, theo dõi tiến độ, lên lịch họp.
+
+### Các bước
+
+1. Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách.
+2. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
+3. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
+4. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
+5. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
+
+### Hệ thống tự làm
+
+- Giao việc → người nhận có thông báo ngay.
+- Việc đổi trạng thái → người giao việc được báo; % tiến độ dự án tự tính từ các việc.
+
+### Lưu ý
+
+- Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.
+
+**Mở nhanh:** `/?p=du-an` (Dự án) · `/?p=cong-viec` (Công việc) · `/?p=lich-lam-viec` (Lịch làm việc)
+
+<a id="kinh-doanh"></a>
+
+## Kinh doanh (Khách hàng & Đại lý, Cơ hội bán hàng, Đơn hàng)
+
+**Ai dùng:** Phòng Kinh doanh, Ecommerce, CSKH, quản lý
+
+**Dùng để:** Quản lý khách hàng, đại lý, nhà phân phối, cơ hội bán hàng và đơn hàng sỉ/đại lý (đơn tay).
+
+### Các bước
+
+1. Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ.
+2. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
+3. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
+4. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+
+### Hệ thống tự làm
+
+- Tổng tiền đơn tự tính từ các dòng sản phẩm.
+- Đơn chuyển "Đã giao" → tự tạo phiếu xuất kho và trừ tồn; đơn huỷ → gỡ phiếu xuất.
+- Nhập thêm tiền "Đã thanh toán" → tự ghi phiếu thu vào sổ Tài chính.
+
+### Lưu ý
+
+- Đơn TikTok Shop và Shopee không nhập ở đây; chúng tự đồng bộ ở phân hệ Thương mại điện tử.
+
+**Mở nhanh:** `/?p=kinh-doanh` (Tổng quan kinh doanh) · `/?p=ql&e=orders` (Đơn hàng) · `/?p=ql&e=customers` (Khách hàng)
+
+<a id="thuong-hieu"></a>
+
+## Thương hiệu & Sản phẩm
+
+**Ai dùng:** Quản lý, Design, Ecommerce, Kho
+
+**Dùng để:** Danh mục sản phẩm (SKU) của từng thương hiệu, sản phẩm đang phát triển, vòng đời sản phẩm, doanh thu theo sản phẩm.
+
+### Các bước
+
+1. Bấm "Thêm sản phẩm": mã SKU (không trùng), tên, thương hiệu, giá bán lẻ, giá sỉ, giá vốn, tồn tối thiểu, mã SKU trên TikTok/Shopee.
+2. Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.
+3. Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).
+4. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
+
+### Hệ thống tự làm
+
+- Top sản phẩm và doanh thu theo thương hiệu tự tính từ các dòng sản phẩm trong đơn hàng (12 tháng, trừ đơn huỷ).
+
+### Lưu ý
+
+- Mục "Nghiên cứu & Xu hướng" chưa nối nguồn dữ liệu thị trường; hãy ghi ý tưởng sản phẩm vào Ý tưởng CEO.
+
+**Mở nhanh:** `/?p=thuong-hieu` (Thương hiệu & Sản phẩm) · `/?p=ql&e=products` (Danh sách sản phẩm)
+
+<a id="marketing"></a>
+
+## Marketing & Quảng cáo (Chiến dịch, Báo cáo ROAS/CPA/CTR, Design)
+
+**Ai dùng:** Digital Marketing, Media, Design, quản lý
+
+**Dùng để:** Quản lý ngân sách và kết quả từng chiến dịch quảng cáo, đo hiệu quả, gửi và theo dõi yêu cầu thiết kế.
+
+### Các bước
+
+1. Tạo chiến dịch: tên, kênh (TikTok Ads, Facebook Ads...), ngân sách, ngày chạy.
+2. Cập nhật định kỳ từ trình quản lý quảng cáo: Đã chi, Doanh thu mang về, Lượt hiển thị, Lượt nhấp, Số đơn.
+3. Mở "Báo cáo ROAS, CPA, CTR", chọn kỳ (30 ngày, 90 ngày, 12 tháng, Tất cả) để xem theo kênh và từng chiến dịch.
+4. Design: bấm "Thêm yêu cầu thiết kế", ghi cần làm gì, kích thước, hạn, chọn người thiết kế. Người thiết kế tải tệp lên và đổi trạng thái.
+
+### Hệ thống tự làm
+
+- ROAS = Doanh thu ÷ Đã chi; CPA = Đã chi ÷ Số đơn; CTR = Nhấp ÷ Hiển thị (tự tính).
+- Báo cáo tự liệt kê chiến dịch đang lỗ (ROAS < 1) và chiến dịch thiếu số liệu.
+- Yêu cầu thiết kế mới hoặc đổi trạng thái → báo người thiết kế và người yêu cầu.
+
+### Lưu ý
+
+- Số liệu quảng cáo hiện nhập tay; hệ thống chưa tự lấy từ TikTok Ads / Facebook Ads.
+
+**Mở nhanh:** `/?p=marketing` (Tổng quan Marketing) · `/?p=bao-cao-quang-cao` (Báo cáo ROAS, CPA, CTR) · `/?p=ql&e=design_requests` (Yêu cầu thiết kế)
+
+<a id="kol-koc"></a>
+
+## MCN/KOL/KOC & Affiliate (KOL, Booking & livestream, Hoa hồng)
+
+**Ai dùng:** Nhân viên MCN/KOL/KOC, Marketing, Kế toán
+
+**Dùng để:** Danh sách nhà sáng tạo, lịch livestream/booking, doanh thu mang về và hoa hồng phải trả.
+
+### Các bước
+
+1. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
+2. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
+3. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
+4. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
+
+### Hệ thống tự làm
+
+- Hoa hồng phải trả = Doanh thu booking × % hoa hồng của KOL (tự tính). Booking đã huỷ không tính.
+
+### Lưu ý
+
+- KOL có doanh thu nhưng chưa đặt % hoa hồng sẽ hiện ở khung cảnh báo bên phải.
+
+**Mở nhanh:** `/?p=kol-koc` (Tổng quan KOL) · `/?p=hoa-hong` (Hoa hồng affiliate)
+
+<a id="tmdt"></a>
+
+## Thương mại điện tử (TikTok Shop, Shopee, Chăm sóc khách hàng)
+
+**Ai dùng:** Ecommerce, CSKH, quản lý
+
+**Dùng để:** Kết nối shop TikTok Shop / Shopee, đồng bộ đơn và sản phẩm, xem doanh thu theo sàn, xử lý yêu cầu khách hàng.
+
+### Các bước
+
+1. Mở trang TikTok Shop hoặc Shopee, bấm Kết nối và đăng nhập tài khoản người bán để cấp quyền.
+2. Sau khi kết nối, bấm Đồng bộ để lấy đơn và sản phẩm. Máy chủ tự đồng bộ định kỳ nếu đã cài lịch chạy (xem tài liệu triển khai).
+3. Tổng quan TMĐT: doanh thu 30 ngày, tỷ trọng theo sàn, trạng thái từng sàn.
+4. Chăm sóc khách hàng: tạo yêu cầu hỗ trợ, giao cho nhân viên, cập nhật đến khi Đã xử lý.
+
+### Hệ thống tự làm
+
+- Yêu cầu hỗ trợ được giao → báo nhân viên nhận.
+
+### Lưu ý
+
+- Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.
+
+**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=tiktok` (TikTok Shop) · `/?p=shopee` (Shopee)
+
+<a id="noi-dung"></a>
+
+## Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)
+
+**Ai dùng:** Media, Digital Marketing, Design
+
+**Dùng để:** Quản lý nội dung từ ý tưởng đến khi đăng, lịch đăng và đo hiệu quả từng video.
+
+### Các bước
+
+1. Thêm nội dung: tên, kênh đăng, định dạng, người phụ trách, chiến dịch, kịch bản.
+2. Chuyển giai đoạn: Ý tưởng → Viết kịch bản → Quay / thiết kế → Dựng → Chờ duyệt → Đã lên lịch → Đã đăng.
+3. Khi đã đăng: dán link bài, sau vài ngày nhập Lượt xem, Thích, Bình luận, Chia sẻ, Đơn, Doanh thu.
+4. Mở "Hiệu quả video" để xem xếp hạng theo lượt xem và theo kênh.
+
+### Hệ thống tự làm
+
+- Tỷ lệ tương tác = (Thích + Bình luận + Chia sẻ) ÷ Lượt xem (tự tính).
+
+### Lưu ý
+
+- Số liệu video hiện nhập tay; hệ thống chưa tự lấy từ TikTok/Facebook.
+
+**Mở nhanh:** `/?p=noi-dung` (Tổng quan nội dung) · `/?p=hieu-qua-video` (Hiệu quả video)
+
+<a id="tai-chinh"></a>
+
+## Tài chính & Kế toán (Thu chi, Công nợ, Phân cấp duyệt chi, Đối soát TMĐT)
+
+**Ai dùng:** CEO, CFO, Kế toán
+
+**Dùng để:** Sổ thu chi, công nợ khách hàng, chỉ số tài chính, hạn mức duyệt chi của CFO và đối soát tiền sàn.
+
+### Các bước
+
+1. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
+2. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
+3. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
+4. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
+
+### Hệ thống tự làm
+
+- Thu tiền đơn hàng → tự ghi phiếu thu.
+- Đề xuất chi tự chuyển CFO hoặc CEO theo hạn mức; CFO không duyệt được khoản vượt hạn mức.
+- Đối soát: tự cộng đơn đã đồng bộ của sàn trong kỳ (trừ đơn huỷ), tự xếp "Khớp" (lệch dưới 1.000đ) hoặc "Lệch cần xử lý".
+
+### Lưu ý
+
+- Chênh lệch = Tiền thực nhận - (Doanh thu - Phí). Số âm nghĩa là sàn trả thiếu.
+
+**Mở nhanh:** `/?p=tai-chinh` (Tổng quan tài chính) · `/?p=ql&e=transactions` (Sổ thu chi) · `/?p=ql&e=ecom_settlements` (Đối soát TMĐT)
+
+<a id="nhan-su"></a>
+
+## Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)
+
+**Ai dùng:** CEO, quản lý nhân sự
+
+**Dùng để:** Phòng ban, hồ sơ nhân sự (mã KA), KPI cá nhân, hồ sơ cá nhân có avatar chibi và chỗ ngồi trong văn phòng 3D.
+
+### Các bước
+
+1. Phòng ban: tên, trưởng phòng (để trống nếu chưa bổ nhiệm).
+2. Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.
+3. KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.
+4. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
+
+### Hệ thống tự làm
+
+- Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.
+
+### Lưu ý
+
+- Lương và thông tin riêng chỉ quản lý xem được.
+
+**Mở nhanh:** `/?p=nhan-su` (Tổng quan nhân sự) · `/?p=ql&e=employees` (Hồ sơ nhân sự) · `/?p=ql&e=kpis` (KPI)
+
+<a id="kho"></a>
+
+## Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)
+
+**Ai dùng:** Kho vận, Kế toán, Ecommerce
+
+**Dùng để:** Tồn kho theo sản phẩm và theo kho, phiếu nhập/xuất, cảnh báo sắp hết hàng, nhà cung cấp.
+
+### Các bước
+
+1. Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.
+2. Nhập kho: bấm "Nhập / xuất kho", chọn loại Nhập, sản phẩm, kho, số lượng, giá vốn.
+3. Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.
+
+### Hệ thống tự làm
+
+- Tồn kho = tổng nhập - tổng xuất (tự tính).
+- Đơn hàng "Đã giao" tự tạo phiếu xuất.
+- Sản phẩm có tồn ≤ mức tối thiểu hiện ở bảng "Hàng sắp hết".
+
+### Lưu ý
+
+- Tồn kho trên TikTok/Shopee xem ở trang từng sàn.
+
+**Mở nhanh:** `/?p=kho` (Tổng quan kho) · `/?p=ql&e=stock_moves` (Phiếu nhập / xuất)
+
+<a id="thu-ky-ceo"></a>
+
+## Thư ký CEO
+
+**Ai dùng:** CEO
+
+**Dùng để:** Lịch hôm nay, việc chờ CEO duyệt, việc trễ hạn, nhắc việc trong một trang.
+
+### Các bước
+
+1. Mở "Thư ký CEO" mỗi sáng; bấm vào từng mục để duyệt hoặc xem chi tiết.
+
+**Mở nhanh:** `/?p=thu-ky-ceo` (Thư ký CEO) · `/?p=phe-duyet` (Việc chờ phê duyệt)
+
+<a id="tri-thuc"></a>
+
+## Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Lưu quy trình, chính sách, tài liệu sản phẩm, tài liệu đào tạo, hồ sơ kế hoạch dự án.
+
+### Các bước
+
+1. Bấm "Thêm tài liệu", chọn danh mục, viết nội dung hoặc đính kèm tệp / dán link.
+2. Tìm tài liệu bằng ô tìm kiếm ở đầu trang; bấm vào ô danh mục để lọc.
+
+### Hệ thống tự làm
+
+- Kế hoạch dự án được CEO duyệt tự lưu thành tài liệu "Kế hoạch dự án".
+
+**Mở nhanh:** `/?p=tri-thuc` (Kho tri thức) · `/?p=ql&e=docs` (Tất cả tài liệu)
+
+<a id="khu-thu-gian"></a>
+
+## Khu thư giãn (KA Game Center)
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Không gian giải trí nội bộ.
+
+### Các bước
+
+1. Mở "Khu thư giãn" để xem khu vực trò chơi.
+
+### Lưu ý
+
+- Đang phát triển: các trò chơi, giải đấu và KA COIN hiện chỉ là giao diện minh hoạ, chưa lưu dữ liệu.
+
+**Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn)
+
+<a id="cai-dat"></a>
+
+## Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký)
+
+**Ai dùng:** Quản trị (CEO)
+
+**Dùng để:** Tạo tài khoản, cấp quyền, gửi link kích hoạt, khoá tài khoản, xem trạng thái kết nối và nhật ký hoạt động.
+
+### Các bước
+
+1. Tài khoản & phân quyền: bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) và các phân hệ nhân viên được dùng.
+2. Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.
+3. Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá).
+4. Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.
+5. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
+6. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
+
+### Lưu ý
+
+- Không dùng mật khẩu chung. Quản trị không xem được mật khẩu của nhân viên.
+
+**Mở nhanh:** `/?p=tai-khoan` (Tài khoản & phân quyền) · `/?p=nhat-ky` (Nhật ký hoạt động) · `/?p=ka-ket-noi` (Kết nối dữ liệu)
