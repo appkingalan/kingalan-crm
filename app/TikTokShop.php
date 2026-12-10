@@ -1,0 +1,572 @@
+<?php
+declare(strict_types=1);
+
+final class TikTokShopError extends RuntimeException
+{
+}
+
+/**
+ * Kết nối trực tiếp TikTok Shop Open API (phiên bản 202309), không qua BigSeller.
+ *
+ * Cấu hình trong .env trên server (KHÔNG commit):
+ *   TIKTOK_APP_KEY, TIKTOK_APP_SECRET  – partner.tiktokshop.com > App & Service > app của mình
+ *   TIKTOK_SERVICE_ID                  – số ID hiện ngay dưới tên app (dùng để mở trang cấp quyền)
+ *   TIKTOK_AUTH_URL=                   – (tuỳ chọn) dán nguyên "Authorization link" của app nếu TikTok cấp link khác
+ *
+ * Luồng: CEO bấm "Kết nối TikTok Shop" -> đăng nhập TikTok Shop Seller Center, đồng ý cấp quyền ->
+ * TikTok chuyển về /tiktok-callback.php kèm code + state -> đổi lấy access_token (khoảng 7 ngày)
+ * và refresh_token -> hỏi TikTok danh sách shop được cấp quyền (kèm shop_cipher) -> lưu vào bảng tiktok_shops.
+ * Token tự làm mới khi sắp hết hạn (mỗi lần đồng bộ hoặc khi chạy cron).
+ */
+final class TikTokShop
+{
+    private const API_HOST = 'https://open-api.tiktokglobalshop.com';
+    private const AUTH_HOST = 'https://auth.tiktok-shops.com';
+    private const AUTHORIZE_URL = 'https://services.tiktokshop.com/open/authorize';
+    private const VERSION = '202309';
+    /** Lần đồng bộ đầu tiên lấy đơn của bao nhiêu ngày gần nhất. */
+    private const FIRST_SYNC_DAYS = 30;
+    /** Chia khoảng thời gian lấy đơn thành từng đoạn để dừng giữa chừng vẫn chạy tiếp được. */
+    private const ORDER_WINDOW = 5 * 86400;
+
+    private static bool $tablesReady = false;
+
+    public static function configured(): bool
+    {
+        return self::appKey() !== '' && self::appSecret() !== '';
+    }
+
+    public static function redirectUrl(): string
+    {
+        return rtrim((string) env('APP_URL', 'https://app.kingalan.com.vn'), '/') . '/tiktok-callback.php';
+    }
+
+    private static function appKey(): string
+    {
+        return trim((string) env('TIKTOK_APP_KEY', ''));
+    }
+
+    private static function appSecret(): string
+    {
+        return trim((string) env('TIKTOK_APP_SECRET', ''));
+    }
+
+    private static function apiHost(): string
+    {
+        return rtrim((string) env('TIKTOK_API_HOST', self::API_HOST), '/');
+    }
+
+    private static function authHost(): string
+    {
+        return rtrim((string) env('TIKTOK_AUTH_HOST', self::AUTH_HOST), '/');
+    }
+
+    /** Link mở trang TikTok Shop để chủ shop cấp quyền cho CRM. $state chống giả mạo. */
+    public static function authUrl(string $state): string
+    {
+        $custom = trim((string) env('TIKTOK_AUTH_URL', ''));
+        if ($custom !== '') {
+            return $custom . (str_contains($custom, '?') ? '&' : '?') . 'state=' . rawurlencode($state);
+        }
+        $serviceId = trim((string) env('TIKTOK_SERVICE_ID', ''));
+        if ($serviceId !== '') {
+            return self::AUTHORIZE_URL . '?' . http_build_query(['service_id' => $serviceId, 'state' => $state]);
+        }
+        return self::authHost() . '/oauth/authorize?' . http_build_query(['app_key' => self::appKey(), 'state' => $state]);
+    }
+
+    /**
+     * Chữ ký TikTok Shop: bỏ sign/access_token, xếp tham số theo tên A-Z, nối {tên}{giá trị},
+     * đặt path lên đầu, thêm body JSON (nếu có) vào cuối, kẹp app_secret 2 đầu, rồi HMAC-SHA256 bằng app_secret.
+     */
+    public static function sign(string $path, array $query, string $body = ''): string
+    {
+        unset($query['sign'], $query['access_token']);
+        ksort($query, SORT_STRING);
+        $s = $path;
+        foreach ($query as $k => $v) {
+            $s .= $k . $v;
+        }
+        $s .= $body;
+        $secret = self::appSecret();
+        return hash_hmac('sha256', $secret . $s . $secret, $secret);
+    }
+
+    // ------------------------------------------------------------------ DB
+
+    public static function db(): PDO
+    {
+        $pdo = Users::pdo();
+        if (!$pdo) {
+            throw new TikTokShopError('Chưa kết nối được cơ sở dữ liệu: ' . (Users::lastError() ?? ''));
+        }
+        if (!self::$tablesReady) {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_shops (
+                shop_id VARCHAR(40) PRIMARY KEY,
+                shop_cipher VARCHAR(255) NOT NULL DEFAULT \'\',
+                shop_code VARCHAR(60) NOT NULL DEFAULT \'\',
+                shop_name VARCHAR(190) NOT NULL DEFAULT \'\',
+                region VARCHAR(8) NOT NULL DEFAULT \'\',
+                open_id VARCHAR(120) NOT NULL DEFAULT \'\',
+                seller_name VARCHAR(190) NOT NULL DEFAULT \'\',
+                access_token VARCHAR(512) NOT NULL,
+                refresh_token VARCHAR(512) NOT NULL,
+                token_expires_at INT UNSIGNED NOT NULL DEFAULT 0,
+                refresh_expires_at INT UNSIGNED NOT NULL DEFAULT 0,
+                orders_synced_to INT UNSIGNED NOT NULL DEFAULT 0,
+                products_synced_at INT UNSIGNED NOT NULL DEFAULT 0,
+                last_error TEXT NULL,
+                connected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                KEY idx_open (open_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_orders (
+                shop_id VARCHAR(40) NOT NULL,
+                order_id VARCHAR(40) NOT NULL,
+                order_status VARCHAR(40) NOT NULL DEFAULT \'\',
+                total_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+                currency VARCHAR(8) NOT NULL DEFAULT \'VND\',
+                buyer_name VARCHAR(190) NOT NULL DEFAULT \'\',
+                buyer_phone VARCHAR(40) NOT NULL DEFAULT \'\',
+                shipping_provider VARCHAR(120) NOT NULL DEFAULT \'\',
+                item_count INT UNSIGNED NOT NULL DEFAULT 0,
+                items_json MEDIUMTEXT NULL,
+                create_time INT UNSIGNED NOT NULL DEFAULT 0,
+                update_time INT UNSIGNED NOT NULL DEFAULT 0,
+                paid_time INT UNSIGNED NOT NULL DEFAULT 0,
+                synced_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (shop_id, order_id),
+                KEY idx_create (create_time),
+                KEY idx_status (order_status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Mỗi dòng là 1 SKU (phân loại) để theo dõi tồn kho chính xác.
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_products (
+                shop_id VARCHAR(40) NOT NULL,
+                sku_id VARCHAR(40) NOT NULL,
+                product_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                title VARCHAR(255) NOT NULL DEFAULT \'\',
+                seller_sku VARCHAR(120) NOT NULL DEFAULT \'\',
+                product_status VARCHAR(40) NOT NULL DEFAULT \'\',
+                price DECIMAL(15,2) NULL,
+                currency VARCHAR(8) NOT NULL DEFAULT \'VND\',
+                stock INT NULL,
+                update_time INT UNSIGNED NOT NULL DEFAULT 0,
+                synced_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (shop_id, sku_id),
+                KEY idx_product (product_id),
+                KEY idx_stock (stock)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            self::$tablesReady = true;
+        }
+        return $pdo;
+    }
+
+    /** @return list<array<string,mixed>> */
+    public static function shops(): array
+    {
+        return self::db()->query('SELECT * FROM tiktok_shops ORDER BY connected_at')->fetchAll();
+    }
+
+    public static function shop(string $shopId): ?array
+    {
+        $st = self::db()->prepare('SELECT * FROM tiktok_shops WHERE shop_id = ?');
+        $st->execute([$shopId]);
+        return $st->fetch() ?: null;
+    }
+
+    public static function disconnect(string $shopId): void
+    {
+        self::db()->prepare('DELETE FROM tiktok_shops WHERE shop_id = ?')->execute([$shopId]);
+    }
+
+    private static function setError(string $shopId, ?string $msg): void
+    {
+        self::db()->prepare('UPDATE tiktok_shops SET last_error = ? WHERE shop_id = ?')->execute([$msg, $shopId]);
+    }
+
+    // ------------------------------------------------------------------ HTTP
+
+    /**
+     * Gọi Open API. $shop = dòng trong tiktok_shops (API của shop) hoặc chỉ token (API cấp người bán).
+     * @return array<string,mixed> phần "data" của kết quả
+     */
+    private static function call(string $method, string $path, array $query, string $token, ?string $cipher = null, ?array $body = null): array
+    {
+        $query['app_key'] = self::appKey();
+        $query['timestamp'] = (string) time();
+        if ($cipher !== null && $cipher !== '') {
+            $query['shop_cipher'] = $cipher;
+        }
+        $json = $body === null ? '' : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $query = array_map('strval', $query);
+        $query['sign'] = self::sign($path, $query, $method === 'GET' ? '' : $json);
+        $url = self::apiHost() . $path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
+        $raw = self::http($method, $url, $method === 'GET' ? null : $json, ['x-tts-access-token: ' . $token]);
+        return self::unwrap($raw);
+    }
+
+    /** Gọi máy chủ cấp token (auth.tiktok-shops.com). */
+    private static function authCall(string $path, array $query): array
+    {
+        $query += ['app_key' => self::appKey(), 'app_secret' => self::appSecret()];
+        return self::unwrap(self::http('GET', self::authHost() . $path . '?' . http_build_query($query), null, []));
+    }
+
+    private static function unwrap(string $raw): array
+    {
+        $data = json_decode($raw, true);
+        if (!is_array($data)) {
+            throw new TikTokShopError('TikTok trả về dữ liệu không đọc được: ' . mb_substr(strip_tags($raw), 0, 160));
+        }
+        if ((int) ($data['code'] ?? -1) !== 0) {
+            throw new TikTokShopError(self::explain((string) ($data['code'] ?? '?'), (string) ($data['message'] ?? '')));
+        }
+        return is_array($data['data'] ?? null) ? $data['data'] : [];
+    }
+
+    private static function http(string $method, string $url, ?string $json, array $headers): string
+    {
+        $headers[] = 'Content-Type: application/json';
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_CUSTOMREQUEST => $method,
+            ]);
+            if ($json !== null) {
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
+            }
+            $raw = curl_exec($ch);
+            $err = curl_error($ch);
+            curl_close($ch);
+            if ($raw === false) {
+                throw new TikTokShopError('Không kết nối được tới TikTok Shop: ' . $err);
+            }
+            return (string) $raw;
+        }
+        $ctx = stream_context_create(['http' => [
+            'method' => $method,
+            'header' => implode("\r\n", $headers) . "\r\n",
+            'content' => $json ?? '',
+            'timeout' => 30,
+            'ignore_errors' => true,
+        ]]);
+        $raw = @file_get_contents($url, false, $ctx);
+        if ($raw === false) {
+            throw new TikTokShopError('Không kết nối được tới TikTok Shop (PHP chưa bật curl).');
+        }
+        return $raw;
+    }
+
+    /** Dịch các lỗi hay gặp sang tiếng Việt dễ hiểu. */
+    private static function explain(string $code, string $message): string
+    {
+        $m = strtolower($message);
+        $hint = match (true) {
+            str_contains($m, 'sign') => 'Sai TIKTOK_APP_KEY / TIKTOK_APP_SECRET trong .env (App secret mới đổi cần chờ khoảng 10 phút).',
+            str_contains($m, 'app_key') || str_contains($m, 'app key') || str_contains($m, 'app_secret') => 'App key / App secret trong .env không đúng.',
+            str_contains($m, 'auth_code') || str_contains($m, 'auth code') || str_contains($m, 'authorization code') => 'Mã cấp quyền đã hết hạn hoặc đã dùng, bấm "Kết nối TikTok Shop" lại.',
+            str_contains($m, 'refresh') => 'Kết nối đã hết hạn, bấm "Kết nối TikTok Shop" lại.',
+            str_contains($m, 'access token') || str_contains($m, 'access_token') || str_contains($m, 'expired') => 'Token hết hạn, bấm "Kết nối TikTok Shop" lại.',
+            str_contains($m, 'scope') || str_contains($m, 'permission') || str_contains($m, 'not authorized') => 'App chưa được cấp quyền API này: vào partner.tiktokshop.com > app > Manage API, xin quyền Order Information / Product Basic rồi kết nối lại shop.',
+            str_contains($m, 'cipher') => 'Mã shop (shop_cipher) không hợp lệ, bấm "Kết nối TikTok Shop" lại.',
+            str_contains($m, 'too many') || str_contains($m, 'rate') => 'Gọi quá nhanh, chờ 1 phút rồi bấm lại.',
+            default => '',
+        };
+        return trim("TikTok Shop báo lỗi {$code}: {$message}" . ($hint ? " — {$hint}" : ''));
+    }
+
+    // ------------------------------------------------------------------ Token
+
+    /**
+     * Xử lý TikTok chuyển về sau khi chủ shop cấp quyền.
+     * @return list<string> tên các shop đã lưu
+     */
+    public static function handleCallback(string $code): array
+    {
+        $tok = self::authCall('/api/v2/token/get', ['auth_code' => $code, 'grant_type' => 'authorized_code']);
+        [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
+
+        $res = self::call('GET', '/authorization/' . self::VERSION . '/shops', [], $access);
+        $shops = $res['shops'] ?? [];
+        if (!$shops) {
+            throw new TikTokShopError('Tài khoản TikTok này chưa có shop nào cấp quyền cho app.');
+        }
+        $st = self::db()->prepare('INSERT INTO tiktok_shops
+                (shop_id, shop_cipher, shop_code, shop_name, region, open_id, seller_name, access_token, refresh_token, token_expires_at, refresh_expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE shop_cipher = VALUES(shop_cipher), shop_code = VALUES(shop_code), shop_name = VALUES(shop_name),
+                    region = VALUES(region), open_id = VALUES(open_id), seller_name = VALUES(seller_name),
+                    access_token = VALUES(access_token), refresh_token = VALUES(refresh_token),
+                    token_expires_at = VALUES(token_expires_at), refresh_expires_at = VALUES(refresh_expires_at), last_error = NULL');
+        $names = [];
+        foreach ($shops as $s) {
+            $id = (string) ($s['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $st->execute([
+                $id, (string) ($s['cipher'] ?? ''), (string) ($s['code'] ?? ''), mb_substr((string) ($s['name'] ?? ''), 0, 190),
+                (string) ($s['region'] ?? ''), (string) ($tok['open_id'] ?? ''), mb_substr((string) ($tok['seller_name'] ?? ''), 0, 190),
+                $access, $refresh, $exp, $rexp,
+            ]);
+            $names[] = (string) ($s['name'] ?? $id);
+        }
+        return $names;
+    }
+
+    /** @return array{0:string,1:string,2:int,3:int} */
+    private static function tokenParts(array $tok): array
+    {
+        $access = (string) ($tok['access_token'] ?? '');
+        $refresh = (string) ($tok['refresh_token'] ?? '');
+        if ($access === '' || $refresh === '') {
+            throw new TikTokShopError('TikTok không trả về token.');
+        }
+        // TikTok trả thời điểm hết hạn dạng Unix timestamp; phòng khi là số giây thì cộng thêm thời gian hiện tại.
+        $abs = static function (mixed $v, int $fallback): int {
+            $v = (int) $v;
+            return $v <= 0 ? time() + $fallback : ($v < 1_000_000_000 ? time() + $v : $v);
+        };
+        return [$access, $refresh, $abs($tok['access_token_expire_in'] ?? 0, 6 * 86400), $abs($tok['refresh_token_expire_in'] ?? 0, 30 * 86400)];
+    }
+
+    /** Trả về dòng shop có access_token còn hạn (tự làm mới nếu còn dưới 1 ngày). */
+    public static function freshShop(string $shopId, bool $force = false): array
+    {
+        $shop = self::shop($shopId) ?? throw new TikTokShopError('Không tìm thấy shop ' . $shopId);
+        if (!$force && (int) $shop['token_expires_at'] > time() + 86400) {
+            return $shop;
+        }
+        try {
+            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token']);
+        } catch (TikTokShopError $e) {
+            self::setError($shopId, 'Không làm mới được token, cần bấm "Kết nối TikTok Shop" lại. ' . $e->getMessage());
+            throw $e;
+        }
+        [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
+        // 1 token dùng chung cho mọi shop của cùng tài khoản người bán.
+        $where = $shop['open_id'] !== '' ? 'open_id = ?' : 'shop_id = ?';
+        self::db()->prepare("UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE {$where}")
+            ->execute([$access, $refresh, $exp, $rexp, $shop['open_id'] !== '' ? $shop['open_id'] : $shopId]);
+        return self::shop($shopId);
+    }
+
+    // ------------------------------------------------------------------ Đồng bộ
+
+    /**
+     * Đồng bộ đơn hàng + sản phẩm/tồn kho của 1 shop. Dừng an toàn khi gần hết $budget giây;
+     * lần sau chạy tiếp từ chỗ dừng.
+     * @return array{orders:int, products:int, done:bool}
+     */
+    public static function sync(string $shopId, int $budget = 100): array
+    {
+        $deadline = time() + $budget;
+        $shop = self::freshShop($shopId);
+        try {
+            [$orders, $done] = self::syncOrders($shop, $deadline);
+            $products = 0;
+            if (time() < $deadline - 10) {
+                [$products, $pDone] = self::syncProducts($shop, $deadline);
+                $done = $done && $pDone;
+            } else {
+                $done = false;
+            }
+            self::setError($shopId, null);
+        } catch (TikTokShopError $e) {
+            self::setError($shopId, $e->getMessage());
+            throw $e;
+        }
+        return ['orders' => $orders, 'products' => $products, 'done' => $done];
+    }
+
+    /** @return array{0:int,1:bool} */
+    private static function syncOrders(array $shop, int $deadline): array
+    {
+        $shopId = (string) $shop['shop_id'];
+        $now = time();
+        $from = (int) $shop['orders_synced_to'] > 0
+            ? (int) $shop['orders_synced_to'] - 3600 // lùi 1 giờ cho chắc không sót đơn
+            : $now - self::FIRST_SYNC_DAYS * 86400;
+        $count = 0;
+        while ($from < $now) {
+            if (time() > $deadline - 5) {
+                return [$count, false];
+            }
+            $to = min($from + self::ORDER_WINDOW, $now);
+            $pageToken = '';
+            do {
+                $q = ['page_size' => 100, 'sort_field' => 'create_time', 'sort_order' => 'ASC'];
+                if ($pageToken !== '') {
+                    $q['page_token'] = $pageToken;
+                }
+                $res = self::call('POST', '/order/' . self::VERSION . '/orders/search', $q,
+                    (string) $shop['access_token'], (string) $shop['shop_cipher'],
+                    ['update_time_ge' => $from, 'update_time_lt' => $to]);
+                $count += self::saveOrders($shopId, $res['orders'] ?? []);
+                $pageToken = (string) ($res['next_page_token'] ?? '');
+            } while ($pageToken !== '' && time() < $deadline - 5);
+            if ($pageToken !== '') {
+                return [$count, false]; // hết giờ giữa chừng, lần sau làm lại đoạn này
+            }
+            self::db()->prepare('UPDATE tiktok_shops SET orders_synced_to = ? WHERE shop_id = ?')->execute([$to, $shopId]);
+            $from = $to;
+        }
+        return [$count, true];
+    }
+
+    private static function saveOrders(string $shopId, array $orders): int
+    {
+        $st = self::db()->prepare('INSERT INTO tiktok_orders
+                (shop_id, order_id, order_status, total_amount, currency, buyer_name, buyer_phone, shipping_provider, item_count, items_json, create_time, update_time, paid_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE order_status = VALUES(order_status), total_amount = VALUES(total_amount),
+                    currency = VALUES(currency), buyer_name = VALUES(buyer_name), buyer_phone = VALUES(buyer_phone),
+                    shipping_provider = VALUES(shipping_provider), item_count = VALUES(item_count), items_json = VALUES(items_json),
+                    update_time = VALUES(update_time), paid_time = VALUES(paid_time)');
+        $n = 0;
+        foreach ($orders as $o) {
+            if (empty($o['id'])) {
+                continue;
+            }
+            // TikTok trả mỗi đơn vị hàng là 1 dòng; gộp theo SKU để có số lượng.
+            $items = [];
+            foreach ($o['line_items'] ?? [] as $li) {
+                $key = (string) ($li['sku_id'] ?? $li['id'] ?? count($items));
+                if (!isset($items[$key])) {
+                    $items[$key] = [
+                        'product_id' => (string) ($li['product_id'] ?? ''),
+                        'sku_id' => (string) ($li['sku_id'] ?? ''),
+                        'name' => (string) ($li['product_name'] ?? ''),
+                        'model' => (string) ($li['sku_name'] ?? ''),
+                        'sku' => (string) ($li['seller_sku'] ?? ''),
+                        'qty' => 0,
+                        'price' => (float) ($li['sale_price'] ?? 0),
+                    ];
+                }
+                $items[$key]['qty'] += max(1, (int) ($li['quantity'] ?? 1));
+            }
+            $items = array_values($items);
+            $addr = $o['recipient_address'] ?? [];
+            $st->execute([
+                $shopId, (string) $o['id'], (string) ($o['status'] ?? ''),
+                (float) ($o['payment']['total_amount'] ?? 0), (string) ($o['payment']['currency'] ?? 'VND'),
+                mb_substr((string) ($addr['name'] ?? ''), 0, 190), mb_substr((string) ($addr['phone_number'] ?? ''), 0, 40),
+                mb_substr((string) ($o['shipping_provider'] ?? ''), 0, 120),
+                array_sum(array_column($items, 'qty')), json_encode($items, JSON_UNESCAPED_UNICODE),
+                (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['paid_time'] ?? 0),
+            ]);
+            $n++;
+        }
+        return $n;
+    }
+
+    /** @return array{0:int,1:bool} */
+    private static function syncProducts(array $shop, int $deadline): array
+    {
+        $shopId = (string) $shop['shop_id'];
+        $pageToken = '';
+        $count = 0;
+        $st = self::db()->prepare('INSERT INTO tiktok_products
+                (shop_id, sku_id, product_id, title, seller_sku, product_status, price, currency, stock, update_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE product_id = VALUES(product_id), title = VALUES(title), seller_sku = VALUES(seller_sku),
+                    product_status = VALUES(product_status), price = VALUES(price), currency = VALUES(currency),
+                    stock = VALUES(stock), update_time = VALUES(update_time)');
+        do {
+            $q = ['page_size' => 100];
+            if ($pageToken !== '') {
+                $q['page_token'] = $pageToken;
+            }
+            $res = self::call('POST', '/product/' . self::VERSION . '/products/search', $q,
+                (string) $shop['access_token'], (string) $shop['shop_cipher'], ['status' => 'ALL']);
+            foreach ($res['products'] ?? [] as $p) {
+                foreach ($p['skus'] ?? [] as $sku) {
+                    if (empty($sku['id'])) {
+                        continue;
+                    }
+                    $stock = null;
+                    foreach ($sku['inventory'] ?? [] as $inv) {
+                        $stock = ($stock ?? 0) + (int) ($inv['quantity'] ?? 0);
+                    }
+                    $price = $sku['price']['sale_price'] ?? $sku['price']['tax_exclusive_price'] ?? null;
+                    $st->execute([
+                        $shopId, (string) $sku['id'], (string) ($p['id'] ?? ''), mb_substr((string) ($p['title'] ?? ''), 0, 255),
+                        mb_substr((string) ($sku['seller_sku'] ?? ''), 0, 120), (string) ($p['status'] ?? ''),
+                        $price === null || $price === '' ? null : (float) $price, (string) ($sku['price']['currency'] ?? 'VND'),
+                        $stock, (int) ($p['update_time'] ?? 0),
+                    ]);
+                    $count++;
+                }
+            }
+            $pageToken = (string) ($res['next_page_token'] ?? '');
+        } while ($pageToken !== '' && time() < $deadline - 5);
+        $done = $pageToken === '';
+        if ($done) {
+            self::db()->prepare('UPDATE tiktok_shops SET products_synced_at = ? WHERE shop_id = ?')->execute([time(), $shopId]);
+        }
+        return [$count, $done];
+    }
+
+    // ------------------------------------------------------------------ Báo cáo cho trang CRM
+
+    private const NOT_REVENUE = "('UNPAID','CANCELLED')";
+    private const SELLING = "('ACTIVATE','LIVE')";
+
+    public static function stats(): array
+    {
+        $db = self::db();
+        $today = strtotime('today');
+        $q = static function (string $sql, array $p = []) use ($db) {
+            $st = $db->prepare($sql);
+            $st->execute($p);
+            return $st->fetchColumn();
+        };
+        return [
+            'orders_today' => (int) $q('SELECT COUNT(*) FROM tiktok_orders WHERE create_time >= ?', [$today]),
+            'revenue_today' => (float) $q('SELECT COALESCE(SUM(total_amount),0) FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE, [$today]),
+            'revenue_30d' => (float) $q('SELECT COALESCE(SUM(total_amount),0) FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE, [$today - 29 * 86400]),
+            'orders_30d' => (int) $q('SELECT COUNT(*) FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE, [$today - 29 * 86400]),
+            'to_ship' => (int) $q("SELECT COUNT(*) FROM tiktok_orders WHERE order_status IN ('AWAITING_SHIPMENT','PARTIALLY_SHIPPING','AWAITING_COLLECTION')"),
+            'products' => (int) $q('SELECT COUNT(DISTINCT shop_id, product_id) FROM tiktok_products WHERE product_status IN ' . self::SELLING),
+            'low_stock' => (int) $q('SELECT COUNT(*) FROM tiktok_products WHERE product_status IN ' . self::SELLING . ' AND stock IS NOT NULL AND stock <= 10'),
+        ];
+    }
+
+    public static function recentOrders(int $limit = 30): array
+    {
+        $st = self::db()->prepare('SELECT o.*, s.shop_name FROM tiktok_orders o LEFT JOIN tiktok_shops s USING (shop_id)
+            ORDER BY o.create_time DESC LIMIT ' . max(1, min(200, $limit)));
+        $st->execute();
+        return $st->fetchAll();
+    }
+
+    public static function lowStock(int $limit = 15): array
+    {
+        $st = self::db()->prepare('SELECT p.*, s.shop_name FROM tiktok_products p LEFT JOIN tiktok_shops s USING (shop_id)
+            WHERE p.product_status IN ' . self::SELLING . ' AND p.stock IS NOT NULL ORDER BY p.stock ASC LIMIT ' . max(1, min(100, $limit)));
+        $st->execute();
+        return $st->fetchAll();
+    }
+
+    /** Nhãn tiếng Việt cho trạng thái đơn TikTok Shop: [nhãn, màu]. */
+    public static function statusLabel(string $s): array
+    {
+        return match ($s) {
+            'UNPAID' => ['Chờ thanh toán', 'warn'],
+            'ON_HOLD' => ['Đang giữ đơn', 'warn'],
+            'AWAITING_SHIPMENT' => ['Chờ đóng gói', 'warn'],
+            'PARTIALLY_SHIPPING' => ['Giao một phần', 'info'],
+            'AWAITING_COLLECTION' => ['Chờ lấy hàng', 'info'],
+            'IN_TRANSIT' => ['Đang giao', 'info'],
+            'DELIVERED' => ['Đã giao', 'info'],
+            'COMPLETED' => ['Hoàn thành', 'ok'],
+            'CANCELLED' => ['Đã huỷ', 'bad'],
+            default => [$s, 'info'],
+        };
+    }
+}
