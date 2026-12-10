@@ -120,6 +120,25 @@ if ($page === 'pref-nav') {
     exit;
 }
 
+// KA Game Center: nhận KA COIN hằng ngày, lưu kết quả ván chơi (POST + CSRF, theo tài khoản đang đăng nhập).
+if ($page === 'game-api') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($method !== 'POST' || !csrf_valid()) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'msg' => 'Phiên làm việc đã hết hạn, tải lại trang.']);
+        exit;
+    }
+    $act = (string) ($_POST['action'] ?? '');
+    $res = match ($act) {
+        'daily' => Game::claimDaily($user['username']),
+        'result' => Game::saveResult($user['username'], (string) ($_POST['game'] ?? ''), (string) ($_POST['result'] ?? ''),
+            isset($_POST['moves']) ? max(0, min(10000, (int) $_POST['moves'])) : null, isset($_POST['seconds']) ? max(0, min(86400, (int) $_POST['seconds'])) : null),
+        default => ['ok' => false, 'msg' => 'Thao tác không hợp lệ.'],
+    };
+    echo json_encode($res, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // Dữ liệu thật: danh sách / thêm / sửa / xoá, tài khoản, chat, thông báo + kiểm tra quyền.
 require APP_PATH . '/routes.php';
 

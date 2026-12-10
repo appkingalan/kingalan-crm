@@ -28,6 +28,7 @@ require APP_PATH . '/ui.php';
 require APP_PATH . '/chibi.php';
 require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Prefs.php';
+require APP_PATH . '/Game.php';
 require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
 
