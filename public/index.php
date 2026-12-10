@@ -108,6 +108,60 @@ if ($page === 'doi-mat-khau') {
     exit;
 }
 
+// ---- Kết nối Shopee ----
+if (in_array($page, ['shopee-connect', 'shopee-sync', 'shopee-disconnect'], true)) {
+    if ($method !== 'POST' || !csrf_valid()) {
+        flash('shopee', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+        redirect(url('shopee'));
+    }
+    if (!Shopee::configured()) {
+        flash('shopee', 'bad|Chưa khai báo SHOPEE_PARTNER_ID / SHOPEE_PARTNER_KEY trong file .env trên server.');
+        redirect(url('shopee'));
+    }
+    if ($page === 'shopee-connect') {
+        $_SESSION['shopee_auth_started'] = time();
+        redirect(Shopee::authUrl());
+    }
+    $shopId = (int) ($_POST['shop_id'] ?? 0);
+    try {
+        if ($page === 'shopee-disconnect') {
+            Shopee::disconnect($shopId);
+            flash('shopee', 'ok|Đã gỡ kết nối shop trong CRM (dữ liệu đơn cũ vẫn giữ). Muốn huỷ hẳn quyền: Shopee Seller Centre > Cài đặt > Ứng dụng.');
+        } else {
+            set_time_limit(180);
+            session_write_close(); // không khoá các tab khác trong lúc đồng bộ
+            $r = Shopee::sync($shopId, 100);
+            session_start();
+            flash('shopee', 'ok|Đồng bộ xong: ' . $r['orders'] . ' đơn hàng, ' . $r['products'] . ' sản phẩm.'
+                . ($r['done'] ? '' : ' Còn dữ liệu cũ chưa lấy hết, bấm "Đồng bộ ngay" thêm lần nữa.'));
+        }
+    } catch (Throwable $e) {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        flash('shopee', 'bad|' . ($e instanceof ShopeeError ? $e->getMessage() : 'Lỗi: ' . $e->getMessage()));
+    }
+    redirect(url('shopee'));
+}
+
+if ($page === 'shopee') {
+    $data = ['configured' => Shopee::configured(), 'flash' => flash('shopee'), 'dbError' => null,
+        'shops' => [], 'stats' => null, 'orders' => [], 'lowStock' => []];
+    try {
+        $data['shops'] = Shopee::shops();
+        if ($data['shops']) {
+            $data['stats'] = Shopee::stats();
+            $data['orders'] = Shopee::recentOrders(30);
+            $data['lowStock'] = Shopee::lowStock(12);
+        }
+    } catch (Throwable $e) {
+        $data['dbError'] = $e->getMessage();
+    }
+    $content = view('shopee', $shared + $data);
+    echo view('layout', $shared + ['title' => 'Kết nối Shopee', 'active' => 'tmdt', 'content' => $content, 'bodyClass' => 'is-module']);
+    exit;
+}
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);

@@ -17,6 +17,9 @@ $cell = static function (string $cell): string {
         </div>
         <div class="page-actions">
             <?php if (!in_array($type, ['apps'], true)): ?><span class="sample-tag" title="Số liệu minh hoạ để duyệt giao diện, chưa nối dữ liệu thật">Dữ liệu mẫu</span><?php endif; ?>
+            <?php foreach ($info['links'] ?? [] as $label => $target): ?>
+                <a class="btn-gold" href="<?= e(url($target)) ?>"><?= icon('link', 'ico sm') ?><?= e($label) ?></a>
+            <?php endforeach; ?>
             <?php foreach ($info['actions'] ?? [] as $i => $label): ?>
                 <button type="button" class="<?= $i === 0 ? 'btn-gold' : 'btn-ghost' ?>" data-demo="<?= e($label) ?>"><?= $i === 0 ? icon('plus', 'ico sm') : '' ?><?= e($label) ?></button>
             <?php endforeach; ?>

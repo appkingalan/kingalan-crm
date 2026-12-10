@@ -182,7 +182,7 @@ return [
     'tmdt' => [
         'title' => 'Thương mại điện tử', 'icon' => 'cart',
         'desc'  => 'Đơn hàng và vận hành trên Shopee, TikTok Shop, Lazada và website.',
-        'actions' => ['Đồng bộ đơn'],
+        'links' => ['Shopee (dữ liệu thật)' => 'shopee'],
         'stats' => [
             ['Đơn hôm nay', '1.286', '+8,1%', 'up'],
             ['Chờ đóng gói', '214', 'trước 16:00', 'flat'],
@@ -387,6 +387,7 @@ return [
     'ka-ket-noi' => [
         'title' => 'KA Kết nối', 'icon' => 'link',
         'desc'  => 'Trung tâm kết nối: đối tác, sàn TMĐT, ngân hàng, mạng xã hội và AI.',
+        'links' => ['Kết nối Shopee' => 'shopee'],
         'stats' => [
             ['Đã kết nối', '0', 'bản đầu tiên', 'flat'], ['Sẵn sàng kết nối', '8', '', 'flat'],
             ['Đối tác trên KA Kết nối', '186', '', 'flat'], ['Yêu cầu hợp tác mới', '4', '', 'up'],

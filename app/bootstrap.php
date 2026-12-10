@@ -12,6 +12,7 @@ define('APP_PATH', __DIR__);
 require APP_PATH . '/helpers.php';
 require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
+require APP_PATH . '/Shopee.php';
 
 load_env(BASE_PATH . '/.env');
 
@@ -19,6 +20,11 @@ date_default_timezone_set(env('APP_TIMEZONE', 'Asia/Ho_Chi_Minh'));
 
 if (env('APP_ENV', 'production') !== 'local') {
     ini_set('display_errors', '0');
+}
+
+// Chạy bằng dòng lệnh (cron): không cần session/header.
+if (PHP_SAPI === 'cli') {
+    return;
 }
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
