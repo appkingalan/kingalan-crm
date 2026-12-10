@@ -1,7 +1,7 @@
 <?php
 /**
  * @var bool $configured @var ?string $flash @var ?string $dbError
- * @var array $shops @var ?array $stats @var array $orders @var array $lowStock
+ * @var array $shops @var string $continue @var ?array $stats @var array $orders @var array $lowStock
  */
 $money = static fn(float $v): string => number_format($v, 0, ',', '.') . ' ₫';
 $short = static function (float $v): string {
@@ -80,7 +80,8 @@ TIKTOK_SERVICE_ID=</pre>
                             <td style="white-space:nowrap">
                                 <form method="post" action="<?= e(url('tiktok-sync')) ?>" style="display:inline" data-sync-form>
                                     <?= csrf_field() ?><input type="hidden" name="shop_id" value="<?= e($s['shop_id']) ?>">
-                                    <button type="submit" class="btn-gold">Đồng bộ ngay</button>
+                                    <input type="hidden" name="continue" value="<?= ($continue ?? '') === (string) $s['shop_id'] ? '1' : '0' ?>">
+                                    <button type="submit" class="btn-gold"<?= ($continue ?? '') === (string) $s['shop_id'] ? ' data-auto' : '' ?>>Đồng bộ ngay</button>
                                 </form>
                                 <form method="post" action="<?= e(url('tiktok-disconnect')) ?>" style="display:inline" onsubmit="return confirm('Gỡ kết nối shop này khỏi CRM?')">
                                     <?= csrf_field() ?><input type="hidden" name="shop_id" value="<?= e($s['shop_id']) ?>">
@@ -133,8 +134,11 @@ TIKTOK_SERVICE_ID=</pre>
         </div>
         <script>
             document.querySelectorAll('[data-sync-form]').forEach((f) => f.addEventListener('submit', () => {
-                const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Đang đồng bộ… (có thể 1-2 phút)';
+                const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Đang đồng bộ…';
             }));
+            // Lượt trước chưa xong: tự chạy lượt tiếp.
+            const auto = document.querySelector('[data-sync-form] button[data-auto]');
+            if (auto) { setTimeout(() => auto.form.requestSubmit(), 800); }
         </script>
     <?php endif; ?>
 </section>
