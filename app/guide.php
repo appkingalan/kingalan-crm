@@ -22,7 +22,7 @@ return [
         'auto' => ['Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).'],
         'note' => [
             'Nhân viên chỉ thấy các phân hệ được cấp quyền. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.',
-            'Xoá là xoá hẳn khỏi danh sách; nhật ký vẫn ghi lại việc xoá. Chỉ người tạo hoặc quản lý mới xoá được.',
+            'Xoá không làm mất dữ liệu: mục bị xoá vào Thùng rác (Cài đặt hệ thống > Thùng rác) cùng bình luận và tệp, bấm "Khôi phục" để đưa về. Chỉ người tạo hoặc quản lý mới xoá được; nhân viên khôi phục được mục mình xoá, quản lý khôi phục được tất cả.',
             'Dữ liệu lưu trên máy chủ (MySQL), tải lại trang hay đăng nhập lại vẫn còn.',
         ],
         'links' => [['Dữ liệu các phân hệ', 'du-lieu', []]],
@@ -274,7 +274,7 @@ return [
         'links' => [['Khu thư giãn', 'khu-thu-gian', []]],
     ],
     'cai-dat' => [
-        'title' => 'Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký)',
+        'title' => 'Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)',
         'for' => 'Quản trị (CEO)',
         'what' => 'Tạo tài khoản, cấp quyền, gửi link kích hoạt, khoá tài khoản, xem trạng thái kết nối và nhật ký hoạt động.',
         'steps' => [
@@ -284,9 +284,10 @@ return [
             'Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.',
             'Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".',
             'Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.',
+            'Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.',
         ],
         'auto' => [],
         'note' => ['Không dùng mật khẩu chung. Quản trị không xem được mật khẩu của nhân viên.'],
-        'links' => [['Tài khoản & phân quyền', 'tai-khoan', []], ['Nhật ký hoạt động', 'nhat-ky', []], ['Kết nối dữ liệu', 'ka-ket-noi', []]],
+        'links' => [['Tài khoản & phân quyền', 'tai-khoan', []], ['Nhật ký hoạt động', 'nhat-ky', []], ['Thùng rác', 'thung-rac', []], ['Kết nối dữ liệu', 'ka-ket-noi', []]],
     ],
 ];

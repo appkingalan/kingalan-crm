@@ -116,7 +116,18 @@ h=get('?p=ql&e=ecom_settlements'); ok('Shopee' in h and 'TikTok Shop' in h,'sett
 h=get('?p=huong-dan'); ok('Mục lục' in h and 'Đối soát TMĐT' in h and 'Hoa hồng affiliate' in h,'user guide page')
 h=get('?p=huong-dan&m=hoa-hong'); ok('MCN/KOL/KOC &amp; Affiliate' in h and 'Mục lục' not in h,'user guide per module')
 h=get('?p=ql&e=orders'); ok('huong-dan&amp;m=kinh-doanh' in h,'list links to module guide')
-for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements']:
+# Thùng rác: xoá không mất dữ liệu, khôi phục được (kèm bình luận, phiếu kho)
+h=get('?p=ql&e=orders&id='+oid); r,u=post('?p=ql-delete',{'e':'orders','id':oid},h); ok('Thùng rác' in r,'order deleted -> trash')
+h=get('?p=ql&e=products&id='+pid); ok('Tồn kho: 100' in h,'stock returned after order deleted')
+h=get('?p=thung-rac&e=orders'); m=re.search(r'name="id" value="(\d+)"',h); ok(bool(m) and 'Đơn hàng' in h,'trash lists deleted order')
+r,u=post('?p=thung-rac-khoi-phuc',{'id':m.group(1)},h); ok('Đã khôi phục' in r and '9.050.000' in r,'order restored')
+h=get('?p=ql&e=products&id='+pid); ok('Tồn kho: 70' in h,'stock out rebuilt after restore')
+h=get('?p=ql&e=tasks&id='+tid); r,u=post('?p=ql-delete',{'e':'tasks','id':tid},h)
+h=get('?p=thung-rac&q=flash'); m=re.search(r'name="id" value="(\d+)"',h); r,u=post('?p=thung-rac-khoi-phuc',{'id':m.group(1)},h)
+ok('Chuẩn bị flash sale 12.12' in r and 'Em làm gấp nhé' in r,'task restored with comment')
+h=get('?p=nhat-ky&e=tasks'); ok('Khôi phục' in h,'restore logged')
+h=get('?p=thung-rac'); ok('Thùng rác trống' in h,'trash empty after restores')
+for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)

@@ -118,6 +118,7 @@ return [
             ['label' => 'Tài khoản & phân quyền', 'page' => 'tai-khoan'],
             ['label' => 'Dữ liệu các phân hệ', 'page' => 'du-lieu'],
             ['label' => 'Nhật ký hoạt động', 'page' => 'nhat-ky'],
+            ['label' => 'Thùng rác', 'page' => 'thung-rac'],
             ['label' => 'Hướng dẫn sử dụng', 'page' => 'huong-dan'],
         ]],
     ],

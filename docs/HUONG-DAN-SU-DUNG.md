@@ -22,7 +22,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thư ký CEO](#thu-ky-ceo)
 - [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
 - [Khu thư giãn (KA Game Center)](#khu-thu-gian)
-- [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký)](#cai-dat)
+- [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)](#cai-dat)
 
 <a id="chung"></a>
 
@@ -48,7 +48,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Lưu ý
 
 - Nhân viên chỉ thấy các phân hệ được cấp quyền. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.
-- Xoá là xoá hẳn khỏi danh sách; nhật ký vẫn ghi lại việc xoá. Chỉ người tạo hoặc quản lý mới xoá được.
+- Xoá không làm mất dữ liệu: mục bị xoá vào Thùng rác (Cài đặt hệ thống > Thùng rác) cùng bình luận và tệp, bấm "Khôi phục" để đưa về. Chỉ người tạo hoặc quản lý mới xoá được; nhân viên khôi phục được mục mình xoá, quản lý khôi phục được tất cả.
 - Dữ liệu lưu trên máy chủ (MySQL), tải lại trang hay đăng nhập lại vẫn còn.
 
 **Mở nhanh:** `/?p=du-lieu` (Dữ liệu các phân hệ)
@@ -460,7 +460,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="cai-dat"></a>
 
-## Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký)
+## Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)
 
 **Ai dùng:** Quản trị (CEO)
 
@@ -474,9 +474,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 4. Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.
 5. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
 6. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
+7. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
 
 ### Lưu ý
 
 - Không dùng mật khẩu chung. Quản trị không xem được mật khẩu của nhân viên.
 
-**Mở nhanh:** `/?p=tai-khoan` (Tài khoản & phân quyền) · `/?p=nhat-ky` (Nhật ký hoạt động) · `/?p=ka-ket-noi` (Kết nối dữ liệu)
+**Mở nhanh:** `/?p=tai-khoan` (Tài khoản & phân quyền) · `/?p=nhat-ky` (Nhật ký hoạt động) · `/?p=thung-rac` (Thùng rác) · `/?p=ka-ket-noi` (Kết nối dữ liệu)

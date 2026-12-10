@@ -145,6 +145,21 @@ final class Hooks
         }
     }
 
+    /** Sau khi khôi phục từ Thùng rác: dựng lại phiếu xuất của đơn đã giao, tính lại tiến độ dự án. */
+    public static function restored(string $key, int $id): void
+    {
+        $row = Records::find($key, $id);
+        if (!$row) {
+            return;
+        }
+        if ($key === 'orders') {
+            self::orderStock($row);
+        }
+        if ($key === 'tasks' && $row['project_id']) {
+            self::projectProgress((int) $row['project_id']);
+        }
+    }
+
     /** Tiến độ dự án = trung bình tiến độ các việc thuộc dự án. */
     private static function projectProgress(int $pid): void
     {

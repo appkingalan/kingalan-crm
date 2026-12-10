@@ -32,6 +32,7 @@ Sửa `.env` xong không cần deploy lại; lần tải trang sau sẽ dùng gi
 ## 3. Cơ sở dữ liệu và an toàn dữ liệu
 
 - Bảng `ka_*` tự tạo / tự thêm cột theo `app/entities.php` (lần đầu có người mở web sau mỗi lần deploy). Mã lược đồ lưu ở bảng `ka_schema`.
+- **Xoá dữ liệu trên giao diện không xoá hẳn**: dòng dữ liệu, bình luận và tệp đính kèm được chuyển vào bảng `ka_trash` (trang Thùng rác) và khôi phục được.
 - **Trước mọi lần sửa cấu trúc bảng (ALTER)**, hệ thống tự chép bảng sang bảng sao lưu `bak_<tên bảng>_<ngày giờ>` (`Records::backup()`). Không bao giờ xoá cột hay bảng cũ.
 - Tệp đính kèm nằm ở `storage/uploads/` trên máy chủ (không nằm trong Git).
 - Nên bật sao lưu định kỳ của aaPanel: Database → Backup (hằng ngày) và sao lưu thư mục `storage/`.
