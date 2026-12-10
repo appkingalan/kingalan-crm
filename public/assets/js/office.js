@@ -1152,7 +1152,15 @@
   }
   panel.querySelector('[data-close-room]').addEventListener('click', closeRoom);
   panel.querySelector('[data-room-chat]').addEventListener('click', () => { window.location.href = DATA.chatUrl; });
-  panel.querySelector('[data-room-meet]').addEventListener('click', () => window.KA && window.KA.toast('Đã gửi lời mời họp tới ' + (roomInfo[panel.dataset.room] || {}).name + ' (bản thử nghiệm)'));
+  // Gọi họp: mở biểu mẫu tạo lịch họp thật (lưu vào Lịch làm việc), điền sẵn phòng ban tham dự
+  panel.querySelector('[data-room-meet]').addEventListener('click', () => {
+    const name = (roomInfo[panel.dataset.room] || {}).name || '';
+    const u = new URL(DATA.meetUrl, window.location.href);
+    u.searchParams.set('title', 'Họp ' + name);
+    u.searchParams.set('attendees', name);
+    u.searchParams.set('back', window.location.pathname + window.location.search);
+    window.location.href = u.toString();
+  });
 
   function doorPoint(room) {
     const d = room.def;
