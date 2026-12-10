@@ -7,24 +7,8 @@ $cell = static function (string $cell): string {
     return (string) ob_get_clean();
 };
 ?>
-<section class="page">
-    <header class="page-head">
-        <span class="page-ico"><?= icon($info['icon']) ?></span>
-        <div>
-            <nav class="crumbs"><a href="<?= e(url()) ?>">Văn phòng ảo 3D</a> <?= icon('chevron-right', 'ico xs') ?> <span><?= e($info['title']) ?></span></nav>
-            <h1><?= e($info['title']) ?></h1>
-            <p><?= e($info['desc']) ?></p>
-        </div>
-        <div class="page-actions">
-            <?php if (!in_array($type, ['apps'], true)): ?><span class="sample-tag" title="Số liệu minh hoạ để duyệt giao diện, chưa nối dữ liệu thật">Dữ liệu mẫu</span><?php endif; ?>
-            <?php foreach ($info['links'] ?? [] as $label => $target): ?>
-                <a class="btn-gold" href="<?= e(url($target)) ?>"><?= icon('link', 'ico sm') ?><?= e($label) ?></a>
-            <?php endforeach; ?>
-            <?php foreach ($info['actions'] ?? [] as $i => $label): ?>
-                <button type="button" class="<?= $i === 0 ? 'btn-gold' : 'btn-ghost' ?>" data-demo="<?= e($label) ?>"><?= $i === 0 ? icon('plus', 'ico sm') : '' ?><?= e($label) ?></button>
-            <?php endforeach; ?>
-        </div>
-    </header>
+<div class="dash">
+    <?= hero_deco($info['icon'], $info['title'], $info['desc'], hero_buttons($info, !in_array($type, ['apps'], true))) ?>
 
     <?php if ($type === 'apps'): ?>
         <div class="apps-grid">
@@ -179,58 +163,22 @@ $cell = static function (string $cell): string {
         </div>
 
     <?php else: ?>
-        <?php if (!empty($info['stats'])): ?>
-            <div class="stats">
-                <?php foreach ($info['stats'] as [$label, $value, $note, $trend]): ?>
-                    <div class="stat card">
-                        <small><?= e($label) ?></small>
-                        <strong><?= e($value) ?></strong>
-                        <?php if ($note !== ''): ?><span class="trend <?= e($trend) ?>"><?= e($note) ?></span><?php endif; ?>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
-
-        <div class="<?= !empty($info['side']) ? 'grid-main' : '' ?>">
-            <div class="stack">
-                <?php if (!empty($info['chart'])): $c = $info['chart']; $max = max($c['values']) ?: 1; ?>
-                    <div class="card">
-                        <h3 class="card-title"><?= e($c['title']) ?></h3>
-                        <div class="bars">
-                            <?php foreach ($c['values'] as $i => $v): ?>
-                                <div class="bar"><span class="bar-val"><?= e(rtrim(rtrim(number_format((float) $v, 1, ',', '.'), '0'), ',')) ?></span><i style="height:<?= round($v / $max * 100) ?>%"></i><small><?= e($c['labels'][$i] ?? '') ?></small></div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
+        <?php if (!empty($info['stats'])): ?><?= kpi_row($info['stats']) ?><?php endif; ?>
+        <div class="dash-grid">
+            <div class="dash-col">
+                <?php if (!empty($info['chart'])): $c = $info['chart']; ?>
+                    <section class="panel"><?= ph('chart', $c['title'], data_tag(false)) ?><?= chart_bars($c['labels'], $c['values'], ['labels' => true, 'height' => 240]) ?></section>
                 <?php endif; ?>
-
-                <?php if (!empty($info['table'])): $t = $info['table']; ?>
-                    <div class="card">
-                        <h3 class="card-title"><?= e($t['title']) ?></h3>
-                        <div class="table-wrap">
-                            <table>
-                                <thead><tr><?php foreach ($t['cols'] as $col): ?><th><?= e($col) ?></th><?php endforeach; ?></tr></thead>
-                                <tbody>
-                                <?php foreach ($t['rows'] as $row): ?>
-                                    <tr><?php foreach ($row as $c): ?><td><?= $cell((string) $c) ?></td><?php endforeach; ?></tr>
-                                <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                <?php endif; ?>
+                <?php if (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
+                <?php if (!empty($info['side'])): ?><?= list_panel($info['side']) ?><?php endif; ?>
             </div>
-
-            <?php if (!empty($info['side'])): ?>
-                <aside class="card side-card">
-                    <h3 class="card-title"><?= e($info['side']['title']) ?></h3>
-                    <ul class="side-list">
-                        <?php foreach ($info['side']['items'] as [$a, $b]): ?>
-                            <li><strong><?= e($a) ?></strong><small><?= e($b) ?></small></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </aside>
-            <?php endif; ?>
+            <div class="dash-side">
+                <?= ai_side('Trợ lý ' . $info['title'], 'Em có thể tóm tắt số liệu, nhắc việc và soạn báo cáo cho mục ' . $info['title'] . '.', [
+                    ['chart', 'Tóm tắt ' . mb_strtolower($info['title']) . ' hôm nay'],
+                    ['bulb', 'Đề xuất việc cần ưu tiên'],
+                    ['file', 'Soạn báo cáo nhanh'],
+                ]) ?>
+            </div>
         </div>
     <?php endif; ?>
-</section>
+</div>

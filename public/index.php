@@ -235,7 +235,7 @@ if (isset($pages[$page])) {
     // Trang có giao diện riêng (app/views/pages/{slug}.php) thì dùng bản đó, còn lại dùng khung module chung.
     $custom = is_file(APP_PATH . '/views/pages/' . $page . '.php');
     $content = view($custom ? 'pages/' . $page : 'module', $shared + ['slug' => $page, 'info' => $info]);
-    echo view('layout', $shared + ['title' => $info['title'], 'active' => $page, 'content' => $content, 'bodyClass' => $custom ? 'is-module is-dash' : 'is-module']);
+    echo view('layout', $shared + ['title' => $info['title'], 'active' => $page, 'content' => $content, 'bodyClass' => 'is-module is-dash']);
     exit;
 }
 
