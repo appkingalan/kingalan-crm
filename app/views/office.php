@@ -85,7 +85,8 @@ $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'])
             'farm'   => asset('img/alan-farm.png'),
         ],
         // Nhân sự thật từ CSDL (rỗng nếu chưa có dữ liệu: bàn làm việc để trống, không hiện tên giả).
-        'staff'   => (class_exists('Live') && method_exists('Live', 'staff')) ? Live::staff() : [],
+        'staff'   => array_map(static fn (array $s): array => $s + ['room' => office_room_of($s['department'] ?? null, $s['position'] ?? null, $s['code'] ?? null)['id']],
+            (class_exists('Live') && method_exists('Live', 'staff')) ? Live::staff() : []),
         'chatUrl' => url('chat'),
         'meetUrl' => url('ql', ['e' => 'events', 'new' => 1, 'kind' => 'Họp']),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

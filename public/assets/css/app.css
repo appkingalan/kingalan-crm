@@ -595,3 +595,8 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Nhân sự được chọn từ trang hồ sơ (?u=) */
+.npc .focus-ring { fill: rgba(231, 182, 74, .22); stroke: #ffd36b; stroke-width: 2.6; filter: drop-shadow(0 0 6px #ffcf5a); animation: focus-pulse 1.6s ease-in-out infinite; }
+@keyframes focus-pulse { 50% { stroke-width: 4.5; } }
+@media (prefers-reduced-motion: reduce) { .npc .focus-ring { animation: none; } }
