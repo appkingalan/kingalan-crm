@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Khởi động ứng dụng: đọc .env, mở session an toàn, nạp các hàm dùng chung.
+ * Tất cả code PHP nằm ngoài public/ nên trình duyệt không truy cập trực tiếp được.
+ */
+
+define('BASE_PATH', dirname(__DIR__));
+define('APP_PATH', __DIR__);
+
+require APP_PATH . '/helpers.php';
+require APP_PATH . '/Auth.php';
+
+load_env(BASE_PATH . '/.env');
+
+date_default_timezone_set(env('APP_TIMEZONE', 'Asia/Ho_Chi_Minh'));
+
+if (env('APP_ENV', 'production') !== 'local') {
+    ini_set('display_errors', '0');
+}
+
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+session_name('ka_session');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => '/',
+    'secure'   => $https,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_start();
+
+// Header bảo mật cơ bản cho mọi trang.
+header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');

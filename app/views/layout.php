@@ -1,0 +1,147 @@
+<?php
+/** @var array $nav @var array $user @var string $title @var string $active @var string $content @var string $bodyClass */
+$isActive = static fn (string $p): bool => $p === $active;
+?>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+    <title><?= e($title) ?> · KING ALAN AI OS</title>
+    <link rel="icon" type="image/png" href="<?= e(asset('img/ka-mark.png')) ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+</head>
+<body class="<?= e($bodyClass) ?>">
+<div class="app">
+    <header class="topbar">
+        <button class="icon-btn only-mobile" type="button" data-toggle-sidebar aria-label="Mở menu"><?= icon('menu') ?></button>
+        <a class="brand" href="<?= e(url()) ?>">
+            <img src="<?= e(asset('img/ka-mark-light.png')) ?>" alt="" width="46" height="48">
+            <span class="brand-text">
+                <strong>KING ALAN AI OS<sup>®</sup></strong>
+                <small>Văn phòng ảo 3D</small>
+            </span>
+        </a>
+        <span class="slogan">CHANGE OR BE REPLACED.</span>
+
+        <nav class="topnav" aria-label="Điều hướng chính">
+            <?php foreach ($nav['top'] as $item): ?>
+                <a href="<?= e(url($item['page'])) ?>" class="<?= $isActive($item['page']) ? 'active' : '' ?>">
+                    <?= icon($item['icon']) ?>
+                    <span><?= e($item['label']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+
+        <div class="top-actions">
+            <div class="dropdown">
+                <button class="icon-btn" type="button" data-dropdown aria-label="Thông báo">
+                    <?= icon('bell') ?><span class="badge">12</span>
+                </button>
+                <div class="dropdown-menu notif-menu">
+                    <div class="dropdown-head">Thông báo <a href="<?= e(url('thong-bao')) ?>">Xem tất cả</a></div>
+                    <a href="<?= e(url('phe-duyet')) ?>"><b>Nguyễn Gia Huy</b> gửi đề xuất ngân sách quảng cáo Tết<small>8 phút trước</small></a>
+                    <a href="<?= e(url('lich-lam-viec')) ?>">Họp Ban Giám đốc bắt đầu lúc <b>09:00</b><small>15 phút trước</small></a>
+                    <a href="<?= e(url('tmdt')) ?>"><b>38 đơn</b> Shopee trễ bàn giao vận chuyển<small>32 phút trước</small></a>
+                    <a href="<?= e(url('kol-koc')) ?>"><b>@thuha.review</b> đạt 2.410 đơn trong tháng<small>1 giờ trước</small></a>
+                </div>
+            </div>
+            <a class="icon-btn" href="<?= e(url('ho-tro')) ?>" aria-label="Hỗ trợ"><?= icon('help') ?></a>
+            <div class="dropdown">
+                <button class="user-chip" type="button" data-dropdown>
+                    <span class="avatar"><?= e($user['initials']) ?></span>
+                    <span class="user-text">
+                        <strong><?= e($user['name']) ?></strong>
+                        <small><i class="online"></i>Đang trực tuyến</small>
+                    </span>
+                    <?= icon('chevron-down', 'ico sm') ?>
+                </button>
+                <div class="dropdown-menu">
+                    <div class="dropdown-head"><?= e($user['role']) ?></div>
+                    <a href="<?= e(url('cai-dat')) ?>"><?= icon('settings', 'ico sm') ?> Cài đặt</a>
+                    <form method="post" action="<?= e(url('logout')) ?>">
+                        <?= csrf_field() ?>
+                        <button type="submit"><?= icon('logout', 'ico sm') ?> Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+        <a class="group-brand" href="<?= e(url('tong-quan')) ?>">
+            <img src="<?= e(asset('img/ka-mark-light.png')) ?>" alt="" width="30" height="32">
+            <span>KING ALAN GROUP</span>
+        </a>
+        <nav class="sidenav" aria-label="Phân hệ">
+            <?php foreach ($nav['sidebar'] as $item): ?>
+                <a href="<?= e(url($item['page'])) ?>" class="<?= $isActive($item['page']) ? 'active' : '' ?>">
+                    <?= icon($item['icon']) ?><span><?= e($item['label']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <button class="ai-card" type="button" data-open-ai>
+            <span class="ai-bot" aria-hidden="true">
+                <span class="ai-face"><i></i><i></i></span>
+            </span>
+            <span>
+                <strong>KA AI</strong>
+                <small>Trợ lý AI điều hành của KINGALAN</small>
+            </span>
+        </button>
+    </aside>
+    <div class="sidebar-backdrop" data-toggle-sidebar></div>
+
+    <main class="main" id="main">
+        <?= $content ?>
+    </main>
+
+    <nav class="dock" aria-label="Truy cập nhanh">
+        <?php foreach ($nav['dock'] as $item): ?>
+            <?php if (!empty($item['center'])): ?>
+                <a class="dock-center <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>">
+                    <strong>KA</strong><span>Kết nối</span>
+                </a>
+            <?php else: ?>
+                <a class="dock-item <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>">
+                    <span class="dock-ico"><?= icon($item['icon']) ?><?php if (!empty($item['dot'])): ?><i class="dot"></i><?php endif; ?></span>
+                    <span><?= e($item['label']) ?></span>
+                </a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </nav>
+</div>
+
+<!-- Trợ lý KA AI (mở từ thẻ KA AI hoặc mọi nút data-open-ai) -->
+<aside class="ai-drawer" id="ai-drawer" aria-hidden="true">
+    <header>
+        <span class="ai-bot sm" aria-hidden="true"><span class="ai-face"><i></i><i></i></span></span>
+        <div><strong>KA AI</strong><small>Trợ lý AI điều hành · bản thử nghiệm</small></div>
+        <button class="icon-btn" type="button" data-close-ai aria-label="Đóng"><?= icon('x') ?></button>
+    </header>
+    <div class="ai-messages" data-ai-messages>
+        <div class="msg bot"><?= e(greeting()) ?>, <?= e($user['name']) ?>! Tôi là KA AI. Anh muốn xem nhanh doanh thu, lịch hôm nay hay việc cần duyệt?</div>
+    </div>
+    <div class="ai-suggest">
+        <button type="button" data-ai-ask="Doanh thu hôm nay thế nào?">Doanh thu hôm nay</button>
+        <button type="button" data-ai-ask="Lịch làm việc hôm nay của tôi?">Lịch hôm nay</button>
+        <button type="button" data-ai-ask="Có gì cần tôi phê duyệt?">Việc cần duyệt</button>
+    </div>
+    <form class="ai-input" data-ai-form>
+        <input type="text" name="q" placeholder="Hỏi KA AI bất cứ điều gì..." autocomplete="off">
+        <button type="submit" class="btn-gold icon-only" aria-label="Gửi"><?= icon('send') ?></button>
+    </form>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<?php if ($active === 'office'): ?>
+<script src="<?= e(asset('js/office.js')) ?>" defer></script>
+<?php endif; ?>
+</body>
+</html>
