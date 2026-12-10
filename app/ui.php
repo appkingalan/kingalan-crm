@@ -307,9 +307,7 @@ function hero_buttons(array $info, bool $sample = true): string
     foreach ($info['links'] ?? [] as $label => $target) {
         $out .= '<a class="btn-gold" href="' . e(url($target)) . '">' . icon('link', 'ico sm') . e($label) . '</a>';
     }
-    foreach ($info['actions'] ?? [] as $i => $label) {
-        $out .= '<button type="button" class="' . ($i === 0 && empty($info['links']) && empty($info['buttons']) ? 'btn-gold' : 'btn-ghost') . '" data-demo="' . e($label) . '">' . ($i === 0 ? icon('plus', 'ico sm') : '') . e($label) . '</button>';
-    }
+    // 'actions' (nút minh hoạ chưa có chức năng) không còn hiển thị: mọi nút trên trang phải chạy thật.
     if ($sample) { $out .= data_tag(!empty($info['real'])); }
     return $out !== '' ? '<div class="hero-btns">' . $out . '</div>' : '';
 }

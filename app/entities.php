@@ -12,12 +12,12 @@ declare(strict_types=1);
 
 $f = static fn (string $label, string $type = 'text', array $x = []): array => ['label' => $label, 'type' => $type] + $x;
 
-$brands = ['Q.P Cosmétique', 'ALAN Farm', 'KING ALAN Group'];
+$brands = ['Q.P Cosmétique', 'ALAN Farm', 'KING ALAN Group', 'KINGALAN Home', 'Vua Mực'];
 $taskStatus = ['Cần làm', 'Đang làm', 'Chờ duyệt', 'Hoàn thành', 'Tạm dừng'];
 $priority = ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp'];
 $tones = [
     'Hoàn thành' => 'ok', 'Đã duyệt' => 'ok', 'Đang hoạt động' => 'ok', 'Đã giao' => 'ok', 'Đã thanh toán' => 'ok', 'Đạt' => 'ok', 'Đúng tiến độ' => 'ok', 'Chính thức' => 'ok', 'Đã xử lý' => 'ok', 'Đang chạy' => 'ok', 'Chốt hợp đồng' => 'ok', 'Thu' => 'ok', 'Nhập' => 'ok', 'Đã ghi sổ' => 'ok',
-    'Đã đăng' => 'ok', 'Đang bán' => 'ok', 'Đang hợp tác' => 'ok', 'Tốt' => 'ok', 'Cần theo dõi' => 'warn', 'Đã lên lịch' => 'info', 'Ý tưởng' => 'info', 'Đã lập kế hoạch' => 'info', 'Cần chỉnh sửa' => 'warn', 'Chờ CEO duyệt' => 'warn', 'Đang triển khai' => 'ok',
+    'Đã đăng' => 'ok', 'Đang bán' => 'ok', 'Đang phát triển' => 'info', 'Chuẩn bị ra mắt' => 'warn', 'Đang hợp tác' => 'ok', 'Tốt' => 'ok', 'Cần theo dõi' => 'warn', 'Đã lên lịch' => 'info', 'Ý tưởng' => 'info', 'Đã lập kế hoạch' => 'info', 'Cần chỉnh sửa' => 'warn', 'Chờ CEO duyệt' => 'warn', 'Đang triển khai' => 'ok',
     'Đang làm' => 'info', 'Đang xử lý' => 'info', 'Đang giao' => 'info', 'Mới' => 'info', 'Thử việc' => 'info', 'Gửi báo giá' => 'info', 'Lên kế hoạch' => 'info', 'Đã xác nhận' => 'info', 'Cần làm' => 'info', 'Mở' => 'info',
     'Chờ duyệt' => 'warn', 'Đàm phán' => 'warn', 'Chậm tiến độ' => 'warn', 'Thanh toán một phần' => 'warn', 'Tạm dừng' => 'warn', 'Cao' => 'warn', 'Chưa thanh toán' => 'warn', 'Chờ xử lý' => 'warn', 'Tiếp cận' => 'warn', 'Điều chỉnh' => 'warn',
     'Từ chối' => 'bad', 'Huỷ' => 'bad', 'Thất bại' => 'bad', 'Khẩn cấp' => 'bad', 'Nghỉ việc' => 'bad', 'Không đạt' => 'bad', 'Chi' => 'bad', 'Xuất' => 'bad', 'Ngừng' => 'bad', 'Đã huỷ' => 'bad',
@@ -193,7 +193,8 @@ return [
             'tiktok_sku' => $f('Mã SKU trên TikTok Shop', 'text'),
             'shopee_sku' => $f('Mã SKU trên Shopee', 'text'),
             'barcode' => $f('Mã vạch', 'text'),
-            'status' => $f('Trạng thái', 'select', ['options' => ['Đang bán', 'Ngừng'], 'default' => 'Đang bán']),
+            'status' => $f('Trạng thái', 'select', ['options' => ['Đang bán', 'Đang phát triển', 'Chuẩn bị ra mắt', 'Ngừng'], 'default' => 'Đang bán']),
+            'launch_date' => $f('Ngày ra mắt (dự kiến)', 'date', ['hint' => 'Dùng cho sản phẩm đang phát triển / chuẩn bị ra mắt']),
             'description' => $f('Mô tả', 'textarea'),
         ],
         'list' => ['sku', 'name', 'brand', 'price', 'stock', 'status'], 'order' => 'brand, name',

@@ -1,6 +1,15 @@
 <?php
 /** @var string $slug @var array $info @var array $nav @var array $pages @var array $user */
 $type = $info['type'] ?? 'module';
+// Các trang lịch / giao việc / thông báo đọc thẳng CSDL: nút thật thay cho nút minh hoạ.
+if (Records::ready() && in_array($type, ['calendar', 'assign', 'notifications'], true)) {
+    $info['real'] = true;
+    $info['buttons'] = match ($type) {
+        'calendar' => [['Tạo lịch', url('ql', ['e' => 'events', 'new' => 1, 'back' => url('lich-lam-viec')]), 'plus'], ['Danh sách lịch', url('ql', ['e' => 'events']), 'calendar']],
+        'assign' => [['Danh sách công việc', url('ql', ['e' => 'tasks']), 'tasks']],
+        default => [],
+    };
+}
 $cell = static function (string $cell): string {
     ob_start();
     require APP_PATH . '/views/partials/cell.php';
@@ -251,7 +260,7 @@ $cell = static function (string $cell): string {
         <div class="dash-grid">
             <div class="dash-col">
                 <?php if (!empty($info['chart'])): $c = $info['chart']; ?>
-                    <section class="panel"><?= ph('chart', $c['title'], data_tag(false)) ?><?= chart_bars($c['labels'], $c['values'], ['labels' => true, 'height' => 240]) ?></section>
+                    <section class="panel"><?= ph('chart', $c['title'], data_tag(!empty($info['real']))) ?><?= chart_bars($c['labels'], $c['values'], ['labels' => true, 'height' => 240]) ?></section>
                 <?php endif; ?>
                 <?php if (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
                 <?php if (!empty($info['side'])): ?><?= list_panel($info['side']) ?><?php endif; ?>
