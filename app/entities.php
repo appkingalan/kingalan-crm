@@ -269,6 +269,7 @@ return [
             'code' => $f('Mã nhân viên', 'text', ['unique' => true, 'hint' => 'VD: KA015']),
             'name' => $f('Họ tên', 'text', ['required' => true]),
             'position' => $f('Chức vụ', 'text'),
+            'gender' => $f('Giới tính', 'select', ['options' => ['Nam', 'Nữ'], 'hint' => 'Dùng cho hình chibi trong văn phòng 3D']),
             'department_id' => $f('Phòng ban', 'ref', ['ref' => 'departments']),
             'manager_id' => $f('Quản lý trực tiếp', 'ref', ['ref' => 'employees']),
             'username' => $f('Tài khoản đăng nhập', 'user'),

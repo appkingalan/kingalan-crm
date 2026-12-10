@@ -9,8 +9,8 @@ $deptId = (int) ($emp['department_id'] ?? $acc['department_id'] ?? 0);
 $dept = $depts[$deptId] ?? null;
 $title = $emp['position'] ?? $acc['role'] ?? '';
 $online = $acc && $acc['last_seen'] && strtotime($acc['last_seen']) > time() - 600;
-$person = ['name' => $name, 'code' => $emp['code'] ?? null, 'department' => $dept, 'username' => $un, 'position' => $title];
-$room = function_exists('office_room_of') ? office_room_of($dept) : null;
+$room = function_exists('office_room_of') ? office_room_of($dept, $title, $emp['code'] ?? null) : null;
+$person = ['name' => $name, 'code' => $emp['code'] ?? null, 'department' => $dept, 'username' => $un, 'position' => $title, 'gender' => $emp['gender'] ?? null, 'online' => $online, 'room' => $room['id'] ?? null];
 $manager = !empty($emp['manager_id']) ? (Records::query('SELECT name FROM ka_employees WHERE id = ?', [(int) $emp['manager_id']])[0]['name'] ?? null) : null;
 $tasks = Records::query("SELECT id, title, deadline, status, priority, progress FROM ka_tasks WHERE assignee = ? ORDER BY status = 'Hoàn thành', deadline IS NULL, deadline LIMIT 12", [$un]);
 $open = count(array_filter($tasks, static fn ($t) => !in_array($t['status'], ['Hoàn thành', 'Tạm dừng'], true)));
@@ -26,7 +26,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
 ?>
 <div class="dash profile-page">
     <section class="panel profile-head">
-        <div class="profile-avatar"><?= function_exists('chibi_svg') ? chibi_svg($person) : '<span class="profile-initials">' . e($initials) . '</span>' ?></div>
+        <div class="profile-avatar"><?= function_exists('chibi_svg') ? chibi_svg($person, 112) : '<span class="profile-initials">' . e($initials) . '</span>' ?></div>
         <div class="profile-main">
             <h1><?= e($name) ?> <?php if (!empty($emp['code'])): ?><small class="muted"><?= e($emp['code']) ?></small><?php endif; ?></h1>
             <p><?= e($title ?: '—') ?><?= $dept ? ' · ' . e($dept) : '' ?></p>
