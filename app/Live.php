@@ -375,7 +375,7 @@ final class Live
             'totals' => ['thu' => $thu, 'chi' => $chi],
             'ratios' => self::ratios($m, $thu, $chi),
             'payments' => Records::query("SELECT id, title, kind, amount, approver, created_by, level FROM ka_approvals WHERE status = 'Chờ duyệt' AND kind IN ('Thanh toán','Mua hàng','Ngân sách') ORDER BY FIELD(level,'Khẩn cấp','Cao','Bình thường'), id DESC LIMIT 8"),
-            'buttons' => [['Lập phiếu thu / chi', self::add('transactions'), 'plus'], ['Sổ thu chi', url('ql', ['e' => 'transactions']), 'wallet']],
+            'buttons' => [['Lập phiếu thu / chi', self::add('transactions'), 'plus'], ['Sổ thu chi', url('ql', ['e' => 'transactions']), 'wallet'], ['Đối soát TMĐT', url('ql', ['e' => 'ecom_settlements']), 'coins']],
         ];
     }
 
@@ -448,7 +448,7 @@ final class Live
             'table' => self::table('campaigns', 'Chiến dịch đang chạy', ['name', 'channel', 'budget', 'spend', 'roas', 'status'], ['where' => "t.status <> 'Hoàn thành'"]),
             'side' => self::side('Lịch nội dung & livestream', array_map(static fn ($r) => [$r['n'], date('d/m H:i', strtotime($r['d']))], $ev),
                 array_map(static fn ($r) => self::open($r['e'], (int) $r['id']), $ev), '', 'Chưa có lịch sắp tới.'),
-            'buttons' => [['Tạo chiến dịch', self::add('campaigns'), 'plus'], ['Tất cả chiến dịch', url('ql', ['e' => 'campaigns']), 'megaphone']],
+            'buttons' => [['Tạo chiến dịch', self::add('campaigns'), 'plus'], ['Tất cả chiến dịch', url('ql', ['e' => 'campaigns']), 'megaphone'], ['Báo cáo ROAS, CPA, CTR', url('bao-cao-quang-cao'), 'chart'], ['Yêu cầu thiết kế', url('ql', ['e' => 'design_requests']), 'star']],
         ];
     }
 
@@ -467,7 +467,7 @@ final class Live
             'table' => self::table('kols', 'Bảng xếp hạng KOL/KOC', ['name', 'platform', 'followers', 'orders', 'revenue', 'status'], ['order' => 'revenue DESC']),
             'side' => self::side('Lịch livestream', array_map(static fn ($r) => [$r['title'], date('d/m H:i', strtotime($r['air_at'])) . ' · ' . ($kols[(int) $r['kol_id']] ?? '')], $up),
                 array_map(static fn ($r) => self::open('kol_bookings', (int) $r['id']), $up), url('ql', ['e' => 'kol_bookings']), 'Chưa có lịch sắp tới.'),
-            'buttons' => [['Thêm KOL/KOC', self::add('kols'), 'user-plus'], ['Đặt lịch live / booking', self::add('kol_bookings'), 'video'], ['Danh sách KOL', url('ql', ['e' => 'kols']), 'users']],
+            'buttons' => [['Thêm KOL/KOC', self::add('kols'), 'user-plus'], ['Đặt lịch live / booking', self::add('kol_bookings'), 'video'], ['Danh sách KOL', url('ql', ['e' => 'kols']), 'users'], ['Hoa hồng affiliate', url('hoa-hong'), 'coins']],
         ];
     }
 
@@ -496,7 +496,7 @@ final class Live
             'table' => self::table('contents', 'Lịch đăng sắp tới', ['title', 'channel', 'owner', 'publish_at', 'stage'], ['where' => "t.stage <> 'Đã đăng'"]),
             'side' => self::side('Kho ý tưởng', array_map(static fn ($r) => [$r['title'], ($r['channel'] ?? '') . ' · ' . (Users::names()[$r['owner']] ?? '')], $ideas),
                 array_map(static fn ($r) => self::open('contents', (int) $r['id']), $ideas), url('ql', ['e' => 'contents', 'stage' => 'Ý tưởng']), 'Chưa có ý tưởng.'),
-            'buttons' => [['Thêm nội dung / ý tưởng', self::add('contents'), 'plus'], ['Lịch đăng', url('ql', ['e' => 'contents']), 'calendar']],
+            'buttons' => [['Thêm nội dung / ý tưởng', self::add('contents'), 'plus'], ['Lịch đăng', url('ql', ['e' => 'contents']), 'calendar'], ['Hiệu quả video', url('hieu-qua-video'), 'chart']],
         ];
     }
 
@@ -700,6 +700,173 @@ final class Live
             ],
             'table' => ['title' => 'Hiệu quả theo sàn (30 ngày)', 'real' => true, 'cols' => ['Sàn', 'Shop', 'Đơn 30 ngày', 'Doanh thu 30 ngày', 'Trạng thái'], 'rows' => $rows, 'links' => $links],
             'side' => self::side('Việc cần làm để có dữ liệu sàn', $side, [], '', 'Các sàn đã kết nối. Đơn hàng tự đồng bộ.'),
+        ];
+    }
+
+    /** Kỳ báo cáo từ ?ky= (30, 90, 365 ngày hoặc tất cả). */
+    public static function period(): array
+    {
+        $k = (string) ($_GET['ky'] ?? '90');
+        $opts = ['30' => '30 ngày', '90' => '90 ngày', '365' => '12 tháng', 'all' => 'Tất cả'];
+        if (!isset($opts[$k])) { $k = '90'; }
+        return ['key' => $k, 'label' => $opts[$k], 'opts' => $opts, 'from' => $k === 'all' ? '1970-01-01' : date('Y-m-d', strtotime("-$k day"))];
+    }
+
+    private static function pct(float $a, float $b, int $dec = 1): string
+    {
+        return $b > 0 ? num(100 * $a / $b, $dec) . '%' : '—';
+    }
+
+    /** Báo cáo quảng cáo: ROAS = doanh thu / chi, CPA = chi / đơn, CTR = nhấp / hiển thị. */
+    private static function p_bao_cao_quang_cao(array $info): array
+    {
+        $P = self::period();
+        $w = 'COALESCE(end_date, CURDATE()) >= ?';
+        $by = Records::query("SELECT COALESCE(channel,'Khác') ch, COUNT(*) n, SUM(COALESCE(spend,0)) sp, SUM(COALESCE(revenue,0)) rv, SUM(COALESCE(orders,0)) od,
+            SUM(COALESCE(clicks,0)) ck, SUM(COALESCE(impressions,0)) im FROM ka_campaigns WHERE $w GROUP BY ch ORDER BY sp DESC", [$P['from']]);
+        $t = ['sp' => 0, 'rv' => 0, 'od' => 0, 'ck' => 0, 'im' => 0];
+        $rows = [];
+        foreach ($by as $r) {
+            foreach ($t as $k => $_) { $t[$k] += (float) $r[$k]; }
+            $rows[] = [$r['ch'], num((int) $r['n']), vnd((float) $r['sp']), vnd((float) $r['rv']), (float) $r['sp'] > 0 ? num($r['rv'] / $r['sp'], 1) : '—',
+                num((float) $r['od']), (float) $r['od'] > 0 ? vnd(round($r['sp'] / $r['od'])) : '—', self::pct((float) $r['ck'], (float) $r['im'], 2)];
+        }
+        $loss = Records::query("SELECT id, name, spend, revenue FROM ka_campaigns WHERE $w AND spend > 0 AND COALESCE(revenue,0) < spend ORDER BY spend - COALESCE(revenue,0) DESC LIMIT 6", [$P['from']]);
+        $missing = (int) self::n("SELECT COUNT(*) FROM ka_campaigns WHERE $w AND spend > 0 AND (impressions IS NULL OR clicks IS NULL OR orders IS NULL)", [$P['from']]);
+        $side = array_map(static fn ($r) => [$r['name'], 'Chi ' . money_short((float) $r['spend']) . ' · thu ' . money_short((float) $r['revenue']) . ' (ROAS < 1)'], $loss);
+        $links = array_map(static fn ($r) => self::open('campaigns', (int) $r['id']), $loss);
+        if ($missing) {
+            $side[] = [$missing . ' chiến dịch thiếu số hiển thị / nhấp / đơn', 'Nhập thêm để tính đủ CTR và CPA'];
+            $links[] = url('ql', ['e' => 'campaigns']);
+        }
+        return [
+            'period' => $P,
+            'stats' => [
+                self::stat('Đã chi quảng cáo', money_short($t['sp']), $P['label']),
+                self::stat('ROAS', $t['sp'] > 0 ? num($t['rv'] / $t['sp'], 2) : '—', 'doanh thu ' . money_short($t['rv'])),
+                self::stat('CPA (chi / đơn)', $t['od'] > 0 ? money_short(round($t['sp'] / $t['od'])) : '—', num($t['od']) . ' đơn'),
+                self::stat('CTR (nhấp / hiển thị)', self::pct($t['ck'], $t['im'], 2), num($t['ck']) . ' nhấp'),
+            ],
+            'tables' => [
+                ['title' => 'Theo kênh quảng cáo (' . $P['label'] . ')', 'real' => true, 'cols' => ['Kênh', 'Chiến dịch', 'Đã chi', 'Doanh thu', 'ROAS', 'Đơn', 'CPA', 'CTR'], 'rows' => $rows,
+                    'links' => array_map(static fn ($r) => url('ql', ['e' => 'campaigns', 'channel' => $r['ch']]), $by), 'empty' => 'Chưa có chiến dịch nào trong kỳ.', 'add' => self::add('campaigns')],
+                self::table('campaigns', 'Từng chiến dịch', ['name', 'channel', 'spend', 'roas', 'cpa', 'ctr', 'status'], ['where' => 'COALESCE(t.end_date, CURDATE()) >= ' . Records::pdo()->quote($P['from']), 'order' => 'spend DESC', 'limit' => 20]),
+            ],
+            'side' => self::side('Cần chú ý', $side, $links, '', 'Không có chiến dịch lỗ trong kỳ.'),
+            'note' => 'ROAS = Doanh thu ÷ Đã chi. CPA = Đã chi ÷ Số đơn. CTR = Lượt nhấp ÷ Lượt hiển thị. Số liệu lấy từ các chiến dịch nhân viên nhập (ô Đã chi, Doanh thu, Hiển thị, Nhấp, Đơn).',
+            'buttons' => [['Thêm chiến dịch', self::add('campaigns'), 'plus'], ['Danh sách chiến dịch', url('ql', ['e' => 'campaigns']), 'megaphone']],
+        ];
+    }
+
+    /** Hoa hồng affiliate: doanh thu booking × % hoa hồng của KOL, trừ phần đã trả. */
+    private static function p_hoa_hong(array $info): array
+    {
+        $P = self::period();
+        $kols = Records::query("SELECT k.id, k.name, k.platform, k.commission pct, COUNT(b.id) n, COALESCE(SUM(b.revenue),0) rv,
+                COALESCE(SUM(ROUND(COALESCE(b.revenue,0) * COALESCE(k.commission,0) / 100)),0) due, COALESCE(SUM(b.commission_paid),0) paid
+            FROM ka_kols k JOIN ka_kol_bookings b ON b.kol_id = k.id AND b.status <> 'Đã huỷ' AND b.air_at >= ?
+            GROUP BY k.id, k.name, k.platform, k.commission", [$P['from']]);
+        usort($kols, static fn ($a, $b) => [$b['due'] - $b['paid'], $b['rv']] <=> [$a['due'] - $a['paid'], $a['rv']]);
+        $t = ['rv' => 0, 'due' => 0, 'paid' => 0];
+        foreach ($kols as $r) { foreach ($t as $k => $_) { $t[$k] += (float) $r[$k]; } }
+        $rows = array_map(static fn ($r) => [$r['name'], $r['platform'] ?? '—', $r['pct'] !== null ? num((float) $r['pct'], 1) . '%' : 'warn|Chưa đặt %', num((int) $r['n']),
+            vnd((float) $r['rv']), vnd((float) $r['due']), vnd((float) $r['paid']), ($r['due'] - $r['paid']) > 0 ? 'warn|' . vnd($r['due'] - $r['paid']) : 'ok|Đã trả đủ'], $kols);
+        $noPct = array_values(array_filter($kols, static fn ($r) => $r['pct'] === null && (float) $r['rv'] > 0));
+        return [
+            'period' => $P,
+            'stats' => [
+                self::stat('Doanh thu qua KOL/KOC', money_short($t['rv']), $P['label']),
+                self::stat('Hoa hồng phải trả', money_short($t['due'])),
+                self::stat('Đã trả', money_short($t['paid'])),
+                self::stat('Còn phải trả', money_short(max(0, $t['due'] - $t['paid'])), count($kols) . ' KOL/KOC', $t['due'] > $t['paid'] ? 'down' : 'flat'),
+            ],
+            'tables' => [
+                ['title' => 'Hoa hồng theo KOL/KOC (' . $P['label'] . ')', 'real' => true, 'cols' => ['KOL/KOC', 'Nền tảng', '% hoa hồng', 'Booking', 'Doanh thu', 'Phải trả', 'Đã trả', 'Còn lại'],
+                    'rows' => $rows, 'links' => array_map(static fn ($r) => self::open('kols', (int) $r['id']), $kols), 'empty' => 'Chưa có booking nào trong kỳ.', 'add' => self::add('kol_bookings')],
+                self::table('kol_bookings', 'Booking gần đây', ['air_at', 'kol_id', 'title', 'revenue', 'commission', 'commission_paid'], ['where' => "t.status <> 'Đã huỷ'", 'limit' => 10]),
+            ],
+            'side' => self::side('KOL có doanh thu nhưng chưa đặt % hoa hồng', array_map(static fn ($r) => [$r['name'], 'Doanh thu ' . money_short((float) $r['rv'])], $noPct),
+                array_map(static fn ($r) => self::open('kols', (int) $r['id']), $noPct), '', 'Tất cả KOL có doanh thu đều đã đặt % hoa hồng.'),
+            'note' => 'Hoa hồng phải trả = Doanh thu của từng booking × % hoa hồng ghi trên hồ sơ KOL. Khi trả tiền, nhập số đã trả vào ô "Hoa hồng đã trả" của booking.',
+            'buttons' => [['Thêm booking', self::add('kol_bookings'), 'plus'], ['Danh sách KOL/KOC', url('ql', ['e' => 'kols']), 'users']],
+        ];
+    }
+
+    /** Hiệu quả video / nội dung đã đăng. */
+    private static function p_hieu_qua_video(array $info): array
+    {
+        $P = self::period();
+        $rows = Records::query("SELECT id, title, channel, format, views, likes, comments, shares, orders, revenue FROM ka_contents
+            WHERE stage = 'Đã đăng' AND COALESCE(publish_at, updated_at) >= ? ORDER BY COALESCE(views,0) DESC", [$P['from']]);
+        $t = ['views' => 0, 'eng' => 0, 'orders' => 0, 'revenue' => 0];
+        $ch = [];
+        foreach ($rows as $r) {
+            $eng = (float) $r['likes'] + (float) $r['comments'] + (float) $r['shares'];
+            $t['views'] += (float) $r['views']; $t['eng'] += $eng; $t['orders'] += (float) $r['orders']; $t['revenue'] += (float) $r['revenue'];
+            $c = $r['channel'] ?: 'Khác';
+            $ch[$c] ??= ['n' => 0, 'views' => 0, 'eng' => 0, 'orders' => 0, 'revenue' => 0];
+            $ch[$c]['n']++; $ch[$c]['views'] += (float) $r['views']; $ch[$c]['eng'] += $eng; $ch[$c]['orders'] += (float) $r['orders']; $ch[$c]['revenue'] += (float) $r['revenue'];
+        }
+        $top = array_slice($rows, 0, 15);
+        $noStats = array_values(array_filter($rows, static fn ($r) => $r['views'] === null));
+        return [
+            'period' => $P,
+            'stats' => [
+                self::stat('Video / bài đã đăng', num(count($rows)), $P['label']),
+                self::stat('Tổng lượt xem', num($t['views'])),
+                self::stat('Tỷ lệ tương tác', self::pct($t['eng'], $t['views'], 2), '(thích + bình luận + chia sẻ) ÷ xem'),
+                self::stat('Đơn / doanh thu mang về', num($t['orders']) . ' đơn', money_short($t['revenue'])),
+            ],
+            'tables' => [
+                ['title' => 'Xếp hạng theo lượt xem', 'real' => true, 'cols' => ['Nội dung', 'Kênh', 'Lượt xem', 'Tương tác', 'Đơn', 'Doanh thu'],
+                    'rows' => array_map(static fn ($r) => [$r['title'], $r['channel'] ?? '—', $r['views'] !== null ? num((float) $r['views']) : 'warn|Chưa nhập',
+                        self::pct((float) $r['likes'] + (float) $r['comments'] + (float) $r['shares'], (float) $r['views'], 2), num((float) $r['orders']), vnd((float) $r['revenue'])], $top),
+                    'links' => array_map(static fn ($r) => self::open('contents', (int) $r['id']), $top), 'empty' => 'Chưa có nội dung nào ở giai đoạn "Đã đăng" trong kỳ.', 'more' => url('ql', ['e' => 'contents', 'stage' => 'Đã đăng'])],
+                ['title' => 'Theo kênh đăng', 'real' => true, 'cols' => ['Kênh', 'Số bài', 'Lượt xem', 'Xem trung bình', 'Tương tác', 'Đơn', 'Doanh thu'],
+                    'rows' => array_map(static fn ($c, $v) => [$c, num($v['n']), num($v['views']), num($v['n'] ? $v['views'] / $v['n'] : 0), self::pct($v['eng'], $v['views'], 2), num($v['orders']), vnd($v['revenue'])], array_keys($ch), $ch),
+                    'empty' => 'Chưa có dữ liệu.'],
+            ],
+            'side' => self::side('Đã đăng nhưng chưa nhập lượt xem', array_map(static fn ($r) => [$r['title'], $r['channel'] ?? ''], array_slice($noStats, 0, 8)),
+                array_map(static fn ($r) => self::open('contents', (int) $r['id']), array_slice($noStats, 0, 8)), '', 'Mọi nội dung đã đăng đều có số liệu.'),
+            'note' => 'Số liệu lấy từ các nội dung ở giai đoạn "Đã đăng". Nhân viên nhập lượt xem, thích, bình luận, chia sẻ, đơn và doanh thu vào từng nội dung (hệ thống chưa tự lấy số từ TikTok/Facebook).',
+            'buttons' => [['Thêm nội dung', self::add('contents'), 'plus'], ['Lịch đăng & nội dung', url('ql', ['e' => 'contents']), 'video']],
+        ];
+    }
+
+    /** Tự động hoá: các quy tắc đang chạy trong hệ thống và số lần đã chạy (đếm từ dữ liệu thật). */
+    private static function p_tu_dong_hoa(array $info): array
+    {
+        $c = static function (string $sql): string {
+            try {
+                return num(Records::scalar($sql));
+            } catch (Throwable) {
+                return '0';
+            }
+        };
+        $notif = static fn (string $icon) => "SELECT COUNT(*) FROM ka_notifications WHERE icon = '$icon'";
+        $rules = [
+            ['Đơn hàng chuyển "Đã giao"', 'Tự tạo phiếu xuất kho, trừ tồn', $c("SELECT COUNT(DISTINCT ref_doc) FROM ka_stock_moves WHERE note = 'Tự động từ đơn hàng'"), 'Kinh doanh → Kho'],
+            ['Đơn hàng được thu tiền', 'Tự ghi phiếu thu vào sổ Tài chính', $c("SELECT COUNT(*) FROM ka_transactions WHERE note LIKE '%(tự động)%'"), 'Kinh doanh → Tài chính'],
+            ['Giao việc cho nhân viên', 'Gửi thông báo cho người nhận việc', $c($notif('assign')), 'Công việc'],
+            ['Việc đổi trạng thái', 'Báo người giao việc, tự tính % tiến độ dự án', $c($notif('tasks')), 'Công việc → Dự án'],
+            ['Gửi đề xuất chi', 'Tự chuyển CFO (trong hạn mức) hoặc CEO duyệt, báo người duyệt', $c($notif('shield')), 'Tài chính'],
+            ['CEO duyệt kế hoạch từ ý tưởng', 'Tự tạo dự án, công việc, hồ sơ kế hoạch', $c('SELECT COUNT(*) FROM ka_ideas WHERE project_id IS NOT NULL'), 'Chiến lược → Dự án'],
+            ['Yêu cầu thiết kế mới / đổi trạng thái', 'Báo người thiết kế và người yêu cầu', $c($notif('star')), 'Marketing → Design'],
+            ['Yêu cầu hỗ trợ được giao', 'Báo nhân viên chăm sóc khách hàng', $c($notif('headset')), 'CSKH'],
+            ['Tạo kỳ đối soát TMĐT', 'Tự cộng doanh thu đơn sàn trong kỳ, tự xếp Khớp / Lệch', $c('SELECT COUNT(*) FROM ka_ecom_settlements'), 'TMĐT → Tài chính'],
+            ['Tin nhắn chat mới', 'Báo thành viên phòng chat', $c($notif('chat')), 'Chat'],
+        ];
+        return [
+            'stats' => [
+                self::stat('Quy tắc đang bật', num(count($rules))),
+                self::stat('Phiếu kho tự tạo', $rules[0][2]),
+                self::stat('Phiếu thu tự ghi', $rules[1][2]),
+                self::stat('Thông báo tự gửi', $c('SELECT COUNT(*) FROM ka_notifications')),
+            ],
+            'tables' => [['title' => 'Quy tắc tự động đang chạy', 'real' => true, 'cols' => ['Khi', 'Hệ thống tự làm', 'Đã chạy (lần)', 'Phân hệ', 'Trạng thái'],
+                'rows' => array_map(static fn ($r) => [$r[0], $r[1], $r[2], $r[3], 'ok|Đang bật'], $rules)]],
+            'note' => 'Đây là các quy tắc đã cài sẵn và đang chạy thật. Số lần chạy đếm từ dữ liệu trong hệ thống. Chưa có chức năng tự tạo quy tắc mới trên giao diện; muốn thêm quy tắc, anh mô tả cho đội kỹ thuật.',
+            'buttons' => [['Nhật ký hoạt động', url('nhat-ky'), 'activity']],
         ];
     }
 

@@ -518,4 +518,10 @@ return [
             ['Trend âm thanh Tết 2027', 'Digital Marketing gợi ý'],
         ]],
     ],
+
+    // Báo cáo và phân hệ giai đoạn 2: chỉ có số liệu thật (Live.php); chưa nối được CSDL thì trang báo rõ, không có số mẫu.
+    'bao-cao-quang-cao' => ['title' => 'Báo cáo ROAS, CPA, CTR', 'icon' => 'chart', 'desc' => 'Hiệu quả chi tiêu quảng cáo theo kênh và từng chiến dịch.', 'stats' => [], 'table' => null, 'side' => null],
+    'hoa-hong' => ['title' => 'Hoa hồng affiliate', 'icon' => 'coins', 'desc' => 'Hoa hồng phải trả, đã trả và còn nợ cho từng KOL/KOC.', 'stats' => [], 'table' => null, 'side' => null],
+    'hieu-qua-video' => ['title' => 'Hiệu quả video', 'icon' => 'video', 'desc' => 'Lượt xem, tương tác, đơn hàng và doanh thu của nội dung đã đăng.', 'stats' => [], 'table' => null, 'side' => null],
+    'tu-dong-hoa' => ['title' => 'Tự động hoá', 'icon' => 'zap', 'desc' => 'Các quy tắc hệ thống tự làm khi dữ liệu thay đổi, và số lần đã chạy.', 'stats' => [], 'table' => null, 'side' => null],
 ];
