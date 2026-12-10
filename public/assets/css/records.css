@@ -123,3 +123,16 @@
 .cfo-limit { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 10px; border-radius: 12px; background: rgba(232,196,106,.06); border: 1px solid rgba(232,196,106,.2); }
 .cfo-limit > div { display: flex; flex-direction: column; gap: 2px; } .cfo-limit strong { font-size: 20px; color: var(--gold, #e8c46a); }
 .cfo-limit-form { display: flex; align-items: flex-end; gap: 8px; } .cfo-limit-form label { margin: 0; }
+.rec-invite-all { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rec-invite-all span { display: flex; align-items: center; gap: 8px; }
+
+/* ---- Hồ sơ cá nhân ---- */
+.profile-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.profile-avatar { width: 112px; height: 112px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(232,196,106,.25), rgba(232,196,106,.04)); border: 2px solid rgba(232,196,106,.5); overflow: hidden; }
+.profile-avatar svg { width: 100%; height: 100%; }
+.profile-initials { font-size: 38px; font-weight: 800; color: var(--gold, #e8c46a); }
+.profile-main { flex: 1; min-width: 220px; } .profile-main h1 { margin: 0; font-size: 26px; color: var(--gold, #e8c46a); } .profile-main h1 small { font-size: 14px; } .profile-main p { margin: 4px 0 10px; }
+.profile-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.pchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.pchip i { width: 8px; height: 8px; border-radius: 50%; background: #6b7387; } .pchip.on i { background: #3ecf8e; box-shadow: 0 0 8px #3ecf8e; }
+.profile-btns { margin: 0; flex-wrap: wrap; }

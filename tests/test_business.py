@@ -12,6 +12,10 @@ post('?p=setup',{'name':'CEO Hoàng','username':'hoang','password':'matkhau123',
 h=get('?p=du-lieu'); ok('Dữ liệu các phân hệ' in h,'hub')
 h=get('?p=ql&e=employees'); ok('Nguyễn Tấn Tú' in h and 'KA013' in h,'15 staff seeded')
 h=get('?p=ql&e=departments'); ok('Ecommerce' in h,'departments')
+h=get('?p=tai-khoan'); ok('ka014' in h and 'ka001' in h and 'ka000' not in h,'staff accounts auto-created, CEO linked to admin')
+r,u=post('?p=tai-khoan-moi-all',{},h); ok(r.count('?p=kich-hoat')>=14,'bulk invite links for all staff')
+h=get('?p=ho-so'); ok('KA000' in h and 'Quyền truy cập theo vai trò' in h,'own profile linked to KA000')
+h=get('?p=ho-so&u=ka002'); ok('Phạm Nhật Hoàng' in h and 'Ecommerce' in h and 'Công việc được giao' in h,'staff profile page')
 # create staff account with invite for employee
 emp=re.search(r'e=employees&amp;id=(\d+)[^"]*"><[^>]*>?KA004',h)
 h=get('?p=tai-khoan&new=1')
@@ -49,11 +53,9 @@ h=get('?p=chat'); room=re.search(r'data-live-chat="(\d+)"',h).group(1)
 r,u=post('?p=chat-api&a=send',{'a':'send','room':room,'body':'Xin chào cả nhà','after':'0'},h); ok('Xin chào' in r,'chat send')
 r=get('?p=chat-api&a=messages&room='+room); ok('Xin chào' in r,'chat read')
 # Dashboard CFO: CEO đặt hạn mức, khoản trong hạn mức tự chuyển CFO duyệt
-h=get('?p=ql&e=employees&q='+urllib.parse.quote('Phạm Thúy Vy')); vyid=re.search(r'e=employees&amp;id=(\d+)',h).group(1)
-r,u=post('?p=tai-khoan-luu',{'name':'Phạm Thúy Vy','username':'thuyvy','role':'CFO','level':'staff','modules[]':['tai-chinh'],'active':'1','password':'Matkhau@123','password_confirm':'Matkhau@123','employee_id':vyid})
 r,u=post('?p=tc-han-muc',{'limit':'20tr'}); ok('20.000.000' in r and 'Duyệt chi' in r,'CFO limit set')
 r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':'Thanh toán in bao bì','kind':'Thanh toán','amount':'5tr','level':'Bình thường'})
-ok('value="thuyvy" selected' in r and 'trong hạn mức' in r,'small payment routed to CFO')
+ok('value="ka014" selected' in r and 'trong hạn mức' in r,'small payment routed to CFO')
 r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':'Thanh toán máy đóng gói','kind':'Thanh toán','amount':'90tr','level':'Cao'})
 ok('cần <b>CEO</b>' in r,'large payment needs CEO')
 h=get('?p=tai-chinh'); ok('Cần CEO' in h and 'CFO duyệt' in h and 'Biên lợi nhuận gộp' in h,'CFO dashboard lists payments')
@@ -78,7 +80,7 @@ j=json.loads(get('?p=ai-api&a=history')); ok(j['ready'] is False and 'ANTHROPIC_
 r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok('chưa được kết nối' in j.get('text',''),'ai offline answer')
 j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==2,'ai history saved')
 r,u=post('?p=ai-api',{'a':'reset'}); j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==0,'ai reset')
-for p in ['y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity']:
+for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)

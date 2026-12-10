@@ -84,6 +84,7 @@ unset($navItem);
                     <a href="<?= e(url('du-lieu')) ?>"><?= icon('database', 'ico sm') ?> Dữ liệu các phân hệ</a>
                     <?php if (Perm::isAdmin()): ?><a href="<?= e(url('tai-khoan')) ?>"><?= icon('users', 'ico sm') ?> Tài khoản & phân quyền</a><?php endif; ?>
                     <a href="<?= e(url('cai-dat')) ?>"><?= icon('settings', 'ico sm') ?> Cài đặt</a>
+                    <a href="<?= e(url('ho-so')) ?>"><?= icon('user', 'ico sm') ?> Hồ sơ của tôi</a>
                     <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
                         <?= csrf_field() ?>
