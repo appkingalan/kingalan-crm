@@ -508,6 +508,7 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 
 .alert { padding: 12px 14px; border-radius: 12px; font-size: 13.5px; margin-bottom: 16px; line-height: 1.5; }
 .alert.warn { background: rgba(245, 185, 66, .1); border: 1px solid rgba(245, 185, 66, .4); color: #ffe2a6; }
+.alert.ok { background: rgba(62, 207, 142, .1); border: 1px solid rgba(62, 207, 142, .4); color: #c6f5df; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .alert.bad { background: rgba(255, 92, 108, .1); border: 1px solid rgba(255, 92, 108, .4); color: #ffc2c8; }
 
 /* ---------- Đăng nhập ---------- */
@@ -530,6 +531,9 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 .input-ico { position: relative; display: block; }
 .input-ico .ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .input-ico input { padding-left: 42px; height: 48px; }
+.login-wrap.single { grid-template-columns: minmax(0, 460px); justify-content: center; }
+.login-wrap.single .login-card img { display: block; margin-bottom: 12px; }
+.hint-text { font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .login-foot { text-align: center; margin: 22px 0 0; font-weight: 700; letter-spacing: 2px; color: var(--gold-2); font-size: 12px; }
 
 /* ---------- Responsive ---------- */

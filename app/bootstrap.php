@@ -10,6 +10,7 @@ define('BASE_PATH', dirname(__DIR__));
 define('APP_PATH', __DIR__);
 
 require APP_PATH . '/helpers.php';
+require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
 
 load_env(BASE_PATH . '/.env');

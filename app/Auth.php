@@ -10,10 +10,34 @@ final class Auth
     private const MAX_ATTEMPTS = 5;
     private const LOCK_SECONDS = 300;
 
+    /** Có tài khoản quản trị khai báo trong .env (cách cũ, vẫn dùng được). */
     public static function configured(): bool
     {
         return env('KA_ADMIN_USER') !== null
             && (env('KA_ADMIN_PASSWORD_HASH') !== null || env('KA_ADMIN_PASSWORD') !== null);
+    }
+
+    /** Trang tạo tài khoản lần đầu chỉ mở khi đã nối được DB và chưa có tài khoản nào. */
+    public static function needsSetup(): bool
+    {
+        return Users::pdo() !== null && Users::count() === 0;
+    }
+
+    public static function registerFail(): void
+    {
+        $_SESSION['_login_fails'] = (int) ($_SESSION['_login_fails'] ?? 0) + 1;
+        if ($_SESSION['_login_fails'] >= self::MAX_ATTEMPTS) {
+            $_SESSION['_login_locked_until'] = time() + self::LOCK_SECONDS;
+            $_SESSION['_login_fails'] = 0;
+        }
+        usleep(400_000);
+    }
+
+    public static function loginAs(string $username, string $name, string $role): void
+    {
+        session_regenerate_id(true);
+        unset($_SESSION['_login_fails'], $_SESSION['_login_locked_until']);
+        $_SESSION['user'] = ['username' => $username, 'name' => $name, 'role' => $role, 'initials' => self::initials($name)];
     }
 
     public static function check(): bool
@@ -35,39 +59,28 @@ final class Auth
 
     public static function attempt(string $username, string $password): bool
     {
-        if (!self::configured() || self::lockedFor() > 0) {
+        if (self::lockedFor() > 0) {
             return false;
         }
-
-        $expectedUser = (string) env('KA_ADMIN_USER');
-        $hash = env('KA_ADMIN_PASSWORD_HASH');
-        $plain = env('KA_ADMIN_PASSWORD');
-
-        $userOk = hash_equals(mb_strtolower($expectedUser), mb_strtolower(trim($username)));
-        $passOk = $hash !== null
-            ? password_verify($password, $hash)
-            : hash_equals((string) $plain, $password);
-
-        if (!($userOk && $passOk)) {
-            $_SESSION['_login_fails'] = (int) ($_SESSION['_login_fails'] ?? 0) + 1;
-            if ($_SESSION['_login_fails'] >= self::MAX_ATTEMPTS) {
-                $_SESSION['_login_locked_until'] = time() + self::LOCK_SECONDS;
-                $_SESSION['_login_fails'] = 0;
+        // 1) Tài khoản trong cơ sở dữ liệu
+        $row = Users::pdo() ? Users::find($username) : null;
+        if ($row && password_verify($password, $row['password_hash'])) {
+            self::loginAs($row['username'], $row['name'], $row['role']);
+            return true;
+        }
+        // 2) Tài khoản dự phòng trong .env
+        if (!$row && self::configured()) {
+            $expectedUser = (string) env('KA_ADMIN_USER');
+            $hash = env('KA_ADMIN_PASSWORD_HASH');
+            $userOk = hash_equals(mb_strtolower($expectedUser), mb_strtolower(trim($username)));
+            $passOk = $hash !== null ? password_verify($password, $hash) : hash_equals((string) env('KA_ADMIN_PASSWORD'), $password);
+            if ($userOk && $passOk) {
+                self::loginAs($expectedUser, (string) env('KA_ADMIN_NAME', 'CEO Hoàng'), (string) env('KA_ADMIN_ROLE', 'Tổng Giám đốc'));
+                return true;
             }
-            usleep(400_000);
-            return false;
         }
-
-        session_regenerate_id(true);
-        unset($_SESSION['_login_fails'], $_SESSION['_login_locked_until']);
-        $name = env('KA_ADMIN_NAME', 'CEO Hoàng');
-        $_SESSION['user'] = [
-            'username' => $expectedUser,
-            'name'     => $name,
-            'role'     => env('KA_ADMIN_ROLE', 'Tổng Giám đốc'),
-            'initials' => self::initials($name),
-        ];
-        return true;
+        self::registerFail();
+        return false;
     }
 
     public static function logout(): void

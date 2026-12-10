@@ -31,7 +31,44 @@ if ($page === 'login') {
                 : 'Tên đăng nhập hoặc mật khẩu không đúng.';
         }
     }
-    echo view('login', ['error' => $error, 'configured' => Auth::configured(), 'old' => (string) ($_POST['username'] ?? '')]);
+    $needsSetup = Auth::needsSetup();
+    echo view('login', [
+        'error' => $error, 'old' => (string) ($_POST['username'] ?? ''),
+        'needsSetup' => $needsSetup,
+        'noAccount' => !$needsSetup && !Auth::configured() && Users::count() === 0,
+        'dbError' => Users::dbConfigured() ? Users::lastError() : null,
+    ]);
+    exit;
+}
+
+// ---- Tạo tài khoản quản trị lần đầu (chỉ mở khi DB chưa có tài khoản nào) ----
+if ($page === 'setup') {
+    if (!Auth::needsSetup()) {
+        redirect(url('login'));
+    }
+    $error = null;
+    $old = ['name' => (string) ($_POST['name'] ?? 'CEO Hoàng'), 'username' => (string) ($_POST['username'] ?? '')];
+    if ($method === 'POST') {
+        $key = (string) ($_POST['setup_key'] ?? '');
+        if (!csrf_valid()) {
+            $error = 'Phiên làm việc đã hết hạn, vui lòng thử lại.';
+        } elseif (Auth::lockedFor() > 0) {
+            $error = 'Nhập sai quá nhiều lần. Thử lại sau ' . ceil(Auth::lockedFor() / 60) . ' phút.';
+        } elseif (!hash_equals((string) env('DB_PASSWORD', ''), $key) || $key === '') {
+            Auth::registerFail();
+            $error = 'Mã xác nhận không đúng (là giá trị DB_PASSWORD trong file .env).';
+        } elseif (trim($old['name']) === '') {
+            $error = 'Vui lòng nhập họ tên.';
+        } elseif ($msg = Users::validate($old['username'], (string) ($_POST['password'] ?? ''), (string) ($_POST['password_confirm'] ?? ''))) {
+            $error = $msg;
+        } else {
+            Users::create($old['username'], $old['name'], (string) $_POST['password']);
+            $row = Users::find($old['username']);
+            Auth::loginAs($row['username'], $row['name'], $row['role']);
+            redirect(url());
+        }
+    }
+    echo view('setup', ['error' => $error, 'old' => $old]);
     exit;
 }
 
@@ -49,6 +86,27 @@ if (!Auth::check()) {
 // ---- Trang trong hệ thống ----
 $user = Auth::user();
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
+
+if ($page === 'doi-mat-khau') {
+    $error = $ok = null;
+    $inDb = Users::pdo() !== null && Users::find($user['username']) !== null;
+    if ($method === 'POST' && $inDb) {
+        $row = Users::find($user['username']);
+        if (!csrf_valid()) {
+            $error = 'Phiên làm việc đã hết hạn, vui lòng thử lại.';
+        } elseif (!password_verify((string) ($_POST['current'] ?? ''), $row['password_hash'])) {
+            $error = 'Mật khẩu hiện tại không đúng.';
+        } elseif ($msg = Users::validate(null, (string) ($_POST['password'] ?? ''), (string) ($_POST['password_confirm'] ?? ''))) {
+            $error = $msg;
+        } else {
+            Users::setPassword($row['username'], (string) $_POST['password']);
+            $ok = 'Đã đổi mật khẩu.';
+        }
+    }
+    $content = view('password', $shared + ['error' => $error, 'ok' => $ok, 'inDb' => $inDb]);
+    echo view('layout', $shared + ['title' => 'Đổi mật khẩu', 'active' => '', 'content' => $content, 'bodyClass' => 'is-module']);
+    exit;
+}
 
 if ($page === 'office') {
     $content = view('office', $shared);
