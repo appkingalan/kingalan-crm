@@ -21,5 +21,6 @@ sleep 1
 for f in app/*.php app/views/*.php app/views/*/*.php public/*.php; do php -l "$f" >/dev/null; done
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_business.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_staff.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php tests/test_migrate.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 if grep -E "PHP (Fatal|Warning|Notice|Deprecated)" /tmp/ka_php.log | grep -v "on line 0"; then echo "Có lỗi PHP trong log"; exit 1; fi
 echo "TẤT CẢ KIỂM THỬ ĐẠT"

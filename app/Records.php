@@ -212,6 +212,13 @@ final class Records
         }
     }
 
+    /** Sao lưu nguyên bảng sang bak_<bảng>_<thời điểm> trước khi đổi cấu trúc (không bao giờ xoá dữ liệu). */
+    private static function backup(PDO $pdo, string $table): void
+    {
+        $name = 'bak_' . substr($table, 0, 40) . '_' . date('Ymd_His');
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `$name` AS SELECT * FROM `$table`");
+    }
+
     /** Ghi nhật ký hoạt động (ai làm gì, lúc nào). */
     public static function log(string $action, string $entity, int $id, string $summary): void
     {
