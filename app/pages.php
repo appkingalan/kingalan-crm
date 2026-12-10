@@ -524,4 +524,5 @@ return [
     'hoa-hong' => ['title' => 'Hoa hồng affiliate', 'icon' => 'coins', 'desc' => 'Hoa hồng phải trả, đã trả và còn nợ cho từng KOL/KOC.', 'stats' => [], 'table' => null, 'side' => null],
     'hieu-qua-video' => ['title' => 'Hiệu quả video', 'icon' => 'video', 'desc' => 'Lượt xem, tương tác, đơn hàng và doanh thu của nội dung đã đăng.', 'stats' => [], 'table' => null, 'side' => null],
     'tu-dong-hoa' => ['title' => 'Tự động hoá', 'icon' => 'zap', 'desc' => 'Các quy tắc hệ thống tự làm khi dữ liệu thay đổi, và số lần đã chạy.', 'stats' => [], 'table' => null, 'side' => null],
+    'huong-dan' => ['title' => 'Hướng dẫn sử dụng', 'icon' => 'help', 'desc' => 'Cách dùng từng phân hệ.', 'stats' => [], 'table' => null, 'side' => null],
 ];

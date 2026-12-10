@@ -112,6 +112,10 @@ post('?p=logout',{},h); h=get('?p=login'); ok('name="password"' in h,'logged out
 post('?p=login',{'username':'hoang','password':'matkhau123'},h)
 h=get('?p=ql&e=prompts'); ok('Kịch bản live 60 phút' in h,'data persists after re-login')
 h=get('?p=ql&e=ecom_settlements'); ok('Shopee' in h and 'TikTok Shop' in h,'settlements persist after re-login')
+# Hướng dẫn sử dụng từng phân hệ
+h=get('?p=huong-dan'); ok('Mục lục' in h and 'Đối soát TMĐT' in h and 'Hoa hồng affiliate' in h,'user guide page')
+h=get('?p=huong-dan&m=hoa-hong'); ok('MCN/KOL/KOC &amp; Affiliate' in h and 'Mục lục' not in h,'user guide per module')
+h=get('?p=ql&e=orders'); ok('huong-dan&amp;m=kinh-doanh' in h,'list links to module guide')
 for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements']:
     try:
         h=get('?p='+p); b=bad(h)

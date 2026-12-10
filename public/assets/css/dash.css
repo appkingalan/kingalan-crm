@@ -520,3 +520,8 @@ html, body { overflow-x: hidden; }
   background: linear-gradient(135deg, #1e2d52, #0e1730); border: 1.5px solid rgba(231, 182, 74, .55); transition: transform .2s, background .2s; }
 .memo button.open, .memo button.done { color: #1a1204; background: linear-gradient(135deg, #fff1b8, #e7b64a); transform: rotateY(180deg) scaleX(-1); }
 .memo button.done { opacity: .55; }
+
+/* Hướng dẫn sử dụng (?p=huong-dan) */
+.guide p { margin: 4px 0; line-height: 1.55; }
+.guide h4 { margin: 14px 0 6px; color: var(--gold-2); font-size: 14px; }
+.guide ol, .guide ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.55; }
