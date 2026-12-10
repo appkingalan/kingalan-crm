@@ -209,3 +209,79 @@ function tiles(array $items, string $active = ''): string
     }
     return $out . '</nav>';
 }
+
+/** Ô bảng theo quy ước pages.php: "ok|Chữ" => nhãn màu, "%78" => thanh tiến độ. */
+function cell_html(string $cell): string
+{
+    $map = ['ok' => 'green', 'warn' => 'gold', 'bad' => 'red', 'info' => 'blue', 'gold' => 'gold'];
+    if (preg_match('/^(ok|warn|bad|info|gold)\|(.*)$/u', $cell, $m)) {
+        return '<span class="pill ' . $map[$m[1]] . '">' . e($m[2]) . '</span>';
+    }
+    if (preg_match('/^%(\d{1,3})$/', $cell, $m)) {
+        $v = min(100, (int) $m[1]);
+        return '<span class="pcell">' . bar($v) . '<b>' . $v . '%</b></span>';
+    }
+    return e($cell);
+}
+
+/** Hàng KPI từ 'stats' của pages.php: [nhãn, giá trị, ghi chú, xu hướng up|down|down-good|flat]. */
+function kpi_row(array $stats, array $icons = []): string
+{
+    $def = ['chart', 'trending', 'target', 'users', 'coins', 'package'];
+    $out = '<div class="row c' . min(4, max(2, count($stats))) . '">';
+    foreach ($stats as $i => [$label, $value, $note, $trend]) {
+        $delta = ''; $up = true;
+        if (in_array($trend, ['up', 'down', 'down-good'], true) && preg_match('/^([+\-−]?[\d.,]+\s?(%|điểm|ngày)?)\s*(.*)$/u', $note, $m) && preg_match('/[+\-−]/u', $m[1])) {
+            $delta = ltrim($m[1], '+-−'); $note = $m[3]; $up = $trend !== 'down';
+        }
+        $out .= kpi($icons[$i] ?? $def[$i % count($def)], $label, $value, $delta, $note, $up);
+    }
+    return $out . '</div>';
+}
+
+/** Khung bảng từ 'table' của pages.php. */
+function table_panel(array $t, string $icon = 'file', string $right = ''): string
+{
+    $out = '<section class="panel">' . ph($icon, $t['title'], $right !== '' ? $right : data_tag(false)) . '<div class="tbl-wrap"><table class="tbl"><thead><tr>';
+    foreach ($t['cols'] as $c) { $out .= '<th>' . e($c) . '</th>'; }
+    $out .= '</tr></thead><tbody>';
+    foreach ($t['rows'] as $row) {
+        $out .= '<tr>';
+        foreach ($row as $c) { $out .= '<td>' . cell_html((string) $c) . '</td>'; }
+        $out .= '</tr>';
+    }
+    return $out . '</tbody></table></div></section>';
+}
+
+/** Khung danh sách từ 'side' của pages.php. */
+function list_panel(array $side, string $icon = 'bell', string $itemIcon = 'dot'): string
+{
+    $out = '<section class="panel">' . ph($icon, $side['title']) . '<ul class="list">';
+    foreach ($side['items'] as [$a, $b]) {
+        $out .= '<li>' . icon($itemIcon) . '<span class="t" style="white-space:normal">' . e($a) . '<br><small class="muted">' . e($b) . '</small></span></li>';
+    }
+    return $out . '</ul></section>';
+}
+
+/** Banner không cần ảnh: tiêu đề + nút + biểu tượng phát sáng bên phải. */
+function hero_deco(string $icon, string $title, string $sub, string $extra = '', string $art = ''): string
+{
+    $right = $art !== ''
+        ? '<div class="hero-art"><img src="' . e(asset('img/art/' . $art)) . '" alt=""></div>'
+        : '<div class="hero-deco" aria-hidden="true"><span class="orb">' . icon($icon) . '</span><img src="' . e(asset('img/ka-mark-light.png')) . '" alt=""><i></i><i></i><i></i></div>';
+    return '<section class="hero">' . '<div class="hero-text"><span class="hero-ico">' . icon($icon) . '</span><div><h1>' . e($title) . '</h1><p>' . e($sub) . '</p>' . $extra . '</div></div>' . $right . '</section>';
+}
+
+/** Nút hành động trong banner: links (trang thật) + actions (bản mẫu). */
+function hero_buttons(array $info, bool $sample = true): string
+{
+    $out = '';
+    foreach ($info['links'] ?? [] as $label => $target) {
+        $out .= '<a class="btn-gold" href="' . e(url($target)) . '">' . icon('link', 'ico sm') . e($label) . '</a>';
+    }
+    foreach ($info['actions'] ?? [] as $i => $label) {
+        $out .= '<button type="button" class="' . ($i === 0 && empty($info['links']) ? 'btn-gold' : 'btn-ghost') . '" data-demo="' . e($label) . '">' . ($i === 0 ? icon('plus', 'ico sm') : '') . e($label) . '</button>';
+    }
+    if ($sample) { $out .= data_tag(false); }
+    return $out !== '' ? '<div class="hero-btns">' . $out . '</div>' : '';
+}
