@@ -123,10 +123,10 @@ final class Users
     }
 
     /** Tạo mã mời kích hoạt (7 ngày). Nhân viên mở link để tự đặt mật khẩu. */
-    public static function invite(int $id): string
+    public static function invite(int $id, int $days = 7): string
     {
         $token = bin2hex(random_bytes(24));
-        self::pdo()?->prepare('UPDATE users SET invite_token = ?, invite_expires = NOW() + INTERVAL 7 DAY WHERE id = ?')->execute([hash('sha256', $token), $id]);
+        self::pdo()?->prepare('UPDATE users SET invite_token = ?, invite_expires = NOW() + INTERVAL ' . max(1, min(30, $days)) . ' DAY WHERE id = ?')->execute([hash('sha256', $token), $id]);
         return $token;
     }
 

@@ -39,6 +39,7 @@ final class Records
         if ($pdo && !self::$migrated) {
             self::$migrated = true;
             self::migrate($pdo);
+            self::staffAccounts($pdo);
         }
         return $pdo;
     }
@@ -209,6 +210,76 @@ final class Records
         }
         if ((int) $pdo->query('SELECT COUNT(*) FROM ka_warehouses')->fetchColumn() === 0) {
             $pdo->exec("INSERT INTO ka_warehouses (name, address, created_by) VALUES ('Kho chính', '', 'he-thong')");
+        }
+    }
+
+    /** Phân hệ mặc định theo phòng ban (ngoài phân hệ cơ bản ai cũng có). */
+    public const DEPT_MODULES = [
+        'Ban điều hành' => [],
+        'Tài chính, Kế toán và Kho vận' => ['tai-chinh', 'kho', 'bao-cao'],
+        'Kế toán' => ['tai-chinh', 'kho'],
+        'Design' => ['marketing', 'kho'],
+        'Ecommerce' => ['tmdt', 'kinh-doanh', 'kho'],
+        'MCN/KOL/KOC' => ['marketing'],
+        'Digital Marketing' => ['marketing'],
+        'Media' => ['marketing'],
+        'Chăm sóc khách hàng' => ['kinh-doanh'],
+    ];
+
+    /**
+     * Tạo tài khoản đăng nhập cho mọi nhân sự có mã mà chưa có tài khoản (một lần, sau khi đã có quản trị viên).
+     * Tên đăng nhập = mã nhân sự viết thường (ka001...). Không đặt mật khẩu chung: mật khẩu ngẫu nhiên không ai biết,
+     * nhân viên tự đặt mật khẩu qua link kích hoạt do quản trị gửi. CEO (KA000) gắn vào tài khoản quản trị sẵn có.
+     */
+    private static function staffAccounts(PDO $pdo): void
+    {
+        try {
+            $done = $pdo->query("SELECT v FROM ka_settings WHERE k = 'staff_accounts'")->fetchColumn();
+            if ($done) {
+                return;
+            }
+            $admin = $pdo->query("SELECT username FROM users WHERE level = 'admin' AND active = 1 ORDER BY id LIMIT 1")->fetchColumn();
+            if (!$admin) {
+                return; // chưa cài đặt xong (trang ?p=setup cần bảng users trống)
+            }
+            $linked = array_flip(array_filter(array_column($pdo->query('SELECT username FROM ka_employees WHERE username IS NOT NULL')->fetchAll(), 'username')));
+            $users = array_flip(array_column($pdo->query('SELECT username FROM users')->fetchAll(), 'username'));
+            $rows = $pdo->query("SELECT e.id, e.code, e.name, e.position, e.department_id, e.username, d.name dept FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id
+                WHERE e.code IS NOT NULL AND (e.status IS NULL OR e.status <> 'Nghỉ việc') ORDER BY e.code")->fetchAll();
+            $made = 0;
+            foreach ($rows as $r) {
+                if ($r['username'] && isset($users[$r['username']])) {
+                    continue; // đã có tài khoản
+                }
+                if ($r['code'] === 'KA000') {
+                    if (!isset($linked[$admin])) {
+                        $pdo->prepare('UPDATE ka_employees SET username = ? WHERE id = ?')->execute([$admin, $r['id']]);
+                        $pdo->prepare('UPDATE users SET department_id = COALESCE(department_id, ?) WHERE username = ?')->execute([$r['department_id'], $admin]);
+                        $linked[$admin] = true;
+                    }
+                    continue;
+                }
+                $u = strtolower($r['code']);
+                if (!isset($users[$u])) {
+                    $mods = array_merge(Perm::BASE, self::DEPT_MODULES[$r['dept'] ?? ''] ?? []);
+                    $pdo->prepare("INSERT INTO users (username, name, role, password_hash, level, department_id, modules, active) VALUES (?, ?, ?, ?, 'staff', ?, ?, 1)")
+                        ->execute([$u, $r['name'], trim(($r['position'] ?: 'Nhân viên') . ' ' . ($r['dept'] ?? '')), password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
+                            $r['department_id'], implode(',', array_unique($mods))]);
+                    $users[$u] = true;
+                    $made++;
+                }
+                if (!isset($linked[$u])) {
+                    $pdo->prepare('UPDATE ka_employees SET username = ? WHERE id = ?')->execute([$u, $r['id']]);
+                    $linked[$u] = true;
+                }
+            }
+            $pdo->prepare("REPLACE INTO ka_settings (k, v, updated_by) VALUES ('staff_accounts', ?, 'he-thong')")->execute([date('Y-m-d H:i:s') . ' · ' . $made]);
+            if ($made) {
+                $pdo->prepare("INSERT INTO ka_activity (username, action, entity, record_id, summary) VALUES ('he-thong', 'tao', 'users', NULL, ?)")
+                    ->execute(['Tạo ' . $made . ' tài khoản đăng nhập cho nhân sự (chờ kích hoạt)']);
+            }
+        } catch (Throwable $e) {
+            error_log('staffAccounts: ' . $e->getMessage());
         }
     }
 

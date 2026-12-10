@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -337,6 +337,21 @@ switch ($page) {
         }
         redirect(url('tai-khoan', ['id' => $new['id']]));
 
+    case 'tai-khoan-moi-all':
+        if (!Perm::isAdmin() || $method !== 'POST') {
+            deny($shared);
+        }
+        $list = [];
+        foreach (Users::all(true) as $u) {
+            if ($u['last_seen'] === null && $u['username'] !== $user['username']) {
+                $list[] = ['name' => $u['name'], 'username' => $u['username'], 'role' => $u['role'], 'link' => invite_url(Users::invite((int) $u['id'], 14))];
+            }
+        }
+        $_SESSION['invite_links'] = $list;
+        Records::log('moi', 'users', 0, 'Tạo link kích hoạt cho ' . count($list) . ' tài khoản chưa đăng nhập');
+        flash('rec', 'ok|Đã tạo ' . count($list) . ' link kích hoạt (hiệu lực 14 ngày). Link chỉ hiện một lần, hãy chép gửi riêng cho từng người.');
+        redirect(url('tai-khoan'));
+
     case 'tai-khoan-moi':
         if (!Perm::isAdmin() || $method !== 'POST' || !$id) {
             deny($shared);
@@ -533,4 +548,13 @@ switch ($page) {
         }
         flash('rec', 'ok|Đã đặt hạn mức CFO duyệt: ' . vnd($lim) . ' mỗi khoản.');
         redirect(url('tai-chinh'));
+    // ------------------------------------------------------------ Hồ sơ cá nhân
+    case 'ho-so':
+        $un = (string) ($_GET['u'] ?? $user['username']);
+        $acc = Users::find($un);
+        $emp = Records::query('SELECT * FROM ka_employees WHERE username = ? LIMIT 1', [$un])[0] ?? null;
+        if (!$acc && !$emp) {
+            deny($shared, 'Không tìm thấy tài khoản này.');
+        }
+        render_page($shared, 'Hồ sơ: ' . ($emp['name'] ?? $acc['name']), 'nhan-su', view('records/profile', $shared + ['acc' => $acc, 'emp' => $emp, 'un' => $un, 'flash' => flash('rec')]));
 }

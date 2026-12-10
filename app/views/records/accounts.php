@@ -4,7 +4,9 @@ $depts = Records::options('departments');
 $form = $edit ?? ($isNew ? ['id' => 0, 'username' => '', 'name' => '', 'role' => '', 'level' => 'staff', 'department_id' => null, 'email' => '', 'phone' => '', 'modules' => '', 'active' => 1] : null);
 $mods = $form ? array_filter(explode(',', (string) $form['modules'])) : [];
 $inviteLink = $_SESSION['invite_link'] ?? null;
-unset($_SESSION['invite_link']);
+$inviteLinks = $_SESSION['invite_links'] ?? null;
+unset($_SESSION['invite_link'], $_SESSION['invite_links']);
+$waiting = count(array_filter($users, static fn ($u) => $u['active'] && $u['last_seen'] === null && $u['username'] !== Perm::me()['username']));
 // Hồ sơ nhân sự để gắn tài khoản (đặc tả V2.0: tài khoản gắn với nhân sự có thật)
 $emps = Records::query('SELECT id, code, name, position, department_id, phone, email, username FROM ka_employees WHERE status IS NULL OR status <> \'Nghỉ việc\' ORDER BY code, name');
 $linked = $form && !empty($form['username']) ? (array_values(array_filter($emps, static fn ($x) => $x['username'] === $form['username']))[0]['id'] ?? 0) : 0;
@@ -22,6 +24,26 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
         '<div class="hero-btns"><a class="btn-gold" href="' . e(url('tai-khoan', ['new' => 1])) . '">' . icon('user-plus', 'ico sm') . 'Thêm tài khoản</a>'
         . '<a class="btn-ghost" href="' . e(url('ql', ['e' => 'departments'])) . '">' . icon('users', 'ico sm') . 'Phòng ban</a>' . data_tag(true) . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
+    <?php if ($inviteLinks): ?>
+        <section class="panel">
+            <?= ph('link', 'Link kích hoạt từng người (hiệu lực 14 ngày)', '', '(' . count($inviteLinks) . ')') ?>
+            <p class="muted" style="margin-top:0">Link chỉ hiện một lần. Gửi riêng cho đúng người (Zalo, tin nhắn). Mỗi người mở link, tự đặt mật khẩu; không ai khác biết mật khẩu. Mất link thì tạo lại.</p>
+            <div class="tbl-wrap"><table class="tbl">
+                <thead><tr><th>Họ tên</th><th>Đăng nhập</th><th>Link kích hoạt</th></tr></thead>
+                <tbody><?php foreach ($inviteLinks as $l): ?>
+                    <tr><td><b><?= e($l['name']) ?></b><br><small class="muted"><?= e($l['role']) ?></small></td><td><?= e($l['username']) ?></td>
+                        <td><div class="rec-ref"><input class="rec-search" readonly value="<?= e($l['link']) ?>" onclick="this.select()" style="flex:1;max-width:none;min-width:180px"><button class="btn-ghost" type="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);KA.toast('Đã chép link')">Chép</button></div></td></tr>
+                <?php endforeach; ?></tbody>
+            </table></div>
+        </section>
+    <?php endif; ?>
+    <?php if ($waiting && !$inviteLinks): ?>
+        <form class="panel rec-invite-all" method="post" action="<?= e(url('tai-khoan-moi-all')) ?>" data-confirm="Tạo link kích hoạt mới cho <?= $waiting ?> tài khoản chưa đăng nhập? Link cũ (nếu có) sẽ hết hiệu lực.">
+            <?= csrf_field() ?>
+            <span><?= icon('user-plus') ?> <b><?= $waiting ?> tài khoản</b> chưa đăng nhập lần nào. Tạo link kích hoạt để gửi cho từng người tự đặt mật khẩu.</span>
+            <button class="btn-gold"><?= icon('link', 'ico sm') ?> Tạo link kích hoạt cho tất cả</button>
+        </form>
+    <?php endif; ?>
     <?php if ($inviteLink): ?>
         <section class="panel">
             <?= ph('link', 'Link kích hoạt (gửi riêng cho nhân viên, hiệu lực 7 ngày)') ?>
@@ -38,13 +60,13 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                     <tbody>
                         <?php foreach ($users as $u): $link = url('tai-khoan', ['id' => $u['id']]); ?>
                             <tr data-href="<?= e($link) ?>" class="<?= $edit && (int) $edit['id'] === (int) $u['id'] ? 'on' : '' ?>">
-                                <td><a href="<?= e($link) ?>"><b><?= e($u['name']) ?></b></a></td>
+                                <td><a href="<?= e($link) ?>"><b><?= e($u['name']) ?></b></a> <a class="muted" href="<?= e(url('ho-so', ['u' => $u['username']])) ?>" title="Hồ sơ cá nhân"><?= icon('user', 'ico xs') ?></a></td>
                                 <td><?= e($u['username']) ?></td>
                                 <td><?= e($u['role']) ?></td>
                                 <td><?= e($depts[(int) $u['department_id']] ?? '—') ?></td>
                                 <td><?= cell_html(($u['level'] === 'admin' ? 'gold' : ($u['level'] === 'manager' ? 'info' : 'ok')) . '|' . explode(' (', Perm::LEVELS[$u['level']] ?? $u['level'])[0]) ?></td>
                                 <td><?= $u['last_seen'] ? e(Notify::ago($u['last_seen'])) : '<span class="muted">Chưa đăng nhập</span>' ?></td>
-                                <td><?= cell_html(!$u['active'] ? 'bad|Đã khoá' : ($u['invite_expires'] && !$u['last_seen'] ? 'warn|Chờ kích hoạt' : 'ok|Đang dùng')) ?></td>
+                                <td><?= cell_html(!$u['active'] ? 'bad|Đã khoá' : ($u['last_seen'] ? 'ok|Đang dùng' : ($u['invite_expires'] && strtotime($u['invite_expires']) > time() ? 'warn|Đã tạo link, chờ kích hoạt' : 'info|Chưa kích hoạt'))) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

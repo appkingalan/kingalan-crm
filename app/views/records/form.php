@@ -144,6 +144,9 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'employees' && $row['username']): ?>
+                    <section class="panel"><?= ph('user', 'Hồ sơ cá nhân') ?><a class="btn-gold" href="<?= e(url('ho-so', ['u' => $row['username']])) ?>"><?= icon('user', 'ico sm') ?> Xem hồ sơ, việc, KPI, lịch</a></section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'ideas'): ?>
                     <section class="panel">
                         <?= ph('bulb', 'Kế hoạch & triển khai') ?>
