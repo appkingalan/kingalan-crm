@@ -37,6 +37,12 @@ final class Hooks
                 }
                 $data['qty'] = match ($data['kind'] ?? 'Nhập') { 'Xuất' => -$q, 'Nhập' => $q, default => (float) $data['qty'] };
                 break;
+            case 'approvals':
+                // Khoản chi chưa chọn người duyệt: trong hạn mức => CFO, vượt => CEO
+                if (!$old && empty($data['approver']) && Finance::isPayment($data) && (int) ($data['amount'] ?? 0) > 0) {
+                    $data['approver'] = Finance::route((int) $data['amount']);
+                }
+                break;
             case 'tasks':
                 if (($data['status'] ?? '') === 'Hoàn thành') {
                     $data['progress'] = 100;

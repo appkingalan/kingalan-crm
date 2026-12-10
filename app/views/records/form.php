@@ -134,6 +134,16 @@ $products = null;
                         </div>
                     </form>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'approvals' && Finance::isPayment($row)): ?>
+                    <section class="panel">
+                        <?= ph('wallet', 'Phân cấp duyệt chi') ?>
+                        <p class="muted" style="margin-top:0">Hạn mức CFO tự duyệt: <b><?= Finance::limit() > 0 ? e(vnd(Finance::limit())) . ' / khoản' : 'chưa đặt (mọi khoản lên CEO)' ?></b>.
+                            <?= (int) $row['amount'] > Finance::limit() ? 'Khoản này cần <b>CEO</b> duyệt.' : 'Khoản này trong hạn mức của <b>CFO</b>.' ?></p>
+                        <?php if ($row['status'] === 'Đã duyệt' && Perm::can('tai-chinh')): ?>
+                            <a class="btn-gold" href="<?= e(url('ql', ['e' => 'transactions', 'new' => 1, 'kind' => 'Chi', 'amount' => (string) (int) $row['amount'], 'note' => 'Chi theo đề xuất đã duyệt: ' . $row['title'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('plus', 'ico sm') ?> Lập phiếu chi</a>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'ideas'): ?>
                     <section class="panel">
                         <?= ph('bulb', 'Kế hoạch & triển khai') ?>
