@@ -424,6 +424,43 @@ final class TikTokShop
         return ['orders' => $orders, 'products' => $products, 'finance' => $fin, 'done' => $done];
     }
 
+    /** Chẩn đoán (chỉ quản trị): làm mới token để xem quyền TikTok đang cấp, gọi thử từng API tài chính. Không lộ token. */
+    public static function diagnose(string $shopId): array
+    {
+        $shop = self::shop($shopId) ?? throw new TikTokShopError('Không có shop ' . $shopId);
+        $out = ['shop' => $shop['shop_name'], 'token_updated' => $shop['updated_at'], 'token_expires' => date('Y-m-d H:i', (int) $shop['token_expires_at'])];
+        try {
+            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token']);
+            $out['granted_scopes'] = $tok['granted_scopes'] ?? null;
+            [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
+            self::db()->prepare('UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE shop_id = ?')
+                ->execute([$access, $refresh, $exp, $rexp, $shopId]);
+            $shop = self::shop($shopId);
+        } catch (Throwable $e) {
+            $out['refresh_error'] = $e->getMessage();
+        }
+        $tk = (string) $shop['access_token'];
+        $c = (string) $shop['shop_cipher'];
+        $now = time();
+        $oid = (string) (self::db()->query("SELECT order_id FROM tiktok_orders WHERE shop_id = " . self::db()->quote($shopId) . " AND order_status = 'COMPLETED' ORDER BY create_time DESC LIMIT 1")->fetchColumn() ?: '');
+        $tries = [
+            'statements' => ['/finance/202309/statements', ['sort_field' => 'statement_time', 'page_size' => 5, 'statement_time_ge' => $now - 30 * 86400, 'statement_time_lt' => $now]],
+            'unsettled' => ['/finance/202507/orders/unsettled', ['sort_field' => 'order_create_time', 'page_size' => 5, 'search_time_ge' => $now - 30 * 86400, 'search_time_lt' => $now]],
+            'order_tx_202501' => ['/finance/202501/orders/' . $oid . '/statement_transactions', []],
+            'order_tx_202309' => ['/finance/202309/orders/' . $oid . '/statement_transactions', []],
+            'payments' => ['/finance/202309/payments', ['sort_field' => 'create_time', 'page_size' => 5, 'create_time_ge' => $now - 30 * 86400, 'create_time_lt' => $now]],
+        ];
+        foreach ($tries as $k => [$path, $q]) {
+            try {
+                $d = self::call('GET', $path, $q, $tk, $c);
+                $out[$k] = ['ok' => true, 'data' => mb_substr(json_encode($d, JSON_UNESCAPED_UNICODE), 0, 1500)];
+            } catch (Throwable $e) {
+                $out[$k] = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 300)];
+            }
+        }
+        return $out;
+    }
+
     // ------------------------------------------------------------------ Tài chính (tiền về ví)
 
     /** @return array{state_json:?string,since_ts:int,synced_at:int,last_error:?string} */

@@ -377,6 +377,22 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
     redirect($back());
 }
 
+if ($page === 'tiktok-check') {
+    if (!Perm::isAdmin()) {
+        deny($shared);
+    }
+    header('Content-Type: text/plain; charset=utf-8');
+    try {
+        foreach (TikTokShop::shops() as $sh) {
+            echo '=== ' . $sh['shop_name'] . ' (' . $sh['shop_id'] . ")\n";
+            echo json_encode(TikTokShop::diagnose((string) $sh['shop_id']), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+        }
+    } catch (Throwable $e) {
+        echo 'Lỗi: ' . $e->getMessage();
+    }
+    exit;
+}
+
 if ($page === 'tiktok-ads-check') {
     if (!Perm::isAdmin()) {
         deny($shared);
