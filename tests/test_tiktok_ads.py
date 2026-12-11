@@ -46,6 +46,7 @@ ok('Serum Hana Heal 20ml' in r and 'Bông tẩy trang Dermapad' in r,'SPU table 
 ok('>8h<' in r and '4,00' in r,'hourly table ROI 400/100')
 ok('Tất cả 3' in r and 'Đang lỗ 1' in r and 'Nên tăng 1' in r,'filter chip counts')
 ok(not bad(r),'no PHP errors')
+h=get('?p=tiktok-ads-check'); ok('"store_list"' in h and '"ok": true' in h and 'tok-123' not in h,'admin API check page, token hidden')
 C1='1880085452773394'
 r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'budget','value':'20.000.000'},r)
 ok('Đã đổi ngân sách ngày' in r and '19.999.980đ' in r,'budget edited (stored as 740,74 USD)')
