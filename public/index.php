@@ -323,12 +323,17 @@ if (str_starts_with($page, 'tiktok-ads-')) {
                 set_time_limit(300);
                 session_write_close();
                 $msgs = [];
+                $bad = [];
                 foreach (TikTokAds::accounts() as $a) {
-                    $r = TikTokAds::sync((string) $a['advertiser_id'], max(1, min(31, (int) ($_POST['days'] ?? 3))));
-                    $msgs[] = $a['advertiser_name'] . ': ' . $r['campaigns'] . ' chiến dịch, ' . $r['hours'] . ' dòng theo giờ' . ($r['warn'] ? ' (' . $r['warn'] . ')' : '');
+                    try {
+                        $r = TikTokAds::sync((string) $a['advertiser_id'], max(1, min(31, (int) ($_POST['days'] ?? 3))));
+                        $msgs[] = $a['advertiser_name'] . ': ' . $r['campaigns'] . ' chiến dịch, ' . $r['hours'] . ' dòng theo giờ' . ($r['warn'] ? ' (' . $r['warn'] . ')' : '');
+                    } catch (TikTokAdsError $e) {
+                        $bad[] = $a['advertiser_name'] . ': ' . $e->getMessage(); // tài khoản không chạy GMV Max: bỏ qua, chạy tiếp tài khoản khác
+                    }
                 }
                 session_start();
-                flash('tiktok-ads', 'ok|Đồng bộ xong. ' . implode(' · ', $msgs));
+                flash('tiktok-ads', ($msgs ? 'ok|Đồng bộ xong. ' . implode(' · ', $msgs) : 'bad|Chưa đồng bộ được tài khoản nào.') . ($bad ? ' · Bỏ qua: ' . implode(' · ', $bad) : ''));
                 break;
             case 'tiktok-ads-edit':
                 $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
