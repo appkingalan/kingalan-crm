@@ -279,6 +279,121 @@ if ($page === 'tiktok') {
     exit;
 }
 
+// ---- Quảng cáo TikTok Shop (GMV Max) ----
+if (str_starts_with($page, 'tiktok-ads-')) {
+    $back = static function (): string {
+        $q = [];
+        foreach (['from', 'to'] as $k) {
+            $v = (string) ($_POST[$k] ?? '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
+                $q[$k] = $v;
+            }
+        }
+        return url('tiktok-ads', $q);
+    };
+    if ($method !== 'POST' || !csrf_valid()) {
+        flash('tiktok-ads', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+        redirect(url('tiktok-ads'));
+    }
+    if (!Perm::canPage('tiktok-ads')) {
+        flash('tiktok-ads', 'bad|Tài khoản chưa được cấp quyền phân hệ Thương mại điện tử.');
+        redirect(url());
+    }
+    // Đổi cấu hình / sửa chiến dịch: chỉ quản lý trở lên.
+    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add'], true) && !Perm::isManager()) {
+        flash('tiktok-ads', 'bad|Chỉ quản lý / quản trị mới được sửa quảng cáo và cài đặt.');
+        redirect($back());
+    }
+    try {
+        switch ($page) {
+            case 'tiktok-ads-connect':
+                if (!TikTokAds::configured()) {
+                    throw new TikTokAdsError('Chưa khai báo TIKTOK_ADS_APP_ID / TIKTOK_ADS_SECRET trong file .env trên server.');
+                }
+                $_SESSION['tiktok_ads_state'] = bin2hex(random_bytes(16));
+                $_SESSION['tiktok_ads_started'] = time();
+                redirect(TikTokAds::authUrl($_SESSION['tiktok_ads_state']));
+            case 'tiktok-ads-disconnect':
+                $id = preg_replace('/\D/', '', (string) ($_POST['advertiser_id'] ?? ''));
+                TikTokAds::disconnect($id);
+                Records::log('Gỡ kết nối QC TikTok', 'tiktok_ads', 0, 'Tài khoản QC ' . $id);
+                flash('tiktok-ads', 'ok|Đã gỡ tài khoản quảng cáo khỏi CRM (số liệu cũ vẫn giữ).');
+                break;
+            case 'tiktok-ads-sync':
+                set_time_limit(300);
+                session_write_close();
+                $msgs = [];
+                foreach (TikTokAds::accounts() as $a) {
+                    $r = TikTokAds::sync((string) $a['advertiser_id'], max(1, min(31, (int) ($_POST['days'] ?? 3))));
+                    $msgs[] = $a['advertiser_name'] . ': ' . $r['campaigns'] . ' chiến dịch, ' . $r['hours'] . ' dòng theo giờ' . ($r['warn'] ? ' (' . $r['warn'] . ')' : '');
+                }
+                session_start();
+                flash('tiktok-ads', 'ok|Đồng bộ xong. ' . implode(' · ', $msgs));
+                break;
+            case 'tiktok-ads-edit':
+                $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
+                $field = (string) ($_POST['field'] ?? '');
+                $value = (string) ($_POST['value'] ?? '');
+                if ($field === 'budget') {
+                    $value = preg_replace('/\D/', '', $value);
+                }
+                flash('tiktok-ads', 'ok|' . TikTokAds::update($cid, $field, $value));
+                break;
+            case 'tiktok-ads-group':
+                if (!Perm::isManager() && !Perm::can('tmdt')) {
+                    throw new TikTokAdsError('Không có quyền.');
+                }
+                TikTokAds::setGroup(preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['product_id'] ?? '')), (int) ($_POST['group_id'] ?? 0));
+                flash('tiktok-ads', 'ok|Đã ghép nhóm sản phẩm.');
+                break;
+            case 'tiktok-ads-group-add':
+                TikTokAds::addGroup((string) ($_POST['name'] ?? ''));
+                flash('tiktok-ads', 'ok|Đã thêm nhóm sản phẩm.');
+                break;
+            case 'tiktok-ads-settings':
+                $numIn = static fn (string $k): string => (string) max(0, (float) str_replace(',', '.', str_replace('.', '', (string) ($_POST[$k] ?? '0'))));
+                $pct = static fn (string $k): string => (string) max(0, min(100, (float) str_replace(',', '.', (string) ($_POST[$k] ?? '0'))));
+                Settings::set('tiktok_usd_rate', $numIn('usd_rate'));
+                Settings::set('tiktok_fee_pct', $pct('fee_pct'));
+                Settings::set('tiktok_vat_pct', $pct('vat_pct'));
+                Records::log('Cài đặt QC TikTok', 'tiktok_ads', 0, 'Tỉ giá ' . $numIn('usd_rate') . ', phí sàn ' . $pct('fee_pct') . '%, VAT ' . $pct('vat_pct') . '%');
+                flash('tiktok-ads', 'ok|Đã lưu cài đặt.');
+                break;
+            default:
+                throw new TikTokAdsError('Thao tác không hợp lệ.');
+        }
+    } catch (Throwable $e) {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        flash('tiktok-ads', 'bad|' . ($e instanceof TikTokAdsError ? $e->getMessage() : 'Lỗi: ' . $e->getMessage()));
+    }
+    redirect($back());
+}
+
+if ($page === 'tiktok-ads') {
+    $valid = static fn (string $d): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false;
+    $to = (string) ($_GET['to'] ?? '');
+    $from = (string) ($_GET['from'] ?? '');
+    $to = $valid($to) ? $to : date('Y-m-d');
+    $from = $valid($from) && $from <= $to ? $from : $to;
+    if (strtotime($to) - strtotime($from) > 92 * 86400) {
+        $from = date('Y-m-d', strtotime($to . ' -92 day'));
+    }
+    $data = ['configured' => TikTokAds::configured(), 'flash' => flash('tiktok-ads'), 'error' => null, 'accounts' => [], 'shops' => [],
+        'from' => $from, 'to' => $to, 'd' => null, 'canEdit' => Perm::isManager()];
+    try {
+        $data['accounts'] = TikTokAds::accounts();
+        $data['shops'] = TikTokShop::shops();
+        $data['d'] = TikTokAds::dashboard($from, $to);
+    } catch (Throwable $e) {
+        $data['error'] = $e->getMessage();
+    }
+    $content = view('tiktok-ads', $shared + $data);
+    echo view('layout', $shared + ['title' => 'Quảng cáo TikTok Shop (GMV Max)', 'active' => 'tiktok-ads', 'content' => $content, 'bodyClass' => 'is-module is-dash']);
+    exit;
+}
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);

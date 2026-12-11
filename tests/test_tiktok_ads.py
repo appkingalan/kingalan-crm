@@ -1,0 +1,77 @@
+# Kiểm thử trang Quảng cáo TikTok (GMV Max) với máy chủ giả tests/mock_tiktok_ads.php.
+# Chạy sau test_business.py + test_staff.py và php tests/seed_tiktok.php.
+import sys, os, re, urllib.request, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from http_client import *
+FAILS=[]
+def ok(c,m):
+    print(('OK  ' if c else 'FAIL'),m)
+    if not c: FAILS.append(m)
+LOG='/tmp/ka_mock_ads.log'
+open(LOG,'w').close()
+class NoRedir(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*a,**k): return None
+nr=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj),NoRedir)
+def login(u,p):
+    cj.clear(); h=get('?p=login'); post('?p=login',{'username':u,'password':p},h)
+login('hoang','matkhau123')
+h=get('?p=tiktok-ads'); ok('Bước 2: kết nối tài khoản quảng cáo' in h and not bad(h),'page asks to connect')
+ok('Quảng cáo TikTok (GMV Max)' in h,'nav link')
+# Kết nối: chuyển sang trang cấp quyền của TikTok (không theo redirect)
+body=urllib.parse.urlencode({'_csrf':tok(h)}).encode()
+try: nr.open(B+'?p=tiktok-ads-connect',body); loc=''
+except urllib.error.HTTPError as ex: loc=ex.headers.get('Location','')
+ok('business-api.tiktok.com/portal/auth' in loc and 'app_id=test-app' in loc and 'tiktok-ads-callback.php' in loc,'redirect to TikTok auth')
+state=urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get('state',[''])[0]
+r=get('tiktok-ads-callback.php?auth_code=good-code&state=wrong'); ok('không khớp' in r,'bad state rejected')
+# state đã bị huỷ sau lần sai => kết nối lại
+h=get('?p=tiktok-ads'); body=urllib.parse.urlencode({'_csrf':tok(h)}).encode()
+try: nr.open(B+'?p=tiktok-ads-connect',body); loc=''
+except urllib.error.HTTPError as ex: loc=ex.headers.get('Location','')
+state=urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get('state',[''])[0]
+r=get('tiktok-ads-callback.php?auth_code=good-code&state='+state)
+ok('Đã kết nối tài khoản quảng cáo: QC Q.P Cosmetique' in r,'callback saved account')
+ok('nhập tỉ giá' in r,'USD account asks for exchange rate')
+r,u=post('?p=tiktok-ads-settings',{'usd_rate':'27.000','fee_pct':'20','vat_pct':'10'}); ok('Đã lưu cài đặt' in r and 'value="27.000"' in r,'settings saved')
+r,u=post('?p=tiktok-ads-sync',{'days':'1'},r); ok('Đồng bộ xong' in r and '3 chiến dịch' in r,'sync ok')
+ok('Hana_2610' in r and 'Sp lẻ - 2105' in r and 'Hana Auto 1402' in r,'campaigns listed')
+ok('6.966.000đ' in r,'C1 cost USD->VND (258 x 27000)')
+ok('21.060.000đ' in r,'C1 TikTok revenue')
+ok('1.700.000đ' in r and '7 đơn · huỷ 1' in r,'C1 real revenue/orders/cancel from CRM orders')
+ok('-6.076.000đ' in r,'C1 profit = real - fee - VAT - COGS - ads')
+ok('Đang lỗ' in r and 'Lãi cao — nên tăng' in r and 'Không chạy QC' in r,'verdicts')
+ok('1 SKU bán ra chưa có' in r and 'SKU-B' in r,'missing COGS warning')
+ok('16.200.000đ' in r,'budget 600 USD -> VND')
+ok('Serum Hana Heal 20ml' in r and 'Bông tẩy trang Dermapad' in r,'SPU table with titles')
+ok('>8h<' in r and '4,00' in r,'hourly table ROI 400/100')
+ok('Tất cả 3' in r and 'Đang lỗ 1' in r and 'Nên tăng 1' in r,'filter chip counts')
+ok(not bad(r),'no PHP errors')
+C1='1880085452773394'
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'budget','value':'20.000.000'},r)
+ok('Đã đổi ngân sách ngày' in r and '19.999.980đ' in r,'budget edited (stored as 740,74 USD)')
+ok('"budget":740.74' in open(LOG).read(),'budget sent to TikTok in USD')
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'roas_bid','value':'4,5'},r)
+ok('Đã đổi ROI mục tiêu' in r and '"roas_bid":4.5' in open(LOG).read(),'ROI target edited')
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'status','value':'DISABLE'},r)
+ok('Đã tạm dừng' in r and 'DISABLE' in open(LOG).read(),'paused')
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'status','value':'ENABLE'},r)
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'roas_bid','value':'5'},r)
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'roas_bid','value':'5.5'},r)
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'roas_bid','value':'6'},r)
+ok('đã sửa 6 lần hôm nay' in r,'7th edit blocked (max 6/day)')
+ok(open(LOG).read().count('\n')==6,'only 6 edits reached TikTok')
+r,u=post('?p=tiktok-ads-group-add',{'name':'Data Mụn'},r); ok('Đã thêm nhóm' in r,'group added')
+gid=re.search(r'<option value="(\d+)"[^>]*>Data Mụn</option>',r).group(1)
+for p in ['P1','P2']:
+    r,u=post('?p=tiktok-ads-group',{'product_id':p,'group_id':gid},r)
+ok('Đã ghép nhóm' in r and '<span class="tta-g">Data Mụn</span>' in r,'campaign shows mapped group')
+h=get('?p=nhat-ky'); ok('Sửa quảng cáo TikTok' in h,'edits in activity log')
+h=get('?p=tiktok-ads&from=2020-01-01&to=2020-01-02'); ok('Số liệu từ' in h and '0đ' in h and not bad(h),'other date range works')
+h=get('?p=tiktok-ads&from=bad&to=<x>'); ok('Số liệu ngày' in h,'invalid dates fall back to today')
+# Nhân viên (staff, có phân hệ TMĐT): xem được, không sửa được
+login('thuy','thuypass123')
+h=get('?p=tiktok-ads'); ok('Hana_2610' in h and 'tiktok-ads-edit' not in h,'staff can view, no edit forms')
+r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'budget','value':'1000000'},h)
+ok('Chỉ quản lý' in r and open(LOG).read().count('\n')==6,'staff edit refused server-side')
+print('FAILS:',len(FAILS))
+sys.exit(1 if FAILS else 0)

@@ -25,6 +25,7 @@ File `/www/wwwroot/app.kingalan.com.vn/.env` (cùng cấp thư mục `public`, s
 | `ANTHROPIC_API_KEY` | KA AI (mô hình Claude `claude-opus-5-5`). Thiếu khoá: KA AI báo "chưa kết nối" và chỉ trả lời bằng số liệu có sẵn. | Không |
 | `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY`, `SHOPEE_ENV` | Kết nối Shopee. | Không |
 | `TIKTOK_APP_KEY`, `TIKTOK_APP_SECRET`, `TIKTOK_SERVICE_ID`, `TIKTOK_AUTH_URL` | Kết nối TikTok Shop. | Không |
+| `TIKTOK_ADS_APP_ID`, `TIKTOK_ADS_SECRET` | Quảng cáo TikTok GMV Max (app TikTok Marketing API riêng trên business-api.tiktok.com, Advertiser redirect URL `https://app.kingalan.com.vn/tiktok-ads-callback.php`, quyền Ad Account Management, Ads Management, Reporting, GMV Max). | Không |
 | `KA_ADMIN_*` | Tài khoản dự phòng khi chưa có cơ sở dữ liệu. | Không |
 
 Sửa `.env` xong không cần deploy lại; lần tải trang sau sẽ dùng giá trị mới.
@@ -47,7 +48,7 @@ aaPanel → Cron → Add Cron, loại Shell Script, mỗi 30 phút:
 /www/server/php/83/bin/php /www/wwwroot/app.kingalan.com.vn/bin/tiktok-sync.php
 ```
 
-Hai lệnh đồng bộ đơn, sản phẩm và làm mới token của các shop đã kết nối.
+Hai lệnh đồng bộ đơn, sản phẩm và làm mới token của các shop đã kết nối. Lệnh TikTok cũng lấy luôn chiến dịch và số liệu quảng cáo GMV Max 3 ngày gần nhất (nếu đã kết nối tài khoản quảng cáo).
 
 ## 5. Tài khoản lần đầu
 
