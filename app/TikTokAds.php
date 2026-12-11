@@ -266,19 +266,35 @@ final class TikTokAds
 
             // 2) Danh sách chiến dịch GMV Max (sản phẩm + LIVE) và cấu hình ngân sách / ROI mục tiêu.
             $camps = [];
-            $page = 1;
-            do {
-                $res = self::call('GET', '/gmv_max/campaign/get/', [
-                    'advertiser_id' => $advertiserId, 'page' => $page, 'page_size' => 100,
-                    'filtering' => ['gmv_max_promotion_types' => ['PRODUCT_GMV_MAX', 'LIVE_GMV_MAX']],
-                ], $token);
-                foreach ($res['list'] ?? [] as $c) {
-                    if (!empty($c['campaign_id'])) {
-                        $camps[(string) $c['campaign_id']] = $c;
+            $storeIds = array_map('strval', array_keys($stores));
+            try {
+                $page = 1;
+                do {
+                    $res = self::call('GET', '/gmv_max/campaign/get/', [
+                        'advertiser_id' => $advertiserId, 'page' => $page, 'page_size' => 100,
+                        'filtering' => ['gmv_max_promotion_types' => ['PRODUCT_GMV_MAX', 'LIVE_GMV_MAX']],
+                    ], $token);
+                    foreach ($res['list'] ?? [] as $c) {
+                        if (!empty($c['campaign_id'])) {
+                            $camps[(string) $c['campaign_id']] = $c;
+                        }
+                    }
+                    $pages = (int) ($res['page_info']['total_page'] ?? 1);
+                } while (++$page <= $pages && $page <= 20);
+            } catch (TikTokAdsError) {
+                // App chưa có quyền danh sách chiến dịch GMV Max: lấy mã chiến dịch từ báo cáo 31 ngày + các chiến dịch đã biết,
+                // rồi đọc tên / trạng thái / ngân sách qua /campaign/gmv_max/info/.
+                foreach (self::report($advertiserId, $token, $storeIds, ['campaign_id', 'stat_time_day'], date('Y-m-d', strtotime('-30 day')), date('Y-m-d')) as $r) {
+                    if (!empty($r['dimensions']['campaign_id'])) {
+                        $camps[(string) $r['dimensions']['campaign_id']] = [];
                     }
                 }
-                $pages = (int) ($res['page_info']['total_page'] ?? 1);
-            } while (++$page <= $pages && $page <= 20);
+                $known = self::db()->prepare('SELECT campaign_id FROM tiktok_ads_campaigns WHERE advertiser_id = ?');
+                $known->execute([$advertiserId]);
+                foreach ($known->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                    $camps[(string) $id] ??= [];
+                }
+            }
 
             $up = self::db()->prepare('INSERT INTO tiktok_ads_campaigns (campaign_id, advertiser_id, campaign_name, promotion_type, operation_status, secondary_status, store_id, budget, roas_bid, item_group_ids)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE campaign_name = VALUES(campaign_name), promotion_type = VALUES(promotion_type),
@@ -306,7 +322,6 @@ final class TikTokAds
             $warn = null;
             $hIns = self::db()->prepare('REPLACE INTO tiktok_ads_hourly (campaign_id, stat_hour, advertiser_id, cost, revenue, orders) VALUES (?, ?, ?, ?, ?, ?)');
             $sIns = self::db()->prepare('REPLACE INTO tiktok_ads_spu (campaign_id, item_group_id, stat_date, advertiser_id, cost, revenue, orders) VALUES (?, ?, ?, ?, ?, ?, ?)');
-            $storeIds = array_map('strval', array_keys($stores));
             for ($i = max(1, min(31, $days)) - 1; $i >= 0; $i--) {
                 $day = date('Y-m-d', strtotime("-$i day"));
                 foreach (self::report($advertiserId, $token, $storeIds, ['campaign_id', 'stat_time_hour'], $day, $day) as $r) {

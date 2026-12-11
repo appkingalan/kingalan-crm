@@ -68,6 +68,11 @@ ok('Đã ghép nhóm' in r and '<span class="tta-g">Data Mụn</span>' in r,'cam
 h=get('?p=nhat-ky'); ok('Sửa quảng cáo TikTok' in h,'edits in activity log')
 h=get('?p=tiktok-ads&from=2020-01-01&to=2020-01-02'); ok('Số liệu từ' in h and '0đ' in h and not bad(h),'other date range works')
 h=get('?p=tiktok-ads&from=bad&to=<x>'); ok('Số liệu ngày' in h,'invalid dates fall back to today')
+# App chưa có quyền /gmv_max/campaign/get/: vẫn đồng bộ được nhờ báo cáo + info
+open('/tmp/ka_mock_nolist','w').close()
+h=get('?p=tiktok-ads'); r,u=post('?p=tiktok-ads-sync',{'days':'1'},h)
+os.remove('/tmp/ka_mock_nolist')
+ok('Đồng bộ xong' in r and 'Hana_2610' in r and 'Sp lẻ - 2105' in r,'sync falls back when campaign list API is not permitted')
 # Nhân viên (staff, có phân hệ TMĐT): xem được, không sửa được
 login('thuy','thuypass123')
 h=get('?p=tiktok-ads'); ok('Hana_2610' in h and 'tiktok-ads-edit' not in h,'staff can view, no edit forms')
