@@ -21,6 +21,7 @@ switch ($path) {
     case '/gmv_max/campaign/get/':
         $f = json_decode($q['filtering'] ?? '{}', true);
         if (empty($f['gmv_max_promotion_types'])) { $out([], 40002, 'filtering required'); }
+        if (is_file('/tmp/ka_mock_nolist')) { $out([], 40001, 'No permission to operate this API'); }
         $out(['list' => [
             ['campaign_id' => '1880085452773394', 'campaign_name' => 'Hana_2610', 'operation_status' => 'ENABLE', 'secondary_status' => 'CAMPAIGN_STATUS_ENABLE', 'gmv_max_promotion_type' => 'PRODUCT_GMV_MAX'],
             ['campaign_id' => '1865786474782033', 'campaign_name' => 'Sp lẻ - 2105', 'operation_status' => 'ENABLE', 'gmv_max_promotion_type' => 'PRODUCT_GMV_MAX'],
@@ -32,6 +33,8 @@ switch ($path) {
             '1865786474782033' => ['budget' => 200, 'roas_bid' => 6.8, 'item_group_ids' => ['P3']],
             '1824004281170946' => ['budget' => 50, 'roas_bid' => 4, 'item_group_ids' => []],
         ][$q['campaign_id']] ?? null;
+        $names = ['1880085452773394' => 'Hana_2610', '1865786474782033' => 'Sp lẻ - 2105', '1824004281170946' => 'Hana Auto 1402'];
+        if ($info) { $info += ['campaign_name' => $names[$q['campaign_id']], 'operation_status' => 'ENABLE']; }
         $info ? $out($info + ['store_id' => '7494000000000001']) : $out([], 40002, 'not found');
     case '/gmv_max/report/get/':
         $dims = json_decode($q['dimensions'] ?? '[]', true);
@@ -42,6 +45,8 @@ switch ($path) {
                 $list[] = ['dimensions' => ['campaign_id' => '1880085452773394', 'stat_time_hour' => sprintf('%s %02d:00:00', $today, $h)], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o]];
             }
             $list[] = ['dimensions' => ['campaign_id' => '1865786474782033', 'stat_time_hour' => $today . ' 09:00:00'], 'metrics' => ['cost' => '1', 'gross_revenue' => '60', 'orders' => '3']];
+        } elseif ($dims === ['campaign_id', 'stat_time_day']) {
+            $list = [['dimensions' => ['campaign_id' => '1880085452773394', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '258', 'gross_revenue' => '780', 'orders' => '8']]];
         } elseif ($dims === ['campaign_id', 'item_group_id', 'stat_time_day']) {
             $list = [
                 ['dimensions' => ['campaign_id' => '1880085452773394', 'item_group_id' => 'P1', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '200', 'gross_revenue' => '700', 'orders' => '7']],
