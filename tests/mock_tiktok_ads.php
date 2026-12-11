@@ -1,0 +1,58 @@
+<?php
+// Máy chủ giả TikTok Marketing API cho kiểm thử: php -S 127.0.0.1:8091 tests/mock_tiktok_ads.php
+// Ghi lại các lệnh sửa vào /tmp/ka_mock_ads.log để test kiểm tra.
+header('Content-Type: application/json');
+$path = preg_replace('#^/open_api/v1\.3#', '', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+$body = json_decode((string) file_get_contents('php://input'), true) ?: [];
+$q = $_GET;
+$out = static function (array $data, int $code = 0, string $msg = 'OK'): never { echo json_encode(['code' => $code, 'message' => $msg, 'data' => $data]); exit; };
+$tokenOk = ($_SERVER['HTTP_ACCESS_TOKEN'] ?? '') === 'tok-123';
+if ($path === '/oauth2/access_token/') {
+    if (($body['auth_code'] ?? '') !== 'good-code' || ($body['secret'] ?? '') !== 'test-secret') { $out([], 40002, 'invalid auth_code'); }
+    $out(['access_token' => 'tok-123', 'advertiser_ids' => ['7360194885250727937'], 'scope' => [1, 2]]);
+}
+if (!$tokenOk) { $out([], 40105, 'Access token is invalid'); }
+$today = date('Y-m-d');
+switch ($path) {
+    case '/advertiser/info/':
+        $out(['list' => [['advertiser_id' => '7360194885250727937', 'name' => 'QC Q.P Cosmetique', 'currency' => 'USD', 'timezone' => 'Asia/Ho_Chi_Minh']]]);
+    case '/gmv_max/store/list/':
+        $out(['store_list' => [['store_id' => '7494000000000001', 'store_name' => 'Q.P Cosmétique']]]);
+    case '/gmv_max/campaign/get/':
+        $f = json_decode($q['filtering'] ?? '{}', true);
+        if (empty($f['gmv_max_promotion_types'])) { $out([], 40002, 'filtering required'); }
+        $out(['list' => [
+            ['campaign_id' => '1880085452773394', 'campaign_name' => 'Hana_2610', 'operation_status' => 'ENABLE', 'secondary_status' => 'CAMPAIGN_STATUS_ENABLE', 'gmv_max_promotion_type' => 'PRODUCT_GMV_MAX'],
+            ['campaign_id' => '1865786474782033', 'campaign_name' => 'Sp lẻ - 2105', 'operation_status' => 'ENABLE', 'gmv_max_promotion_type' => 'PRODUCT_GMV_MAX'],
+            ['campaign_id' => '1824004281170946', 'campaign_name' => 'Hana Auto 1402', 'operation_status' => 'DISABLE', 'gmv_max_promotion_type' => 'PRODUCT_GMV_MAX'],
+        ], 'page_info' => ['page' => 1, 'total_page' => 1]]);
+    case '/campaign/gmv_max/info/':
+        $info = [
+            '1880085452773394' => ['budget' => 600, 'roas_bid' => 3.8, 'item_group_ids' => ['P1', 'P2']],
+            '1865786474782033' => ['budget' => 200, 'roas_bid' => 6.8, 'item_group_ids' => ['P3']],
+            '1824004281170946' => ['budget' => 50, 'roas_bid' => 4, 'item_group_ids' => []],
+        ][$q['campaign_id']] ?? null;
+        $info ? $out($info + ['store_id' => '7494000000000001']) : $out([], 40002, 'not found');
+    case '/gmv_max/report/get/':
+        $dims = json_decode($q['dimensions'] ?? '[]', true);
+        if (json_decode($q['store_ids'] ?? '[]', true) !== ['7494000000000001']) { $out([], 40002, 'store_ids required'); }
+        $list = [];
+        if ($dims === ['campaign_id', 'stat_time_hour'] && $q['start_date'] === $today) {
+            foreach ([[8, 100, 400, 4], [9, 100, 300, 3], [10, 58, 80, 1]] as [$h, $c, $r, $o]) {
+                $list[] = ['dimensions' => ['campaign_id' => '1880085452773394', 'stat_time_hour' => sprintf('%s %02d:00:00', $today, $h)], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o]];
+            }
+            $list[] = ['dimensions' => ['campaign_id' => '1865786474782033', 'stat_time_hour' => $today . ' 09:00:00'], 'metrics' => ['cost' => '1', 'gross_revenue' => '60', 'orders' => '3']];
+        } elseif ($dims === ['campaign_id', 'item_group_id', 'stat_time_day']) {
+            $list = [
+                ['dimensions' => ['campaign_id' => '1880085452773394', 'item_group_id' => 'P1', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '200', 'gross_revenue' => '700', 'orders' => '7']],
+                ['dimensions' => ['campaign_id' => '1880085452773394', 'item_group_id' => 'P2', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '58', 'gross_revenue' => '80', 'orders' => '1']],
+                ['dimensions' => ['campaign_id' => '1865786474782033', 'item_group_id' => 'P3', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '1', 'gross_revenue' => '60', 'orders' => '3']],
+            ];
+        }
+        $out(['list' => $list, 'page_info' => ['page' => 1, 'total_page' => 1]]);
+    case '/campaign/gmv_max/update/':
+    case '/campaign/status/update/':
+        file_put_contents('/tmp/ka_mock_ads.log', $path . ' ' . json_encode($body) . "\n", FILE_APPEND);
+        $out(['campaign_id' => $body['campaign_id'] ?? '']);
+}
+$out([], 40404, 'unknown path ' . $path);

@@ -48,6 +48,7 @@ $colors = ['TikTok Shop' => '#f2c351', 'Shopee' => '#ff7a45'];
             <div class="row c2">
                 <a class="panel shop-card" href="<?= e(url('tiktok')) ?>"><span class="room-ico lg"><?= icon('video') ?></span><span><b>TikTok Shop</b><small class="muted">Kết nối, đồng bộ đơn hàng và sản phẩm</small></span><?= icon('chevron-right', 'ico sm') ?></a>
                 <a class="panel shop-card" href="<?= e(url('shopee')) ?>"><span class="room-ico lg"><?= icon('cart') ?></span><span><b>Shopee</b><small class="muted">Kết nối, đồng bộ đơn hàng và sản phẩm</small></span><?= icon('chevron-right', 'ico sm') ?></a>
+                <a class="panel shop-card" href="<?= e(url('tiktok-ads')) ?>"><span class="room-ico lg"><?= icon('megaphone') ?></span><span><b>Quảng cáo TikTok (GMV Max)</b><small class="muted">Chi QC so với đơn thực, lãi lỗ từng chiến dịch</small></span><?= icon('chevron-right', 'ico sm') ?></a>
             </div>
             <?= table_panel($info['table'], 'store') ?>
         </div>

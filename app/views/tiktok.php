@@ -22,6 +22,7 @@ $short = static function (float $v): string {
             <p>Đơn hàng, sản phẩm và tồn kho thật lấy trực tiếp từ TikTok Shop Seller Center qua TikTok Shop Open API (không qua BigSeller).</p>
         </div>
         <div class="page-actions">
+            <a class="btn-ghost" href="<?= e(url('tiktok-ads')) ?>"><?= icon('megaphone', 'ico sm') ?>Quảng cáo GMV Max</a>
             <?php if ($configured && !$dbError): ?>
                 <form method="post" action="<?= e(url('tiktok-connect')) ?>">
                     <?= csrf_field() ?>

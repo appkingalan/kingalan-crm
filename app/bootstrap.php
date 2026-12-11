@@ -31,6 +31,7 @@ require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Game.php';
 require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
+require APP_PATH . '/TikTokAds.php';
 
 load_env(BASE_PATH . '/.env');
 
