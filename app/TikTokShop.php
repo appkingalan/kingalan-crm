@@ -154,6 +154,29 @@ final class TikTokShop
                 KEY idx_product (product_id),
                 KEY idx_stock (stock)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Tiền về ví từng đơn (TikTok Shop Finance API): đã quyết toán = số thật, chưa quyết toán = TikTok ước tính.
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_settlements (
+                shop_id VARCHAR(40) NOT NULL,
+                order_id VARCHAR(40) NOT NULL,
+                status VARCHAR(12) NOT NULL DEFAULT \'UNSETTLED\',
+                revenue DECIMAL(15,2) NOT NULL DEFAULT 0,
+                fee_tax DECIMAL(15,2) NOT NULL DEFAULT 0,
+                affiliate DECIMAL(15,2) NOT NULL DEFAULT 0,
+                shipping DECIMAL(15,2) NOT NULL DEFAULT 0,
+                settlement DECIMAL(15,2) NOT NULL DEFAULT 0,
+                currency VARCHAR(8) NOT NULL DEFAULT \'VND\',
+                order_create_time INT UNSIGNED NOT NULL DEFAULT 0,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (shop_id, order_id),
+                KEY idx_ct (order_create_time)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_finance_state (
+                shop_id VARCHAR(40) PRIMARY KEY,
+                state_json TEXT NULL,
+                since_ts INT UNSIGNED NOT NULL DEFAULT 0,
+                synced_at INT UNSIGNED NOT NULL DEFAULT 0,
+                last_error TEXT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
             self::$tablesReady = true;
         }
         return $pdo;
@@ -270,7 +293,7 @@ final class TikTokShop
             str_contains($m, 'auth_code') || str_contains($m, 'auth code') || str_contains($m, 'authorization code') => 'Mã cấp quyền đã hết hạn hoặc đã dùng, bấm "Kết nối TikTok Shop" lại.',
             str_contains($m, 'refresh') => 'Kết nối đã hết hạn, bấm "Kết nối TikTok Shop" lại.',
             str_contains($m, 'access token') || str_contains($m, 'access_token') || str_contains($m, 'expired') => 'Token hết hạn, bấm "Kết nối TikTok Shop" lại.',
-            str_contains($m, 'scope') || str_contains($m, 'permission') || str_contains($m, 'not authorized') => 'App chưa được cấp quyền API này: vào partner.tiktokshop.com > app > Manage API, xin quyền Order Information / Product Basic rồi kết nối lại shop.',
+            str_contains($m, 'scope') || str_contains($m, 'permission') || str_contains($m, 'not authorized') || str_contains($m, 'unauthorized') => 'App chưa được cấp quyền API này: vào partner.tiktokshop.com > App & Service > app CRM > Manage API, tích quyền Order Information / Product Basic / Finance Information rồi bấm "Kết nối thêm shop" để shop cấp quyền lại.',
             str_contains($m, 'cipher') => 'Mã shop (shop_cipher) không hợp lệ, bấm "Kết nối TikTok Shop" lại.',
             str_contains($m, 'too many') || str_contains($m, 'rate') => 'Gọi quá nhanh, chờ 1 phút rồi bấm lại.',
             default => '',
@@ -388,7 +411,139 @@ final class TikTokShop
             self::setError($shopId, $e->getMessage());
             throw $e;
         }
-        return ['orders' => $orders, 'products' => $products, 'done' => $done];
+        // Tiền về ví (Finance API): lỗi (VD chưa có quyền Finance) không làm hỏng đồng bộ đơn, chỉ ghi lại để trang báo.
+        $fin = 0;
+        if ($done && time() < $deadline - 8) {
+            try {
+                [$fin, $fDone] = self::syncFinance($shop, $deadline);
+                $done = $fDone;
+            } catch (TikTokShopError $e) {
+                self::finState($shopId, ['last_error' => $e->getMessage(), 'state_json' => null]);
+            }
+        }
+        return ['orders' => $orders, 'products' => $products, 'finance' => $fin, 'done' => $done];
+    }
+
+    // ------------------------------------------------------------------ Tài chính (tiền về ví)
+
+    /** @return array{state_json:?string,since_ts:int,synced_at:int,last_error:?string} */
+    public static function finance(string $shopId): array
+    {
+        $st = self::db()->prepare('SELECT * FROM tiktok_finance_state WHERE shop_id = ?');
+        $st->execute([$shopId]);
+        $r = $st->fetch() ?: [];
+        return ['state_json' => $r['state_json'] ?? null, 'since_ts' => (int) ($r['since_ts'] ?? 0),
+            'synced_at' => (int) ($r['synced_at'] ?? 0), 'last_error' => $r['last_error'] ?? null];
+    }
+
+    private static function finState(string $shopId, array $set): void
+    {
+        $cur = self::finance($shopId);
+        $row = array_merge($cur, $set);
+        self::db()->prepare('REPLACE INTO tiktok_finance_state (shop_id, state_json, since_ts, synced_at, last_error) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$shopId, $row['state_json'], $row['since_ts'], $row['synced_at'], $row['last_error']]);
+    }
+
+    /**
+     * Lấy tiền về ví từng đơn: (1) đơn chưa quyết toán (TikTok ước tính), (2) các kỳ quyết toán (số thật).
+     * Chạy tiếp được nếu bị ngắt giữa chừng (lưu trạng thái sau mỗi trang).
+     * @return array{0:int,1:bool}
+     */
+    public static function syncFinance(array $shop, int $deadline): array
+    {
+        $shopId = (string) $shop['shop_id'];
+        $tok = (string) $shop['access_token'];
+        $cipher = (string) $shop['shop_cipher'];
+        $fs = self::finance($shopId);
+        $now = time();
+        $state = json_decode((string) $fs['state_json'], true) ?: ['phase' => 'unsettled', 'token' => '', 'stmts' => [], 'start' => $now];
+        $since = $fs['since_ts'] > 0 ? $fs['since_ts'] : $now - 60 * 86400;
+        $n = 0;
+        $save = function () use (&$state, $shopId): void {
+            self::finState($shopId, ['state_json' => json_encode($state)]);
+        };
+        while (true) {
+            if (time() > $deadline - 5) {
+                $save();
+                return [$n, false];
+            }
+            if ($state['phase'] === 'unsettled') {
+                $q = ['sort_field' => 'order_create_time', 'sort_order' => 'DESC', 'page_size' => 100, 'search_time_ge' => $now - 60 * 86400, 'search_time_lt' => $now];
+                if ($state['token'] !== '') {
+                    $q['page_token'] = $state['token'];
+                }
+                $res = self::call('GET', '/finance/202507/orders/unsettled', $q, $tok, $cipher);
+                $n += self::saveSettlements($shopId, $res['transactions'] ?? [], false);
+                $state['token'] = (string) ($res['next_page_token'] ?? '');
+                if ($state['token'] === '' || !($res['transactions'] ?? [])) {
+                    $state = ['phase' => 'statements', 'token' => '', 'stmts' => [], 'start' => $state['start']];
+                }
+            } elseif ($state['phase'] === 'statements') {
+                $q = ['sort_field' => 'statement_time', 'sort_order' => 'ASC', 'page_size' => 100, 'statement_time_ge' => $since, 'statement_time_lt' => $now];
+                if ($state['token'] !== '') {
+                    $q['page_token'] = $state['token'];
+                }
+                $res = self::call('GET', '/finance/202309/statements', $q, $tok, $cipher);
+                foreach ($res['statements'] ?? [] as $s) {
+                    if (!empty($s['id'])) {
+                        $state['stmts'][] = (string) $s['id'];
+                    }
+                }
+                $state['token'] = (string) ($res['next_page_token'] ?? '');
+                if ($state['token'] === '' || !($res['statements'] ?? [])) {
+                    $state['phase'] = 'stmt_tx';
+                    $state['token'] = '';
+                }
+            } elseif ($state['phase'] === 'stmt_tx' && $state['stmts']) {
+                $sid = $state['stmts'][0];
+                $q = ['sort_field' => 'order_create_time', 'sort_order' => 'ASC', 'page_size' => 100];
+                if ($state['token'] !== '') {
+                    $q['page_token'] = $state['token'];
+                }
+                $res = self::call('GET', '/finance/202501/statements/' . rawurlencode($sid) . '/statement_transactions', $q, $tok, $cipher);
+                $n += self::saveSettlements($shopId, $res['transactions'] ?? [], true);
+                $state['token'] = (string) ($res['next_page_token'] ?? '');
+                if ($state['token'] === '' || !($res['transactions'] ?? [])) {
+                    array_shift($state['stmts']);
+                    $state['token'] = '';
+                }
+            } else {
+                // Xong 1 vòng: lần sau chỉ lấy các kỳ quyết toán từ 3 ngày trước mốc này.
+                self::finState($shopId, ['state_json' => null, 'since_ts' => (int) $state['start'] - 3 * 86400, 'synced_at' => time(), 'last_error' => null]);
+                return [$n, true];
+            }
+            $save();
+        }
+    }
+
+    /** Lưu giao dịch tài chính theo đơn. Số đã quyết toán không bị số ước tính ghi đè. */
+    private static function saveSettlements(string $shopId, array $rows, bool $settled): int
+    {
+        $sql = 'INSERT INTO tiktok_settlements (shop_id, order_id, status, revenue, fee_tax, affiliate, shipping, settlement, currency, order_create_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE ';
+        $cols = ['status', 'revenue', 'fee_tax', 'affiliate', 'shipping', 'settlement', 'currency', 'order_create_time'];
+        $sql .= implode(', ', array_map(static fn ($c) => $settled ? "$c = VALUES($c)" : "$c = IF(status = 'SETTLED', $c, VALUES($c))", $cols));
+        $st = self::db()->prepare($sql);
+        $num = static fn ($v): float => (float) (is_numeric($v) ? $v : 0);
+        $n = 0;
+        foreach ($rows as $t) {
+            $oid = (string) ($t['order_id'] ?? '');
+            if ($oid === '' || (($t['type'] ?? 'ORDER') !== 'ORDER')) {
+                continue; // điều chỉnh (phạt, bồi hoàn...) không gắn vào doanh thu đơn
+            }
+            $p = $settled ? '' : 'est_';
+            $fees = $t['fee_tax_breakdown']['fee'] ?? [];
+            $aff = 0.0;
+            foreach (['affiliate_commission_amount', 'affiliate_partner_commission_amount', 'affiliate_ads_commission_amount'] as $k) {
+                $aff += abs($num($fees[$k] ?? 0));
+            }
+            $st->execute([$shopId, $oid, $settled ? 'SETTLED' : 'UNSETTLED',
+                $num($t[$p . 'revenue_amount'] ?? 0), abs($num($t[$p . 'fee_tax_amount'] ?? 0)), $aff,
+                abs($num($t[$p . 'shipping_cost_amount'] ?? 0)), $num($t[$p . 'settlement_amount'] ?? 0),
+                (string) ($t['currency'] ?? 'VND'), (int) ($t['order_create_time'] ?? 0)]);
+            $n++;
+        }
+        return $n;
     }
 
     /**

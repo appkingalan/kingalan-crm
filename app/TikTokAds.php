@@ -595,7 +595,6 @@ final class TikTokAds
     {
         return [
             'usd_rate' => (float) Settings::get('tiktok_usd_rate', '0'),
-            'fee_pct' => (float) Settings::get('tiktok_fee_pct', '0'),
             'vat_pct' => (float) Settings::get('tiktok_vat_pct', '10'),
         ];
     }
@@ -624,7 +623,6 @@ final class TikTokAds
     {
         $db = self::db();
         $set = self::settings();
-        $fee = $set['fee_pct'] / 100;
         $vat = $set['vat_pct'] / 100;
         $groups = self::groups();
         $map = array_column($db->query('SELECT product_id, group_id FROM tiktok_product_group_map')->fetchAll(), 'group_id', 'product_id');
@@ -653,7 +651,7 @@ final class TikTokAds
                 'budget' => $c['budget'] !== null ? (float) $c['budget'] * $r : null, 'roas_bid' => $c['roas_bid'] !== null ? (float) $c['roas_bid'] : null,
                 'items' => json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [],
                 'cost' => 0.0, 'tt_rev' => 0.0, 'tt_orders' => 0, 'groups' => [],
-                'real_rev' => 0.0, 'real_orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0, 'edits' => 0,
+                'real_rev' => 0.0, 'payout' => 0.0, 'real_orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0, 'edits' => 0,
             ];
         }
         $st = $db->prepare('SELECT campaign_id, advertiser_id, SUM(cost) cost, SUM(revenue) rev, SUM(orders) o FROM tiktok_ads_hourly
@@ -723,8 +721,32 @@ final class TikTokAds
             }
         } catch (Throwable) {
         }
-        $real = []; // groupKey => rev, orders, cancelled, cogs
+        $real = []; // groupKey => rev, payout, orders, cancelled, cogs
         $missingCost = [];
+        // Tiền về ví: đơn đã quyết toán = số thật, chưa quyết toán = TikTok ước tính; đơn TikTok chưa có số
+        // thì tạm tính theo tỉ lệ (tiền về ví ÷ giá trị đơn) thực tế trung bình 30 ngày gần nhất.
+        $fin = [];
+        $avgRatio = null;
+        try {
+            $st = $db->prepare('SELECT s.order_id, s.status, s.settlement FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
+                WHERE o.create_time >= ? AND o.create_time < ?');
+            $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
+            foreach ($st->fetchAll() as $f) {
+                $fin[(string) $f['order_id']] = [(string) $f['status'], (float) $f['settlement']];
+            }
+            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(o.total_amount) tot, COUNT(*) n FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
+                WHERE s.status = ? AND o.create_time >= ? AND o.order_status NOT IN ('CANCELLED', 'UNPAID') AND o.total_amount > 0 AND s.settlement > 0");
+            foreach (['SETTLED', 'UNSETTLED'] as $stt) {
+                $st->execute([$stt, time() - 30 * 86400]);
+                $a = $st->fetch();
+                if ($a && (int) $a['n'] >= 5 && (float) $a['tot'] > 0) {
+                    $avgRatio = min(1.0, (float) $a['st'] / (float) $a['tot']);
+                    break;
+                }
+            }
+        } catch (Throwable) {
+        }
+        $finCount = ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0];
         $st = $db->prepare('SELECT order_id, order_status, items_json FROM tiktok_orders WHERE create_time >= ? AND create_time < ?');
         $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
         $totalOrders = 0;
@@ -740,7 +762,7 @@ final class TikTokAds
             foreach ($items as $it) {
                 $k = $gkey((string) ($it['product_id'] ?? ''));
                 $lineRev[$k] = ($lineRev[$k] ?? 0) + (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 1);
-                $real[$k] ??= ['rev' => 0.0, 'orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0];
+                $real[$k] ??= ['rev' => 0.0, 'payout' => 0.0, 'orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0];
                 if (!$isCancel && !$skip) {
                     $sku = (string) ($it['sku'] ?? '');
                     if (isset($costBySku[$sku])) {
@@ -751,12 +773,26 @@ final class TikTokAds
                 }
             }
             $sum = array_sum($lineRev) ?: 1;
+            $payout = null;
+            if (!$isCancel && !$skip) {
+                $f = $fin[(string) $o['order_id']] ?? null;
+                if ($f !== null) {
+                    $payout = $f[1];
+                    $finCount[$f[0] === 'SETTLED' ? 'settled' : 'est']++;
+                } elseif ($avgRatio !== null) {
+                    $payout = array_sum($lineRev) * $avgRatio;
+                    $finCount['avg']++;
+                } else {
+                    $finCount['none']++;
+                }
+            }
             foreach ($lineRev as $k => $v) {
                 $share = count($lineRev) > 1 ? $v / $sum : 1.0; // đơn nhiều nhóm thì chia theo giá trị
                 if ($isCancel) {
                     $real[$k]['cancelled'] += $share;
                 } elseif (!$skip) {
                     $real[$k]['rev'] += $v;
+                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v / $sum);
                     $real[$k]['orders'] += $share;
                 }
             }
@@ -775,8 +811,9 @@ final class TikTokAds
             }
             foreach ($ws as $k => $w) {
                 $share = ($groupTotal[$k] ?? 0) > 0 ? $w / $groupTotal[$k] : 0;
-                $g = $real[$k] ?? ['rev' => 0, 'orders' => 0, 'cancelled' => 0, 'cogs' => 0];
+                $g = $real[$k] ?? ['rev' => 0, 'payout' => 0, 'orders' => 0, 'cancelled' => 0, 'cogs' => 0];
                 $camps[$cid]['real_rev'] += $g['rev'] * $share;
+                $camps[$cid]['payout'] += $g['payout'] * $share;
                 $camps[$cid]['real_orders'] += $g['orders'] * $share;
                 $camps[$cid]['cancelled'] += $g['cancelled'] * $share;
                 $camps[$cid]['cogs'] += $g['cogs'] * $share;
@@ -786,10 +823,11 @@ final class TikTokAds
         }
 
         // --- Lãi lỗ, nhận định ---
-        $sum = ['budget' => 0.0, 'cost' => 0.0, 'tt_rev' => 0.0, 'tt_orders' => 0, 'real_rev' => 0.0, 'real_orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0, 'profit' => 0.0];
+        $sum = ['budget' => 0.0, 'cost' => 0.0, 'tt_rev' => 0.0, 'tt_orders' => 0, 'real_rev' => 0.0, 'payout' => 0.0, 'real_orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0, 'profit' => 0.0];
+        $feeKnown = $finCount['none'] === 0;
         $counts = ['all' => 0, 'loss' => 0, 'thin' => 0, 'good' => 0, 'up' => 0, 'idle' => 0];
         foreach ($camps as &$c) {
-            $c += self::judge($c, $fee, $vat);
+            $c += self::judge($c, $vat, $feeKnown);
             $counts[$c['verdict']]++;
             if ($c['verdict'] !== 'idle') {
                 $counts['all']++; // "Tất cả" = các chiến dịch có chạy quảng cáo trong khoảng ngày
@@ -797,14 +835,24 @@ final class TikTokAds
             if ($c['status'] === 'ENABLE' && $c['budget'] !== null) {
                 $sum['budget'] += $c['budget'];
             }
-            foreach (['cost', 'tt_rev', 'tt_orders', 'real_rev', 'real_orders', 'cancelled', 'cogs', 'profit'] as $k) {
+            foreach (['cost', 'tt_rev', 'tt_orders', 'real_rev', 'payout', 'real_orders', 'cancelled', 'cogs', 'profit'] as $k) {
                 $sum[$k] += $c[$k];
             }
         }
         unset($c);
         uasort($camps, static fn ($a, $b) => [$b['cost'], $b['status'] === 'ENABLE'] <=> [$a['cost'], $a['status'] === 'ENABLE']);
-        $sum['fee'] = $sum['real_rev'] * $fee;
+        $sum['fee'] = $sum['real_rev'] - $sum['payout']; // phí sàn + affiliate + vận chuyển... = khách trả − tiền về ví
         $sum['vat'] = $sum['real_rev'] * $vat;
+        $finErr = null;
+        $finAt = 0;
+        try {
+            foreach (TikTokShop::shops() as $sh) {
+                $fs = TikTokShop::finance((string) $sh['shop_id']);
+                $finErr ??= $fs['last_error'];
+                $finAt = max($finAt, $fs['synced_at']);
+            }
+        } catch (Throwable) {
+        }
 
         foreach ($spu as &$s) {
             $s['campaigns'] = implode(', ', $s['campaigns']);
@@ -830,17 +878,22 @@ final class TikTokAds
         return [
             'campaigns' => array_values($camps), 'counts' => $counts, 'sum' => $sum, 'spu' => $spu, 'hasSpu' => $hasSpu,
             'hourly' => $hourly, 'groups' => $groups, 'settings' => $set, 'rateError' => $rateError,
+            'fin' => $finCount, 'avgRatio' => $avgRatio, 'finError' => $finErr, 'finAt' => $finAt,
             'shopOrders' => $totalOrders, 'shopCancelled' => $totalCancelled,
             'missingCost' => array_slice($missingCost, 0, 20, true), 'missingCostCount' => count($missingCost),
         ];
     }
 
-    /** Lãi lỗ + nhận định cho 1 chiến dịch. */
-    public static function judge(array $c, float $fee, float $vat): array
+    /**
+     * Lãi lỗ + nhận định cho 1 chiến dịch. Doanh thu thực = tiền về ví (đã trừ phí sàn, affiliate, vận chuyển theo từng đơn).
+     * $feeKnown = false khi còn đơn chưa có số tiền về ví (chưa lấy được Finance API).
+     */
+    public static function judge(array $c, float $vat, bool $feeKnown = true): array
     {
-        $real = $c['real_rev'];
-        $profit = $real - $real * $fee - $real * $vat - $c['cogs'] - $c['cost'];
-        $margin = $real - $real * $fee - $real * $vat - $c['cogs']; // phần còn lại trước tiền QC
+        $gross = $c['real_rev'];
+        $real = $c['payout'] ?? $gross;
+        $margin = $real - $gross * $vat - $c['cogs']; // phần còn lại trước tiền QC
+        $profit = $margin - $c['cost'];
         $roasReal = $c['cost'] > 0 ? $real / $c['cost'] : null;
         $breakeven = $margin > 0 ? $real / $margin : null;
         $roiNeed = $breakeven !== null && $real > 0 && $c['tt_rev'] > 0 ? $breakeven * $c['tt_rev'] / $real : null;
@@ -876,8 +929,8 @@ final class TikTokAds
             } else {
                 $verdict = 'thin';
             }
-            // Thiếu giá vốn hoặc % phí sàn thì lãi đang bị tính cao hơn thật: không gợi ý hạ ROI mục tiêu.
-            $missing = array_filter([$c['cogs'] <= 0 && $real > 0 ? 'giá vốn' : null, $fee <= 0 ? '% phí sàn' : null]);
+            // Thiếu giá vốn hoặc tiền về ví thì lãi đang bị tính cao hơn thật: không gợi ý hạ ROI mục tiêu.
+            $missing = array_filter([$c['cogs'] <= 0 && $real > 0 ? 'giá vốn' : null, !$feeKnown ? 'tiền về ví (phí sàn) của một số đơn' : null]);
             if ($missing && $verdict !== 'loss') {
                 $suggest = null;
                 $tip = 'Chưa có ' . implode(' và ', $missing) . ' nên lãi đang cao hơn thực tế; nhập đủ rồi hãy chỉnh ROI.';
