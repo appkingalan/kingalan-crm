@@ -13,7 +13,7 @@
 
     function render() {
       var shown = rows.filter(function (r) {
-        var okF = state.f === 'all' || r.getAttribute('data-f') === state.f;
+        var okF = state.f === 'all' ? r.getAttribute('data-f') !== 'idle' : r.getAttribute('data-f') === state.f;
         var okQ = !state.q || (r.getAttribute('data-q') || r.textContent.toLowerCase()).indexOf(state.q) !== -1;
         return okF && okQ;
       });
