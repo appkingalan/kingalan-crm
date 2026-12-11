@@ -359,6 +359,51 @@ final class TikTokAds
         }
     }
 
+    /** Chẩn đoán (chỉ quản trị): gọi thử các API chính, trả về mã lỗi / cấu trúc dữ liệu (không lộ token). */
+    public static function diagnose(string $adv): array
+    {
+        $acc = self::account($adv) ?? throw new TikTokAdsError('Không có tài khoản ' . $adv);
+        $tok = (string) $acc['access_token'];
+        $stores = array_map('strval', array_keys(json_decode((string) ($acc['stores_json'] ?? ''), true) ?: []));
+        $cid = (string) (self::db()->query('SELECT campaign_id FROM tiktok_ads_campaigns WHERE advertiser_id = ' . self::db()->quote($adv) . ' LIMIT 1')->fetchColumn() ?: '');
+        $today = date('Y-m-d');
+        $tries = [
+            'store_list' => ['/gmv_max/store/list/', ['advertiser_id' => $adv]],
+            'gmv_campaign_get' => ['/gmv_max/campaign/get/', ['advertiser_id' => $adv, 'page_size' => 5, 'filtering' => ['gmv_max_promotion_types' => ['PRODUCT_GMV_MAX', 'LIVE_GMV_MAX']]]],
+            'campaign_get' => ['/campaign/get/', ['advertiser_id' => $adv, 'page_size' => 5]],
+            'gmv_info' => ['/campaign/gmv_max/info/', ['advertiser_id' => $adv, 'campaign_id' => $cid]],
+            'report_hour' => ['/gmv_max/report/get/', ['advertiser_id' => $adv, 'store_ids' => $stores, 'dimensions' => ['campaign_id', 'stat_time_hour'], 'metrics' => ['cost', 'gross_revenue', 'orders'], 'start_date' => $today, 'end_date' => $today, 'page_size' => 5]],
+            'report_day' => ['/gmv_max/report/get/', ['advertiser_id' => $adv, 'store_ids' => $stores, 'dimensions' => ['campaign_id', 'stat_time_day'], 'metrics' => ['cost', 'gross_revenue', 'orders'], 'start_date' => date('Y-m-d', strtotime('-6 day')), 'end_date' => $today, 'page_size' => 5]],
+            'report_item' => ['/gmv_max/report/get/', ['advertiser_id' => $adv, 'store_ids' => $stores, 'dimensions' => ['item_group_id', 'stat_time_day'], 'metrics' => ['cost', 'gross_revenue', 'orders'], 'start_date' => $today, 'end_date' => $today, 'page_size' => 5, 'filtering' => ['campaign_ids' => [$cid]]]],
+        ];
+        $out = ['stores' => $stores, 'sample_campaign' => $cid];
+        foreach ($tries as $k => [$path, $params]) {
+            try {
+                $d = self::call('GET', $path, $params, $tok);
+                $out[$k] = ['ok' => true, 'data' => self::trim($d)];
+            } catch (Throwable $e) {
+                $out[$k] = ['ok' => false, 'error' => $e->getMessage()];
+            }
+        }
+        return $out;
+    }
+
+    private static function trim(mixed $v, int $depth = 0): mixed
+    {
+        if (!is_array($v)) {
+            return is_string($v) && strlen($v) > 200 ? substr($v, 0, 200) . '…' : $v;
+        }
+        if ($depth > 5) {
+            return '…';
+        }
+        $isList = array_is_list($v);
+        $v = $isList ? array_slice($v, 0, 3) : $v;
+        foreach ($v as $k => $x) {
+            $v[$k] = self::trim($x, $depth + 1);
+        }
+        return $v;
+    }
+
     /** Báo cáo GMV Max (tự lật trang). */
     private static function report(string $adv, string $token, array $storeIds, array $dims, string $from, string $to): array
     {

@@ -280,7 +280,7 @@ if ($page === 'tiktok') {
 }
 
 // ---- Quảng cáo TikTok Shop (GMV Max) ----
-if (str_starts_with($page, 'tiktok-ads-')) {
+if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
     $back = static function (): string {
         $q = [];
         foreach (['from', 'to'] as $k) {
@@ -374,6 +374,22 @@ if (str_starts_with($page, 'tiktok-ads-')) {
         flash('tiktok-ads', 'bad|' . ($e instanceof TikTokAdsError ? $e->getMessage() : 'Lỗi: ' . $e->getMessage()));
     }
     redirect($back());
+}
+
+if ($page === 'tiktok-ads-check') {
+    if (!Perm::isAdmin()) {
+        deny($shared);
+    }
+    header('Content-Type: text/plain; charset=utf-8');
+    try {
+        foreach (TikTokAds::accounts() as $a) {
+            echo '=== ' . $a['advertiser_name'] . ' (' . $a['advertiser_id'] . ")\n";
+            echo json_encode(TikTokAds::diagnose((string) $a['advertiser_id']), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+        }
+    } catch (Throwable $e) {
+        echo 'Lỗi: ' . $e->getMessage();
+    }
+    exit;
 }
 
 if ($page === 'tiktok-ads') {
