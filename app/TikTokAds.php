@@ -876,6 +876,12 @@ final class TikTokAds
             } else {
                 $verdict = 'thin';
             }
+            // Thiếu giá vốn hoặc % phí sàn thì lãi đang bị tính cao hơn thật: không gợi ý hạ ROI mục tiêu.
+            $missing = array_filter([$c['cogs'] <= 0 && $real > 0 ? 'giá vốn' : null, $fee <= 0 ? '% phí sàn' : null]);
+            if ($missing && $verdict !== 'loss') {
+                $suggest = null;
+                $tip = 'Chưa có ' . implode(' và ', $missing) . ' nên lãi đang cao hơn thực tế; nhập đủ rồi hãy chỉnh ROI.';
+            }
         }
         return ['profit' => $profit, 'profit_pct' => $real > 0 ? $profit / $real * 100 : null, 'roas_real' => $roasReal, 'breakeven' => $breakeven,
             'roi_tt' => $c['cost'] > 0 ? $c['tt_rev'] / $c['cost'] : null, 'roi_need' => $roiNeed,
