@@ -32,6 +32,8 @@ $db->exec("UPDATE tiktok_shops SET access_token = 'bad' WHERE shop_id = 'FS'");
 $db->exec("DELETE FROM tiktok_settlements WHERE shop_id = 'FS'");
 $db->exec("DELETE FROM tiktok_finance_state WHERE shop_id = 'FS'");
 try { TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 60); $ok(false, 'bad token error'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), '105002'), 'bad token raises clear error'); }
+$db->exec("UPDATE tiktok_shops SET access_token = 'noscope' WHERE shop_id = 'FS'");
+try { TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 60); $ok(false, 'scope error'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), 'Finance Information') && !str_contains($e->getMessage(), 'Token hết hạn'), 'missing Finance scope explained'); }
 $db->exec("DELETE FROM tiktok_shops WHERE shop_id = 'FS'");
 echo $fails ? "FAILS: $fails\n" : "FINANCE OK\n";
 exit($fails ? 1 : 0);

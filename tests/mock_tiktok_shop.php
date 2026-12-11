@@ -7,6 +7,7 @@ $out = static function (array $data, int $code = 0, string $msg = 'Success'): ne
     echo json_encode(['code' => $code, 'message' => $msg, 'data' => $data]);
     exit;
 };
+if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') === 'noscope') { $out([], 105005, 'Access denied. This app has not been granted any access scope required by this endpoint. Add a required scope to the app, reauthorize it, and retry with a new access token.'); }
 if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') !== 'fin-tok') { $out([], 105002, 'Invalid access token'); }
 if (empty($q['sign']) || empty($q['shop_cipher'])) { $out([], 106001, 'sign / shop_cipher required'); }
 $tx = static fn (string $oid, string $p, float $rev, float $fee, float $aff, float $ship, float $set) => [
