@@ -47,12 +47,24 @@ switch ($path) {
             $list[] = ['dimensions' => ['campaign_id' => '1865786474782033', 'stat_time_hour' => $today . ' 09:00:00'], 'metrics' => ['cost' => '1', 'gross_revenue' => '60', 'orders' => '3']];
         } elseif ($dims === ['campaign_id', 'stat_time_day']) {
             $list = [['dimensions' => ['campaign_id' => '1880085452773394', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '258', 'gross_revenue' => '780', 'orders' => '8']]];
-        } elseif ($dims === ['campaign_id', 'item_group_id', 'stat_time_day']) {
-            $list = [
-                ['dimensions' => ['campaign_id' => '1880085452773394', 'item_group_id' => 'P1', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '200', 'gross_revenue' => '700', 'orders' => '7']],
-                ['dimensions' => ['campaign_id' => '1880085452773394', 'item_group_id' => 'P2', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '58', 'gross_revenue' => '80', 'orders' => '1']],
-                ['dimensions' => ['campaign_id' => '1865786474782033', 'item_group_id' => 'P3', 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => '1', 'gross_revenue' => '60', 'orders' => '3']],
+        } elseif ($dims === ['campaign_id']) {
+            // Danh sách chiến dịch qua báo cáo (thuộc tính campaign_name, operation_status...) khi không có quyền campaign/get
+            foreach (['1880085452773394' => ['Hana_2610', 258], '1865786474782033' => ['Sp lẻ - 2105', 1], '1824004281170946' => ['Hana Auto 1402', 0]] as $id => [$n, $c]) {
+                $list[] = ['dimensions' => ['campaign_id' => $id], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => '0', 'orders' => '0', 'campaign_name' => $n, 'operation_status' => 'ENABLE']];
+            }
+        } elseif (in_array('item_group_id', $dims, true)) {
+            // Giống TikTok thật: báo cáo theo sản phẩm bắt buộc lọc đúng 1+ chiến dịch
+            $cids = json_decode($q['filtering'] ?? '{}', true)['campaign_ids'] ?? [];
+            if (!$cids || $dims !== ['item_group_id', 'stat_time_day']) { $out([], 40002, 'Item level report must have at least 1 campaign ID'); }
+            $all = [
+                '1880085452773394' => [['P1', 200, 700, 7], ['P2', 58, 80, 1]],
+                '1865786474782033' => [['P3', 1, 60, 3]],
             ];
+            foreach ($cids as $cid) {
+                foreach ($all[$cid] ?? [] as [$pid, $c, $r, $o]) {
+                    $list[] = ['dimensions' => ['item_group_id' => $pid, 'stat_time_day' => $today . ' 00:00:00'], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o]];
+                }
+            }
         }
         $out(['list' => $list, 'page_info' => ['page' => 1, 'total_page' => 1]]);
     case '/campaign/gmv_max/update/':
