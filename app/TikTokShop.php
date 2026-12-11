@@ -288,12 +288,12 @@ final class TikTokShop
     {
         $m = strtolower($message);
         $hint = match (true) {
+            str_contains($m, 'scope') || str_contains($m, 'access denied') || str_contains($m, 'permission') || str_contains($m, 'not authorized') || str_contains($m, 'unauthorized') => 'App chưa được cấp quyền API này: vào partner.tiktokshop.com > App & Service > app CRM > Manage API, tích quyền Order Information / Product Basic / Finance Information rồi bấm "Kết nối thêm shop" để shop cấp quyền lại.',
             str_contains($m, 'sign') => 'Sai TIKTOK_APP_KEY / TIKTOK_APP_SECRET trong .env (App secret mới đổi cần chờ khoảng 10 phút).',
             str_contains($m, 'app_key') || str_contains($m, 'app key') || str_contains($m, 'app_secret') => 'App key / App secret trong .env không đúng.',
             str_contains($m, 'auth_code') || str_contains($m, 'auth code') || str_contains($m, 'authorization code') => 'Mã cấp quyền đã hết hạn hoặc đã dùng, bấm "Kết nối TikTok Shop" lại.',
             str_contains($m, 'refresh') => 'Kết nối đã hết hạn, bấm "Kết nối TikTok Shop" lại.',
             str_contains($m, 'access token') || str_contains($m, 'access_token') || str_contains($m, 'expired') => 'Token hết hạn, bấm "Kết nối TikTok Shop" lại.',
-            str_contains($m, 'scope') || str_contains($m, 'permission') || str_contains($m, 'not authorized') || str_contains($m, 'unauthorized') => 'App chưa được cấp quyền API này: vào partner.tiktokshop.com > App & Service > app CRM > Manage API, tích quyền Order Information / Product Basic / Finance Information rồi bấm "Kết nối thêm shop" để shop cấp quyền lại.',
             str_contains($m, 'cipher') => 'Mã shop (shop_cipher) không hợp lệ, bấm "Kết nối TikTok Shop" lại.',
             str_contains($m, 'too many') || str_contains($m, 'rate') => 'Gọi quá nhanh, chờ 1 phút rồi bấm lại.',
             default => '',
