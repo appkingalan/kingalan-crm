@@ -20,5 +20,11 @@ foreach ($orders as [$id, $st, $items]) {
     $total = array_sum(array_map(static fn ($i) => $i['price'] * $i['qty'], $items));
     $ins->execute(['S1', $id, $st, $total, count($items), json_encode($items), $t, $t]);
 }
+// Tiền về ví: O1–O6 đã quyết toán (về ví 80%), O8 TikTok ước tính, O9 chưa có số (tạm tính theo TB 30 ngày = 80%)
+$fin = $db->prepare('REPLACE INTO tiktok_settlements (shop_id, order_id, status, revenue, fee_tax, affiliate, settlement, order_create_time) VALUES (?,?,?,?,?,?,?,?)');
+foreach (range(1, 6) as $i) {
+    $fin->execute(['S1', 'O' . $i, 'SETTLED', 250000, 30000, 20000, 200000, $t]);
+}
+$fin->execute(['S1', 'O8', 'UNSETTLED', 200000, 30000, 10000, 160000, $t]);
 Records::pdo()->exec("INSERT IGNORE INTO ka_products (sku, name, cost, tiktok_sku, status) VALUES ('QP-HANA','Serum Hana Heal',50000,'SKU-A','Đang bán'),('QP-BONG','Bông Dermapad',10000,'SKU-C','Đang bán')");
 echo "seeded\n";

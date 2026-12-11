@@ -299,12 +299,12 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Yêu cầu hỗ trợ được giao → báo nhân viên nhận.
-- Quảng cáo TikTok: doanh thu thực = đơn TikTok Shop trong CRM (trừ đơn huỷ / chưa thanh toán), chia cho chiến dịch theo tỉ lệ doanh thu TikTok báo của từng nhóm sản phẩm; giá vốn lấy từ Sản phẩm / SKU; lãi = doanh thu thực − phí sàn − VAT − giá vốn − chi QC.
+- Quảng cáo TikTok: doanh thu thực = tiền về ví của đơn TikTok Shop (TikTok Shop Finance API: đơn đã quyết toán lấy số thật, đơn chưa quyết toán lấy số TikTok ước tính, đơn chưa có số thì tạm tính theo tỉ lệ tiền về ví thực trung bình 30 ngày), đã trừ phí sàn, affiliate, vận chuyển của từng đơn; chia cho chiến dịch theo tỉ lệ doanh thu TikTok báo của từng nhóm sản phẩm; giá vốn lấy từ Sản phẩm / SKU; lãi = tiền về ví − VAT − giá vốn − chi QC.
 
 ### Lưu ý
 
 - Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.
-- Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Nhập % phí sàn và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.
+- Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Tiền về ví cần quyền Finance Information của app TikTok Shop. Nhập VAT và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.
 
 **Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee)
 

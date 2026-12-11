@@ -178,8 +178,8 @@ return [
             'Quảng cáo TikTok (GMV Max): kết nối tài khoản quảng cáo, chọn khoảng ngày rồi bấm Xem. Bảng Chiến dịch so chi QC với đơn thực trong CRM; lọc Đang lỗ / Lãi mỏng / Lãi tốt / Nên tăng, bấm tiêu đề cột để sắp xếp.',
             'Sửa ngân sách ngày, ROI mục tiêu, Tạm dừng / Bật ngay trên bảng (quản lý trở lên, tối đa 6 lần mỗi chiến dịch mỗi ngày). Bảng Theo sản phẩm: chọn nhóm cho từng sản phẩm để chia doanh thu thực đúng chiến dịch.',
         ],
-        'auto' => ['Yêu cầu hỗ trợ được giao → báo nhân viên nhận.', 'Quảng cáo TikTok: doanh thu thực = đơn TikTok Shop trong CRM (trừ đơn huỷ / chưa thanh toán), chia cho chiến dịch theo tỉ lệ doanh thu TikTok báo của từng nhóm sản phẩm; giá vốn lấy từ Sản phẩm / SKU; lãi = doanh thu thực − phí sàn − VAT − giá vốn − chi QC.'],
-        'note' => ['Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.', 'Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Nhập % phí sàn và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.'],
+        'auto' => ['Yêu cầu hỗ trợ được giao → báo nhân viên nhận.', 'Quảng cáo TikTok: doanh thu thực = tiền về ví của đơn TikTok Shop (TikTok Shop Finance API: đơn đã quyết toán lấy số thật, đơn chưa quyết toán lấy số TikTok ước tính, đơn chưa có số thì tạm tính theo tỉ lệ tiền về ví thực trung bình 30 ngày), đã trừ phí sàn, affiliate, vận chuyển của từng đơn; chia cho chiến dịch theo tỉ lệ doanh thu TikTok báo của từng nhóm sản phẩm; giá vốn lấy từ Sản phẩm / SKU; lãi = tiền về ví − VAT − giá vốn − chi QC.'],
+        'note' => ['Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.', 'Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Tiền về ví cần quyền Finance Information của app TikTok Shop. Nhập VAT và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.'],
         'links' => [['Tổng quan TMĐT', 'tmdt', []], ['TikTok Shop', 'tiktok', []], ['Quảng cáo TikTok', 'tiktok-ads', []], ['Shopee', 'shopee', []]],
     ],
     'noi-dung' => [

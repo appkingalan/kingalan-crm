@@ -144,7 +144,13 @@ TIKTOK_ADS_SECRET=</pre></li>
         <?php
         $warns = [];
         if ($d['rateError']) { $warns[] = e($d['rateError']); }
-        if ($set['fee_pct'] <= 0) { $warns[] = 'Chưa nhập <b>% phí sàn TikTok</b> ở Cài đặt cuối trang, lãi đang chưa trừ phí sàn.'; }
+        $fc = $d['fin'];
+        if ($d['finError']) {
+            $warns[] = '<b>Chưa lấy được tiền về ví từ TikTok Shop</b>: ' . e($d['finError']);
+        }
+        if ($fc['none'] > 0) {
+            $warns[] = num($fc['none']) . ' đơn chưa có số tiền về ví nên đang tính bằng giá trị đơn (chưa trừ phí sàn, affiliate). Bấm <b>Đồng bộ ngay</b> ở <a class="gold" href="' . e(url('tiktok')) . '">TikTok Shop</a> để lấy.';
+        }
         if ($d['missingCostCount'] > 0) {
             $miss = array_slice($d['missingCost'], 0, 5, true);
             $warns[] = num($d['missingCostCount']) . ' SKU bán ra chưa có <b>giá vốn</b> nên lãi chưa trừ giá vốn của chúng ('
@@ -156,16 +162,23 @@ TIKTOK_ADS_SECRET=</pre></li>
 
         <?php
         $roiTt = $s['cost'] > 0 ? $s['tt_rev'] / $s['cost'] : null;
-        $roasReal = $s['cost'] > 0 ? $s['real_rev'] / $s['cost'] : null;
+        $roasReal = $s['cost'] > 0 ? $s['payout'] / $s['cost'] : null;
+        $feeParts = array_filter([
+            $fc['settled'] ? num($fc['settled']) . ' đơn đã quyết toán' : null,
+            $fc['est'] ? num($fc['est']) . ' đơn TikTok ước tính' : null,
+            $fc['avg'] ? num($fc['avg']) . ' đơn tạm tính theo TB 30 ngày (' . num((1 - (float) $d['avgRatio']) * 100, 1) . '%)' : null,
+            $fc['none'] ? num($fc['none']) . ' đơn chưa có số' : null,
+        ]);
+        $feeNote = 'phí sàn + affiliate + vận chuyển từng đơn' . ($feeParts ? ': ' . implode(' · ', $feeParts) : '');
         $cards = [
-            ['coins', 'Chi phí quảng cáo', $money($s['cost']), $pct($s['cost'], $s['real_rev']) . ' doanh thu thực', ''],
-            ['trending', 'Doanh thu thực', $money($s['real_rev']), 'TikTok báo ' . money_short($s['tt_rev']) . ($s['tt_rev'] > 0 ? ' · thực ≈ ' . num($s['real_rev'] / $s['tt_rev'], 2) . '×' : ''), ''],
+            ['coins', 'Chi phí quảng cáo', $money($s['cost']), $pct($s['cost'], $s['payout']) . ' tiền về ví', ''],
+            ['trending', 'Doanh thu thực (tiền về ví)', $money($s['payout']), 'khách trả ' . money_short($s['real_rev']) . ' · TikTok báo ' . money_short($s['tt_rev']), ''],
             ['package', 'Đơn thực / TikTok báo', num(round($s['real_orders'])) . ' / ' . num($s['tt_orders']), 'huỷ ' . num(round($s['cancelled'])) . ' · tỉ lệ huỷ ' . $pct($s['cancelled'], $s['real_orders'] + $s['cancelled']), ''],
-            ['target', 'ROAS thực / ROI TikTok', $r2($roasReal) . ' / ' . $r2($roiTt), 'ROAS thực = doanh thu thực ÷ chi QC', ''],
-            ['package', 'Giá vốn sản phẩm', $money($s['cogs']), $pct($s['cogs'], $s['real_rev']) . ' doanh thu' . ($s['real_orders'] >= 1 ? ' · ' . $money($s['cogs'] / $s['real_orders']) . '/đơn' : ''), ''],
-            ['store', 'Phí sàn ' . num($set['fee_pct'], 2) . '%', $money($s['fee']), 'theo % phí sàn ở Cài đặt', ''],
-            ['file', 'Thuế VAT ' . num($set['vat_pct'], 0) . '%', $money($s['vat']), 'đã trừ vào lãi', ''],
-            ['wallet', 'Lãi sau phí, vốn, QC, VAT', $money($s['profit']), $pct($s['profit'], $s['real_rev']) . ' doanh thu thực', $s['profit'] >= 0 ? 'pos' : 'neg'],
+            ['target', 'ROAS thực / ROI TikTok', $r2($roasReal) . ' / ' . $r2($roiTt), 'ROAS thực = tiền về ví ÷ chi QC', ''],
+            ['package', 'Giá vốn sản phẩm', $money($s['cogs']), $pct($s['cogs'], $s['payout']) . ' tiền về ví' . ($s['real_orders'] >= 1 ? ' · ' . $money($s['cogs'] / $s['real_orders']) . '/đơn' : ''), ''],
+            ['store', 'Phí sàn thực ' . $pct($s['fee'], $s['real_rev']), $money($s['fee']), $feeNote, ''],
+            ['file', 'Thuế VAT ' . num($set['vat_pct'], 0) . '%', $money($s['vat']), num($set['vat_pct'], 0) . '% giá trị đơn khách trả', ''],
+            ['wallet', 'Lãi sau phí, vốn, QC, VAT', $money($s['profit']), $pct($s['profit'], $s['payout']) . ' tiền về ví', $s['profit'] >= 0 ? 'pos' : 'neg'],
         ];
         ?>
         <div class="tta-kpis">
@@ -202,7 +215,7 @@ TIKTOK_ADS_SECRET=</pre></li>
                         <th class="num" data-sort="n">Ngân sách<small>ROI mục tiêu</small></th>
                         <th class="num" data-sort="n">Chi QC<small>% doanh thu</small></th>
                         <th class="num" data-sort="n">TikTok báo<small>ROI TikTok</small></th>
-                        <th class="num" data-sort="n">Doanh thu thực<small>đơn thực</small></th>
+                        <th class="num" data-sort="n">Doanh thu thực<small>tiền về ví · đơn</small></th>
                         <th class="num" data-sort="n">ROAS thực<small>hoà vốn · ROI cần</small></th>
                         <th class="num" data-sort="n">Lãi ước tính</th>
                         <th>Nhận định</th>
@@ -237,9 +250,9 @@ TIKTOK_ADS_SECRET=</pre></li>
                                 <span class="tta-ed"><?= $money($c['budget']) ?><?= $canEdit ? $edit($c, 'budget', 'Ngân sách ngày (đ)', $c['budget'] !== null ? num(round($c['budget'])) : '', 'numeric', $left) : '' ?></span>
                                 <span class="tta-ed sub">ROI <?= $r2($c['roas_bid']) ?><?= $canEdit ? $edit($c, 'roas_bid', 'ROI mục tiêu', $c['roas_bid'] !== null ? num($c['roas_bid'], 2) : '', 'decimal', $left) : '' ?></span>
                             </td>
-                            <td class="num" data-l="Chi QC" data-v="<?= $c['cost'] ?>"><b><?= $money($c['cost']) ?></b><small><?= $pct($c['cost'], $c['real_rev']) ?></small></td>
+                            <td class="num" data-l="Chi QC" data-v="<?= $c['cost'] ?>"><b><?= $money($c['cost']) ?></b><small><?= $pct($c['cost'], $c['payout']) ?></small></td>
                             <td class="num" data-l="TikTok báo" data-v="<?= $c['tt_rev'] ?>"><?= $money($c['tt_rev']) ?><small><?= num($c['tt_orders']) ?> đơn · ROI <b class="gold-t"><?= $r2($c['roi_tt']) ?></b></small></td>
-                            <td class="num" data-l="Doanh thu thực" data-v="<?= $c['real_rev'] ?>"><b><?= $money($c['real_rev']) ?></b><small><?= num(round($c['real_orders'])) ?> đơn<?= round($c['cancelled']) > 0 ? ' · huỷ ' . num(round($c['cancelled'])) : '' ?></small></td>
+                            <td class="num" data-l="Tiền về ví" data-v="<?= $c['payout'] ?>" title="Khách trả <?= e($money($c['real_rev'])) ?>"><b><?= $money($c['payout']) ?></b><small><?= num(round($c['real_orders'])) ?> đơn<?= round($c['cancelled']) > 0 ? ' · huỷ ' . num(round($c['cancelled'])) : '' ?> · phí <?= $pct($c['real_rev'] - $c['payout'], $c['real_rev']) ?></small></td>
                             <td class="num" data-l="ROAS thực" data-v="<?= (float) ($c['roas_real'] ?? 0) ?>"><b class="<?= $c['roas_real'] !== null && $c['breakeven'] !== null ? ($c['roas_real'] >= $c['breakeven'] ? 'up' : 'down') : '' ?>"><?= $r2($c['roas_real']) ?></b><small>hoà vốn <?= $r2($c['breakeven']) ?> · cần <?= $r2($c['roi_need']) ?></small></td>
                             <td class="num" data-l="Lãi ước tính" data-v="<?= $c['profit'] ?>"><b class="<?= $c['profit'] >= 0 ? 'up' : 'down' ?>"><?= $money($c['profit']) ?></b><?php if ($c['profit_pct'] !== null): ?><small><?= num($c['profit_pct']) ?>%</small><?php endif; ?></td>
                             <td class="tta-verdict" data-l="Nhận định">
@@ -265,7 +278,7 @@ TIKTOK_ADS_SECRET=</pre></li>
                         <td class="num" data-l="Ngân sách"><?= $money($s['budget']) ?></td>
                         <td class="num" data-l="Chi QC"><b><?= $money($s['cost']) ?></b></td>
                         <td class="num" data-l="TikTok báo"><?= $money($s['tt_rev']) ?><small><?= num($s['tt_orders']) ?> đơn · ROI <b class="gold-t"><?= $r2($roiTt) ?></b></small></td>
-                        <td class="num" data-l="Doanh thu thực"><b><?= $money($s['real_rev']) ?></b><small><?= num(round($s['real_orders'])) ?> đơn</small></td>
+                        <td class="num" data-l="Tiền về ví"><b><?= $money($s['payout']) ?></b><small><?= num(round($s['real_orders'])) ?> đơn · phí <?= $pct($s['fee'], $s['real_rev']) ?></small></td>
                         <td class="num" data-l="ROAS thực"><b><?= $r2($roasReal) ?></b></td>
                         <td class="num" data-l="Lãi ước tính"><b class="<?= $s['profit'] >= 0 ? 'up' : 'down' ?>"><?= $money($s['profit']) ?></b></td>
                         <td class="tta-verdict"></td>
@@ -275,8 +288,9 @@ TIKTOK_ADS_SECRET=</pre></li>
             </div>
             <details class="tta-note">
                 <summary>Cách tính</summary>
-                <p>Doanh thu / đơn / giá vốn thực của mỗi nhóm sản phẩm (đơn TikTok Shop trong CRM, trừ đơn huỷ và chưa thanh toán) được chia cho các chiến dịch theo tỉ lệ doanh thu TikTok báo của nhóm đó.
-                    Hoà vốn = doanh thu thực ÷ (doanh thu thực − phí sàn <?= num($set['fee_pct'], 2) ?>% − giá vốn − VAT <?= num($set['vat_pct'], 0) ?>%). "ROI cần" = ROI TikTok phải báo để chiến dịch hoà vốn.
+                <p>Doanh thu thực = tiền về ví của từng đơn TikTok Shop (trừ đơn huỷ và chưa thanh toán), đã trừ phí sàn, phí thanh toán, affiliate, vận chuyển theo đúng từng đơn: đơn đã quyết toán lấy số thật, đơn chưa quyết toán lấy số TikTok ước tính, đơn chưa có số thì tạm tính theo tỉ lệ tiền về ví thực trung bình 30 ngày gần nhất.
+                    Tiền về ví / đơn / giá vốn của mỗi nhóm sản phẩm được chia cho các chiến dịch theo tỉ lệ doanh thu TikTok báo của nhóm đó.
+                    Hoà vốn = tiền về ví ÷ (tiền về ví − giá vốn − VAT <?= num($set['vat_pct'], 0) ?>% giá trị đơn). "ROI cần" = ROI TikTok phải báo để chiến dịch hoà vốn.
                     Gợi ý ROI mục tiêu = ROI cần × 1,2 (chừa ~20% lãi). Mỗi chiến dịch sửa tối đa <?= TikTokAds::MAX_EDITS_PER_DAY ?> lần/ngày vì sửa liên tục làm TikTok phải học lại.
                     Chiến dịch không tiêu tiền trong khoảng ngày được ẩn, bấm "Không chạy" để xem.
                     <?php if (!$d['hasSpu'] && $d['counts']['all']): ?><br><b>Chưa có số liệu theo sản phẩm từ TikTok:</b> đang chia doanh thu thực theo danh sách sản phẩm của từng chiến dịch.<?php endif; ?></p>
@@ -362,14 +376,13 @@ TIKTOK_ADS_SECRET=</pre></li>
             <?php if ($canEdit): ?>
                 <form method="post" action="<?= e(url('tiktok-ads-settings')) ?>" class="tta-set"><?= $hidden() ?>
                     <label>Tỉ giá 1 USD = (đ)<input name="usd_rate" inputmode="numeric" value="<?= $set['usd_rate'] > 0 ? e(num($set['usd_rate'])) : '' ?>" placeholder="VD: 27.000"></label>
-                    <label>Phí sàn TikTok (% doanh thu)<input name="fee_pct" inputmode="decimal" value="<?= e(num($set['fee_pct'], 2)) ?>"></label>
                     <label>Thuế VAT (% doanh thu)<input name="vat_pct" inputmode="decimal" value="<?= e(num($set['vat_pct'], 0)) ?>"></label>
                     <button class="btn-gold sm" type="submit">Lưu</button>
                 </form>
             <?php else: ?>
-                <p class="muted">Tỉ giá 1 USD = <?= $set['usd_rate'] > 0 ? num($set['usd_rate']) . 'đ' : 'chưa nhập' ?> · Phí sàn <?= num($set['fee_pct'], 2) ?>% · VAT <?= num($set['vat_pct'], 0) ?>%. Chỉ quản lý được sửa.</p>
+                <p class="muted">Tỉ giá 1 USD = <?= $set['usd_rate'] > 0 ? num($set['usd_rate']) . 'đ' : 'chưa nhập' ?> · VAT <?= num($set['vat_pct'], 0) ?>%. Chỉ quản lý được sửa.</p>
             <?php endif; ?>
-            <p class="tta-hint">Tỉ giá chỉ dùng khi tài khoản quảng cáo tính bằng USD. Phí sàn lấy theo % trung bình trên bảng đối soát TikTok Shop gần nhất (phí cố định + phí thanh toán + phí dịch vụ + phí affiliate).</p>
+            <p class="tta-hint">Tỉ giá chỉ dùng khi tài khoản quảng cáo tính bằng USD. Phí sàn không cần nhập: lấy theo từng đơn từ TikTok Shop (tiền về ví)<?= $d['finAt'] ? ', cập nhật lúc ' . e(date('H:i d/m', $d['finAt'])) : '' ?>.</p>
         </section>
     <?php endif; ?>
 </div>

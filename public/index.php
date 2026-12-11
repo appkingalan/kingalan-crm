@@ -249,7 +249,9 @@ if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect'], true
                 flash('tiktok', 'ok|Đang đồng bộ: đã lấy ' . $_SESSION['tiktok_total'] . ' đơn, đang chạy tiếp, anh để nguyên trang này…');
                 redirect(url('tiktok', ['tiep' => $shopId]));
             }
-            flash('tiktok', 'ok|Đồng bộ xong: ' . $_SESSION['tiktok_total'] . ' đơn hàng, ' . $r['products'] . ' SKU sản phẩm.');
+            $finErr = TikTokShop::finance($shopId)['last_error'];
+            flash('tiktok', 'ok|Đồng bộ xong: ' . $_SESSION['tiktok_total'] . ' đơn hàng, ' . $r['products'] . ' SKU sản phẩm'
+                . ($finErr ? '. Chưa lấy được tiền về ví: ' . $finErr : ', tiền về ví ' . $r['finance'] . ' đơn.'));
         }
     } catch (Throwable $e) {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -359,9 +361,8 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 $numIn = static fn (string $k): string => (string) max(0, (float) str_replace(',', '.', str_replace('.', '', (string) ($_POST[$k] ?? '0'))));
                 $pct = static fn (string $k): string => (string) max(0, min(100, (float) str_replace(',', '.', (string) ($_POST[$k] ?? '0'))));
                 Settings::set('tiktok_usd_rate', $numIn('usd_rate'));
-                Settings::set('tiktok_fee_pct', $pct('fee_pct'));
                 Settings::set('tiktok_vat_pct', $pct('vat_pct'));
-                Records::log('Cài đặt QC TikTok', 'tiktok_ads', 0, 'Tỉ giá ' . $numIn('usd_rate') . ', phí sàn ' . $pct('fee_pct') . '%, VAT ' . $pct('vat_pct') . '%');
+                Records::log('Cài đặt QC TikTok', 'tiktok_ads', 0, 'Tỉ giá ' . $numIn('usd_rate') . ', VAT ' . $pct('vat_pct') . '%');
                 flash('tiktok-ads', 'ok|Đã lưu cài đặt.');
                 break;
             default:
