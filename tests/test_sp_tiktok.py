@@ -12,7 +12,7 @@ def login(u,p):
 login('hoang','matkhau123')
 h=get('?p=ql&e=products'); ok('Lấy SKU từ TikTok Shop' in h and not bad(h),'button on products list')
 r,u=post('?p=sp-tiktok',{},h)
-ok('thêm mới 4 sản phẩm, cập nhật 3 sản phẩm có sẵn' in r and '0 SKU đã có đủ' in r,'import counts (new B, K5, SRM-100, SRM-200; QP-COMBO linked; A/C get missing price)')
+ok('thêm mới 6 sản phẩm, cập nhật 3 sản phẩm có sẵn' in r and '0 SKU đã có đủ' in r,'import counts (new B, K5, SRM-100, SRM-200; QP-COMBO linked; A/C get missing price)')
 r,u=post('?p=sp-tiktok',{},r); ok('thêm mới 0 sản phẩm, cập nhật 0' in r,'second run creates no duplicates')
 h=get('?p=ql&e=products&q=SKU-B'); ok('Kem chống nắng UmiSun' in h,'new product listed')
 m=re.search(r'href="/\?p=ql&amp;e=products&amp;id=(\d+)&amp;',h); pid=m.group(1) if m else '0'
@@ -27,6 +27,23 @@ h=get('?p=ql&e=products&q=QP-COMBO'); ok('Combo mini (tự nhập)' in h and 'Co
 m=re.search(r'href="/\?p=ql&amp;e=products&amp;id=(\d+)&amp;',h); f=get('?p=ql&e=products&id='+(m.group(1) if m else '0'))
 ok(re.search(r'name="cost"[^>]*value="70[.,]?000"',f) is not None and re.search(r'name="tiktok_sku"[^>]*value="QP-COMBO"',f) is not None,'own cost kept, tiktok sku linked')
 h=get('?p=nhat-ky&e=products'); ok('từ TikTok Shop' in h,'activity log')
+# Giá vốn theo quy cách: mặc định 13.000đ/gói, 23.000đ/hộp, tự áp khi lấy SKU
+def cost_of(q):
+    h=get('?p=ql&e=products&q='+q); m=re.search(r'href="/\?p=ql&amp;e=products&amp;id=(\d+)&amp;',h)
+    f=get('?p=ql&e=products&id='+(m.group(1) if m else '0')); m=re.search(r'name="cost"[^>]*value="([^"]*)"',f); return m.group(1) if m else None
+ok(cost_of('BTT-G1')=='13.000' and cost_of('BTT-C4')=='52.000','auto cost: 1 gói from order item model, combo 4 gói x13k')
+ok(cost_of('SRM-100')=='','non-cotton product left empty')
+h=get('?p=ql&e=products'); ok('Giá vốn tự tính theo quy cách' in h,'cost rule panel')
+r,u=post('?p=gia-von-quy-cach',{'scope':'bông tẩy trang','unit[]':['gói','hộp',''],'unit_cost[]':['15.000','23.000','']},h)
+ok('Điền giá vốn cho 2 SKU' in r and cost_of('BTT-C4')=='60.000','new unit cost re-applied to auto-filled SKUs')
+# giá sửa tay được giữ
+h=get('?p=ql&e=products&q=BTT-G1'); pid=re.search(r'href="/\?p=ql&amp;e=products&amp;id=(\d+)&amp;',h).group(1)
+f=get('?p=ql&e=products&id='+pid)
+data={k:v for k,v in re.findall(r'<input[^>]*name="([a-z_]+)"[^>]*value="([^"]*)"',f)}
+data.update({'e':'products','id':pid,'name':'Bông Tẩy Trang Quốc Dân','cost':'11.000','status':'Đang bán'})
+r,u=post('?p=ql-save',data,f)
+r,u=post('?p=gia-von-quy-cach',{'scope':'bông tẩy trang','unit[]':['gói','hộp'],'unit_cost[]':['14.000','23.000']},get('?p=ql&e=products'))
+ok(cost_of('BTT-G1')=='11.000' and cost_of('BTT-C4')=='56.000' and 'giữ nguyên 1 SKU' in r,'manual cost kept, auto ones updated')
 # GET không làm gì; nhân viên không có phân hệ kho thì bị chặn
 r=get('?p=sp-tiktok'); ok('Sản phẩm / SKU' in r,'GET just redirects')
 print('FAILS:',len(FAILS))

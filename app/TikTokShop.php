@@ -177,6 +177,10 @@ final class TikTokShop
                 synced_at INT UNSIGNED NOT NULL DEFAULT 0,
                 last_error TEXT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $has = $pdo->query("SHOW COLUMNS FROM tiktok_products LIKE 'variant'")->fetch();
+            if (!$has) {
+                $pdo->exec("ALTER TABLE tiktok_products ADD COLUMN variant VARCHAR(255) NOT NULL DEFAULT ''"); // tên phân loại (vd Combo 4 gói)
+            }
             self::$tablesReady = true;
         }
         return $pdo;
@@ -676,9 +680,9 @@ final class TikTokShop
         $pageToken = '';
         $count = 0;
         $st = self::db()->prepare('INSERT INTO tiktok_products
-                (shop_id, sku_id, product_id, title, seller_sku, product_status, price, currency, stock, update_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE product_id = VALUES(product_id), title = VALUES(title), seller_sku = VALUES(seller_sku),
+                (shop_id, sku_id, product_id, title, seller_sku, product_status, price, currency, stock, update_time, variant)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE product_id = VALUES(product_id), variant = IF(VALUES(variant) <> \'\', VALUES(variant), variant), title = VALUES(title), seller_sku = VALUES(seller_sku),
                     product_status = VALUES(product_status), price = VALUES(price), currency = VALUES(currency),
                     stock = VALUES(stock), update_time = VALUES(update_time)');
         do {
@@ -703,6 +707,7 @@ final class TikTokShop
                         mb_substr((string) ($sku['seller_sku'] ?? ''), 0, 120), (string) ($p['status'] ?? ''),
                         $price === null || $price === '' ? null : (float) $price, (string) ($sku['price']['currency'] ?? 'VND'),
                         $stock, (int) ($p['update_time'] ?? 0),
+                        mb_substr(implode(' / ', array_filter(array_map(static fn ($a) => (string) ($a['value_name'] ?? ''), $sku['sales_attributes'] ?? []))), 0, 255),
                     ]);
                     $count++;
                 }
@@ -799,7 +804,7 @@ final class TikTokShop
                 continue;
             }
             $title = trim((string) $r['title']) !== '' ? trim((string) $r['title']) : $key;
-            $name = ($perProduct[$r['product_id']] ?? 1) > 1 ? $title . ' – ' . $key : $title;
+            $name = ($perProduct[$r['product_id']] ?? 1) > 1 ? $title . ' – ' . $key : $title; // đuôi " – mã" dùng để nhận SKU nhiều phân loại
             $sell = in_array($r['product_status'], ['ACTIVATE', 'LIVE'], true);
             $ins->execute([mb_substr($key, 0, 255), mb_substr($name, 0, 255), self::guessBrand($title), 'Hộp', $price, 10, mb_substr($key, 0, 255),
                 $sell ? 'Đang bán' : 'Ngừng', 'Đồng bộ từ TikTok Shop (sản phẩm ' . $r['product_id'] . ', SKU ' . $r['sku_id'] . ').', $by]);
@@ -807,6 +812,11 @@ final class TikTokShop
             $map[$lk] = ['id' => $id, 'sku' => $key, 'tiktok_sku' => $key, 'price' => $price];
             Records::log('tao', 'products', $id, 'Tạo sản phẩm "' . $name . '" từ TikTok Shop');
             $out['created']++;
+        }
+        try {
+            CostRules::apply(); // SKU bông mới => tự có giá vốn theo quy cách
+        } catch (Throwable $e) {
+            error_log('CostRules: ' . $e->getMessage());
         }
         return $out;
     }

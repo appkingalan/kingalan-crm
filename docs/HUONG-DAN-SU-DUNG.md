@@ -216,7 +216,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 2. Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.
 3. Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).
 4. Bấm "Lấy SKU từ TikTok Shop" ở danh sách sản phẩm: mọi SKU trên TikTok Shop (trừ SKU đã xoá) được thêm vào, giá vốn để trống để anh nhập dần; sản phẩm đã có chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống, không ghi đè. Mỗi lần đồng bộ TikTok Shop cũng tự thêm SKU mới.
-5. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
+5. Giá vốn tự tính theo quy cách (quản lý): mở mục này trên danh sách sản phẩm, đặt giá vốn mỗi gói / hộp (mặc định bông tẩy trang 13.000đ/gói, 23.000đ/hộp) rồi bấm "Lưu & áp dụng". Combo tự nhân theo số gói/hộp đọc từ tên phân loại TikTok, mã SKU hoặc tên; giá sửa tay được giữ, combo lẫn sản phẩm khác để nhập tay.
+6. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
 
 ### Hệ thống tự làm
 

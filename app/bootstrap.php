@@ -33,6 +33,7 @@ require APP_PATH . '/Shopee.php';
 require APP_PATH . '/TikTokShop.php';
 require APP_PATH . '/TikTokAds.php';
 require APP_PATH . '/AutoSync.php';
+require APP_PATH . '/CostRules.php';
 
 load_env(BASE_PATH . '/.env');
 
