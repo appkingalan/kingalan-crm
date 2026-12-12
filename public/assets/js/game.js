@@ -167,14 +167,22 @@
   }
 
   const GAMES = { caro: ['Cờ caro', caro], 'lat-the': ['Lật thẻ trí nhớ', memo] };
+  // Trò trong game-more.js: hàm (ctx) => dọn dẹp (dừng vòng lặp vẽ, gỡ phím).
+  Object.entries(window.KAGames || {}).forEach(([id, [name, fn]]) => {
+    GAMES[id] = [name, () => { cleanup = fn({ body, status, report: (result, moves) => report(id, result, moves) }) || null; }];
+  });
+  let cleanup = null;
+  function stop() { if (cleanup) { try { cleanup(); } catch (e) { /* bỏ qua */ } cleanup = null; } }
   function open(id) {
     const g = GAMES[id]; if (!g) return;
+    stop();
     current = id; started = Date.now();
     title.textContent = g[0];
     g[1]();
     if (!modal.open) modal.showModal();
   }
   document.querySelectorAll('[data-game]').forEach((btn) => btn.addEventListener('click', () => open(btn.dataset.game)));
+  modal.addEventListener('close', stop);
   $('[data-game-close]', modal).addEventListener('click', () => modal.close());
   $('[data-game-restart]', modal).addEventListener('click', () => current && open(current));
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });

@@ -9,6 +9,11 @@ final class Game
     public const GAMES = [
         'caro' => ['name' => 'Cờ caro', 'win' => 20, 'draw' => 5, 'lose' => 0],
         'lat-the' => ['name' => 'Lật thẻ trí nhớ', 'win' => 15, 'draw' => 0, 'lose' => 0],
+        'co-vua' => ['name' => 'Cờ vua', 'win' => 30, 'draw' => 10, 'lose' => 0],
+        'co-tuong' => ['name' => 'Cờ tướng', 'win' => 30, 'draw' => 10, 'lose' => 0],
+        'bong-ban' => ['name' => 'Bóng bàn', 'win' => 15, 'draw' => 0, 'lose' => 0],
+        'bida' => ['name' => 'Bida', 'win' => 15, 'draw' => 5, 'lose' => 0],
+        'dua-xe' => ['name' => 'Đua xe chibi', 'win' => 15, 'draw' => 5, 'lose' => 0],
     ];
     public const DAILY = 50;          // nhận mỗi ngày
     public const REWARDED_PER_DAY = 10; // số ván được thưởng mỗi ngày cho mỗi trò

@@ -591,7 +591,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Các bước
 
 1. Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.
-2. Chơi ngay: chọn trò, thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.
+2. Chơi ngay: 7 trò (Cờ caro, Cờ vua, Cờ tướng, Bóng bàn, Bida, Đua xe chibi, Lật thẻ). Bấm nhãn trò trên ảnh khu game hoặc trong danh sách Chơi ngay. Thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.
 3. Giải đấu: bấm "Tạo giải đấu", chọn trò chơi, ngày bắt đầu/kết thúc và giải nhất (KA COIN). Mọi người bấm "Tham gia" rồi chơi trò đó trong thời gian giải: thắng 3 điểm, hoà 1 điểm.
 4. Hết giải, quản lý hoặc người tạo giải bấm "Trao giải": người nhất được cộng KA COIN và nhận thông báo.
 5. Cửa hàng vật phẩm: Nhân sự bấm "Quản lý quà" để thêm quà, giá KA COIN và số lượng. Nhân viên bấm "Đổi" để đổi quà.

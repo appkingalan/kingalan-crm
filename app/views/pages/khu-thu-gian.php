@@ -12,12 +12,11 @@ $myRed = $db ? Game::myRedemptions($me) : [];
 $tours = $db ? Game::tournaments($me) : [];
 $isMgr = Perm::isManager();
 $canShop = Perm::can('nhan-su');
-$soon = '<em class="soon-tag">Sắp có</em>';
-// Vị trí nhãn (%) khớp với ảnh khu game. kind: play = chơi được, link = mở trang, soon = chưa có (ghi rõ).
+// Vị trí nhãn (%) khớp với ảnh khu game. kind: play = mở trò chơi, link = mở trang.
 $games = [
-    ['Bida', 'gamepad', 18.2, 26.3, 'soon', null], ['Cờ tướng', 'crown', 40.3, 21.6, 'soon', null], ['Cờ vua', 'crown', 61.9, 21.6, 'soon', null],
-    ['Cờ caro', 'apps', 84.4, 21.6, 'play', 'caro'], ['Bóng bàn', 'activity', 14.6, 49.9, 'soon', null], ['Máy game arcade', 'gamepad', 89.1, 43.0, 'play', 'lat-the'],
-    ['Đua xe chibi', 'zap', 83.8, 68.2, 'soon', null], ['Góc cà phê', 'coffee', 18.2, 72.1, 'link', url('chat')], ['Khu đọc sách', 'book', 47.6, 76.5, 'link', url('tri-thuc')],
+    ['Bida', 'gamepad', 18.2, 26.3, 'play', 'bida'], ['Cờ tướng', 'crown', 40.3, 21.6, 'play', 'co-tuong'], ['Cờ vua', 'crown', 61.9, 21.6, 'play', 'co-vua'],
+    ['Cờ caro', 'apps', 84.4, 21.6, 'play', 'caro'], ['Bóng bàn', 'activity', 14.6, 49.9, 'play', 'bong-ban'], ['Máy game arcade', 'gamepad', 89.1, 43.0, 'play', 'lat-the'],
+    ['Đua xe chibi', 'zap', 83.8, 68.2, 'play', 'dua-xe'], ['Góc cà phê', 'coffee', 18.2, 72.1, 'link', url('chat')], ['Khu đọc sách', 'book', 47.6, 76.5, 'link', url('tri-thuc')],
 ];
 $tiles = [
     ['Trò chơi cá nhân', 'gamepad', 'href', '#choi-ngay'], ['Trò chơi đối kháng', 'zap', 'href', '#choi-ngay'], ['Trò chơi đồng đội', 'users', 'href', url('khu-thu-gian', ['bxh' => 'phong-ban']) . '#bxh'],
@@ -40,18 +39,12 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
                         <button type="button" class="game-spot play" style="<?= $pos ?>" data-game="<?= e($target) ?>"><?= icon($ic, 'ico sm') ?><?= e($g) ?></button>
                     <?php elseif ($kind === 'link'): ?>
                         <a class="game-spot" style="<?= $pos ?>" href="<?= e($target) ?>"><?= icon($ic, 'ico sm') ?><?= e($g) ?></a>
-                    <?php else: ?>
-                        <span class="game-spot off" style="<?= $pos ?>" title="Trò chơi này chưa phát triển"><?= icon($ic, 'ico sm') ?><?= e($g) ?><?= $soon ?></span>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </section>
             <div class="game-bottom">
                 <?php foreach ($tiles as [$t, $ic, $kind, $href]): ?>
-                    <?php if ($kind === 'href'): ?>
-                        <a class="tile" href="<?= e($href) ?>"><?= icon($ic) ?><span><?= e(mb_strtoupper($t)) ?></span></a>
-                    <?php else: ?>
-                        <span class="tile off" title="Chức năng chưa phát triển"><?= icon($ic) ?><span><?= e(mb_strtoupper($t)) ?></span><?= $soon ?></span>
-                    <?php endif; ?>
+                    <a class="tile" href="<?= e($href) ?>"><?= icon($ic) ?><span><?= e(mb_strtoupper($t)) ?></span></a>
                 <?php endforeach; ?>
                 <div class="game-cta">
                     <a class="btn-ghost blue" href="<?= e(url('chat')) ?>"><?= icon('user-plus', 'ico sm') ?>MỜI ĐỒNG NGHIỆP</a>
@@ -127,8 +120,13 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
             <section class="panel" id="choi-ngay">
                 <?= ph('gamepad', 'Chơi ngay') ?>
                 <div class="play-list">
-                    <button type="button" data-game="caro"><?= icon('apps') ?><span><b>Cờ caro</b><small>Đấu với máy · 5 quân liên tiếp thắng · thắng +<?= Game::GAMES['caro']['win'] ?>, hoà +<?= Game::GAMES['caro']['draw'] ?></small><small class="gold" data-stat="caro"><?= e($rec('caro')) ?></small></span></button>
-                    <button type="button" data-game="lat-the"><?= icon('gamepad') ?><span><b>Lật thẻ trí nhớ</b><small>Lật hết 8 cặp thẻ · hoàn thành +<?= Game::GAMES['lat-the']['win'] ?></small><small class="gold" data-stat="lat-the"><?= e($rec('lat-the')) ?></small></span></button>
+                    <?php foreach ([
+                        ['caro', 'apps', 'Đấu với máy · 5 quân liên tiếp thắng'], ['co-vua', 'crown', 'Cầm quân trắng đấu với máy · chiếu hết để thắng'],
+                        ['co-tuong', 'crown', 'Cầm quân đỏ đấu với máy · đủ luật mã cản, pháo ngăn, lộ mặt tướng'], ['bong-ban', 'activity', 'Rê chuột / chạm để đỡ bóng · 5 điểm thắng'],
+                        ['bida', 'gamepad', 'Đánh hết 6 bi trong 12 cơ'], ['dua-xe', 'zap', 'Né cọc, về nhất trong 4 xe'], ['lat-the', 'gamepad', 'Lật hết 8 cặp thẻ'],
+                    ] as [$k, $ic, $desc]): $gm = Game::GAMES[$k]; ?>
+                        <button type="button" data-game="<?= e($k) ?>"><?= icon($ic) ?><span><b><?= e($gm['name']) ?></b><small><?= e($desc) ?> · thắng +<?= $gm['win'] ?><?= $gm['draw'] ? ', hoà +' . $gm['draw'] : '' ?></small><small class="gold" data-stat="<?= e($k) ?>"><?= e($rec($k)) ?></small></span></button>
+                    <?php endforeach; ?>
                 </div>
                 <p class="muted small">Mỗi trò được thưởng tối đa <?= Game::REWARDED_PER_DAY ?> ván/ngày. Kết quả lưu theo tài khoản.</p>
             </section>
@@ -158,4 +156,5 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
     <footer><button type="button" class="btn-ghost" data-game-restart><?= icon('refresh', 'ico sm') ?> Ván mới</button></footer>
 </dialog>
 <script type="application/json" id="game-data"><?= json_encode(['api' => url('game-api'), 'csrf' => csrf_token(), 'db' => $db], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) ?></script>
+<script src="<?= e(asset('js/game-more.js')) ?>" defer></script>
 <script src="<?= e(asset('js/game.js')) ?>" defer></script>
