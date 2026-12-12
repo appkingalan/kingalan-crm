@@ -16,10 +16,10 @@ if ($tok === '' && !str_contains($path, 'paged')) { $out(['error' => ['message' 
 if ($tok !== '' && !hash_equals(hash_hmac('sha256', $tok, 'fbsecret'), (string) ($q['appsecret_proof'] ?? ''))) { $out(['error' => ['message' => 'Invalid appsecret_proof', 'code' => 100]]); }
 switch ($path) {
     case '/me/accounts':
-        $out(['data' => [['id' => 'PG1', 'name' => 'Q.P Cosmétique', 'access_token' => 'page-tok', 'tasks' => ['MESSAGING'], 'picture' => ['data' => ['url' => 'http://127.0.0.1:8094/img/pg.png']]]]]);
+        $out(['data' => [['id' => 'PG1', 'name' => 'Fanpage Q.P', 'access_token' => 'page-tok', 'tasks' => ['MESSAGING'], 'picture' => ['data' => ['url' => 'http://127.0.0.1:8094/img/pg.png']]]]]);
     case '/PG1/conversations':
         $out(['data' => [['id' => 't_100', 'updated_time' => gmdate('Y-m-d\TH:i:sO', time() - 120), 'unread_count' => 1, 'snippet' => 'Tư vấn giúp em với', 'can_reply' => true,
-            'participants' => ['data' => [['id' => 'PSID9', 'name' => 'Hà My'], ['id' => 'PG1', 'name' => 'Q.P Cosmétique']]]]], 'paging' => []]);
+            'participants' => ['data' => [['id' => 'PSID9', 'name' => 'Hà My'], ['id' => 'PG1', 'name' => 'Fanpage Q.P']]]]], 'paging' => []]);
     case '/PSID9':
         $out(['name' => 'Hà My', 'profile_pic' => 'http://127.0.0.1:8094/img/ha.png?oh=1', 'id' => 'PSID9']);
     case '/t_100/messages':
@@ -27,7 +27,7 @@ switch ($path) {
             ['id' => 'm_3', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 120), 'from' => ['id' => 'PSID9', 'name' => 'Hà My'], 'message' => 'Tư vấn giúp em với'],
             ['id' => 'm_2', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 200), 'from' => ['id' => 'PSID9', 'name' => 'Hà My'], 'message' => '',
                 'attachments' => ['data' => [['mime_type' => 'image/jpeg', 'image_data' => ['url' => 'http://127.0.0.1:8094/img/da.png']]]]],
-            ['id' => 'm_1', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 300), 'from' => ['id' => 'PG1', 'name' => 'Q.P Cosmétique'], 'message' => 'Chào chị ạ'],
+            ['id' => 'm_1', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 300), 'from' => ['id' => 'PG1', 'name' => 'Fanpage Q.P'], 'message' => 'Chào chị ạ'],
         ], 'paging' => []]);
     case '/PG1/messages':
         if (($body['message']['text'] ?? '') === 'qua24h') { $out(['error' => ['message' => 'This message is sent outside of allowed window.', 'code' => 10, 'error_subcode' => 2018278]]); }

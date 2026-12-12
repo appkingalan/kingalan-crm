@@ -23,11 +23,11 @@ Facebook::db()->exec('DELETE FROM fb_pages');
 
 // ---- Facebook: đăng nhập => lưu token trang
 $names = Facebook::handleCallback('code123');
-$ok($names === ['Q.P Cosmétique'] && Facebook::page('PG1')['access_token'] === 'page-tok', 'facebook callback stores page token');
+$ok($names === ['Fanpage Q.P'] && Facebook::page('PG1')['access_token'] === 'page-tok', 'facebook callback stores page token');
 $ok(str_contains(Facebook::authUrl('st'), 'pages_messaging') && str_contains(Facebook::authUrl('st'), 'facebook-callback.php'), 'facebook auth url has scopes + redirect');
 
 // ---- Đồng bộ cả 3 sàn
-$lines = CsInbox::syncAll(time() + 60);
+$lines = array_values(array_filter(CsInbox::syncAll(time() + 60), static fn ($l) => str_contains($l, 'Shop TikTok CS') || str_contains($l, 'Q.P Shopee') || str_contains($l, 'Fanpage Q.P'))); // bỏ qua shop của test khác
 $ok(count($lines) === 3 && !array_filter($lines, static fn ($l) => str_contains($l, 'LỖI')), 'sync all platforms: ' . implode(' | ', $lines));
 
 // TikTok
@@ -99,13 +99,13 @@ $ok(!str_contains($h, 'name="text"') && str_contains($h, 'không cho shop nhắn
 $h = $render(['tab' => 'shopee', 'a' => '777', 'c' => '9001']);
 $ok(str_contains($h, 'thuy_shopee') && str_contains($h, 'Còn hàng không shop?'), 'shopee tab conversation');
 $h = $render(['tab' => 'facebook']);
-$ok(str_contains($h, 'Hà My') && str_contains($h, 'Q.P Cosmétique'), 'facebook tab with connected page');
+$ok(str_contains($h, 'Hà My') && str_contains($h, 'Fanpage Q.P'), 'facebook tab with connected page');
 
 // Thiếu quyền => lỗi dễ hiểu, sàn khác vẫn chạy
 TikTokShop::db()->exec("UPDATE tiktok_shops SET access_token = 'noscope' WHERE shop_id = 'CS'");
 $lines = CsInbox::syncAll(time() + 60);
 $st = CsInbox::status();
-$err = $st['tiktok']['accounts'][0]['error'] ?? '';
+$err = array_column($st['tiktok']['accounts'], 'error', 'id')['CS'] ?? '';
 $ok(str_contains($err, 'Customer Service') && str_contains($err, 'Kết nối thêm shop') && !str_contains(implode('|', $lines), 'Shopee Q.P Shopee LỖI'), 'missing TikTok scope explained, others unaffected');
 $h = $render(['tab' => 'tiktok']);
 $ok(str_contains($h, 'Customer Service'), 'page shows scope error');
