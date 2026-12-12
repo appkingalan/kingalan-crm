@@ -796,3 +796,18 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 .ceremony .cer-mute { width: 32px; height: 32px; margin-left: auto; }
 .ceremony .cer-mute.muted { opacity: .55; position: relative; }
 .ceremony .cer-mute.muted::after { content: ""; position: absolute; left: 7px; right: 7px; top: 50%; height: 2px; background: #ff6b6b; transform: rotate(-35deg); }
+
+/* ---------- Trang trí theo mùa (sân chào cờ) ---------- */
+.olabel.season-label { flex-direction: row; gap: 8px; padding: 7px 14px; border-radius: 12px; text-align: center; pointer-events: none; }
+.olabel.season-label strong { display: block; font-size: 15px; letter-spacing: .06em; }
+.olabel.season-label small { display: block; font-size: 11px; opacity: .9; }
+.olabel.season-label.noel { background: linear-gradient(180deg, #b3121b, #7a0b12); border: 1.5px solid #ffd34d; color: #fff; box-shadow: 0 0 18px rgba(255, 60, 60, .45); }
+.olabel.season-label.noel strong { color: #ffe27a; }
+.olabel.season-label.tet { background: linear-gradient(180deg, #d4161c, #8f0d12); border: 1.5px solid #ffd34d; color: #ffe27a; box-shadow: 0 0 18px rgba(255, 210, 60, .4); }
+.olabel.season-label.sale { background: linear-gradient(180deg, #ff6a2b, #d93a0c); border: 1.5px solid #ffe066; color: #fff; box-shadow: 0 0 18px rgba(255, 120, 40, .5); }
+.season-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.season-snow i { position: absolute; left: 0; right: 0; top: -100%; height: 200%; will-change: transform; animation: snowfall 22s linear infinite;
+  background-image: radial-gradient(5px 5px at 20px 30px, #fff 50%, transparent 52%), radial-gradient(3.5px 3.5px at 140px 90px, #fff 50%, transparent 52%), radial-gradient(4px 4px at 260px 170px, #fff 50%, transparent 52%), radial-gradient(3px 3px at 80px 220px, #fff 50%, transparent 52%), radial-gradient(4.5px 4.5px at 320px 40px, #fff 50%, transparent 52%), radial-gradient(3px 3px at 200px 280px, #fff 50%, transparent 52%), radial-gradient(3.5px 3.5px at 300px 250px, #fff 50%, transparent 52%);
+  background-size: 360px 300px; opacity: .85; }
+.season-snow i + i { animation-duration: 34s; background-size: 520px 420px; opacity: .6; transform: translateX(90px); }
+@keyframes snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-40px, 50%, 0); } }

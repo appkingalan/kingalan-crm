@@ -821,6 +821,149 @@
     const rail = (x) => el('polyline', { points: Array.from({ length: 11 }, (_, k) => iso(x, 40 + k * 0.6, Math.sin(k / 10 * Math.PI) * 0.6 + 0.35).map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#c48a52', 'stroke-width': 3 }, g);
     rail(x0); rail(x1);
   })();
+
+  // =====================================================================
+  // TRANG TRÍ SÂN CHÀO CỜ THEO MÙA / NGÀY (giờ Việt Nam). Xem trước: ?mua=noel|tet|sale|none
+  // =====================================================================
+  const SEASON = (() => {
+    const q = new URLSearchParams(window.location.search).get('mua');
+    const pp = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const y = +pp.year, m = +pp.month, d = +pp.day;
+    const info = { y, m, d };
+    if (q) return q === 'none' ? null : { ...info, kind: q, m: q === 'sale' && m !== d ? 11 : m, d: q === 'sale' && m !== d ? 11 : d };
+    const today = Date.UTC(y, m - 1, d);
+    // mùng 1 Tết Nguyên Đán (âm lịch) các năm tới
+    const TET = ['2027-02-06', '2028-01-26', '2029-02-13', '2030-02-03', '2031-01-23', '2032-02-11', '2033-01-31', '2034-02-19', '2035-02-08', '2036-01-28'];
+    for (const t of TET) { const diff = (today - Date.parse(t)) / 864e5; if (diff >= -14 && diff <= 10) return { ...info, kind: 'tet' }; }
+    if (m === 12) return { ...info, kind: 'noel' };          // cả tháng 12: Giáng sinh
+    if (m === d) return { ...info, kind: 'sale' };            // ngày đôi của sàn: 1.1, 2.2 … 11.11
+    return null;
+  })();
+  const seasonDecor = { label: null };
+  (() => {
+    if (!SEASON) return;
+    const base = el('g', { class: 'season-base' }, layerBase);
+    const ring = planeZ(base, PLAZA.cx - 6.5, PLAZA.cy - 6.5, 0.01);
+    const star = (g, cx, cy, r, fill) => el('polygon', { points: Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; return `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`; }).join(' '), fill }, g);
+    const bulbs = (cols, n, r) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; el('circle', { cx: 650 + Math.cos(a) * r, cy: 650 + Math.sin(a) * r, r: 9, fill: cols[k % cols.length], stroke: '#fff8', 'stroke-width': 2 }, ring); } };
+    const gift = (g, x, y, s, col, rib) => {
+      box(g, x - 0.2 * s, y - 0.2 * s, 0, 0.4 * s, 0.4 * s, 0.34 * s, col, { solid: false });
+      box(g, x - 0.04 * s, y - 0.2 * s, 0.341 * s, 0.08 * s, 0.4 * s, 0.01, rib, { solid: false });
+      box(g, x - 0.2 * s, y - 0.04 * s, 0.342 * s, 0.4 * s, 0.08 * s, 0.01, rib, { solid: false });
+    };
+    if (SEASON.kind === 'noel') {
+      bulbs(['#ff3b3b', '#ffd34d', '#3be37a', '#4db8ff'], 48, 640);
+      // tuyết đọng quanh mép sân
+      [[0, 0], [1300, 0], [0, 1300], [1300, 1300]].forEach(([cx, cy]) => el('circle', { cx, cy, r: 120, fill: '#ffffff', opacity: 0.85 }, ring));
+      const tree = (x, y, sc) => {
+        const g = drawable(x + y, 'season-tree');
+        const [bx, by] = iso(x, y, 0);
+        el('ellipse', { cx: bx, cy: by + 4, rx: 46 * sc, ry: 22 * sc, fill: '#000', opacity: 0.25 }, g);
+        box(g, x - 0.28 * sc, y - 0.28 * sc, 0, 0.56 * sc, 0.56 * sc, 0.3 * sc, '#8b1a1a', { top: '#b32626' });
+        el('rect', { x: bx - 6 * sc, y: by - 34 * sc, width: 12 * sc, height: 22 * sc, fill: '#5a3a22' }, g);
+        const tiers = [[0, 60, 52], [42, 50, 44], [80, 40, 38], [112, 28, 34]];
+        tiers.forEach(([dy, w, h], k) => {
+          const top = by - 28 * sc - dy * sc - h * sc, bot = by - 28 * sc - dy * sc;
+          el('path', { d: `M${bx},${top} L${bx + w * sc},${bot} Q${bx},${bot + 12 * sc} ${bx - w * sc},${bot} Z`, fill: k % 2 ? '#1f7a3a' : '#17652f' }, g);
+          el('path', { d: `M${bx},${top} L${bx + w * sc},${bot} Q${bx},${bot + 12 * sc} ${bx},${top} Z`, fill: '#0f4f24', opacity: 0.55 }, g);
+          // dây kim tuyến vàng
+          el('path', { d: `M${bx - w * sc * 0.82},${bot - h * sc * 0.18} Q${bx},${bot + 4 * sc} ${bx + w * sc * 0.82},${bot - h * sc * 0.18}`, fill: 'none', stroke: '#ffd34d', 'stroke-width': 2.4 * sc }, g);
+          // quả châu
+          const cols = ['#ff3b3b', '#ffd34d', '#4db8ff', '#ff7ad9', '#ffffff'];
+          for (let j = 0; j < 5; j++) {
+            const t = (j + 0.5) / 5 - 0.5;
+            el('circle', { cx: bx + t * w * sc * 1.6, cy: bot - h * sc * 0.08 + Math.abs(t) * -6 * sc, r: 4.2 * sc, fill: cols[(j + k) % cols.length], stroke: '#0006', 'stroke-width': 0.6 }, g);
+          }
+        });
+        const topY = by - 28 * sc - 112 * sc - 34 * sc;
+        el('circle', { cx: bx, cy: topY - 4 * sc, r: 22 * sc, fill: 'url(#g-lamp)' }, g);
+        star(g, bx, topY - 4 * sc, 13 * sc, '#ffd34d');
+        block(x - 0.5 * sc, y - 0.5 * sc, x + 0.5 * sc, y + 0.5 * sc);
+        return { g, topY, bx };
+      };
+      tree(27.4, 19.0, 1.75);
+      tree(19.0, 27.4, 1.4);
+      const gg = drawable(27.4 + 19.0 + 0.9);
+      gift(gg, 28.5, 20.1, 1.3, '#d42a2a', '#ffd34d'); gift(gg, 27.8, 20.7, 1.1, '#2a7bd4', '#ffffff'); gift(gg, 29.1, 19.4, 1, '#2fa857', '#ff3b3b');
+      const gg2 = drawable(19.0 + 27.4 + 0.9);
+      gift(gg2, 20.0, 28.4, 1.1, '#ffd34d', '#d42a2a'); gift(gg2, 20.5, 27.7, 1, '#7a3bd4', '#ffd34d');
+      // người tuyết
+      (() => {
+        const x = 27.6, y = 27.6, g = drawable(x + y, 'season-snowman');
+        const [bx, by] = iso(x, y, 0);
+        el('ellipse', { cx: bx, cy: by + 2, rx: 26, ry: 12, fill: '#000', opacity: 0.2 }, g);
+        el('circle', { cx: bx, cy: by - 18, r: 22, fill: '#ffffff', stroke: '#cfe3f5', 'stroke-width': 2 }, g);
+        el('circle', { cx: bx, cy: by - 50, r: 15, fill: '#ffffff', stroke: '#cfe3f5', 'stroke-width': 2 }, g);
+        el('path', { d: `M${bx - 15},${by - 38} L${bx + 15},${by - 38} L${bx + 12},${by - 32} L${bx - 12},${by - 32} Z`, fill: '#d42a2a' }, g);
+        el('rect', { x: bx - 11, y: by - 82, width: 22, height: 18, fill: '#1b1d22' }, g);
+        el('rect', { x: bx - 16, y: by - 66, width: 32, height: 4, fill: '#1b1d22' }, g);
+        el('circle', { cx: bx - 5, cy: by - 53, r: 1.8, fill: '#1b1d22' }, g); el('circle', { cx: bx + 5, cy: by - 53, r: 1.8, fill: '#1b1d22' }, g);
+        el('path', { d: `M${bx},${by - 49} L${bx + 12},${by - 47} L${bx},${by - 46} Z`, fill: '#ff8a1e' }, g);
+        [-24, -14].forEach((dy) => el('circle', { cx: bx, cy: by + dy, r: 2.2, fill: '#1b1d22' }, g));
+        block(x - 0.35, y - 0.35, x + 0.35, y + 0.35);
+      })();
+      seasonDecor.label = { at: [30.4, 30.4, 0.1], html: '<span><strong>MERRY CHRISTMAS</strong><small>Giáng sinh an lành · KINGALAN GROUP</small></span>', cls: 'season-label noel' };
+      seasonDecor.snow = true;
+    } else if (SEASON.kind === 'tet') {
+      bulbs(['#ff2a2a', '#ffd34d'], 40, 640);
+      const mai = (x, y, sc, flower) => { // chậu mai vàng / đào hồng
+        const g = drawable(x + y, 'season-tree');
+        box(g, x - 0.32 * sc, y - 0.32 * sc, 0, 0.64 * sc, 0.64 * sc, 0.42 * sc, '#a3121a', { top: '#5a2a16' });
+        const [bx, by] = iso(x, y, 0.42 * sc);
+        el('path', { d: `M${bx - 3},${by} C${bx - 16},${by - 30} ${bx + 14},${by - 40} ${bx - 4},${by - 72 * sc} M${bx},${by - 30} C${bx + 18},${by - 40} ${bx + 26},${by - 50} ${bx + 30 * sc},${by - 62 * sc} M${bx - 6},${by - 44} C${bx - 22},${by - 52} ${bx - 30},${by - 58} ${bx - 34 * sc},${by - 70 * sc}`, fill: 'none', stroke: '#4a2c22', 'stroke-width': 4 * sc, 'stroke-linecap': 'round' }, g);
+        const pts2 = [[-4, -72], [30, -62], [-34, -70], [12, -52], [-18, -56], [22, -78], [-26, -84], [4, -90], [36, -74], [-40, -60], [-10, -64], [18, -66]];
+        pts2.forEach(([dx, dy], k) => {
+          const cx = bx + dx * sc, cy = by + dy * sc;
+          el('circle', { cx, cy, r: 9 * sc, fill: flower[k % flower.length] }, g);
+          el('circle', { cx, cy, r: 2.6 * sc, fill: '#ff8a1e' }, g);
+        });
+        // bao lì xì treo
+        [[-20, -48], [24, -56]].forEach(([dx, dy]) => el('rect', { x: bx + dx * sc - 4, y: by + dy * sc, width: 8 * sc, height: 11 * sc, rx: 1.5, fill: '#e11d2a', stroke: '#ffd34d', 'stroke-width': 1 }, g));
+        block(x - 0.45 * sc, y - 0.45 * sc, x + 0.45 * sc, y + 0.45 * sc);
+      };
+      mai(27.4, 19.0, 1.8, ['#ffd21f', '#ffe066', '#f5b800']);
+      mai(19.0, 27.4, 1.5, ['#ff9ec7', '#ffc2dc', '#f27aae']);
+      mai(27.6, 27.6, 1.3, ['#ffd21f', '#ffe066', '#f5b800']);
+      // đèn lồng đỏ trên cột
+      [[17.2, 20.2], [20.2, 17.2], [25.2, 17.4], [17.4, 25.2]].forEach(([x, y]) => {
+        const g = drawable(x + y, 'season-lantern');
+        box(g, x - 0.05, y - 0.05, 0, 0.1, 0.1, 2.3, '#3a2a12', { solid: false });
+        const [cx, cy] = iso(x, y, 2.0);
+        el('ellipse', { cx, cy, rx: 15, ry: 18, fill: '#e11d2a', stroke: '#ffd34d', 'stroke-width': 2 }, g);
+        el('ellipse', { cx, cy, rx: 6, ry: 18, fill: 'none', stroke: '#ffd34d', 'stroke-width': 1.2, opacity: 0.8 }, g);
+        el('rect', { x: cx - 7, y: cy - 21, width: 14, height: 4, fill: '#ffd34d' }, g);
+        el('path', { d: `M${cx},${cy + 18} L${cx},${cy + 32}`, stroke: '#ffd34d', 'stroke-width': 2 }, g);
+        el('circle', { cx, cy, r: 26, fill: 'url(#g-lamp)' }, g);
+        block(x - 0.12, y - 0.12, x + 0.12, y + 0.12);
+      });
+      seasonDecor.label = { at: [30.4, 30.4, 0.1], html: `<span><strong>CHÚC MỪNG NĂM MỚI</strong><small>An khang thịnh vượng · Xuân ${SEASON.m <= 2 ? SEASON.y : SEASON.y + 1}</small></span>`, cls: 'season-label tet' };
+    } else if (SEASON.kind === 'sale') {
+      bulbs(['#ff5a1f', '#ffd34d', '#ffffff'], 48, 640);
+      const g = drawable(27.4 + 19.0, 'season-sale');
+      const x = 27.4, y = 19.0;
+      box(g, x - 0.06, y - 1.9, 0, 0.12, 0.12, 2.6, '#2a2d35', { solid: false });
+      box(g, x - 0.06, y + 1.8, 0, 0.12, 0.12, 2.6, '#2a2d35', { solid: false });
+      const pb = planeX(g, x + 0.07, y + 2.1, 4.9);
+      el('rect', { x: 0, y: 0, width: 420, height: 230, rx: 12, fill: '#ff5a1f', stroke: '#ffd34d', 'stroke-width': 6 }, pb);
+      txt(pb, 210, 120, `${SEASON.d}.${SEASON.m}`, { 'text-anchor': 'middle', 'font-size': 112, 'font-weight': 900, fill: '#fff' });
+      txt(pb, 210, 196, 'SIÊU SALE', { 'text-anchor': 'middle', 'font-size': 56, 'font-weight': 800, fill: '#ffe066' });
+      block(x - 0.2, y - 2, x + 0.2, y + 2);
+      // bóng bay
+      [[19.0, 27.4], [27.6, 27.6]].forEach(([bxw, byw], i) => {
+        const bg = drawable(bxw + byw, 'season-balloon');
+        const [bx, by] = iso(bxw, byw, 0);
+        ['#ff3b3b', '#ffd34d', '#4db8ff', '#ff7ad9', '#3be37a'].forEach((c, k) => {
+          const dx = (k - 2) * 12, top = by - 110 - (k % 2) * 18;
+          el('path', { d: `M${bx},${by} Q${bx + dx * 0.5},${by - 50} ${bx + dx},${top + 18}`, fill: 'none', stroke: '#ffffffaa', 'stroke-width': 1 }, bg);
+          el('ellipse', { cx: bx + dx, cy: top, rx: 11, ry: 14, fill: c }, bg);
+        });
+        gift(bg, bxw + 0.3, byw + 0.3, 0.9, i ? '#2a7bd4' : '#d42a2a', '#ffd34d');
+        block(bxw - 0.3, byw - 0.3, bxw + 0.5, byw + 0.5);
+      });
+      const big = SEASON.m === 11 || SEASON.m === 12 || SEASON.m === SEASON.d && [6, 9].includes(SEASON.m);
+      seasonDecor.label = { at: [30.4, 30.4, 0.1], html: `<span><strong>${SEASON.d}.${SEASON.m} ${big ? 'SIÊU SALE' : 'SALE'} SÀN</strong><small>TikTok Shop · Shopee · Lazada</small></span>`, cls: 'season-label sale' };
+    }
+  })();
   // cá koi bơi quanh khuôn viên (chỉ là trang trí)
   const kois = [[-2, 18, 1.8, 0], [20, 42.5, 2.2, 1.7], [42.5, 18, 1.6, 3.1], [44, 38, 2.5, 4.2], [-2.5, 34, 1.4, 5]].map(([x, y, r, ph]) => {
     const g = el('g', {}, layerBack);
@@ -1035,6 +1178,15 @@
   const cerLine = cer ? `${esc(cer.time)} &nbsp;|&nbsp; ${esc(cer.when)}` : 'Chưa đặt lịch · bấm để xem';
   const sanco = { def: { id: 'sanco', x: 17, y: 17, w: 12, d: 12, area: true }, info: roomInfo.sanco || { name: 'Sân chào cờ' }, g: null, seats: [] };
   sanco.labelEl = addLabel(17.4, 17.4, 3.4, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M12 14h2M16 14h0M8 18h2M12 18h2"/></svg></span><span><strong>CHÀO CỜ - KHAI TUẦN</strong><small class="ev-time">${cerLine}</small><small class="ev-motto">Đoàn kết - Kỷ luật - Tăng tốc - Bứt phá</small></span>`, 'event-label', () => openRoom(sanco));
+
+  if (seasonDecor.label) { const L = seasonDecor.label; addLabel(L.at[0], L.at[1], L.at[2], L.html, L.cls); }
+  if (seasonDecor.snow) { // tuyết rơi: lớp HTML chạy bằng GPU (không bắt vẽ lại cảnh SVG)
+    const sn = document.createElement('div');
+    sn.className = 'season-snow';
+    sn.setAttribute('aria-hidden', 'true');
+    sn.innerHTML = '<i></i><i></i>';
+    labelsEl.parentNode.insertBefore(sn, labelsEl);
+  }
 
   // =====================================================================
   // NGÀY / ĐÊM THEO GIỜ THẬT VIỆT NAM + CHIM BAY, CÁ NHẢY
