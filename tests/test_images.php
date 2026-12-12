@@ -24,5 +24,14 @@ $ok(str_contains(Records::display(Records::def('products'), 'image', $p1), 'xem=
 Records::pdo()->prepare('UPDATE ka_products SET image = ? WHERE id = ?')->execute(['products/2026-12/abc_tu-tai.jpg', $p2['id']]);
 ProductImages::apply();
 $ok($p('IMG-2')['image'] === 'products/2026-12/abc_tu-tai.jpg' && $p('IMG-1')['image'] === $p1['image'], 'manual image kept');
+// GMV như Seller Center cho đơn cũ: giá gốc - giảm giá shop
+$t = time() - 3600;
+foreach (['G1', 'G2', 'G3'] as $g) {
+    $db->prepare("REPLACE INTO tiktok_orders (shop_id, order_id, order_status, total_amount, create_time) VALUES ('IS', ?, 'COMPLETED', 85000, ?)")->execute([$g, $t]);
+}
+TikTokShop::backfillGmv(TikTokShop::shop('IS'), time() + 20);
+$gm = $db->query("SELECT order_id, gmv FROM tiktok_orders WHERE shop_id = 'IS' AND order_id LIKE 'G%' ORDER BY order_id")->fetchAll(PDO::FETCH_KEY_PAIR);
+$ok((float) $gm['G1'] === 90000.0 && (float) $gm['G2'] === 90000.0 && (float) $gm['G3'] === 0.0, 'GMV backfilled (original - seller discount), missing order marked');
+$ok(isset(TikTokShop::reconcile('IS')['days'][date('Y-m-d', $t)]), 'reconcile report');
 echo $fails ? "FAILS: $fails\n" : "IMAGES OK\n";
 exit($fails ? 1 : 0);
