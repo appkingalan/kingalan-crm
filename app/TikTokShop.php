@@ -486,6 +486,53 @@ final class TikTokShop
     }
 
     /** Chẩn đoán (chỉ quản trị): làm mới token để xem quyền TikTok đang cấp, gọi thử từng API tài chính. Không lộ token. */
+    /** Đối chiếu với Seller Center: số theo ngày trong DB + dữ liệu gốc 2 đơn (?p=tiktok-doi-chieu). */
+    public static function reconcile(string $shopId, int $days = 8): array
+    {
+        $db = self::db();
+        $out = ['tz' => date_default_timezone_get(), 'days' => []];
+        $st = $db->prepare('SELECT order_status, total_amount, items_json, paid_time FROM tiktok_orders WHERE shop_id = ? AND create_time >= ? AND create_time < ?');
+        for ($i = 0; $i < $days; $i++) {
+            $d0 = strtotime('today') - $i * 86400;
+            $st->execute([$shopId, $d0, $d0 + 86400]);
+            $r = ['all' => 0, 'paid' => 0, 'not_cancel' => 0, 'cancel' => 0, 'unpaid' => 0, 'paid_amount' => 0, 'paid_items' => 0, 'nc_amount' => 0, 'qty_paid' => 0];
+            foreach ($st->fetchAll() as $o) {
+                $r['all']++;
+                $items = 0;
+                $qty = 0;
+                foreach (json_decode((string) $o['items_json'], true) ?: [] as $it) {
+                    $items += (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 1);
+                    $qty += (int) ($it['qty'] ?? 1);
+                }
+                $o['order_status'] === 'CANCELLED' ? $r['cancel']++ : null;
+                $o['order_status'] === 'UNPAID' ? $r['unpaid']++ : null;
+                if ((int) $o['paid_time'] > 0) {
+                    $r['paid']++;
+                    $r['paid_amount'] += (float) $o['total_amount'];
+                    $r['paid_items'] += $items;
+                    $r['qty_paid'] += $qty;
+                }
+                if (!in_array($o['order_status'], ['CANCELLED', 'UNPAID'], true)) {
+                    $r['not_cancel']++;
+                    $r['nc_amount'] += (float) $o['total_amount'];
+                }
+            }
+            $out['days'][date('Y-m-d', $d0)] = $r;
+        }
+        $shop = self::shop($shopId);
+        $ids = $db->query('SELECT order_id FROM tiktok_orders WHERE shop_id = ' . $db->quote($shopId) . " AND paid_time > 0 ORDER BY create_time DESC LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
+        try {
+            $d = self::call('GET', '/order/' . self::VERSION . '/orders', ['ids' => implode(',', $ids)], (string) $shop['access_token'], (string) $shop['shop_cipher']);
+            foreach ($d['orders'] ?? [] as $o) {
+                $li = array_map(static fn ($l) => array_intersect_key($l, array_flip(['sku_name', 'seller_sku', 'original_price', 'sale_price', 'seller_discount', 'platform_discount', 'display_status'])), $o['line_items'] ?? []);
+                $out['sample'][] = ['id' => $o['id'] ?? '', 'status' => $o['status'] ?? '', 'payment' => $o['payment'] ?? null, 'line_items' => $li];
+            }
+        } catch (Throwable $e) {
+            $out['sample_error'] = $e->getMessage();
+        }
+        return $out;
+    }
+
     public static function diagnose(string $shopId): array
     {
         $shop = self::shop($shopId) ?? throw new TikTokShopError('Không có shop ' . $shopId);
