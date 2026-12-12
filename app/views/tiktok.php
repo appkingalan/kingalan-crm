@@ -54,7 +54,7 @@ TIKTOK_SERVICE_ID=</pre>
     <?php if ($shops): ?>
         <?php if ($stats): ?>
             <div class="stats">
-                <div class="stat card"><small>Đơn hôm nay</small><strong><?= number_format($stats['orders_today'], 0, ',', '.') ?></strong><span class="trend flat"><?= e($short($stats['revenue_today'])) ?></span></div>
+                <div class="stat card"><small>Đơn hôm nay</small><strong><?= number_format($stats['orders_today'], 0, ',', '.') ?></strong><span class="trend flat">GMV <?= e($short($stats['gmv_today'] ?? 0)) ?> · khách trả <?= e($short($stats['revenue_today'])) ?></span></div>
                 <div class="stat card"><small>Chờ đóng gói / giao</small><strong><?= number_format($stats['to_ship'], 0, ',', '.') ?></strong><span class="trend flat">đơn cần xử lý</span></div>
                 <div class="stat card"><small>Doanh thu 30 ngày</small><strong><?= e($short($stats['revenue_30d'])) ?></strong><span class="trend flat">không tính đơn huỷ</span></div>
                 <div class="stat card"><small>Sản phẩm đang bán</small><strong><?= number_format($stats['products'], 0, ',', '.') ?></strong><span class="trend <?= $stats['low_stock'] ? 'down' : 'flat' ?>"><?= (int) $stats['low_stock'] ?> sắp hết hàng</span></div>
