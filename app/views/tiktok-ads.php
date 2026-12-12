@@ -213,7 +213,8 @@ TIKTOK_ADS_SECRET=</pre></li>
                         <th class="num" data-sort="n">Ngân sách<small>ROI mục tiêu</small></th>
                         <th class="num" data-sort="n">Chi QC<small>% doanh thu</small></th>
                         <th class="num" data-sort="n">TikTok báo<small>ROI TikTok</small></th>
-                        <th class="num" data-sort="n">Doanh thu thực<small>tiền về ví · đơn</small></th>
+                        <th class="num" data-sort="n">Doanh thu tổng<small>khách trả · đơn</small></th>
+                        <th class="num" data-sort="n">Doanh thu thực<small>tiền về ví · phí</small></th>
                         <th class="num" data-sort="n">ROAS thực<small>hoà vốn · ROI cần</small></th>
                         <th class="num" data-sort="n">Lãi ước tính</th>
                         <th>Nhận định</th>
@@ -250,7 +251,8 @@ TIKTOK_ADS_SECRET=</pre></li>
                             </td>
                             <td class="num" data-l="Chi QC" data-v="<?= $c['cost'] ?>"><b><?= $money($c['cost']) ?></b><small><?= $pct($c['cost'], $c['payout']) ?></small></td>
                             <td class="num" data-l="TikTok báo" data-v="<?= $c['tt_rev'] ?>"><?= $money($c['tt_rev']) ?><small><?= num($c['tt_orders']) ?> đơn · ROI <b class="gold-t"><?= $r2($c['roi_tt']) ?></b></small></td>
-                            <td class="num" data-l="Tiền về ví" data-v="<?= $c['payout'] ?>" title="Khách trả <?= e($money($c['real_rev'])) ?>"><b><?= $money($c['payout']) ?></b><small><?= num(round($c['real_orders'])) ?> đơn<?= round($c['cancelled']) > 0 ? ' · huỷ ' . num(round($c['cancelled'])) : '' ?> · phí <?= $pct($c['real_rev'] - $c['payout'], $c['real_rev']) ?></small></td>
+                            <td class="num" data-l="Doanh thu tổng" data-v="<?= $c['real_rev'] ?>"><?= $money($c['real_rev']) ?><small><?= num(round($c['real_orders'])) ?> đơn<?= round($c['cancelled']) > 0 ? ' · huỷ ' . num(round($c['cancelled'])) : '' ?></small></td>
+                            <td class="num" data-l="Tiền về ví" data-v="<?= $c['payout'] ?>"><b><?= $money($c['payout']) ?></b><small>phí <?= $pct($c['real_rev'] - $c['payout'], $c['real_rev']) ?></small></td>
                             <td class="num" data-l="ROAS thực" data-v="<?= (float) ($c['roas_real'] ?? 0) ?>"><b class="<?= $c['roas_real'] !== null && $c['breakeven'] !== null ? ($c['roas_real'] >= $c['breakeven'] ? 'up' : 'down') : '' ?>"><?= $r2($c['roas_real']) ?></b><small>hoà vốn <?= $r2($c['breakeven']) ?> · cần <?= $r2($c['roi_need']) ?></small></td>
                             <td class="num" data-l="Lãi ước tính" data-v="<?= $c['profit'] ?>"><b class="<?= $c['profit'] >= 0 ? 'up' : 'down' ?>"><?= $money($c['profit']) ?></b><?php if ($c['profit_pct'] !== null): ?><small><?= num($c['profit_pct']) ?>%</small><?php endif; ?></td>
                             <td class="tta-verdict" data-l="Nhận định">
@@ -266,9 +268,9 @@ TIKTOK_ADS_SECRET=</pre></li>
                         </tr>
                     <?php endforeach; ?>
                     <?php if (!$d['campaigns']): ?>
-                        <tr><td colspan="8" class="tta-empty"><?= $accounts ? 'Chưa có chiến dịch GMV Max nào. Hệ thống tự lấy từ TikTok mỗi 10 phút.' : 'Kết nối tài khoản quảng cáo để xem chiến dịch.' ?></td></tr>
+                        <tr><td colspan="9" class="tta-empty"><?= $accounts ? 'Chưa có chiến dịch GMV Max nào. Hệ thống tự lấy từ TikTok mỗi 10 phút.' : 'Kết nối tài khoản quảng cáo để xem chiến dịch.' ?></td></tr>
                     <?php endif; ?>
-                    <tr class="tta-none" hidden><td colspan="8" class="tta-empty"><?= $d['campaigns'] && !$d['counts']['all'] ? 'Không có chiến dịch nào tiêu tiền trong khoảng ngày này.' : 'Không có chiến dịch nào khớp bộ lọc.' ?></td></tr>
+                    <tr class="tta-none" hidden><td colspan="9" class="tta-empty"><?= $d['campaigns'] && !$d['counts']['all'] ? 'Không có chiến dịch nào tiêu tiền trong khoảng ngày này.' : 'Không có chiến dịch nào khớp bộ lọc.' ?></td></tr>
                     </tbody>
                     <?php if ($d['counts']['all']): ?>
                     <tfoot><tr>
@@ -276,7 +278,8 @@ TIKTOK_ADS_SECRET=</pre></li>
                         <td class="num" data-l="Ngân sách"><?= $money($s['budget']) ?></td>
                         <td class="num" data-l="Chi QC"><b><?= $money($s['cost']) ?></b></td>
                         <td class="num" data-l="TikTok báo"><?= $money($s['tt_rev']) ?><small><?= num($s['tt_orders']) ?> đơn · ROI <b class="gold-t"><?= $r2($roiTt) ?></b></small></td>
-                        <td class="num" data-l="Tiền về ví"><b><?= $money($s['payout']) ?></b><small><?= num(round($s['real_orders'])) ?> đơn · phí <?= $pct($s['fee'], $s['real_rev']) ?></small></td>
+                        <td class="num" data-l="Doanh thu tổng"><b><?= $money($s['real_rev']) ?></b><small><?= num(round($s['real_orders'])) ?> đơn</small></td>
+                        <td class="num" data-l="Tiền về ví"><b><?= $money($s['payout']) ?></b><small>phí <?= $pct($s['fee'], $s['real_rev']) ?></small></td>
                         <td class="num" data-l="ROAS thực"><b><?= $r2($roasReal) ?></b></td>
                         <td class="num" data-l="Lãi ước tính"><b class="<?= $s['profit'] >= 0 ? 'up' : 'down' ?>"><?= $money($s['profit']) ?></b></td>
                         <td class="tta-verdict"></td>
