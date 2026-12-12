@@ -177,7 +177,12 @@ switch ($page) {
         }
         $per = 50;
         $pg = max(1, (int) ($_GET['trang'] ?? 1));
-        $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per]);
+        $extra = [];
+        if ($e === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1') {
+            // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
+            $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
+        }
+        $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra);
         $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec')]);
         render_page($shared, $def['title'], $active, $content);
 
