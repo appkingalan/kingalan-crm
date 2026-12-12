@@ -373,7 +373,7 @@ return [
         'what' => 'Chơi trò chơi nhỏ để nhận KA COIN, thi đấu giải nội bộ và đổi KA COIN lấy quà thật.',
         'steps' => [
             'Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.',
-            'Chơi ngay: chọn trò, thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.',
+            'Chơi ngay: 7 trò (Cờ caro, Cờ vua, Cờ tướng, Bóng bàn, Bida, Đua xe chibi, Lật thẻ). Bấm nhãn trò trên ảnh khu game hoặc trong danh sách Chơi ngay. Thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.',
             'Giải đấu: bấm "Tạo giải đấu", chọn trò chơi, ngày bắt đầu/kết thúc và giải nhất (KA COIN). Mọi người bấm "Tham gia" rồi chơi trò đó trong thời gian giải: thắng 3 điểm, hoà 1 điểm.',
             'Hết giải, quản lý hoặc người tạo giải bấm "Trao giải": người nhất được cộng KA COIN và nhận thông báo.',
             'Cửa hàng vật phẩm: Nhân sự bấm "Quản lý quà" để thêm quà, giá KA COIN và số lượng. Nhân viên bấm "Đổi" để đổi quà.',
