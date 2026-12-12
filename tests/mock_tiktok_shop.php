@@ -45,6 +45,7 @@ switch ($path) {
         }
         break;
     case '/customer_service/202309/conversations/TC1/messages':
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && ((int) ($q['page_size'] ?? 0) < 1 || (int) $q['page_size'] > 10)) { $out([], 36009004, 'PageSize is invalid, check validation rule is: $this > 0 && $this <= 10.'); }
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $out(['message_id' => 'TSENT1']);
         }
@@ -61,6 +62,7 @@ switch ($path) {
         // 2 trang tin: 3 tin mới nhất, rồi trang cũ hơn (page_token=m2)
         ($q['page_token'] ?? '') === 'm2' ? $out(['next_page_token' => '', 'messages' => array_slice($all, 3)]) : $out(['next_page_token' => 'm2', 'messages' => array_slice($all, 0, 3)]);
     case '/customer_service/202309/conversations/TC2/messages':
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && ((int) ($q['page_size'] ?? 0) < 1 || (int) $q['page_size'] > 10)) { $out([], 36009004, 'PageSize is invalid, check validation rule is: $this > 0 && $this <= 10.'); }
         $out(['next_page_token' => '', 'messages' => []]);
     case '/customer_service/202309/conversations/TC1/messages/read':
         $out([]);

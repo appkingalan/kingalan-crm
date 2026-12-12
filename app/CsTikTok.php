@@ -71,7 +71,7 @@ final class CsTikTok
                 break;
             }
             $res = TikTokShop::shopCall($shop, 'GET', sprintf(self::MSGS, rawurlencode($convId)),
-                ['page_size' => 20, 'locale' => 'vi-VN', 'need_plaintext' => 'true'] + ($token !== '' ? ['page_token' => $token] : []));
+                ['page_size' => 10, 'locale' => 'vi-VN', 'need_plaintext' => 'true'] + ($token !== '' ? ['page_token' => $token] : []));
             $n += CsInbox::saveMessages('tiktok', $acc, $convId, array_values(array_filter(array_map([self::class, 'normalize'], $res['messages'] ?? []))));
             $token = (string) ($res['next_page_token'] ?? '');
             if ($token === '' || !($res['messages'] ?? [])) {
