@@ -446,6 +446,9 @@ if ($page === 'tiktok-ads') {
 // ---- Quảng cáo Shopee (giống Quảng cáo TikTok) ----
 require APP_PATH . '/shopee-ads-routes.php';
 
+// ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
+require APP_PATH . '/kol-routes.php';
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);

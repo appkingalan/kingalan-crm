@@ -5,10 +5,13 @@ $_ENV['TIKTOK_API_HOST'] = 'http://127.0.0.1:8092';
 $_ENV['TIKTOK_APP_KEY'] = 'k';
 $_ENV['TIKTOK_APP_SECRET'] = 's';
 $fails = 0;
+$_SESSION = ['user' => ['username' => 'tester', 'name' => 'Tester', 'role' => '', 'initials' => 'T']];
 $ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
 $db = TikTokAffiliate::db();
-$db->exec("REPLACE INTO tiktok_shops (shop_id, shop_cipher, shop_name, access_token, refresh_token, token_expires_at) VALUES ('AF', 'cph', 'Shop affiliate', 'fin-tok', 'r', " . (time() + 86400) . ")");
-foreach (['tiktok_aff_orders', 'tiktok_aff_samples', 'tiktok_aff_targets', 'tiktok_aff_state'] as $t) { $db->exec("DELETE FROM $t WHERE shop_id = 'AF'"); }
+$db->exec("REPLACE INTO tiktok_shops (shop_id, shop_cipher, shop_name, access_token, refresh_token, token_expires_at) VALUES ('AF', 'cph', 'Shop affiliate', 'fin-tok', 'r', " . (time() + 7 * 86400) . ")");
+TikTokCreators::db();
+foreach (['tiktok_aff_orders', 'tiktok_aff_samples', 'tiktok_aff_targets', 'tiktok_aff_state', 'tiktok_aff_convs', 'tiktok_aff_msgs', 'tiktok_aff_products'] as $t) { $db->exec("DELETE FROM $t WHERE shop_id = 'AF'"); }
+$db->exec('DELETE FROM tiktok_aff_creators');
 
 $ok(TikTokAffiliate::money(['amount' => '120,000', 'currency' => 'VND']) === 120000.0 && TikTokAffiliate::money(['amount' => '₫99.000', 'currency' => 'VND']) === 99000.0
     && TikTokAffiliate::money(['amount' => '12.50', 'currency' => 'USD']) === 12.5, 'money strings parsed');
@@ -41,6 +44,30 @@ TikTokAffiliate::sync(TikTokShop::shop('AF'), time() + 60);
 $ok((int) $db->query("SELECT COUNT(*) FROM tiktok_aff_orders WHERE shop_id = 'AF'")->fetchColumn() === 3, 'resync does not duplicate');
 $ok(TikTokAffiliate::state('AF')['job'] === [], 'recent window job finished');
 
+// Hộp thư, hồ sơ creator, ảnh, sản phẩm (chạy cùng lượt đồng bộ)
+$cv = $db->query("SELECT * FROM tiktok_aff_convs WHERE shop_id = 'AF' AND id = 'CV1'")->fetch();
+$ok($cv && (int) $cv['unread'] === 2 && $cv['username'] === 'meo.review' && (int) $cv['last_from_creator'] === 1 && str_contains($cv['last_text'], 'gửi mẫu'), 'conversation + last message from creator');
+$msgs = TikTokCreators::messages('AF', 'CV1');
+$ok(count($msgs) === 3 && $msgs[0]['id'] === 'M1' && !(int) $msgs[0]['from_creator'] && (int) $msgs[2]['from_creator'] === 1, 'messages stored oldest first, sender detected');
+$ok(str_contains(TikTokCreators::preview('PRODUCT_CARD', '{"product_id":"AFP1"}'), 'Nước tẩy trang'), 'product card shows product title');
+$ic = TikTokCreators::inboxCounts();
+$ok($ic['total'] === 2 && $ic['unread_convs'] === 1 && $ic['unreplied'] === 1, 'inbox counts');
+$pl = TikTokCreators::profiles(['beauty.linh', 'meo.review']);
+$ok(($pl['beauty.linh']['followers'] ?? null) == 250000 && ($pl['beauty.linh']['mcn'] ?? '') === 'MCN Sao' && (float) $pl['beauty.linh']['gmv30'] === 1500000000.0 && ($pl['beauty.linh']['open_id'] ?? '') === 'OPEN-LINH', 'creator profile from marketplace (exact username match)');
+$ok(($pl['meo.review']['nickname'] ?? '') === 'Mèo Review' && ($pl['meo.review']['followers'] ?? null) == 15200, 'creator profile from sample application');
+$ok(($pl['meo.review']['avatar_file'] ?? '') !== '' && is_file(Records::uploadDir() . '/' . $pl['meo.review']['avatar_file']) && TikTokCreators::avatar($pl['meo.review']) !== '', 'avatar downloaded to server');
+$pr = TikTokCreators::products();
+$ok(count($pr) === 1 && (float) $pr[0]['rate'] === 15.0 && (float) $pr[0]['comm_amount'] === 18000.0, 'open collaboration products');
+TikTokCreators::send('AF', 'CV1', 'Dạ shop gửi mẫu hôm nay ạ');
+$sent = $db->query("SELECT * FROM tiktok_aff_msgs WHERE shop_id = 'AF' AND id = 'SENT1'")->fetch();
+$ok($sent && !(int) $sent['from_creator'] && str_contains((string) $sent['content'], 'shop gửi mẫu'), 'send message stored');
+try { TikTokCreators::send('AF', 'CV1', '   '); $ok(false, 'empty message refused'); } catch (TikTokShopError $e) { $ok(true, 'empty message refused'); }
+TikTokCreators::markRead('AF', 'CV1');
+$ok((int) TikTokCreators::conversation('CV1')['unread'] === 0, 'mark read');
+try { TikTokCreators::review('AF', 'SA1', false, ''); $ok(false, 'reject needs reason'); } catch (TikTokShopError $e) { $ok(true, 'reject needs reason'); }
+TikTokCreators::review('AF', 'SA1', true);
+$ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() === 'AWAITING_SHIPMENT', 'approve sample');
+
 // Trang ?p=kol-koc hiển thị số thật (render view trực tiếp, trong hàm riêng để không đè biến của test)
 $render = static function (array $get): string {
     $_GET = $get;
@@ -49,11 +76,17 @@ $render = static function (array $get): string {
     include __DIR__ . '/../app/views/pages/kol-koc.php';
     return (string) ob_get_clean();
 };
-foreach (['', 'don', 'noi-dung', 'mau'] as $tab) {
+foreach (['', 'don', 'noi-dung', 'mau', 'tin-nhan', 'san-pham'] as $tab) {
     $html = $render(['p' => 'kol-koc', 'tab' => $tab]);
-    $need = ['' => 'beauty.linh', 'don' => 'AO1', 'noi-dung' => '/video/7400000000000000001', 'mau' => 'Mèo Review'][$tab];
+    $need = ['' => 'beauty.linh', 'don' => 'AO1', 'noi-dung' => '/video/7400000000000000001', 'mau' => 'Mèo Review', 'tin-nhan' => 'meo.review', 'san-pham' => 'Nước tẩy trang Q.P 300ml'][$tab];
     $ok(str_contains($html, $need) && !str_contains($html, 'Chưa đọc được dữ liệu'), "page tab '$tab' shows real data");
 }
+$html = $render(['p' => 'kol-koc', 'tab' => 'tin-nhan', 'c' => 'CV1']);
+$ok(str_contains($html, 'Shop gửi mẫu giúp em nhé') && str_contains($html, 'name="text"') && str_contains($html, 'gửi từ CRM bởi tester'), 'conversation view with reply box');
+$html = $render(['p' => 'kol-koc']);
+$ok(str_contains($html, 'Các mục cần lưu ý') && str_contains($html, 'kol-anh'), 'need-attention row + avatars');
+$html = $render(['p' => 'kol-koc', 'creator' => 'beauty.linh']);
+$ok(str_contains($html, '250.000') && str_contains($html, 'MCN Sao'), 'creator profile card');
 $html = $render(['p' => 'kol-koc', 'creator' => 'meo.review', 'tab' => 'don']);
 $ok(str_contains($html, 'AO3') && !str_contains($html, 'AO1') && str_contains($html, 'Thêm vào danh sách KOL'), 'creator detail filters orders');
 
@@ -65,6 +98,6 @@ $e = TikTokAffiliate::state('AF')['errors'];
 $ok(!$r['done'] && str_contains($e['orders'] ?? '', 'quyền Affiliate') && str_contains($e['orders'] ?? '', 'Kết nối thêm shop'), 'missing scope explained');
 $ok(in_array($e['orders'], TikTokAffiliate::status()['errors'], true), 'status exposes error to page');
 
-foreach (['tiktok_aff_orders', 'tiktok_aff_samples', 'tiktok_aff_targets', 'tiktok_aff_state', 'tiktok_shops'] as $t) { $db->exec("DELETE FROM $t WHERE shop_id = 'AF'"); }
+foreach (['tiktok_aff_orders', 'tiktok_aff_samples', 'tiktok_aff_targets', 'tiktok_aff_state', 'tiktok_aff_convs', 'tiktok_aff_msgs', 'tiktok_aff_products', 'tiktok_shops'] as $t) { $db->exec("DELETE FROM $t WHERE shop_id = 'AF'"); }
 echo $fails ? "FAILS: $fails\n" : "AFFILIATE OK\n";
 exit($fails ? 1 : 0);

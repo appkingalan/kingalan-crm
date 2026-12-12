@@ -47,6 +47,44 @@ switch ($path) {
                 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P', 'sku_name' => 'Chai 300ml']],
             ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang']],
         ], 'next_page_token' => '', 'total_count' => 2]);
+    case '/affiliate_seller/202412/conversations':
+        if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
+        $out(['conversations' => [
+            ['id' => 'CV1', 'unread_count' => 2, 'username' => 'meo.review', 'avatar' => 'http://127.0.0.1:8092/img/av1.png?x-expires=1', 'creator_im_id' => 'IM-MEO'],
+            ['id' => 'CV2', 'unread_count' => 0, 'username' => 'beauty.linh', 'avatar' => 'http://127.0.0.1:8092/img/av2.png', 'creator_im_id' => 'IM-LINH'],
+        ], 'has_more' => false, 'next_page_token' => '']);
+    case '/affiliate_seller/202412/conversation/CV1/messages':
+        $out(['messages' => [
+            ['conversation_index' => '3', 'message_body' => ['id' => 'M3', 'type' => 'TEXT', 'content' => '{"content":"Shop gửi mẫu giúp em nhé"}', 'create_time' => time() - 60, 'sender_id' => 'IM-MEO']],
+            ['conversation_index' => '2', 'message_body' => ['id' => 'M2', 'type' => 'PRODUCT_CARD', 'content' => '{"product_id":"AFP1"}', 'create_time' => time() - 120, 'sender_id' => 'IM-MEO']],
+            ['conversation_index' => '1', 'message_body' => ['id' => 'M1', 'type' => 'TEXT', 'content' => '{"content":"Chào bạn, mời hợp tác"}', 'create_time' => time() - 3600, 'sender_id' => 'SELLER']],
+        ], 'has_more' => false]);
+    case '/affiliate_seller/202412/conversation/CV2/messages':
+        $out(['messages' => [['conversation_index' => '1', 'message_body' => ['id' => 'M9', 'type' => 'TEXT', 'content' => '{"content":"Cảm ơn chị"}', 'create_time' => time() - 7200, 'sender_id' => 'SELLER']]], 'has_more' => false]);
+    case '/affiliate_seller/202412/conversations/CV1/messages':
+        $c = json_decode((string) ($body['content'] ?? ''), true);
+        if (($body['msg_type'] ?? '') !== 'TEXT' || ($c['content'] ?? '') === '') { $out([], 36009004, 'bad message'); }
+        $out(['message_id' => 'SENT1']);
+    case '/affiliate_seller/202412/conversatons/read':
+        if (($body['conversation_ids'] ?? []) !== ['CV1']) { $out([], 36009004, 'conversation_ids required'); }
+        $out([]);
+    case '/affiliate_seller/202608/marketplace_creators/search':
+        if (!in_array($q['page_size'] ?? '', ['12', '20'], true)) { $out([], 36009004, 'page_size must be 12 or 20'); }
+        $kw = (string) ($body['keyword'] ?? '');
+        $out(['creators' => $kw === 'beauty.linh' ? [
+            ['username' => 'beauty.linh.fake', 'nickname' => 'Khác'],
+            ['username' => 'beauty.linh', 'nickname' => 'Linh Beauty', 'avatar' => ['url' => 'http://127.0.0.1:8092/img/av2.png'], 'follower_count' => 250000,
+                'gmv' => $m('1500000000'), 'video_gmv' => $m('900000000'), 'live_gmv' => $m('600000000'), 'avg_ec_video_view_count' => 42000,
+                'units_sold_range' => ['minimum_amount' => 10000, 'maximum_amount' => 50000], 'creator_open_id' => 'OPEN-LINH',
+                'creator_profile' => ['creator_bind_mcn_name' => 'MCN Sao', 'is_fast_growing' => true, 'creator_level' => 5]],
+        ] : [], 'next_page_token' => '']);
+    case '/affiliate_seller/202405/open_collaborations/products/search':
+        $out(['products' => [['id' => 'AFP1', 'title' => 'Nước tẩy trang Q.P 300ml', 'main_image_url' => 'http://127.0.0.1:8092/img/p1.png', 'units_sold' => 1200, 'has_inventory' => true,
+            'commission' => ['rate' => 1500, 'amount' => '18000', 'currency' => 'VND'], 'sales_price' => ['minimum_amount' => '120000', 'maximum_amount' => '120000', 'currency' => 'VND']]],
+            'next_page_token' => '', 'total_count' => 1]);
+    case '/affiliate_seller/202507/sample_applications/SA1/review':
+        if (!in_array($body['review_result'] ?? '', ['APPROVE', 'REJECT'], true) || (($body['review_result'] ?? '') === 'REJECT' && empty($body['reject_reason']))) { $out([], 36009004, 'bad review'); }
+        $out([]);
     case '/affiliate_seller/202508/target_collaborations/search':
         if (($body['collaboration_status'] ?? '') === '') { $out([], 36009004, 'collaboration_status required'); }
         $out(['target_collaborations' => [['id' => 'TC1', 'name' => 'Tết 2027 – Q.P', 'start_time' => time() - 86400, 'end_time' => time() + 30 * 86400,

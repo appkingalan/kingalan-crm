@@ -228,7 +228,7 @@ final class TikTokShop
         if ($cipher !== null && $cipher !== '') {
             $query['shop_cipher'] = $cipher;
         }
-        $json = $body === null ? '' : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $json = $body === null ? '' : ($body === [] ? '{}' : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $query = array_map('strval', $query);
         $query['sign'] = self::sign($path, $query, $method === 'GET' ? '' : $json);
         $url = self::apiHost() . $path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
