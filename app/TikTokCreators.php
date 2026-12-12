@@ -305,14 +305,16 @@ final class TikTokCreators
     private static function syncInbox(array $shop, int $deadline): array
     {
         $shopId = (string) $shop['shop_id'];
-        $old = array_column(self::q('SELECT id, unread, msgs_at FROM tiktok_aff_convs WHERE shop_id = ?', [$shopId]), null, 'id');
+        $old = array_column(self::q('SELECT id, unread, msgs_at, im_id FROM tiktok_aff_convs WHERE shop_id = ?', [$shopId]), null, 'id');
         $up = self::db()->prepare('INSERT INTO tiktok_aff_convs (shop_id, id, username, im_id, unread, seen_at) VALUES (?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE username = VALUES(username), im_id = VALUES(im_id), unread = VALUES(unread), seen_at = VALUES(seen_at)');
         $todo = [];
+        $fix = [];
         $token = '';
         $nc = 0;
         for ($page = 0; $page < 25 && time() < $deadline - 6; $page++) {
-            $res = TikTokShop::shopCall($shop, 'GET', self::CONVS, ['page_size' => 20] + ($token !== '' ? ['page_token' => $token] : []));
+            // Mặc định TikTok chỉ trả mã hội thoại: phải xin thêm tên, ảnh, mã IM của creator
+            $res = TikTokShop::shopCall($shop, 'GET', self::CONVS, ['page_size' => 20, 'only_need_conversation_id' => 'false'] + ($token !== '' ? ['page_token' => $token] : []));
             foreach ($res['conversations'] ?? [] as $c) {
                 $id = (string) ($c['id'] ?? '');
                 if ($id === '') {
@@ -325,12 +327,21 @@ final class TikTokCreators
                 $o = $old[$id] ?? null;
                 if (!$o || (int) $o['msgs_at'] === 0 || $unread > 0 || $unread !== (int) $o['unread']) {
                     $todo[] = $id;
+                } elseif ($o['im_id'] === '' && (string) ($c['creator_im_id'] ?? '') !== '') {
+                    $fix[] = $id; // tin đã lưu trước khi biết mã IM của creator: tính lại ai gửi
                 }
                 $nc++;
             }
             $token = (string) ($res['next_page_token'] ?? '');
             if (empty($res['has_more']) || $token === '') {
                 break;
+            }
+        }
+        if ($fix) {
+            self::db()->prepare("UPDATE tiktok_aff_msgs m JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
+                SET m.from_creator = (m.sender_id = c.im_id) WHERE m.shop_id = ? AND c.im_id <> '' AND m.sent_by = ''")->execute([$shopId]);
+            foreach ($fix as $id) {
+                self::refreshLast($shopId, $id);
             }
         }
         $nm = 0;
