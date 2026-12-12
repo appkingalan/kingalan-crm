@@ -250,11 +250,19 @@ switch ($page) {
         if ($method !== 'POST' || !Perm::isManager()) {
             deny($shared, 'Chỉ Quản trị / Quản lý được đặt giá vốn theo quy cách.');
         }
-        $units = [];
-        foreach ((array) ($_POST['unit'] ?? []) as $i => $u) {
-            $units[(string) $u] = (string) ($_POST['unit_cost'][$i] ?? '');
+        if (isset($_POST['ckey'])) { // bảng nhiều loại sản phẩm
+            $rows = [];
+            foreach ((array) $_POST['ckey'] as $i => $k) {
+                $rows[] = [(string) $k, (string) ($_POST['unit'][$i] ?? ''), (string) ($_POST['unit_cost'][$i] ?? '')];
+            }
+            CostRules::saveRows($rows);
+        } else {
+            $units = [];
+            foreach ((array) ($_POST['unit'] ?? []) as $i => $u) {
+                $units[(string) $u] = (string) ($_POST['unit_cost'][$i] ?? '');
+            }
+            CostRules::save((string) ($_POST['scope'] ?? ''), $units);
         }
-        CostRules::save((string) ($_POST['scope'] ?? ''), $units);
         $r = CostRules::apply();
         flash('rec', 'ok|Đã lưu quy cách. Điền giá vốn cho ' . $r['updated'] . ' SKU' . ($r['kept'] ? ', giữ nguyên ' . $r['kept'] . ' SKU anh đã nhập tay' : '')
             . ($r['unknown'] ? '. Chưa đọc được quy cách (nhập tay): ' . implode(', ', array_slice($r['unknown'], 0, 15)) . (count($r['unknown']) > 15 ? '…' : '') : '') . '.');

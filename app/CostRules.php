@@ -2,33 +2,77 @@
 declare(strict_types=1);
 
 /**
- * Giá vốn tự tính theo quy cách: vd bông tẩy trang 13.000đ/gói, 23.000đ/hộp; combo tự nhân theo số gói/hộp
+ * Giá vốn tự tính theo quy cách: bông tẩy trang 13.000đ/gói, 23.000đ/hộp, nước tẩy trang 23.000đ/chai, hộp 2in1,
+ * giấy thấm dầu (hộp / tép), bông dưỡng, kem body...; combo tự cộng theo số lượng từng loại
  * đọc từ tên phân loại TikTok (vd "Combo 4 gói", "1 Hộp + 3 Gói"), mã SKU (QP_COMBO3HOP) hoặc tên sản phẩm.
  * Chỉ điền ô giá vốn đang trống hoặc do chính quy tắc này điền trước đó; giá anh nhập tay không bị đổi.
  */
 final class CostRules
 {
-    public const DEFAULT = ['scope' => 'bông tẩy trang', 'units' => ['gói' => 13000, 'hộp' => 23000]];
-    /** Combo lẫn sản phẩm khác (chưa biết giá vốn) thì không tự tính. */
-    private const OTHER = ['nuoc tay trang', 'giay tham', 'sua rua', 'kem ', 'dau tay', 'tay te bao', 'bong duong', 'den '];
+    /**
+     * Từng loại sản phẩm: từ khoá nhận diện (trong tên / phân loại) + giá vốn theo đơn vị. Thứ tự = ưu tiên
+     * (hộp 2in1 có chữ "bông tẩy trang" trong tên nên đứng trước bông tẩy trang). Đơn vị đầu tiên = mặc định khi
+     * loại đó chỉ có 1 đơn vị (vd 1 chai nước tẩy trang).
+     */
+    public const DEFAULT = ['components' => [
+        ['key' => 'hộp 2in1', 'match' => ['2in1', '2 in 1'], 'units' => ['hộp' => 23000]],
+        ['key' => 'bông dưỡng 1000 miếng', 'match' => ['bong duong'], 'units' => ['hộp' => 23000]],
+        ['key' => 'nước tẩy trang', 'match' => ['nuoc tay trang'], 'units' => ['chai' => 23000]],
+        ['key' => 'giấy thấm dầu', 'match' => ['giay tham dau'], 'units' => ['hộp' => 16000, 'tép' => 9000]],
+        ['key' => 'kem body', 'match' => ['kem body'], 'units' => ['hũ' => 50000]],
+        ['key' => 'bông tẩy trang', 'match' => ['bong tay trang'], 'units' => ['gói' => 13000, 'hộp' => 23000]],
+    ]];
+    /** Có những thứ này mà không thuộc loại nào ở trên (chưa biết giá vốn) thì không tự tính. */
+    private const OTHER = ['sua rua', 'kem chong', 'kem duong', 'dau tay', 'tay te bao', 'den ', 'serum', 'mat na'];
 
     public static function get(): array
     {
         $r = json_decode((string) Settings::get('cost_rules', ''), true);
-        return is_array($r) && isset($r['units']) ? $r + self::DEFAULT : self::DEFAULT;
+        if (is_array($r) && !empty($r['components'])) {
+            return ['components' => $r['components']];
+        }
+        $out = self::DEFAULT;
+        if (is_array($r) && !empty($r['units'])) { // bản cũ: chỉ có bông tẩy trang
+            foreach ($out['components'] as &$c) {
+                if ($c['key'] === 'bông tẩy trang') { $c['units'] = $r['units']; }
+            }
+            unset($c);
+        }
+        return $out;
     }
 
+    /** Lưu bảng giá vốn: $rows = [[loại, đơn vị, giá], ...] theo thứ tự hiển thị. */
+    public static function saveRows(array $rows): void
+    {
+        $known = [];
+        foreach (self::get()['components'] as $c) { $known[$c['key']] = $c; }
+        $comps = [];
+        foreach ($rows as [$key, $unit, $cost]) {
+            $key = mb_strtolower(trim((string) $key));
+            $unit = mb_strtolower(trim((string) $unit));
+            $cost = (int) preg_replace('/\D/', '', (string) $cost);
+            if ($key === '' || $unit === '' || $cost <= 0) {
+                continue;
+            }
+            $comps[$key] ??= ['key' => $key, 'match' => $known[$key]['match'] ?? [self::ascii($key)], 'units' => []];
+            $comps[$key]['units'][$unit] = $cost;
+        }
+        Settings::set('cost_rules', json_encode(['components' => array_values($comps)], JSON_UNESCAPED_UNICODE));
+    }
+
+    /** Bản cũ (chỉ bông tẩy trang): đổi giá theo đơn vị của bông, giữ các loại khác. */
     public static function save(string $scope, array $units): void
     {
-        $clean = [];
-        foreach ($units as $u => $c) {
-            $u = mb_strtolower(trim((string) $u));
-            $c = (int) preg_replace('/\D/', '', (string) $c);
-            if ($u !== '' && $c > 0) {
-                $clean[$u] = $c;
+        $rows = [];
+        $scope = mb_strtolower(trim($scope)) ?: 'bông tẩy trang';
+        foreach (self::get()['components'] as $c) {
+            if ($c['key'] === $scope) {
+                foreach ($units as $u => $v) { $rows[] = [$scope, $u, $v]; }
+            } else {
+                foreach ($c['units'] as $u => $v) { $rows[] = [$c['key'], $u, $v]; }
             }
         }
-        Settings::set('cost_rules', json_encode(['scope' => mb_strtolower(trim($scope)), 'units' => $clean], JSON_UNESCAPED_UNICODE));
+        self::saveRows($rows);
     }
 
     public static function ascii(string $s): string
@@ -46,7 +90,7 @@ final class CostRules
         $t = ' ' . self::ascii($text) . ' ';
         $found = [];
         foreach (array_keys($units) as $u) {
-            $a = preg_quote(self::ascii($u), '/');
+            $a = preg_quote(self::ascii((string) $u), '/');
             preg_match_all('/(\d+)\s*' . $a . '\b/u', $t, $m);
             $nums = array_map('intval', $m[1]);
             if (count($nums) > 1 && $strict) {
@@ -61,34 +105,121 @@ final class CostRules
         return $found ?: null;
     }
 
+    /** Loại sản phẩm đầu tiên (theo thứ tự ưu tiên) có từ khoá trong đoạn chữ. */
+    private static function compOf(string $ascii, array $comps): ?array
+    {
+        foreach ($comps as $c) {
+            foreach ($c['match'] as $m) {
+                if (str_contains($ascii, $m)) {
+                    return $c;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Các loại sản phẩm có mặt trong tên (mỗi đoạn tách bởi + & chỉ tính 1 loại). */
+    private static function present(string $text, array $comps): array
+    {
+        $out = [];
+        foreach (preg_split('/[+&]/u', self::ascii($text)) as $seg) {
+            if ($c = self::compOf($seg, $comps)) {
+                $out[$c['key']] = $c;
+            }
+        }
+        return $out;
+    }
+
+    /** Thuộc phạm vi tự tính (có ít nhất 1 loại sản phẩm đã biết giá vốn). */
+    public static function inScope(string $text, ?array $rules = null): bool
+    {
+        return (bool) self::present($text, ($rules ?? self::get())['components']);
+    }
+
     /** Giá vốn của 1 SKU, hoặc null nếu không thuộc phạm vi / không đọc được quy cách. */
     public static function compute(string $name, string $variant, string $sku, ?array $rules = null, bool $multi = false): ?int
     {
-        $rules ??= self::get();
+        $comps = ($rules ?? self::get())['components'];
         $all = self::ascii($name . ' ' . $variant);
-        if ($rules['scope'] !== '' && !str_contains($all, self::ascii($rules['scope']))) {
-            return null;
-        }
         foreach (self::OTHER as $o) {
-            if (str_contains($all . ' ', $o)) {
+            $known = false;
+            foreach ($comps as $c) {
+                foreach ($c['match'] as $m) { $known = $known || str_contains($m, trim($o)) || str_contains(trim($o), $m); }
+            }
+            if (!$known && str_contains($all . ' ', $o)) {
                 return null;
             }
         }
+        $base = preg_replace('/ – \S+$/u', '', $name);
+        $present = self::present($base . ' + ' . $variant, $comps);
+        if (!$present) {
+            return null;
+        }
+        if (count($present) > 1) {
+            return self::combo($base, $variant, $present);
+        }
+        $c = reset($present);
         // Mã SKU: QP_COMBO3HOP / QPBTT-CBHOP => "3 hop", "hop"
         $skuText = preg_replace(['/[_\-]+/', '/x(?=\d)/i', '/(\d)([a-z])/i', '/([a-z])(\d)/i'], [' ', ' x ', '$1 $2', '$1 $2'], $sku);
         // Tên sản phẩm có số rõ ràng ("Combo 4 Gói | 600 Miếng") đi trước; tên có nhiều số ("4 Gói & 8 Gói") thì dựa vào phân loại / mã.
-        // SKU nhiều phân loại: tên chung chỉ tính khi có số đứng trước gói/hộp, không lấy chữ "Hộp 220 miếng" chung chung.
-        $base = preg_replace('/ – \S+$/u', '', $name);
+        // SKU nhiều phân loại: tên chung chỉ tính khi có số đứng trước đơn vị, không lấy chữ "Hộp 220 miếng" chung chung.
         foreach ([[$base, true, $multi], [$variant, false, false], [(string) $skuText, false, false]] as [$src, $strict, $needNum]) {
             if (trim((string) $src) === '') {
                 continue;
             }
-            $c = self::count((string) $src, $rules['units'], $strict, $needNum);
-            if ($c) {
+            $n = self::count((string) $src, $c['units'], $strict, $needNum);
+            if ($n) {
                 $sum = 0;
-                foreach ($c as $u => $n) {
-                    $sum += $n * (int) $rules['units'][$u];
+                foreach ($n as $u => $q) {
+                    $sum += $q * (int) $c['units'][$u];
                 }
+                return $sum;
+            }
+        }
+        // Loại chỉ có 1 đơn vị (chai nước tẩy trang, hộp 2in1...): không ghi số => 1 đơn vị.
+        return count($c['units']) === 1 ? (int) reset($c['units']) : null;
+    }
+
+    /**
+     * Combo nhiều loại: tách theo + & ("1 chai + 2 gói", "Nước Tẩy Trang + 2 Gói Bông + Hộp Giấy Thấm Dầu"), mỗi đoạn
+     * lấy loại theo từ khoá (hoặc theo đơn vị nếu chỉ 1 loại có đơn vị đó), số lượng = số đứng trước đơn vị / đầu đoạn.
+     * Đoạn có loại mà không rõ đơn vị (vd "Bông Tẩy Trang" có cả gói lẫn hộp) => null, để anh nhập tay.
+     */
+    private static function combo(string $base, string $variant, array $present): ?int
+    {
+        foreach ([$variant, $base] as $src) {
+            $segs = preg_split('/[+&|]/u', self::ascii((string) $src));
+            if (trim((string) $src) === '' || count($segs) < 2) {
+                continue;
+            }
+            $sum = 0;
+            $ok = true;
+            foreach ($segs as $seg) {
+                $seg = ' ' . trim($seg) . ' ';
+                $c = self::compOf($seg, $present);
+                $byKey = $c !== null;
+                $unit = null;
+                foreach ($c ? [$c] : $present as $cand) {
+                    foreach (array_keys($cand['units']) as $u) {
+                        if (preg_match('/\b' . preg_quote(self::ascii((string) $u), '/') . '\b/u', $seg)) {
+                            if (!$byKey && $unit !== null && $cand['key'] !== $c['key']) { $ok = false; } // đơn vị trùng nhiều loại
+                            [$c, $unit] = [$cand, (string) $u];
+                        }
+                    }
+                }
+                if ($c === null) {
+                    if (preg_match('/\d/', $seg)) { $ok = false; }
+                    continue; // đoạn chữ mô tả, không phải hàng
+                }
+                if ($unit === null) {
+                    if (count($c['units']) !== 1) { $ok = false; break; }
+                    $unit = (string) array_key_first($c['units']);
+                }
+                $a = preg_quote(self::ascii($unit), '/');
+                $q = preg_match('/(\d+)\s*' . $a . '\b/u', $seg, $m) ? (int) $m[1] : (preg_match('/^\s*(\d+)\s/u', $seg, $m) ? (int) $m[1] : 1);
+                $sum += $q * (int) $c['units'][$unit];
+            }
+            if ($ok && $sum > 0) {
                 return $sum;
             }
         }
@@ -141,7 +272,7 @@ final class CostRules
         foreach ($pdo->query('SELECT id, sku, name, cost, tiktok_sku, shopee_sku FROM ka_products ORDER BY name, sku')->fetchAll(PDO::FETCH_ASSOC) as $p) {
             $code = (string) ($p['tiktok_sku'] ?: ($p['shopee_sku'] ?: $p['sku']));
             $v = $var[mb_strtolower(trim($code))] ?? '';
-            if ($rules['scope'] !== '' && !str_contains(self::ascii($p['name'] . ' ' . $v), self::ascii($rules['scope']))) {
+            if (!self::inScope($p['name'] . ' + ' . $v, $rules)) {
                 continue;
             }
             $rows[] = ['id' => (int) $p['id'], 'sku' => (string) $p['sku'], 'name' => (string) $p['name'], 'variant' => $v,
@@ -166,7 +297,7 @@ final class CostRules
             $code = (string) ($p['tiktok_sku'] ?: ($p['shopee_sku'] ?: $p['sku']));
             // Tên có đuôi " – mã" = 1 trong nhiều phân loại của cùng sản phẩm: tên chung không nói được quy cách của mã này
             $cost = self::compute((string) $p['name'], $v, $code, $rules, str_ends_with((string) $p['name'], ' – ' . $code));
-            $inScope = $rules['scope'] === '' || str_contains(self::ascii($p['name'] . ' ' . $v), self::ascii($rules['scope']));
+            $inScope = self::inScope((string) $p['name'] . ' + ' . $v, $rules);
             if ($cost === null) {
                 if ($inScope) {
                     $out['unknown'][] = (string) $p['sku'];
