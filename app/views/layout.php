@@ -83,7 +83,7 @@ unset($navItem);
             <a class="icon-btn" href="<?= e(url('ho-tro')) ?>" aria-label="Hỗ trợ"><?= icon('help') ?></a>
             <div class="dropdown">
                 <button class="user-chip" type="button" data-dropdown>
-                    <span class="avatar"><?= e($user['initials']) ?></span>
+                    <?= Avatar::html($user['username'] ?? '', $user['initials']) ?>
                     <span class="user-text">
                         <strong><?= e($user['name']) ?></strong>
                         <small><i class="online"></i>Đang trực tuyến</small>
@@ -96,6 +96,7 @@ unset($navItem);
                     <?php if (Perm::isAdmin()): ?><a href="<?= e(url('tai-khoan')) ?>"><?= icon('users', 'ico sm') ?> Tài khoản & phân quyền</a><?php endif; ?>
                     <a href="<?= e(url('cai-dat')) ?>"><?= icon('settings', 'ico sm') ?> Cài đặt</a>
                     <a href="<?= e(url('ho-so')) ?>"><?= icon('user', 'ico sm') ?> Hồ sơ của tôi</a>
+                    <button type="button" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button>
                     <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
                         <?= csrf_field() ?>
@@ -234,7 +235,25 @@ unset($navItem);
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<dialog class="avatar-dlg" id="avatar-dlg" data-api="<?= e(url('anh-dai-dien-luu')) ?>">
+    <form method="dialog" class="avatar-box">
+        <div class="avatar-head"><strong>Ảnh đại diện</strong><button type="submit" class="icon-btn" aria-label="Đóng"><?= icon('x') ?></button></div>
+        <div class="avatar-crop" data-avatar-crop>
+            <canvas width="320" height="320" data-avatar-canvas></canvas>
+            <div class="avatar-empty" data-avatar-empty><?= Avatar::html($user['username'] ?? '', $user['initials'], 'avatar xl') ?><small>Chọn ảnh từ máy hoặc điện thoại, kéo để căn giữa, kéo thanh để phóng to.</small></div>
+        </div>
+        <input type="range" min="1" max="3" step="0.01" value="1" data-avatar-zoom aria-label="Phóng to ảnh" hidden>
+        <input type="file" accept="image/jpeg,image/png,image/webp" data-avatar-file hidden>
+        <p class="avatar-msg" data-avatar-msg></p>
+        <div class="avatar-actions">
+            <button type="button" class="btn-ghost sm" data-avatar-pick><?= icon('upload', 'ico sm') ?> Chọn ảnh</button>
+            <?php if (Avatar::url($user['username'] ?? '')): ?><button type="button" class="btn-ghost sm" data-avatar-remove>Bỏ ảnh</button><?php endif; ?>
+            <button type="button" class="btn-gold sm" data-avatar-save disabled>Lưu ảnh</button>
+        </div>
+    </form>
+</dialog>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('js/avatar.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>
 </body>
 </html>

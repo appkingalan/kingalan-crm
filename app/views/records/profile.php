@@ -26,7 +26,8 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
 ?>
 <div class="dash profile-page">
     <section class="panel profile-head">
-        <div class="profile-avatar"><?= function_exists('chibi_svg') ? chibi_svg($person, 112) : '<span class="profile-initials">' . e($initials) . '</span>' ?></div>
+        <?php $photo = Avatar::url($un); ?>
+        <div class="profile-avatar<?= $photo ? ' has-photo' : '' ?>"><?php if ($photo): ?><img class="profile-photo" src="<?= e($photo) ?>" alt="Ảnh đại diện <?= e($name) ?>"><span class="profile-chibi"><?= function_exists('chibi_svg') ? chibi_svg($person, 52) : '' ?></span><?php else: ?><?= function_exists('chibi_svg') ? chibi_svg($person, 112) : '<span class="profile-initials">' . e($initials) . '</span>' ?><?php endif; ?></div>
         <div class="profile-main">
             <h1><?= e($name) ?> <?php if (!empty($emp['code'])): ?><small class="muted"><?= e($emp['code']) ?></small><?php endif; ?></h1>
             <p><?= e($title ?: '—') ?><?= $dept ? ' · ' . e($dept) : '' ?></p>
@@ -40,6 +41,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
             <a class="btn-gold" href="<?= e(url('office', ['u' => $un])) ?>"><?= icon('home', 'ico sm') ?> Xem chỗ ngồi 3D</a>
             <?php if (Perm::isAdmin() && $acc): ?><a class="btn-ghost" href="<?= e(url('tai-khoan', ['id' => $acc['id']])) ?>"><?= icon('settings', 'ico sm') ?> Tài khoản & quyền</a><?php endif; ?>
             <?php if ($emp && Perm::can('nhan-su')): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'employees', 'id' => $emp['id']])) ?>"><?= icon('user', 'ico sm') ?> Sửa hồ sơ</a><?php endif; ?>
+            <?php if ($self): ?><button type="button" class="btn-ghost" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button><?php endif; ?>
             <?php if ($self): ?><a class="btn-ghost" href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a><?php endif; ?>
         </div>
     </section>

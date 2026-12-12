@@ -746,3 +746,24 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 /* nút chào cờ: bắt đầu / kết thúc */
 .flag-btn.running { background: linear-gradient(180deg, #2a2d35, #14161b); border-color: rgba(231, 182, 74, .9); color: #ffd36b; }
 .ceremony .cer-stop { border-color: rgba(231, 182, 74, .85); color: #ffd36b; font-weight: 700; }
+/* ảnh đại diện */
+.avatar.has-img { padding: 0; overflow: hidden; background: #111; }
+.avatar.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.avatar.xl { width: 96px; height: 96px; font-size: 34px; }
+.avatar-dlg { border: 1px solid rgba(231, 182, 74, .55); border-radius: 18px; padding: 0; background: #0d111c; color: #fff; width: min(92vw, 380px); box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+.avatar-dlg::backdrop { background: rgba(3, 5, 12, .7); }
+.avatar-box { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.avatar-head { display: flex; align-items: center; justify-content: space-between; }
+.avatar-head strong { font-size: 16px; color: #ffd36b; }
+.avatar-crop { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #151a28; }
+.avatar-crop canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; opacity: 0; }
+.avatar-crop.has-img canvas { opacity: 1; }
+.avatar-crop.has-img::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 999px rgba(5, 7, 14, .55), inset 0 0 0 2px rgba(255, 211, 107, .9); }
+.avatar-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; color: #c9cfdd; font-size: 13px; }
+.avatar-dlg input[type=range] { width: 100%; accent-color: #e7b64a; }
+.avatar-msg { margin: 0; min-height: 18px; font-size: 13px; color: #c9cfdd; }
+.avatar-msg.ok { color: #6ee7a8; } .avatar-msg.err { color: #ff8a8a; }
+.avatar-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.npc-pop [data-npc-ava] img, .room-panel .avatar img, .ceremony .ava img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.npc-pop [data-npc-ava], .room-panel .avatar, .ceremony .ava { overflow: hidden; }
+.avatar-empty[hidden] { display: none; }

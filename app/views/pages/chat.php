@@ -85,7 +85,7 @@ $depts = Records::options('departments');
             <?= ph('users', 'Thành viên', '', '(' . count($members) . ')') ?>
             <ul class="list members">
                 <?php foreach (array_slice($members, 0, 30) as $m): ?>
-                    <li><span class="avatar sm"><?= e(mb_strtoupper(mb_substr(preg_replace('/.*\s/u', '', $m['name']), 0, 1))) ?></span>
+                    <li><?= Avatar::html($m['username'], mb_strtoupper(mb_substr(preg_replace('/.*\s/u', '', $m['name']), 0, 1)), 'avatar sm') ?>
                         <span class="t"><b><?= e($m['name']) ?></b><br><small class="st <?= $online($m) ? 'ok' : 'warn' ?>"><?= $online($m) ? 'Đang trực tuyến' : ($m['last_seen'] ? 'Truy cập ' . e(Notify::ago($m['last_seen'])) : 'Chưa đăng nhập') ?></small></span>
                         <?php if ($m['username'] !== $user['username']): ?><a class="icon-btn" title="Nhắn riêng" href="<?= e(url('chat', ['dm' => $m['username']])) ?>"><?= icon('chat', 'ico sm') ?></a><?php else: ?><span class="pill gold">Bạn</span><?php endif; ?></li>
                 <?php endforeach; ?>

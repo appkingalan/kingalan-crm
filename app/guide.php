@@ -365,6 +365,7 @@ return [
             'Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.',
             'Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá).',
             'Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.',
+            'Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.',
             'Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".',
             'Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.',
             'Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.',

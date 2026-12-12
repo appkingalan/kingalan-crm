@@ -129,7 +129,7 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
             'farmLogo' => asset('img/brand/alan-farm.png'),
         ],
         // Nhân sự thật từ CSDL (rỗng nếu chưa có dữ liệu: bàn làm việc để trống, không hiện tên giả).
-        'staff'   => array_map(static fn (array $s): array => $s + ['room' => office_room_of($s['department'] ?? null, $s['position'] ?? null, $s['code'] ?? null)['id']],
+        'staff'   => array_map(static fn (array $s): array => $s + ['room' => office_room_of($s['department'] ?? null, $s['position'] ?? null, $s['code'] ?? null)['id'], 'avatar' => Avatar::url($s['username'] ?? null)],
             (class_exists('Live') && method_exists('Live', 'staff')) ? Live::staff() : []),
         'checkins'  => Office::checkins(),
         'ceremony'  => $ceremony,

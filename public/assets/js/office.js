@@ -1094,7 +1094,7 @@
       : room.def.id === 'thugian' ? 'Khu vực dùng chung'
       : inside.length ? `${inside.length} nhân sự · ${online} đang trực tuyến` : 'Chưa có nhân sự thuộc phòng này';
     const av = panel.querySelector('[data-room-avatars]');
-    av.innerHTML = inside.slice(0, 8).map((p) => `<button type="button" class="avatar sm${p.online ? ' on' : ''}" data-focus="${esc(p.code || p.name)}" title="${esc(p.name)} · ${esc([p.position, p.department].filter(Boolean).join(' · '))}">${esc(initial(p.name))}</button>`).join('') + (inside.length > 8 ? `<span class="avatar sm more">+${inside.length - 8}</span>` : '');
+    av.innerHTML = inside.slice(0, 8).map((p) => `<button type="button" class="avatar sm${p.online ? ' on' : ''}" data-focus="${esc(p.code || p.name)}" title="${esc(p.name)} · ${esc([p.position, p.department].filter(Boolean).join(' · '))}">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(initial(p.name))}</button>`).join('') + (inside.length > 8 ? `<span class="avatar sm more">+${inside.length - 8}</span>` : '');
     const link = panel.querySelector('[data-room-link]');
     if (room.def.id === 'sanco') link.href = cer ? cer.url : DATA.ceremonyNewUrl;
     else link.href = info.url || '#';
@@ -1165,7 +1165,8 @@
     pop.querySelector('[data-npc-name]').textContent = s.name;
     const roomName = a.visitor ? '' : ((roomInfo[roomOfStaff(s)] || {}).name || '');
     pop.querySelector('[data-npc-role]').textContent = [s.position, s.department].filter(Boolean).join(' · ') || roomName;
-    pop.querySelector('[data-npc-ava]').textContent = initial(s.name);
+    const avaEl = pop.querySelector('[data-npc-ava]');
+    if (s.avatar) { avaEl.innerHTML = ''; const im = document.createElement('img'); im.src = s.avatar; im.alt = ''; avaEl.appendChild(im); } else avaEl.textContent = initial(s.name);
     pop.querySelector('[data-npc-ava]').classList.toggle('on', !!s.online);
     pop.querySelector('[data-npc-say]').textContent = a.me ? 'Đây là bạn. Nhấp lên sân hoặc vào phòng để di chuyển.' : (roomName ? roomName + ' · ' : '') + statusLine(s);
     const prof = pop.querySelector('[data-npc-profile]');
@@ -1344,7 +1345,7 @@
     const people = agents.filter((a) => !a.visitor);
     cerList.innerHTML = people.map((a, i) => {
       const [cls, label] = rollStatus(a.s);
-      return `<li class="${i < ceremony.called ? 'called' : ''}${a.atPlaza ? ' here' : ''}"><span class="ava${a.s.online ? ' on' : ''}">${esc(initial(a.s.name))}</span><span class="nm">${esc(a.s.name)}<small>${esc(a.s.code || '')}${a.s.department ? ' · ' + esc(a.s.department) : ''}</small></span><em class="st ${cls}">${esc(label)}</em></li>`;
+      return `<li class="${i < ceremony.called ? 'called' : ''}${a.atPlaza ? ' here' : ''}"><span class="ava${a.s.online ? ' on' : ''}">${a.s.avatar ? `<img src="${esc(a.s.avatar)}" alt="">` : esc(initial(a.s.name))}</span><span class="nm">${esc(a.s.name)}<small>${esc(a.s.code || '')}${a.s.department ? ' · ' + esc(a.s.department) : ''}</small></span><em class="st ${cls}">${esc(label)}</em></li>`;
     }).join('') || '<li class="empty">Chưa có dữ liệu nhân sự để điểm danh.</li>';
     const ok = people.filter((a) => a.s.username && checkins[a.s.username]).length;
     ceremony.el.querySelector('[data-cer-sum]').textContent = people.length ? `Đã điểm danh hôm nay: ${ok}/${people.length} nhân sự` : '';
