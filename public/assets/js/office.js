@@ -1424,7 +1424,9 @@
     const link = panel.querySelector('[data-room-link]');
     if (room.def.id === 'sanco') link.href = cer ? cer.url : DATA.ceremonyNewUrl;
     else link.href = info.url || '#';
-    link.lastChild && link.firstChild && (link.firstChild.textContent = room.def.id === 'sanco' ? (cer ? 'Xem lịch chào cờ ' : 'Đặt lịch chào cờ ') : 'Vào phòng ');
+    const locked = room.def.id !== 'sanco' && info.allowed === false; // chưa được cấp quyền phân hệ của phòng
+    if (locked) { link.removeAttribute('href'); link.setAttribute('data-noperm', ''); link.title = 'Bạn chưa được cấp quyền mở phòng này'; } else { link.removeAttribute('data-noperm'); link.removeAttribute('title'); }
+    link.lastChild && link.firstChild && (link.firstChild.textContent = room.def.id === 'sanco' ? (cer ? 'Xem lịch chào cờ ' : 'Đặt lịch chào cờ ') : locked ? 'Chưa được cấp quyền ' : 'Vào phòng ');
     panel.querySelector('[data-room-flag]').hidden = room.def.id !== 'sanco';
     panel.dataset.room = room.def.id;
     panel.classList.add('open');

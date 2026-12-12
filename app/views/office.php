@@ -9,7 +9,7 @@ if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Per
         $today = null;
     }
 }
-$rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'], $r['q'] ?? []), 'iconSvg' => icon($r['icon'], 'ico sm')], $nav['rooms']);
+$rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'], $r['q'] ?? []), 'iconSvg' => icon($r['icon'], 'ico sm'), 'allowed' => Perm::canLink($r['page'], $r['q'] ?? [])], $nav['rooms']);
 $ceremony = Office::nextCeremony();
 // Mặc định: khuôn viên vẽ vector (nét ở mọi độ phân giải, phủ kín khung). ?view=anh: bản dùng ảnh thiết kế gốc.
 $artMode = ($_GET['view'] ?? '') === 'anh';
