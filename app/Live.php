@@ -658,7 +658,17 @@ final class Live
                 'launch_soon' => count(array_filter($dev, static fn ($p) => $p['status'] === 'Chuẩn bị ra mắt')),
                 'next_launch' => $dev[0]['launch_date'] ?? null,
             ],
-            'sku_table' => self::table('products', 'Danh mục sản phẩm (SKU)', ['sku', 'name', 'brand', 'price', 'stock', 'status'], ['order' => 'brand, name', 'limit' => 50]),
+            'sku_table' => (static function () use ($statuses) {
+                // Mặc định chỉ hiện sản phẩm Đang bán; chọn thẻ trạng thái khác hoặc "Tất cả"
+                $tt = (string) ($_GET['tt'] ?? 'Đang bán');
+                $o = ['order' => 'brand, name', 'limit' => 100];
+                if (in_array($tt, $statuses, true)) {
+                    $o['filters'] = ['status' => $tt];
+                }
+                $t = self::table('products', 'Danh mục sản phẩm (SKU)' . ($tt !== 'all' && in_array($tt, $statuses, true) ? ' · ' . $tt : ''), ['sku', 'name', 'brand', 'price', 'cost', 'stock', 'status'], $o);
+                $t['more'] = url('ql', ['e' => 'products'] + (in_array($tt, $statuses, true) ? ['status' => $tt] : []));
+                return $t;
+            })(),
         ];
     }
 

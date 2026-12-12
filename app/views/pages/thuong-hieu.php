@@ -92,6 +92,12 @@ $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 
                 </div>
 
             <?php elseif ($tab === 'sku'): ?>
+                <?php $tt = (string) ($_GET['tt'] ?? 'Đang bán'); $bs = $B['by_status'] ?? []; ?>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">
+                    <?php foreach ($bs + ['all' => array_sum($bs)] as $st => $n): $on = $tt === $st || ($st === 'all' && !isset($bs[$tt])); ?>
+                        <a class="pchip<?= $on ? ' on' : '' ?>" href="<?= e(url('thuong-hieu', ['tab' => 'sku', 'tt' => $st])) ?>" style="<?= $on ? 'border-color:var(--gold-2);color:var(--gold-2)' : '' ?>"><i></i><?= e($st === 'all' ? 'Tất cả' : $st) ?> <b><?= num($n) ?></b></a>
+                    <?php endforeach; ?>
+                </div>
                 <?= table_panel($info['sku_table'], 'package') ?>
                 <?php if ($sku !== null): ?><p class="muted">SKU đang bán trên TikTok Shop / Shopee: <?= num($sku) ?> · <a class="gold" href="<?= e(url('tmdt')) ?>">Mở Thương mại điện tử</a></p><?php endif; ?>
 

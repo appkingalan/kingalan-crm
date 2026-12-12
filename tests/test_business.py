@@ -84,7 +84,7 @@ r,u=post('?p=ai-api',{'a':'reset'}); j=json.loads(get('?p=ai-api&a=history')); o
 r,u=post('?p=ql-save',{'e':'products','id':'0','sku':'AF-GR150','name':'Granola ALAN Farm 150g','brand':'ALAN Farm','unit':'Gói','price':'90.000','status':'Chuẩn bị ra mắt','launch_date':'2027-01-15'})
 h=get('?p=thuong-hieu'); ok('Serum Q.P 30ml' in h and '9 tr' in h and 'Dữ liệu mẫu' not in h,'brand page real top products')
 h=get('?p=thuong-hieu&tab=phat-trien'); ok('Granola ALAN Farm 150g' in h and '15/01/2027' in h,'brand page dev products')
-h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' in h,'brand page sku list')
+h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' not in h and 'AF-GR150' in get('?p=thuong-hieu&tab=sku&tt=all'),'brand page sku list')
 for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan']:
     h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h,'no sample data on '+p)
 # Giai đoạn 2: 7 mục "Sắp có" giờ chạy thật
