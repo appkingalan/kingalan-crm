@@ -72,6 +72,9 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
             </nav>
             <?php $st = $status[$tab]; $last = max(array_merge([0], array_column($st['accounts'], 'synced_at'))); ?>
             <small class="muted"><?= $last ? 'Cập nhật lúc ' . e(date('H:i d/m', $last)) : ($st['accounts'] ? 'Đang chờ lần cập nhật đầu tiên' : '') ?></small>
+            <?php $bf = CsInbox::backfill($tab); if ($tab === 'tiktok' && $bf['total'] > 0 && (!$bf['list_done'] || $bf['full'] < $bf['total'])): ?>
+                <small class="pill">Đang lấy toàn bộ lịch sử: <?= num($bf['full']) ?>/<?= num($bf['total']) ?> hội thoại đã đủ tin<?= $bf['list_done'] ? '' : ', còn đang quét hội thoại cũ' ?></small>
+            <?php endif; ?>
         </div>
 
         <?php // ---- Tình trạng kết nối của sàn đang xem ----
