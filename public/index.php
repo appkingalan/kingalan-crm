@@ -449,6 +449,9 @@ require APP_PATH . '/shopee-ads-routes.php';
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 
+// ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
+require APP_PATH . '/cs-routes.php';
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);

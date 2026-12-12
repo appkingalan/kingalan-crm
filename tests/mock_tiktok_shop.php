@@ -27,6 +27,36 @@ $sku = static fn (string $id, string $creator, string $type, string $cid, string
     'estimated_commission_base' => $m($price), 'estimated_paid_commission' => $m((string) round((float) str_replace(',', '', $price) * $qty * 0.155)),
 ];
 switch ($path) {
+    // ---- Customer Service (tin nhắn khách hàng) ----
+    case '/customer_service/202309/conversations':
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            $buyer = static fn (string $n, string $av) => [['role' => 'SHOP', 'nickname' => 'Q.P Shop', 'im_user_id' => 'IM-SHOP'], ['role' => 'BUYER', 'nickname' => $n, 'avatar' => $av, 'user_id' => 'U-' . $n, 'im_user_id' => 'IM-' . $n]];
+            $out(['next_page_token' => '', 'conversations' => [
+                ['id' => 'TC1', 'unread_count' => 2, 'can_send_message' => true, 'create_time' => time() - 7200, 'participants' => $buyer('Lan Anh', 'http://127.0.0.1:8092/img/b1.png?x-expires=1'),
+                    'latest_message' => ['id' => 'TM3', 'type' => 'TEXT', 'content' => '{"content":"Shop ơi đơn em bao giờ giao?"}', 'create_time' => time() - 600, 'sender' => ['role' => 'BUYER']]],
+                ['id' => 'TC2', 'unread_count' => 0, 'can_send_message' => false, 'create_time' => time() - 86400 * 40, 'participants' => $buyer('Minh', ''),
+                    'latest_message' => ['id' => 'TM9', 'type' => 'TEXT', 'content' => '{"content":"Cảm ơn shop"}', 'create_time' => time() - 86400 * 40, 'sender' => ['role' => 'SHOP']]],
+            ]]);
+        }
+        break;
+    case '/customer_service/202309/conversations/TC1/messages':
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $out(['message_id' => 'TSENT1']);
+        }
+        $msg = static fn (string $id, string $type, array $c, string $role, int $ago, array $x = []) => $x + ['id' => $id, 'type' => $type, 'content' => json_encode($c, JSON_UNESCAPED_UNICODE),
+            'create_time' => time() - $ago, 'is_visible' => true, 'sender' => ['role' => $role, 'nickname' => $role === 'BUYER' ? 'Lan Anh' : 'Q.P Shop']];
+        $out(['next_page_token' => '', 'messages' => [
+            $msg('TM3', 'TEXT', ['content' => 'Shop ơi đơn em bao giờ giao?'], 'BUYER', 600),
+            $msg('TM2b', 'ORDER_CARD', ['order_id' => 'O-CS1'], 'BUYER', 700),
+            $msg('TM2', 'IMAGE', ['url' => 'http://127.0.0.1:8092/img/sp.png', 'width' => '100', 'height' => '100'], 'BUYER', 800),
+            $msg('TM1b', 'PRODUCT_CARD', ['product_id' => 'P-CS1'], 'SHOP', 900, ['plaintext' => "Product card shared:\n* Product ID: P-CS1;\n* Product name: Serum Hana 30ml;"]),
+            $msg('TM1', 'TEXT', ['content' => 'Dạ shop chào bạn'], 'ROBOT', 1000),
+            $msg('TM0', 'NOTIFICATION', ['content' => 'Hệ thống: đánh giá'], 'SYSTEM', 1100, ['is_visible' => false]),
+        ]]);
+    case '/customer_service/202309/conversations/TC2/messages':
+        $out(['next_page_token' => '', 'messages' => []]);
+    case '/customer_service/202309/conversations/TC1/messages/read':
+        $out([]);
     case '/affiliate_seller/202410/orders/search':
         if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') === 'fin-tok' && ($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
         if (empty($body['create_time_ge']) || $body['create_time_lt'] - $body['create_time_ge'] > 90 * 86400) { $out([], 36009005, 'time range must be <= 3 months'); }

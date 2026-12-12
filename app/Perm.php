@@ -33,10 +33,10 @@ final class Perm
     /** Nhân viên nào cũng có. */
     public const BASE = ['cong-viec', 'chat', 'tri-thuc'];
 
-    /** Trang => phân hệ cần quyền. Trang không có ở đây thì ai đăng nhập cũng vào được. */
+    /** Trang => phân hệ cần quyền (mảng = 1 trong các phân hệ). Trang không có ở đây thì ai đăng nhập cũng vào được. */
     public const PAGES = [
         'tong-quan' => 'bao-cao', 'bao-cao' => 'bao-cao', 'thu-ky-ceo' => 'bao-cao',
-        'kinh-doanh' => 'kinh-doanh', 'cskh' => 'kinh-doanh',
+        'kinh-doanh' => 'kinh-doanh', 'cskh' => 'kinh-doanh', 'tin-nhan-kh' => ['kinh-doanh', 'tmdt'],
         'thuong-hieu' => 'kho', 'kho' => 'kho',
         'marketing' => 'marketing', 'kol-koc' => 'marketing', 'noi-dung' => 'marketing',
         'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'shopee-ads' => 'tmdt', 'shopee-check' => 'tmdt', 'sp-shopee' => 'kho', 'sp-tiktok' => 'kho', 'gia-von-quy-cach' => 'kho', 'ka-ket-noi' => 'tmdt',
@@ -89,7 +89,11 @@ final class Perm
 
     public static function canPage(string $page): bool
     {
-        return self::can(self::PAGES[$page] ?? null);
+        $need = self::PAGES[$page] ?? null;
+        if (is_array($need)) { // trang dùng chung nhiều phân hệ: có 1 trong các quyền là vào được
+            return (bool) array_filter($need, static fn ($m) => self::can($m));
+        }
+        return self::can($need);
     }
 
     /** Dòng dữ liệu này có thuộc về mình không (mình tạo, hoặc mình là người được giao / phụ trách). */

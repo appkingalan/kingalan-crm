@@ -120,6 +120,29 @@ return [
         'note' => ['Đơn TikTok Shop và Shopee không nhập ở đây; chúng tự đồng bộ ở phân hệ Thương mại điện tử.'],
         'links' => [['Tổng quan Kinh doanh Offline', 'kinh-doanh', []], ['Đơn hàng', 'ql', ['e' => 'orders']], ['Khách hàng', 'ql', ['e' => 'customers']]],
     ],
+    'tin-nhan-kh' => [
+        'title' => 'Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook)',
+        'for' => 'Phòng CSKH, Ecommerce, quản lý',
+        'what' => 'Gom tin nhắn khách từ TikTok Shop, Shopee và Fanpage Facebook về một chỗ, mỗi sàn một tab. Giữ nguyên tên, ảnh đại diện khách và toàn bộ nội dung (chữ, ảnh, video, thẻ sản phẩm, thẻ đơn hàng), trả lời thẳng từ CRM.',
+        'steps' => [
+            'Menu Chăm sóc khách hàng > Tin nhắn khách hàng, chọn tab TikTok Shop / Shopee / Facebook.',
+            'Lọc Chưa đọc / Chưa trả lời, tìm theo tên khách hoặc nội dung tin; có nhiều shop / trang thì chọn shop / trang.',
+            'Bấm một hội thoại để xem toàn bộ tin, gõ trả lời rồi bấm Gửi: tin đi thẳng qua sàn, ghi rõ ai gửi từ CRM.',
+            'Khách khiếu nại / đổi trả: bấm "Tạo phiếu CSKH" ngay trong hội thoại, CRM điền sẵn kênh, tên khách, mã đơn.',
+            'Facebook: quản lý bấm "Kết nối Facebook", đăng nhập tài khoản quản trị fanpage và tích chọn các trang của công ty.',
+        ],
+        'auto' => [
+            'Cứ 10 phút CRM tự lấy hội thoại và tin mới từ cả 3 sàn, lưu vào cơ sở dữ liệu; bấm "Cập nhật ngay" để lấy liền.',
+            'Ảnh đại diện khách được tải về máy chủ CRM (link của sàn hết hạn sau vài ngày).',
+            'Thẻ sản phẩm / đơn hàng trong tin hiện tên, ảnh, giá, trạng thái đơn lấy từ dữ liệu sàn đã đồng bộ.',
+        ],
+        'note' => [
+            'TikTok Shop cần quyền "Customer Service" trên app CRM; Shopee cần quyền "Seller Chat"; Facebook cần app Meta (FB_APP_ID, FB_APP_SECRET) với quyền pages_messaging, pages_show_list, pages_manage_metadata, pages_read_engagement. Thiếu quyền thì trang ghi rõ ô cần tích.',
+            'Facebook chỉ cho trang nhắn lại trong 24 giờ kể từ tin cuối của khách; TikTok chỉ cho nhắn khách đã tương tác / mua trong thời gian gần.',
+            'Ai có quyền Kinh doanh & CSKH hoặc Thương mại điện tử đều xem và trả lời được; chỉ quản lý được kết nối / gỡ Fanpage.',
+        ],
+        'links' => [['Tin nhắn khách hàng', 'tin-nhan-kh', []], ['Phiếu CSKH', 'ql', ['e' => 'cskh_cases']]],
+    ],
     'cskh' => [
         'title' => 'Chăm sóc khách hàng (Phiếu CSKH)',
         'for' => 'Phòng CSKH, Ecommerce, Kinh doanh, quản lý',
