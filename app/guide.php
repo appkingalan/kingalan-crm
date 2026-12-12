@@ -68,7 +68,7 @@ return [
         'for' => 'Mọi người dùng',
         'what' => 'Hỏi KA AI về số liệu công ty, nhờ soạn nội dung, lập kế hoạch. KA AI chỉ thấy dữ liệu thuộc các phân hệ bạn có quyền.',
         'steps' => [
-            'Bấm nút tròn "KA AI" ở giữa thanh dưới màn hình văn phòng 3D (hoặc thẻ KA AI cuối menu trái) để mở khung chat ở mọi trang; hoặc mở "Trung tâm KA AI" > "Trợ lý KA AI". Gõ câu hỏi rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.',
+            'Bấm nút tròn "KA AI" ở giữa thanh dưới màn hình văn phòng 3D (hình robot KA AI) để mở khung chat ở mọi trang; hoặc mở "Trung tâm KA AI" > "Trợ lý KA AI". Gõ câu hỏi rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.',
             'Hỏi được: thông tin King Alan Group, Q.P Cosmétique, ALAN Farm, King Alan Home (giới thiệu, sản phẩm, chính sách, liên hệ); số liệu CRM như doanh thu / đơn / lãi / chi phí quảng cáo các sàn theo kỳ bất kỳ, bán hàng trong ngày theo giờ, sản phẩm bán chạy, giá và tồn kho, KOL/KOC affiliate, tin nhắn khách chưa trả lời, công việc, dự án, lịch, phê duyệt, nhân sự, thu chi, tài liệu trong Kho tri thức.',
             'Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.',
             'Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.',

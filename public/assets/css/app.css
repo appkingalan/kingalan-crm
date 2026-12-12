@@ -230,6 +230,11 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5p
 .dock-center strong { font-size: 40px; font-weight: 800; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 1px; }
 .dock-center span { font-size: 18px; font-weight: 700; color: var(--gold-2); margin-top: 4px; }
 .dock-center:hover { transform: scale(1.04); box-shadow: 0 0 0 6px rgba(231, 182, 74, .2), 0 0 44px rgba(231, 182, 74, .7), inset 0 0 22px rgba(231, 182, 74, .3); }
+/* Nút tròn KA AI: robot trợ lý (chuyển từ thẻ KA AI cuối menu trái) */
+.dock-center .ai-bot { width: 54px; height: 54px; margin-top: 8px; }
+.dock-center .ai-bot .ai-face { gap: 7px; border-radius: 11px; }
+.dock-center .ai-bot .ai-face i { width: 6px; height: 9px; }
+.dock-center b { font-size: 21px; font-weight: 800; margin-top: 7px; letter-spacing: .5px; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 @keyframes ring { from { transform: scale(.94); opacity: 1; } to { transform: scale(1.16); opacity: 0; } }
 
 /* ---------- Văn phòng ảo ---------- */
@@ -577,6 +582,12 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
   .dock-center { width: 70px; height: 70px; margin: 0 6px; }
   .dock-center strong { font-size: 22px; }
   .dock-center span { font-size: 11px; }
+  .dock-center .ai-bot { width: 30px; height: 30px; margin-top: 6px; }
+  .dock-center .ai-bot::before { top: -5px; height: 6px; }
+  .dock-center .ai-bot::after { top: -8px; width: 6px; height: 6px; }
+  .dock-center .ai-bot .ai-face { gap: 4px; border-radius: 6px; }
+  .dock-center .ai-bot .ai-face i { width: 4px; height: 5px; }
+  .dock-center b { font-size: 11px; margin-top: 3px; }
   .schedule { width: calc(100vw - 24px); right: 12px; top: 12px; }
   .room-panel { width: calc(100vw - 24px); right: 12px; }
   .view-controls { bottom: 90px; left: 12px; }

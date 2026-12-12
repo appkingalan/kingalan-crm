@@ -178,15 +178,6 @@ unset($navItem);
                 </div>
             <?php endforeach; ?>
         </nav>
-        <button class="ai-card" type="button" data-open-ai>
-            <span class="ai-bot" aria-hidden="true">
-                <span class="ai-face"><i></i><i></i></span>
-            </span>
-            <span>
-                <strong>KA AI</strong>
-                <small>Trợ lý AI điều hành của KINGALAN</small>
-            </span>
-        </button>
     </aside>
     <div class="sidebar-backdrop" data-toggle-sidebar></div>
 
@@ -198,7 +189,7 @@ unset($navItem);
         <?php foreach ($nav['dock'] as $item): ?>
             <?php if (!empty($item['center'])): ?>
                 <a class="dock-center <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>" data-open-ai title="Hỏi KA AI về công ty và số liệu CRM">
-                    <strong>KA</strong><span>AI</span>
+                    <span class="ai-bot" aria-hidden="true"><span class="ai-face"><i></i><i></i></span></span><b>KA AI</b>
                 </a>
             <?php else: ?>
                 <a class="dock-item <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>">
