@@ -37,7 +37,7 @@ return [
             'head' => $f('Tài khoản trưởng phòng', 'user'),
             'note' => $f('Chức năng, nhiệm vụ', 'textarea'),
         ],
-        'list' => ['name', 'parent_id', 'head_employee_id', 'staff'], 'order' => 'id ASC',
+        'list' => ['name', 'parent_id', 'head_employee_id', 'staff'], 'order' => 'id ASC', 'filters' => ['parent_id'], 'search' => ['name', 'note'],
         'virtual' => ['staff' => ['label' => 'Nhân sự', 'type' => 'number', 'sql' => "(SELECT COUNT(*) FROM ka_employees x WHERE x.department_id = t.id AND (x.status IS NULL OR x.status <> 'Nghỉ việc'))"]],
     ],
 
@@ -115,7 +115,7 @@ return [
             'status' => $f('Trạng thái', 'select', ['options' => ['Mới', 'Đang xử lý', 'Đã xử lý'], 'default' => 'Mới']),
             'description' => $f('Mô tả chi tiết', 'textarea'),
         ],
-        'list' => ['title', 'created_by', 'category', 'priority', 'status'], 'order' => "status = 'Đã xử lý', created_at DESC", 'filters' => ['status'],
+        'list' => ['title', 'created_by', 'category', 'priority', 'status'], 'order' => "status = 'Đã xử lý', created_at DESC", 'filters' => ['status', 'category', 'priority'], 'search' => ['title', 'description'],
         'own' => ['assignee'],
     ],
 
@@ -213,7 +213,7 @@ return [
             'manager' => $f('Thủ kho', 'user'),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['name', 'address', 'manager', 'value'], 'order' => 'name',
+        'list' => ['name', 'address', 'manager', 'value'], 'order' => 'name', 'search' => ['name', 'address', 'note'],
         'virtual' => ['value' => ['label' => 'Giá trị tồn', 'type' => 'money', 'sql' => '(SELECT COALESCE(SUM(m.qty * p.cost),0) FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id WHERE m.warehouse_id = t.id)']],
     ],
     'stock_moves' => [
@@ -245,7 +245,7 @@ return [
             'rating' => $f('Đánh giá', 'select', ['options' => ['Tốt', 'Đạt', 'Cần theo dõi', 'Không đạt'], 'default' => 'Đạt']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['name', 'supplies', 'contact', 'phone', 'rating'], 'order' => 'name', 'search' => ['name', 'supplies', 'contact', 'phone'],
+        'list' => ['name', 'supplies', 'contact', 'phone', 'rating'], 'order' => 'name', 'search' => ['name', 'supplies', 'contact', 'phone'], 'filters' => ['rating'],
     ],
 
     // ---------------- Tài chính ----------------
@@ -323,6 +323,48 @@ return [
         'filters' => ['status', 'department_id'], 'search' => ['position', 'description'],
     ],
 
+    // ---------------- Khu thư giãn (KA Game Center) ----------------
+    'game_rewards' => [
+        'title' => 'Quà đổi KA COIN', 'one' => 'món quà', 'icon' => 'gift', 'module' => 'nhan-su', 'page' => 'khu-thu-gian', 'label' => 'name',
+        'fields' => [
+            'name' => $f('Tên quà / vật phẩm', 'text', ['required' => true]),
+            'cost' => $f('Giá (KA COIN)', 'number', ['required' => true]),
+            'stock' => $f('Số lượng còn', 'number', ['hint' => 'Để trống = không giới hạn']),
+            'active' => $f('Hiển thị', 'select', ['options' => ['Đang mở', 'Tạm ẩn'], 'default' => 'Đang mở']),
+            'description' => $f('Mô tả, cách nhận', 'textarea'),
+        ],
+        'list' => ['name', 'cost', 'stock', 'active'], 'order' => "active = 'Tạm ẩn', cost",
+        'filters' => ['active'], 'search' => ['name', 'description'],
+    ],
+    'game_redemptions' => [
+        'title' => 'Phiếu đổi quà', 'one' => 'phiếu đổi quà', 'icon' => 'gift', 'module' => 'nhan-su', 'page' => 'khu-thu-gian', 'label' => 'reward_name',
+        'fields' => [
+            'reward_name' => $f('Quà', 'text', ['readonly' => true]),
+            'reward_id' => $f('Mã quà trong cửa hàng', 'ref', ['ref' => 'game_rewards', 'readonly' => true]),
+            'username' => $f('Người đổi', 'user', ['readonly' => true]),
+            'cost' => $f('KA COIN đã trừ', 'number', ['readonly' => true]),
+            'status' => $f('Trạng thái', 'select', ['options' => ['Chờ trao', 'Đã trao', 'Đã huỷ (hoàn coin)'], 'default' => 'Chờ trao']),
+            'note' => $f('Ghi chú', 'textarea'),
+        ],
+        'list' => ['created_at', 'reward_name', 'username', 'cost', 'status'], 'order' => "status <> 'Chờ trao', id DESC",
+        'filters' => ['status', 'username'], 'search' => ['reward_name', 'note'],
+    ],
+    'tournaments' => [
+        'title' => 'Giải đấu KINGALAN', 'one' => 'giải đấu', 'icon' => 'trophy', 'module' => 'cong-viec', 'page' => 'khu-thu-gian', 'label' => 'name',
+        'fields' => [
+            'name' => $f('Tên giải đấu', 'text', ['required' => true]),
+            'game' => $f('Trò chơi', 'select', ['options' => ['Cờ caro', 'Lật thẻ trí nhớ', 'Cờ vua', 'Cờ tướng', 'Bóng bàn', 'Bida', 'Đua xe chibi'], 'default' => 'Cờ caro', 'required' => true]),
+            'start_date' => $f('Bắt đầu', 'date', ['default' => 'today', 'required' => true]),
+            'end_date' => $f('Kết thúc', 'date', ['required' => true]),
+            'prize' => $f('Giải nhất (KA COIN)', 'number', ['default' => 200, 'hint' => 'Công ty thưởng cho người nhất, không trừ của ai']),
+            'winner' => $f('Vô địch', 'user', ['readonly' => true]),
+            'awarded_at' => $f('Đã trao giải lúc', 'datetime', ['readonly' => true]),
+            'note' => $f('Thể lệ', 'textarea', ['hint' => 'Mặc định: thắng 3 điểm, hoà 1 điểm, tính các ván chơi trong thời gian giải']),
+        ],
+        'list' => ['name', 'game', 'start_date', 'end_date', 'prize', 'winner'], 'order' => 'end_date DESC',
+        'filters' => ['game'], 'search' => ['name', 'note'],
+    ],
+
     // ---------------- Marketing ----------------
     'campaigns' => [
         'title' => 'Chiến dịch Marketing', 'one' => 'chiến dịch', 'icon' => 'megaphone', 'module' => 'marketing', 'page' => 'marketing', 'label' => 'name',
@@ -381,7 +423,7 @@ return [
             'status' => $f('Trạng thái', 'select', ['options' => ['Lên kế hoạch', 'Đã xác nhận', 'Hoàn thành', 'Đã huỷ'], 'default' => 'Lên kế hoạch']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['air_at', 'kol_id', 'title', 'orders', 'revenue', 'status'], 'order' => 'air_at DESC', 'filters' => ['status', 'kol_id'],
+        'list' => ['air_at', 'kol_id', 'title', 'orders', 'revenue', 'status'], 'order' => 'air_at DESC', 'filters' => ['status', 'kol_id'], 'search' => ['title', 'note'],
         'virtual' => ['commission' => ['label' => 'Hoa hồng phải trả', 'type' => 'money', 'sql' => 'ROUND(COALESCE(t.revenue,0) * COALESCE((SELECT k.commission FROM ka_kols k WHERE k.id = t.kol_id),0) / 100)']],
     ],
 

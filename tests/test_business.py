@@ -198,7 +198,30 @@ r,u=post('?p=ql-save',{'e':'tasks','id':'0','title':'Chốt KOL livestream tối
 t2=re.search(r'id=(\d+)',u).group(1)
 post('?p=ql-comment',{'e':'tasks','id':t2,'body':'Đã liên hệ 3 KOL, chờ báo giá'})
 h=get('?p=bao-cao'); ok('Kho hết hộp quà Tết cần duyệt nhập' in h and 'Chốt KOL livestream tối nay' in h and 'Đã liên hệ 3 KOL' in h and 'Hạn hôm nay' in h,'today work: staff report, task update, reminder')
-for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports']:
+# KA Game Center: cửa hàng vật phẩm + giải đấu
+def gapi(data):
+    h=get('?p=khu-thu-gian'); r,u=post('?p=game-api',data,h); return json.loads(r)
+r,u=post('?p=ql-save',{'e':'game_rewards','id':'0','name':'Ly giữ nhiệt KINGALAN','cost':'30','stock':'2','active':'Đang mở'}); ok('Đã lưu' in r,'game reward saved')
+rw=re.search(r'id=(\d+)',u).group(1)
+r,u=post('?p=ql-save',{'e':'game_redemptions','id':'0','status':'Chờ trao'}); ok('Đổi' in r and 'Khu thư giãn' in r,'manual redemption blocked')
+j=gapi({'action':'daily'}); bal=j.get('balance',0); ok(bal>=50,'daily coins '+str(bal))
+h=get('?p=khu-thu-gian'); ok('Ly giữ nhiệt KINGALAN' in h and 'data-redeem="'+rw+'"' in h and 'Sắp có' not in h.split('id="giai-dau"')[1],'shop lists reward')
+j=gapi({'action':'redeem','id':rw}); ok(j.get('ok') and j.get('balance')==bal-30,'redeem deducts coins '+str(j))
+h=get('?p=ql&e=game_redemptions'); ok('Ly giữ nhiệt KINGALAN' in h and 'Chờ trao' in h,'redemption listed')
+rid=re.search(r'e=game_redemptions&amp;id=(\d+)',h).group(1)
+r,u=post('?p=ql-save',{'e':'game_redemptions','id':rid,'status':'Đã huỷ (hoàn coin)','note':'test'}); ok('Đã lưu' in r,'redemption cancelled')
+j=gapi({'action':'daily'}); ok(j.get('balance')==bal,'refund restores coins '+str(j.get('balance')))
+d0=_dt.date.today(); y=(d0-_dt.timedelta(days=2)).isoformat()
+r,u=post('?p=ql-save',{'e':'tournaments','id':'0','name':'Giải Caro tháng 12','game':'Cờ caro','start_date':y,'end_date':d0.isoformat(),'prize':'100'}); ok('Đã lưu' in r,'tournament created')
+tid=re.search(r'id=(\d+)',u).group(1)
+j=gapi({'action':'join','id':tid}); ok(j.get('ok'),'joined tournament')
+import time; time.sleep(6)
+j=gapi({'action':'result','game':'caro','result':'win','moves':'20','seconds':'60'}); ok(j.get('ok'),'game result saved')
+h=get('?p=khu-thu-gian'); ok('Giải Caro tháng 12' in h and '3 điểm' in h and 'Đã tham gia' in h,'tournament standings')
+j=gapi({'action':'award','id':tid}); ok(not j.get('ok') and 'chưa kết thúc' in j.get('msg',''),'cannot award before end')
+r,u=post('?p=ql-save',{'e':'tournaments','id':tid,'name':'Giải Caro tháng 12','game':'Cờ caro','start_date':(d0-_dt.timedelta(days=3)).isoformat(),'end_date':(d0-_dt.timedelta(days=1)).isoformat(),'prize':'100'})
+j=gapi({'action':'award','id':tid}); ok(not j.get('ok'),'no points outside dates -> no award: '+j.get('msg',''))
+for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','ql&e=game_rewards','ql&e=game_redemptions','ql&e=tournaments','ql&e=recruitments','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)

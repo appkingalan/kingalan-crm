@@ -134,6 +134,9 @@ if ($page === 'game-api') {
         'daily' => Game::claimDaily($user['username']),
         'result' => Game::saveResult($user['username'], (string) ($_POST['game'] ?? ''), (string) ($_POST['result'] ?? ''),
             isset($_POST['moves']) ? max(0, min(10000, (int) $_POST['moves'])) : null, isset($_POST['seconds']) ? max(0, min(86400, (int) $_POST['seconds'])) : null),
+        'redeem' => Game::redeem($user['username'], (int) ($_POST['id'] ?? 0)),
+        'join' => Game::join($user['username'], (int) ($_POST['id'] ?? 0)),
+        'award' => Game::award((int) ($_POST['id'] ?? 0)),
         default => ['ok' => false, 'msg' => 'Thao tác không hợp lệ.'],
     };
     echo json_encode($res, JSON_UNESCAPED_UNICODE);
