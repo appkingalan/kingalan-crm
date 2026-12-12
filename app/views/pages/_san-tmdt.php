@@ -25,7 +25,7 @@ foreach ($chs as $c) {
         $warns[] = '<b>' . e($c['name']) . '</b>: ' . num($c['fin_none']) . ' đơn chưa có số tiền về ví nên đang tính bằng giá trị đơn (chưa trừ phí sàn). Hệ thống tự lấy dần mỗi 10 phút.';
     }
     if ($c['missing_cost'] > 0) {
-        $warns[] = '<b>' . e($c['name']) . '</b>: ' . num($c['missing_cost']) . ' SKU bán ra chưa có giá vốn nên lãi đang cao hơn thực tế. Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products'])) . '">Sản phẩm / SKU</a>.';
+        $warns[] = '<b>' . e($c['name']) . '</b>: ' . num($c['missing_cost']) . ' SKU bán ra chưa có giá vốn nên lãi đang cao hơn thực tế. Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products', 'thieu_gia_von' => 1])) . '">Sản phẩm / SKU</a>.';
     }
 }
 ?>

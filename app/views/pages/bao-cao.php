@@ -59,7 +59,7 @@ foreach ($chs as $c) {
     if ($c['state'] === 'error') { $warns[] = '<b>' . e($c['name']) . '</b>: ' . e($c['note']); }
     if ($c['state'] !== 'live') { continue; }
     if ($c['fin_none'] > 0) { $warns[] = '<b>' . e($c['name']) . '</b>: ' . num($c['fin_none']) . ' đơn chưa có số tiền về ví, đang tính bằng giá trị đơn.'; }
-    if ($c['missing_cost'] > 0) { $warns[] = '<b>' . e($c['name']) . '</b>: ' . num($c['missing_cost']) . ' SKU chưa có giá vốn nên lãi đang cao hơn thực tế. Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products'])) . '">Sản phẩm / SKU</a>.'; }
+    if ($c['missing_cost'] > 0) { $warns[] = '<b>' . e($c['name']) . '</b>: ' . num($c['missing_cost']) . ' SKU chưa có giá vốn nên lãi đang cao hơn thực tế. Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products', 'thieu_gia_von' => 1])) . '">Sản phẩm / SKU</a>.'; }
 }
 $adsFrom = (string) Settings::get('tt_ads_cover', '');
 if ($adsFrom !== '' && $pFrom < $adsFrom) {

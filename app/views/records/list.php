@@ -2,7 +2,7 @@
 /** @var array $def @var array $res @var array $filters @var int $pg @var int $per @var ?string $flash */
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q] + $filters + ['mine' => $_GET['mine'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 ?>
@@ -65,6 +65,7 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
                 <?php endforeach; ?>
             </select>
         <?php endforeach; ?>
+        <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
         <label class="rec-check"><input type="checkbox" name="mine" value="1" <?= ($_GET['mine'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Của tôi</label>
         <button class="btn-ghost sm" type="submit">Lọc</button>
         <?php if (count($query) > 1): ?><a class="more" href="<?= e(url('ql', ['e' => $def['key']])) ?>">Xoá lọc</a><?php endif; ?>

@@ -121,7 +121,7 @@ SHOPEE_ENV=live</pre></li>
             $miss = array_slice($d['missingCost'], 0, 5, true);
             $warns[] = num($d['missingCostCount']) . ' SKU bán ra chưa có <b>giá vốn</b> nên lãi chưa trừ giá vốn của chúng ('
                 . e(implode(', ', array_map(static fn ($k, $v) => $k . ($v !== '' ? ' – ' . mb_strimwidth($v, 0, 40, '…') : ''), array_keys($miss), $miss)))
-                . ($d['missingCostCount'] > 5 ? '…' : '') . '). Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products'])) . '">Sản phẩm / SKU</a>.';
+                . ($d['missingCostCount'] > 5 ? '…' : '') . '). Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products', 'thieu_gia_von' => 1])) . '">Sản phẩm / SKU</a>.';
         }
         ?>
         <?php if ($warns): ?><div class="alert warn tta-warn"><?= icon('zap', 'ico sm') ?><div><?= implode('<br>', $warns) ?></div></div><?php endif; ?>
