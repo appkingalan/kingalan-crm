@@ -7,7 +7,8 @@ final class FacebookError extends RuntimeException
 
 /**
  * Kết nối Fanpage Facebook (Meta Graph API) để đọc / trả lời tin nhắn Messenger trong CRM.
- * - .env: FB_APP_ID, FB_APP_SECRET (app trên developers.facebook.com), tuỳ chọn FB_GRAPH_VERSION (mặc định v26.0).
+ * - .env: FB_APP_ID, FB_APP_SECRET (app trên developers.facebook.com), FB_CONFIG_ID (app loại Doanh nghiệp: ID cấu hình
+ *   Đăng nhập bằng Facebook cho doanh nghiệp), tuỳ chọn FB_GRAPH_VERSION (mặc định v26.0).
  * - Đăng nhập Facebook (OAuth) => token người dùng dài hạn => /me/accounts lấy token từng trang (không hết hạn).
  * - Redirect: https://app.kingalan.com.vn/facebook-callback.php
  * Quyền xin: pages_show_list, pages_messaging, pages_manage_metadata, pages_read_engagement, business_management.
@@ -51,10 +52,11 @@ final class Facebook
 
     public static function authUrl(string $state): string
     {
-        return rtrim((string) env('FB_DIALOG_HOST', 'https://www.facebook.com'), '/') . '/' . self::version() . '/dialog/oauth?' . http_build_query([
-            'client_id' => self::appId(), 'redirect_uri' => self::redirectUrl(), 'state' => $state,
-            'scope' => implode(',', self::SCOPES), 'response_type' => 'code', 'auth_type' => 'rerequest',
-        ], '', '&', PHP_QUERY_RFC3986);
+        // App loại Doanh nghiệp dùng "Đăng nhập bằng Facebook cho doanh nghiệp": quyền nằm trong cấu hình (FB_CONFIG_ID)
+        $config = trim((string) env('FB_CONFIG_ID', ''));
+        $q = ['client_id' => self::appId(), 'redirect_uri' => self::redirectUrl(), 'state' => $state, 'response_type' => 'code']
+            + ($config !== '' ? ['config_id' => $config, 'override_default_response_type' => 'true'] : ['scope' => implode(',', self::SCOPES), 'auth_type' => 'rerequest']);
+        return rtrim((string) env('FB_DIALOG_HOST', 'https://www.facebook.com'), '/') . '/' . self::version() . '/dialog/oauth?' . http_build_query($q, '', '&', PHP_QUERY_RFC3986);
     }
 
     public static function db(): PDO

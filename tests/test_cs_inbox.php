@@ -26,6 +26,10 @@ $names = Facebook::handleCallback('code123');
 $ok($names === ['Fanpage Q.P'] && Facebook::page('PG1')['access_token'] === 'page-tok', 'facebook callback stores page token');
 $ok(str_contains(Facebook::authUrl('st'), 'pages_messaging') && str_contains(Facebook::authUrl('st'), 'facebook-callback.php'), 'facebook auth url has scopes + redirect');
 
+$_ENV['FB_CONFIG_ID'] = 'cfg9';
+$ok(str_contains(Facebook::authUrl('st'), 'config_id=cfg9') && !str_contains(Facebook::authUrl('st'), 'scope='), 'business app login uses config_id');
+unset($_ENV['FB_CONFIG_ID']);
+
 // ---- Đồng bộ cả 3 sàn
 $lines = array_values(array_filter(CsInbox::syncAll(time() + 60), static fn ($l) => str_contains($l, 'Shop TikTok CS') || str_contains($l, 'Q.P Shopee') || str_contains($l, 'Fanpage Q.P'))); // bỏ qua shop của test khác
 $ok(count($lines) === 3 && !array_filter($lines, static fn ($l) => str_contains($l, 'LỖI')), 'sync all platforms: ' . implode(' | ', $lines));
