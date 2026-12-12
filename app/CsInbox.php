@@ -427,9 +427,9 @@ final class CsInbox
     {
         $c = self::conversation($platform, $account, $convId) ?? throw new RuntimeException('Không tìm thấy hội thoại.');
         return match ($platform) {
-            'tiktok' => CsTikTok::fetchMessages(TikTokShop::freshShop($account), $convId, 0, time() + 90), // lấy hết lịch sử
+            'tiktok' => CsTikTok::fetchMessages(TikTokShop::freshShop($account), $convId, 0, time() + 45), // lấy hết lịch sử
             'shopee' => CsShopee::fetchMessages(Shopee::freshShop((int) $account), $c, 5),
-            'facebook' => CsFacebook::fetchMessages(Facebook::page($account) ?? throw new RuntimeException('Trang Facebook chưa kết nối.'), $c, 5),
+            'facebook' => CsFacebook::fetchMessages(Facebook::page($account) ?? throw new RuntimeException('Trang Facebook chưa kết nối.'), $c, 0, time() + 45),
         };
     }
 
