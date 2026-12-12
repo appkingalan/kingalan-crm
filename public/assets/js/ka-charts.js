@@ -19,6 +19,7 @@
     function fmt(kind, v, full) {
         if (v === null || v === undefined || isNaN(v)) return '—';
         if (kind === 'vnd') return full ? Math.round(v).toLocaleString('vi-VN') + ' đ' : short(v);
+        if (kind === 'dec') return v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
         if (kind === 'pct') return v.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%';
         return full ? Math.round(v).toLocaleString('vi-VN') : short(v);
     }

@@ -52,6 +52,29 @@ switch ($path) {
             foreach (['1880085452773394' => ['Hana_2610', 258], '1865786474782033' => ['Sp lẻ - 2105', 1], '1824004281170946' => ['Hana Auto 1402', 0]] as $id => [$n, $c]) {
                 $list[] = ['dimensions' => ['campaign_id' => $id], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => '0', 'orders' => '0', 'campaign_name' => $n, 'operation_status' => 'ENABLE']];
             }
+        } elseif ($dims === ['item_group_id'] || $dims === ['item_group_id', 'item_id']) {
+            // Chi tiết chiến dịch: theo sản phẩm (tên, ảnh) và theo video
+            $cids = json_decode($q['filtering'] ?? '{}', true)['campaign_ids'] ?? [];
+            if (count($cids) !== 1) { $out([], 40002, 'Item level report must have at least 1 campaign ID'); }
+            $metrics = json_decode($q['metrics'] ?? '[]', true);
+            if (count($metrics) !== count(array_unique($metrics))) { $out([], 40002, 'duplicate metrics'); }
+            if ($cids[0] === '1880085452773394') {
+                if ($dims === ['item_group_id']) {
+                    $list[] = ['dimensions' => ['item_group_id' => 'P1'], 'metrics' => ['cost' => '200', 'gross_revenue' => '700', 'orders' => '7', 'product_name' => 'Serum Hana Heal 20ml', 'product_image_url' => '', 'product_status' => 'AVAILABLE']];
+                    $list[] = ['dimensions' => ['item_group_id' => 'P2'], 'metrics' => ['cost' => '58', 'gross_revenue' => '80', 'orders' => '1', 'product_name' => '-', 'product_image_url' => '-', 'product_status' => 'AVAILABLE']];
+                } else {
+                    $vid = static fn ($p, $id, $t, $acc, $st, $c, $r, $o, $im, $cl) => ['dimensions' => ['item_group_id' => $p, 'item_id' => $id], 'metrics' => [
+                        'title' => $t, 'tt_account_name' => $acc, 'tt_account_profile_image_url' => '', 'tt_account_authorization_type' => 'AFFILIATE', 'shop_content_type' => 'VIDEO',
+                        'creative_delivery_status' => $st, 'cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o, 'product_impressions' => (string) $im, 'product_clicks' => (string) $cl,
+                        'ad_click_rate' => '1.00', 'ad_conversion_rate' => '5.00', 'ad_video_view_rate_2s' => '40.00', 'ad_video_view_rate_6s' => '20.00',
+                        'ad_video_view_rate_p25' => '15.00', 'ad_video_view_rate_p50' => '8.00', 'ad_video_view_rate_p75' => '4.00', 'ad_video_view_rate_p100' => '2.00']];
+                    $list[] = $vid('P1', '7400000000000000001', 'Review serum Hana cực đỉnh', 'hana.review', 'DELIVERING', 150, 600, 6, 10000, 200);
+                    $list[] = $vid('P2', '7400000000000000001', 'Review serum Hana cực đỉnh', 'hana.review', 'DELIVERING', 8, 0, 0, 500, 5);
+                    $list[] = $vid('P1', '7400000000000000002', 'Unbox bông tẩy trang', 'qp.official', 'NOT_DELIVERING', 50, 100, 1, 3000, 30);
+                    $list[] = $vid('P2', '7400000000000000003', 'Video cũ đã loại', 'qp.official', 'EXCLUDED', 0, 0, 0, 0, 0);
+                    $list[] = ['dimensions' => ['item_group_id' => 'P1', 'item_id' => '-1'], 'metrics' => ['shop_content_type' => 'PRODUCT_CARD', 'cost' => '1', 'gross_revenue' => '0', 'orders' => '0']];
+                }
+            }
         } elseif (in_array('item_group_id', $dims, true)) {
             // Giống TikTok thật: báo cáo theo sản phẩm bắt buộc lọc đúng 1+ chiến dịch
             $cids = json_decode($q['filtering'] ?? '{}', true)['campaign_ids'] ?? [];
@@ -69,6 +92,7 @@ switch ($path) {
         $out(['list' => $list, 'page_info' => ['page' => 1, 'total_page' => 1]]);
     case '/campaign/gmv_max/update/':
     case '/campaign/status/update/':
+    case '/campaign/gmv_max/creative/update/':
         file_put_contents('/tmp/ka_mock_ads.log', $path . ' ' . json_encode($body) . "\n", FILE_APPEND);
         $out(['campaign_id' => $body['campaign_id'] ?? '']);
 }

@@ -33,7 +33,7 @@ foreach ($accounts as $a) {
 }
 $edit = static function (array $c, string $field, string $label, string $val, string $mode, int $left) use ($hidden): string {
     return '<details class="tta-edit"><summary title="Sửa ' . e(mb_strtolower($label)) . '">' . icon('settings', 'ico xs') . '</summary>'
-        . '<form method="post" action="' . e(url('tiktok-ads-edit')) . '">' . $hidden()
+        . '<form method="post" action="' . e(url('tiktok-ads-edit')) . '" data-confirm="Đổi ' . e(mb_strtolower($label)) . ' của &quot;' . e($c['name']) . '&quot; từ ' . e($val !== '' ? $val : '—') . ' thành {v} trên TikTok?">' . $hidden()
         . '<input type="hidden" name="campaign_id" value="' . e($c['id']) . '"><input type="hidden" name="field" value="' . $field . '">'
         . '<label>' . e($label) . '<input name="value" inputmode="' . $mode . '" required value="' . e($val) . '"></label>'
         . '<button class="btn-gold sm" type="submit"' . ($left <= 0 ? ' disabled' : '') . '>Lưu lên TikTok</button>'
@@ -46,7 +46,7 @@ $edit = static function (array $c, string $field, string $label, string $val, st
             <span class="tta-ico"><?= icon('megaphone') ?></span>
             <div>
                 <h1>Quảng cáo TikTok Shop <span>GMV Max</span></h1>
-                <p>Chi QC so với đơn thực trong CRM: lãi lỗ từng chiến dịch, sản phẩm, theo giờ. Sửa ngân sách, ROI ngay tại đây.</p>
+                <p>Chi QC so với đơn thực trong CRM: lãi lỗ từng chiến dịch, sản phẩm, theo giờ. Bấm tên chiến dịch để xem phân tích, sản phẩm, video và chỉnh quảng cáo.</p>
             </div>
         </div>
         <div class="tta-top-r">
@@ -156,6 +156,13 @@ TIKTOK_ADS_SECRET=</pre></li>
                 . ($d['missingCostCount'] > 5 ? '…' : '') . '). Nhập ở <a class="gold" href="' . e(url('ql', ['e' => 'products', 'thieu_gia_von' => 1])) . '">Sản phẩm / SKU</a>.';
         }
         ?>
+        <?php if (in_array(false, $d['writeOk'] ?? [], true)): ?>
+            <div class="alert warn tta-warn"><?= icon('lock', 'ico sm') ?><div>
+                <b>Chưa sửa được quảng cáo từ CRM:</b> app "King Alan Ads Reporting" đã được TikTok duyệt quyền GMV Max, nhưng lần kết nối cũ chưa có quyền này.
+                Bấm <b>Kết nối lại</b>, tích <b>tất cả quyền</b>, chọn tài khoản QC "Q.P Cosmétique ( KINGALAN 1 )" rồi Xác nhận.
+                <?php if ($canEdit): ?><form method="post" action="<?= e(url('tiktok-ads-connect')) ?>" class="inline"><?= $hidden() ?><button class="btn-gold xs" type="submit"><?= icon('link', 'ico sm') ?> Kết nối lại</button></form><?php endif; ?>
+            </div></div>
+        <?php endif; ?>
         <?php if ($warns): ?><div class="alert warn tta-warn"><?= icon('zap', 'ico sm') ?><div><?= implode('<br>', $warns) ?></div></div><?php endif; ?>
 
         <?php
@@ -228,15 +235,20 @@ TIKTOK_ADS_SECRET=</pre></li>
                         <tr data-f="<?= e($c['verdict']) ?>" data-q="<?= e(mb_strtolower($name . ' ' . $c['id'] . ' ' . implode(' ', array_keys($c['groups'])))) ?>"<?= $idle ? ' hidden' : '' ?>>
                             <td class="tta-name" data-v="<?= e($name) ?>">
                                 <div class="tta-n1">
-                                    <b title="#<?= e($c['id']) ?>"><?= e($name) ?></b>
+                                    <a class="tta-link" href="<?= e(url('tiktok-ads', ['c' => $c['id'], 'from' => $from, 'to' => $to])) ?>" title="Xem chi tiết: biểu đồ, sản phẩm, video · #<?= e($c['id']) ?>"><b><?= e($name) ?></b></a>
                                     <span class="pill <?= $on ? 'ok' : 'info' ?>"><?= $on ? 'Đang chạy' : ($c['status'] === 'DISABLE' ? 'Tạm dừng' : e($c['status'] ?: '—')) ?></span>
                                     <?php if ($c['type'] === 'LIVE_GMV_MAX'): ?><span class="pill gold">LIVE</span><?php endif; ?>
                                     <?php if ($canEdit && in_array($c['status'], ['ENABLE', 'DISABLE'], true)): ?>
-                                        <form method="post" action="<?= e(url('tiktok-ads-edit')) ?>" class="inline"><?= $hidden() ?>
+                                        <form method="post" action="<?= e(url('tiktok-ads-edit')) ?>" class="inline" data-confirm="<?= $on ? 'TẠM DỪNG' : 'BẬT LẠI' ?> chiến dịch &quot;<?= e($name) ?>&quot; trên TikTok?"><?= $hidden() ?>
                                             <input type="hidden" name="campaign_id" value="<?= e($c['id']) ?>"><input type="hidden" name="field" value="status"><input type="hidden" name="value" value="<?= $on ? 'DISABLE' : 'ENABLE' ?>">
                                             <button class="linkbtn" type="submit" <?= $left <= 0 ? 'disabled title="Đã sửa 6 lần hôm nay"' : '' ?>><?= $on ? 'Tạm dừng' : 'Bật lại' ?></button>
                                         </form>
                                     <?php endif; ?>
+                                </div>
+                                <div class="tta-sub">
+                                    <?php if ($c['videos']): ?><span title="Video trong chiến dịch (7 ngày qua): đang chạy / tổng"><?= icon('video', 'ico xs') ?> <?= num($c['videos']['active']) ?>/<?= num($c['videos']['total']) ?> video</span><?php endif; ?>
+                                    <?php if ($c['tt_orders'] > 0): ?><span><?= $money($c['cost'] / $c['tt_orders']) ?>/đơn</span><?php endif; ?>
+                                    <a class="gold" href="<?= e(url('tiktok-ads', ['c' => $c['id'], 'from' => $from, 'to' => $to])) ?>">Phân tích &amp; chỉnh ›</a>
                                 </div>
                                 <?php if ($c['groups']): ?>
                                     <div class="tta-groups">
@@ -260,7 +272,7 @@ TIKTOK_ADS_SECRET=</pre></li>
                                 <span class="pill <?= $vt ?>"><?= e($vl) ?></span>
                                 <?php if ($c['tip']): ?><div class="tta-tip"><?= e($c['tip']) ?></div><?php endif; ?>
                                 <?php if ($canEdit && $c['suggest'] !== null): ?>
-                                    <form method="post" action="<?= e(url('tiktok-ads-edit')) ?>" class="inline"><?= $hidden() ?>
+                                    <form method="post" action="<?= e(url('tiktok-ads-edit')) ?>" class="inline" data-confirm="Đổi ROI mục tiêu &quot;<?= e($name) ?>&quot; từ <?= e($r2($c['roas_bid'])) ?> thành <?= e(num($c['suggest'], 1)) ?> trên TikTok?"><?= $hidden() ?>
                                         <input type="hidden" name="campaign_id" value="<?= e($c['id']) ?>"><input type="hidden" name="field" value="roas_bid"><input type="hidden" name="value" value="<?= e((string) $c['suggest']) ?>">
                                         <button class="btn-ghost xs" type="submit" <?= $left <= 0 ? 'disabled title="Đã sửa 6 lần hôm nay"' : '' ?>>Áp dụng ROI <?= num($c['suggest'], 1) ?></button>
                                     </form>
