@@ -399,7 +399,7 @@ return [
         'title' => 'Tài liệu', 'one' => 'tài liệu', 'icon' => 'book', 'module' => 'tri-thuc', 'page' => 'tri-thuc', 'label' => 'title',
         'fields' => [
             'title' => $f('Tên tài liệu', 'text', ['required' => true]),
-            'category' => $f('Danh mục', 'select', ['options' => ['Quy trình (SOP)', 'Chính sách', 'Sản phẩm', 'Đào tạo', 'Mẫu biểu', 'Kịch bản bán hàng', 'Thương hiệu', 'Kế hoạch dự án', 'Khác'], 'default' => 'Quy trình (SOP)']),
+            'category' => $f('Danh mục', 'select', ['options' => ['Quy trình (SOP)', 'Chính sách', 'Sản phẩm', 'Đào tạo', 'Mẫu biểu', 'Kịch bản bán hàng', 'Thương hiệu', 'Kế hoạch dự án', 'Bộ nhớ dự án', 'Khác'], 'default' => 'Quy trình (SOP)']),
             'project_id' => $f('Thuộc dự án', 'ref', ['ref' => 'projects']),
             'file' => $f('Tệp đính kèm', 'file'),
             'link' => $f('Hoặc đường link', 'text'),
@@ -450,7 +450,7 @@ return [
             'project_id' => $f('Dự án triển khai', 'ref', ['ref' => 'projects', 'readonly' => true]),
             'approval_id' => $f('Phiếu phê duyệt', 'ref', ['ref' => 'approvals', 'readonly' => true]),
         ],
-        'hidden' => ['plan' => 'MEDIUMTEXT NULL', 'ai_state' => 'VARCHAR(20) NULL', 'ai_note' => 'VARCHAR(500) NULL', 'ai_at' => 'DATETIME NULL'],
+        'hidden' => ['plan' => 'MEDIUMTEXT NULL', 'ai_state' => 'VARCHAR(20) NULL', 'ai_note' => 'VARCHAR(500) NULL', 'ai_at' => 'DATETIME NULL', 'code' => 'VARCHAR(120) NULL'],
         'list' => ['title', 'brand', 'created_by', 'created_at', 'status'], 'order' => "FIELD(status,'Chờ CEO duyệt','Cần chỉnh sửa','Mới','Đã lập kế hoạch','Đang triển khai','Hoàn thành','Huỷ'), id DESC",
         'filters' => ['status', 'brand'], 'search' => ['title', 'description'],
     ],

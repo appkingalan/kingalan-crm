@@ -14,7 +14,7 @@ $here = url('y-tuong', ['id' => $idea['id']]);
 $approval = $idea['approval_id'] ? Records::find('approvals', (int) $idea['approval_id']) : null;
 $canApprove = $approval && $approval['status'] === 'Chờ duyệt'
     && (Perm::isAdmin() || $approval['approver'] === $user['username'] || (!$approval['approver'] && Perm::isManager()));
-$tasks = $plan['tasks'] ?: [['title' => '', 'department_id' => $idea['department_id'], 'assignee' => null, 'due' => null, 'priority' => 'Bình thường', 'description' => '', 'suggest' => '']];
+$tasks = $plan['tasks'] ?: [['phase' => '', 'title' => '', 'department_id' => $idea['department_id'], 'assignee' => null, 'due' => null, 'priority' => 'Bình thường', 'description' => '', 'suggest' => '']];
 $idea['status'] = $idea['status'] ?: 'Mới';
 $tone = Records::tone((string) $idea['status']) ?? 'info';
 ?>
@@ -53,7 +53,8 @@ $tone = Records::tone((string) $idea['status']) ?? 'info';
             </section>
 
             <section class="panel">
-                <?= ph('sparkles', 'Phân tích & chiến lược', $plan['ai'] ?? null ? '<span class="muted" style="font-size:12px">KA AI · ' . e(date('H:i d/m', strtotime($plan['ai']['at']))) . '</span>' : '') ?>
+                <?= ph('sparkles', 'Phân tích & chiến lược', $plan['ai'] ?? null ? '<span class="muted" style="font-size:12px">KA AI · ' . e(date('H:i d/m', strtotime($plan['ai']['at']))) . '</span>'
+                    : (($plan['template'] ?? null) ? '<span class="muted" style="font-size:12px">Bộ nhớ dự án · ' . e($plan['template']['name']) . '</span>' : '')) ?>
                 <?php if ($idea['analysis']): ?>
                     <div class="md"><?= Ideas::md($idea['analysis']) ?></div>
                 <?php else: ?>
@@ -64,6 +65,11 @@ $tone = Records::tone((string) $idea['status']) ?? 'info';
                         <?= csrf_field() ?>
                         <button class="btn-gold" <?= $running || !Ai::ready() ? 'disabled' : '' ?>><?= icon('sparkles', 'ico sm') ?> <?= $idea['analysis'] ? 'KA AI phân tích & lập kế hoạch lại' : 'KA AI phân tích & lập kế hoạch' ?></button>
                         <?php if ($plan['tasks'] && $idea['analysis']): ?><small class="muted">Lập lại sẽ thay bảng phân công hiện tại.</small><?php endif; ?>
+                    </form>
+                    <form method="post" action="<?= e(url('y-tuong-mau', ['id' => $idea['id']])) ?>" class="idea-ai-btn">
+                        <?= csrf_field() ?>
+                        <select name="playbook" aria-label="Mẫu kế hoạch"><option value="">Mẫu tự nhận diện</option><?php foreach (Playbooks::all() as $k => $pb): ?><option value="<?= e($k) ?>" <?= ($plan['template']['key'] ?? '') === $k ? 'selected' : '' ?>><?= e($pb['name']) ?></option><?php endforeach; ?></select>
+                        <button class="btn-ghost" <?= $running ? 'disabled' : '' ?>><?= icon('book', 'ico sm') ?> Lập theo Bộ nhớ dự án</button>
                     </form>
                 <?php endif; ?>
             </section>
@@ -83,6 +89,7 @@ $tone = Records::tone((string) $idea['status']) ?? 'info';
                         <?php foreach ($tasks as $i => $t): ?>
                             <div class="plan-row" data-plan-row>
                                 <span class="plan-no"><?= $i + 1 ?></span>
+                                <label class="pr-phase"><span>Giai đoạn</span><input name="t_phase[]" value="<?= e($t['phase'] ?? '') ?>" placeholder="VD: Chuẩn bị"></label>
                                 <label class="pr-title"><span>Đầu việc</span><input name="t_title[]" value="<?= e($t['title']) ?>" placeholder="Việc cần làm, kết quả cụ thể"></label>
                                 <label><span>Phòng ban</span><select name="t_dept[]"><option value="">—</option><?php foreach ($depts as $did => $dn): ?><option value="<?= (int) $did ?>" <?= (int) ($t['department_id'] ?? 0) === (int) $did ? 'selected' : '' ?>><?= e($dn) ?></option><?php endforeach; ?></select></label>
                                 <label><span>Giao cho<?= !empty($t['suggest']) && !$t['assignee'] ? ' <small class="muted">(KA AI gợi ý: ' . e($t['suggest']) . ' – chưa có tài khoản)</small>' : '' ?></span>
@@ -111,9 +118,9 @@ $tone = Records::tone((string) $idea['status']) ?? 'info';
                         <?php if ($plan['risks']): ?><div><h4 class="idea-sub">Rủi ro</h4><ul class="md-list"><?php foreach ($plan['risks'] as $r): ?><li><?= e($r) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
                     </div>
                     <div class="table-wrap"><table class="tbl">
-                        <thead><tr><th>#</th><th>Đầu việc</th><th>Phòng ban</th><th>Giao cho</th><th>Hạn</th><th>Ưu tiên</th></tr></thead>
+                        <thead><tr><th>#</th><th>Giai đoạn</th><th>Đầu việc</th><th>Phòng ban</th><th>Giao cho</th><th>Hạn</th><th>Ưu tiên</th></tr></thead>
                         <tbody><?php foreach ($plan['tasks'] as $i => $t): ?>
-                            <tr><td><?= $i + 1 ?></td><td><?= e($t['title']) ?><?= $t['description'] ? '<br><small class="muted">' . e($t['description']) . '</small>' : '' ?></td><td><?= e($depts[(int) $t['department_id']] ?? '—') ?></td>
+                            <tr><td><?= $i + 1 ?></td><td><?= e($t['phase'] ?? '') ?></td><td><?= e($t['title']) ?><?= $t['description'] ? '<br><small class="muted">' . e($t['description']) . '</small>' : '' ?></td><td><?= e($depts[(int) $t['department_id']] ?? '—') ?></td>
                                 <td><?= e($names[$t['assignee']] ?? 'Trưởng phòng') ?></td><td><?= $t['due'] ? date('d/m/Y', strtotime($t['due'])) : '—' ?></td><td><?= e($t['priority']) ?></td></tr>
                         <?php endforeach; ?></tbody>
                     </table></div>

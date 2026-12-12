@@ -8,7 +8,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
 - [Trung tâm KA AI (Trợ lý, Thư viện Prompt, Tự động hoá)](#ka-ai)
-- [Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)](#quan-tri-chien-luoc)
+- [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
 - [Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)](#kinh-doanh)
@@ -145,29 +145,33 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="quan-tri-chien-luoc"></a>
 
-## Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)
+## Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)
 
 **Ai dùng:** CEO, quản lý được cấp quyền Chiến lược
 
-**Dùng để:** Biến một ý tưởng thành dự án có kế hoạch, công việc, người phụ trách, rồi theo dõi tiến độ và báo cáo.
+**Dùng để:** CEO chỉ cần nói sơ qua ý tưởng: hệ thống dựa vào Bộ nhớ dự án (cách King Alan đã làm các dự án thật) để ra bảng kế hoạch cụ thể (giai đoạn, đầu việc, hạn, KPI, rủi ro) và phân công đúng người; CEO duyệt là tự tạo dự án và giao việc. Trang này không hiển thị doanh thu.
 
 ### Các bước
 
-1. Vào "Ý tưởng CEO → KA AI", bấm "Thêm ý tưởng", ghi ý tưởng, thương hiệu, ngân sách, thời hạn.
-2. Ở trang ý tưởng, bấm "KA AI phân tích" để AI lập chiến lược, mục tiêu, KPI, rủi ro và danh sách việc. Có thể tự sửa kế hoạch rồi bấm Lưu.
-3. Bấm "Gửi CEO duyệt". CEO mở Phê duyệt và bấm Duyệt hoặc Từ chối (có thể ghi ý kiến).
-4. Sau khi duyệt, bấm "Báo cáo tiến độ" ở trang ý tưởng để xem tiến độ và đề xuất tối ưu.
-5. "Mục tiêu & KPI chiến lược" dùng để đặt mục tiêu năm/quý và cập nhật số đạt được.
+1. Gõ ý tưởng vào ô "Anh nói sơ qua, KA lập bảng kế hoạch & phân công" (VD: "Nhận brand son mới, TikTok Shop 3 tháng"). Có thể chọn mẫu, thương hiệu, hạn; để trống thì hệ thống tự nhận diện (câu có "3 tháng", "trước 20/1"... được hiểu thành hạn).
+2. Bấm "Lập kế hoạch & phân công": ra ngay bảng việc theo mẫu gần nhất; nếu KA AI đã kết nối thì KA AI lập lại chi tiết hơn trong 1–3 phút, dùng bộ nhớ dự án làm khuôn.
+3. Ở trang ý tưởng: sửa giai đoạn, việc, người, hạn tuỳ ý; "Lập theo Bộ nhớ dự án" để đổi mẫu khác. Bấm "Lưu & gửi CEO phê duyệt".
+4. CEO duyệt ngay ở khối "Đang chờ phê duyệt" (nút ✓ / ✗) hoặc trong trang ý tưởng. Duyệt xong hệ thống tạo dự án, hồ sơ kế hoạch và công việc cho từng người.
+5. Khối "Mục tiêu & KPI – cập nhật nhanh": gõ số hiện đạt, chọn trạng thái, bấm ✓ để lưu. Bấm ô trên Bản đồ chiến lược để sửa mục tiêu.
+6. Khối "Bộ nhớ dự án": xem các mẫu và dự án thật đã lưu; "Dùng mẫu" để lập kế hoạch theo mẫu đó. Quản lý nạp thêm dự án bằng gói .zip (tài liệu .md + tệp kế hoạch .plan.json).
 
 ### Hệ thống tự làm
 
-- Khi CEO duyệt kế hoạch: hệ thống tự tạo dự án, các công việc (giao đúng người) và hồ sơ kế hoạch trong Kho tri thức, rồi báo cho người được giao.
+- Phân công tự động: việc điều phối giao trưởng phòng; việc thực hiện chia cho người trong phòng (có tài khoản) đang ít việc mở nhất.
+- Tệp .plan.json trong gói bộ nhớ thành ý tưởng có sẵn kế hoạch và tự gửi CEO duyệt; nạp lại cùng gói thì cập nhật, không tạo trùng.
+- Khi CEO duyệt kế hoạch: hệ thống tự tạo dự án, các công việc (giao đúng người, ghi giai đoạn) và hồ sơ kế hoạch trong Kho tri thức, rồi báo cho người được giao.
 
 ### Lưu ý
 
-- Bước "KA AI phân tích" cần khoá ANTHROPIC_API_KEY trên máy chủ; chưa có khoá thì lập kế hoạch bằng tay.
+- Không có khoá ANTHROPIC_API_KEY thì vẫn lập kế hoạch được theo Bộ nhớ dự án; có khoá thì KA AI lập chi tiết hơn.
+- Dự án thật (khách hàng, phí dịch vụ, chỉ tiêu doanh số) chỉ lưu trong CSDL trên máy chủ; dòng doanh thu tự ẩn với nhân viên.
 
-**Mở nhanh:** `/?p=quan-tri-chien-luoc` (Bản đồ chiến lược) · `/?p=ql&e=ideas` (Ý tưởng CEO) · `/?p=phe-duyet` (Phê duyệt)
+**Mở nhanh:** `/?p=quan-tri-chien-luoc` (Bản đồ chiến lược) · `/?p=ql&e=ideas` (Ý tưởng CEO) · `/?p=ql&e=docs&category=B%E1%BB%99+nh%E1%BB%9B+d%E1%BB%B1+%C3%A1n` (Bộ nhớ dự án) · `/?p=phe-duyet` (Phê duyệt)
 
 <a id="chat"></a>
 

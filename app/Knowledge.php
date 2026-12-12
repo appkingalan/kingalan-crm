@@ -121,7 +121,7 @@ final class Knowledge
      */
     public static function import(array $files, string $pack = ''): array
     {
-        $res = ['tao' => 0, 'cap_nhat' => 0, 'giu_nguyen' => 0, 'bo_qua' => [], 'tai_lieu' => []];
+        $res = ['tao' => 0, 'cap_nhat' => 0, 'giu_nguyen' => 0, 'bo_qua' => [], 'tai_lieu' => [], 'ke_hoach' => []];
         $manifest = [];
         foreach ($files as $name => $data) {
             if (strtolower(basename($name)) === 'manifest.json') {
@@ -142,6 +142,17 @@ final class Knowledge
                 $res['bo_qua'][] = $name . ($base === 'manifest.json' ? ' (dùng làm danh mục quyền/trạng thái)' : ' (mục lục)');
                 continue;
             }
+            if (preg_match('/\.plan\.json$/i', $name)) {
+                // Kế hoạch dự án thật => ý tưởng có sẵn bảng kế hoạch + phân công, gửi CEO duyệt (duyệt xong mới tạo dự án + giao việc)
+                $j = json_decode(self::utf8($data), true);
+                $r = is_array($j) ? Ideas::importPlan($j, mb_substr($prefix . ':' . $name, 0, 120)) : 'JSON lỗi';
+                if (in_array($r, ['tao', 'cap_nhat', 'giu_nguyen'], true)) {
+                    $res['ke_hoach'][] = ($j['title'] ?? $name) . ' (' . ['tao' => 'mới, chờ CEO duyệt', 'cap_nhat' => 'cập nhật, chờ CEO duyệt', 'giu_nguyen' => 'đã duyệt, giữ nguyên'][$r] . ')';
+                } else {
+                    $res['bo_qua'][] = $name . ' (' . $r . ')';
+                }
+                continue;
+            }
             if (!preg_match('/\.(md|txt)$/i', $name)) {
                 $res['bo_qua'][] = $name;
                 continue;
@@ -159,7 +170,8 @@ final class Knowledge
             $code = $prefix . ':' . $name;
             $title = self::title($name, $text);
             $row = [
-                'title' => mb_substr($title, 0, 250), 'category' => self::category($name, $title), 'content' => $text, 'code' => mb_substr($code, 0, 250),
+                'title' => mb_substr($title, 0, 250),
+                'category' => in_array($m['category'] ?? '', Records::def('docs')['fields']['category']['options'], true) ? $m['category'] : self::category($name, $title), 'content' => $text, 'code' => mb_substr($code, 0, 250),
                 'access' => $restricted ? self::ACCESS_RESTRICTED : 'Nội bộ', 'review' => $pending ? 'Chờ duyệt' : 'Đã duyệt',
                 'source' => mb_substr(trim($pack . ' · ' . $name . (!empty($m['source']) ? ' · ' . $m['source'] : '')), 0, 250),
             ];
