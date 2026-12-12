@@ -480,11 +480,13 @@ final class TikTokCreators
                 }
                 $cm = $p['commission'] ?? [];
                 $sp = $p['sales_price'] ?? ($p['original_price'] ?? []);
+                // Số tiền lạ (khoảng giá, đơn vị khác...) vượt cột DECIMAL(15,2) thì bỏ trống thay vì làm hỏng cả lượt
+                $ok = static fn (?float $v) => $v !== null && $v >= 0 && $v < 1e12 ? $v : null;
                 $st->execute([$shopId, (string) $p['id'], mb_substr((string) ($p['title'] ?? ''), 0, 255), mb_substr((string) ($p['main_image_url'] ?? ''), 0, 1000),
-                    isset($cm['rate']) ? round((int) $cm['rate'] / 100, 2) : null, isset($cm['amount']) ? TikTokAffiliate::money($cm) : null,
-                    isset($sp['minimum_amount']) ? TikTokAffiliate::money(['amount' => $sp['minimum_amount'], 'currency' => $sp['currency'] ?? 'VND']) : null,
-                    isset($sp['maximum_amount']) ? TikTokAffiliate::money(['amount' => $sp['maximum_amount'], 'currency' => $sp['currency'] ?? 'VND']) : null,
-                    isset($p['units_sold']) ? (int) $p['units_sold'] : null, array_key_exists('has_inventory', $p) ? (int) (bool) $p['has_inventory'] : 1,
+                    isset($cm['rate']) && (int) $cm['rate'] >= 0 && (int) $cm['rate'] < 1000000 ? round((int) $cm['rate'] / 100, 2) : null, $ok(isset($cm['amount']) ? TikTokAffiliate::money($cm) : null),
+                    $ok(isset($sp['minimum_amount']) ? TikTokAffiliate::money(['amount' => $sp['minimum_amount'], 'currency' => $sp['currency'] ?? 'VND']) : null),
+                    $ok(isset($sp['maximum_amount']) ? TikTokAffiliate::money(['amount' => $sp['maximum_amount'], 'currency' => $sp['currency'] ?? 'VND']) : null),
+                    isset($p['units_sold']) ? min(4294967295, max(0, (int) $p['units_sold'])) : null, array_key_exists('has_inventory', $p) ? (int) (bool) $p['has_inventory'] : 1,
                     mb_substr((string) ($p['detail_link'] ?? ''), 0, 500), $now]);
                 $n++;
             }
