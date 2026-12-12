@@ -14,7 +14,7 @@ final class AutoSync
     public static function due(): bool
     {
         try {
-            return (TikTokShop::configured() || TikTokAds::configured() || Shopee::configured())
+            return (TikTokShop::configured() || TikTokAds::configured() || Shopee::configured() || Facebook::configured())
                 && time() - (int) Settings::get('tt_auto_at', '0') >= self::EVERY;
         } catch (Throwable) {
             return false;
@@ -101,6 +101,14 @@ final class AutoSync
             }
             if (Shopee::configured()) {
                 $out = array_merge($out, self::runShopee($deadline));
+            }
+            // Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) cho mục Chăm sóc khách hàng
+            if (time() < $deadline - 15) {
+                try {
+                    $out = array_merge($out, CsInbox::syncAll($deadline));
+                } catch (Throwable $e) {
+                    $out[] = 'Tin nhắn khách hàng LỖI: ' . $e->getMessage();
+                }
             }
         } finally {
             $pdo->query("SELECT RELEASE_LOCK('ka_tiktok_sync')");

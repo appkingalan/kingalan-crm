@@ -21,6 +21,23 @@ $orders = [
     'SO4' => ['CANCELLED', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 1, 200000)]],
 ];
 switch ($path) {
+    // ---- Seller Chat ----
+    case '/api/v2/sellerchat/get_conversation_list':
+        $out(['response' => ['page_result' => ['page_size' => 50, 'more' => false, 'next_cursor' => ['next_message_time_nano' => '0', 'conversation_id' => '0']], 'conversations' => [
+            ['conversation_id' => '9001', 'to_id' => 555, 'to_name' => 'thuy_shopee', 'to_avatar' => 'vn-11134233-abc', 'shop_id' => 777, 'unread_count' => 1,
+                'latest_message_id' => 'SM3', 'latest_message_type' => 'text', 'latest_message_content' => ['text' => 'Còn hàng không shop?'], 'latest_message_from_id' => 555,
+                'last_message_timestamp' => (time() - 300) * 1000000000],
+        ]]]);
+    case '/api/v2/sellerchat/get_message':
+        $out(['response' => ['page_result' => ['page_size' => 25, 'next_offset' => ''], 'messages' => [
+            ['message_id' => 'SM3', 'from_id' => 555, 'to_id' => 888, 'from_shop_id' => 0, 'to_shop_id' => 777, 'message_type' => 'text', 'content' => ['text' => 'Còn hàng không shop?'], 'conversation_id' => '9001', 'created_timestamp' => time() - 300],
+            ['message_id' => 'SM2', 'from_id' => 555, 'to_id' => 888, 'message_type' => 'item', 'content' => ['shop_id' => 777, 'item_id' => 101], 'conversation_id' => '9001', 'created_timestamp' => time() - 400],
+            ['message_id' => 'SM1', 'from_id' => 888, 'to_id' => 555, 'from_shop_id' => 777, 'message_type' => 'image', 'content' => ['url' => 'https://cf.shopee.vn/file/xyz'], 'conversation_id' => '9001', 'created_timestamp' => time() - 500],
+        ]]]);
+    case '/api/v2/sellerchat/send_message':
+        $out(['response' => ['message_id' => 'SSENT1', 'to_id' => $body['to_id'] ?? 0, 'message_type' => 'text', 'content' => $body['content'] ?? []]]);
+    case '/api/v2/sellerchat/read_conversation':
+        $out(['response' => []]);
     case '/api/v2/auth/access_token/get':
         $out(['access_token' => 'new-tok', 'refresh_token' => 'new-ref', 'expire_in' => 14400]);
     case '/api/v2/order/get_order_list':

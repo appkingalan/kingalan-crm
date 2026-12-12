@@ -86,6 +86,7 @@ return [
             ]],
             ['page' => 'cskh', 'label' => 'Chăm sóc khách hàng', 'icon' => 'headset', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'cskh'],
+                ['label' => 'Tin nhắn khách hàng', 'page' => 'tin-nhan-kh'],
                 ['label' => 'Phiếu CSKH', 'page' => 'ql', 'q' => ['e' => 'cskh_cases']],
                 ['label' => 'Khiếu nại', 'page' => 'ql', 'q' => ['e' => 'cskh_cases', 'kind' => 'Khiếu nại']],
                 ['label' => 'Đổi trả / hoàn tiền', 'page' => 'ql', 'q' => ['e' => 'cskh_cases', 'kind' => 'Đổi trả / hoàn tiền']],
