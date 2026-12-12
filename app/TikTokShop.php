@@ -530,6 +530,20 @@ final class TikTokShop
         } catch (Throwable $e) {
             $out['aff_sample'] = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 300)];
         }
+        try { // sản phẩm mở affiliate: trang 1 và trang 2
+            $pg = self::call('POST', '/affiliate_seller/202405/open_collaborations/products/search', ['page_size' => 20], $tk, $c, []);
+            $out['aff_products'] = ['n' => count($pg['products'] ?? []), 'next' => (string) ($pg['next_page_token'] ?? '')];
+            if (($pg['next_page_token'] ?? '') !== '') {
+                $pg2 = self::call('POST', '/affiliate_seller/202405/open_collaborations/products/search', ['page_size' => 20, 'page_token' => $pg['next_page_token']], $tk, $c, []);
+                $out['aff_products']['page2'] = count($pg2['products'] ?? []);
+            }
+        } catch (Throwable $e) {
+            $out['aff_products']['error'] = mb_substr($e->getMessage(), 0, 300);
+        }
+        try {
+            $out['aff_state_errors'] = self::db()->query('SELECT errors_json FROM tiktok_aff_state')->fetchAll(PDO::FETCH_COLUMN);
+        } catch (Throwable) {
+        }
         return $out;
     }
 

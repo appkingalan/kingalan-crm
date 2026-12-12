@@ -81,6 +81,8 @@ final class TikTokAffiliate
                 fulfillment VARCHAR(20) NOT NULL DEFAULT \'\',
                 tracking VARCHAR(80) NOT NULL DEFAULT \'\',
                 partner_name VARCHAR(190) NOT NULL DEFAULT \'\',
+                approvable TINYINT NULL,
+                why_not VARCHAR(255) NOT NULL DEFAULT \'\',
                 approve_by INT UNSIGNED NOT NULL DEFAULT 0,
                 ship_by INT UNSIGNED NOT NULL DEFAULT 0,
                 first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -88,6 +90,13 @@ final class TikTokAffiliate
                 PRIMARY KEY (shop_id, id),
                 KEY idx_status (status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Thêm cột cho bảng đã có (dữ liệu đồng bộ lại được, chỉ thêm cột, không xoá gì)
+            foreach (['approvable' => 'TINYINT NULL AFTER partner_name', 'why_not' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER approvable"] as $col => $def) {
+                $has = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_samples' AND COLUMN_NAME = '$col'")->fetchColumn();
+                if (!(int) $has) {
+                    $pdo->exec("ALTER TABLE tiktok_aff_samples ADD COLUMN $col $def");
+                }
+            }
             $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_aff_targets (
                 shop_id VARCHAR(40) NOT NULL,
                 id VARCHAR(40) NOT NULL,
@@ -147,7 +156,11 @@ final class TikTokAffiliate
 
     public static function friendly(string $msg, string $part = 'orders'): string
     {
+        $msg = preg_replace('/\s+— App chưa được cấp quyền API này:.*$/su', '', $msg); // gợi ý chung của đơn/sản phẩm/tài chính, không đúng cho Affiliate
         $m = strtolower($msg);
+        if (str_contains($m, '16022020') || str_contains($m, 'agency sample')) {
+            return 'Yêu cầu mẫu này do agency (đối tác TAP) gửi thay creator, TikTok không cho shop duyệt qua API. Duyệt trên Affiliate Center (nút "Duyệt trên TikTok" ở dòng đó); các yêu cầu creator tự gửi vẫn bấm Duyệt trên CRM bình thường.';
+        }
         if (str_contains($m, '105005') || str_contains($m, 'scope') || str_contains($m, 'access denied') || str_contains($m, 'not authorized')) {
             $what = ['orders' => 'đơn affiliate', 'samples' => 'mẫu thử', 'targets' => 'kế hoạch hợp tác', 'inbox' => 'tin nhắn với creator',
                 'creators' => 'hồ sơ creator (ảnh, follower, GMV)', 'products' => 'sản phẩm mở affiliate'][$part] ?? 'Affiliate';
@@ -319,7 +332,7 @@ final class TikTokAffiliate
     private static function syncSamples(array $shop, int $deadline): int
     {
         $cols = ['status', 'creator', 'nickname', 'followers', 'creator_gmv', 'content_count', 'product_id', 'product_title', 'sku_name', 'rate',
-            'order_id', 'fulfillment', 'tracking', 'partner_name', 'approve_by', 'ship_by'];
+            'order_id', 'fulfillment', 'tracking', 'partner_name', 'approvable', 'why_not', 'approve_by', 'ship_by'];
         $st = self::db()->prepare('INSERT INTO tiktok_aff_samples (shop_id, id, ' . implode(', ', $cols) . ') VALUES (?, ?' . str_repeat(', ?', count($cols)) . ')
             ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn ($c) => "$c = VALUES($c)", $cols)));
         $n = 0;
@@ -341,7 +354,10 @@ final class TikTokAffiliate
                     (string) ($p['id'] ?? ''), mb_substr((string) ($p['title'] ?? ''), 0, 255), mb_substr((string) ($p['sku_name'] ?? ''), 0, 255),
                     is_numeric($r) ? round((float) $r <= 1 ? (float) $r * 100 : (float) $r, 2) : null,
                     (string) ($a['order_id'] ?? ''), (string) ($a['fulfillment_status'] ?? ''), mb_substr((string) ($a['tracking_number'] ?? ''), 0, 80),
-                    mb_substr((string) ($a['partner_name'] ?? ''), 0, 190), (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0)]);
+                    mb_substr((string) ($a['partner_name'] ?? ''), 0, 190),
+                    array_key_exists('is_approvable', $a) ? (int) (bool) $a['is_approvable'] : null,
+                    mb_substr(implode('; ', array_map('strval', (array) ($a['disapprovable_reasons'] ?? []))), 0, 255),
+                    (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0)]);
                 TikTokCreators::upsertCreator((string) ($c['username'] ?? ''), [
                     'open_id' => (string) ($c['creator_open_id'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
                     'avatar_url' => TikTokCreators::pickUrl($c['avatar_url'] ?? $c['avatar'] ?? ''), 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
@@ -539,6 +555,12 @@ final class TikTokAffiliate
         $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'CONTENT_PENDING','SHIPPED','AWAITING_SHIPMENT','PENDING') DESC, s.approve_by > 0 DESC, s.approve_by ASC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
         $counts = array_map('intval', array_column(self::q('SELECT status, COUNT(*) n FROM tiktok_aff_samples GROUP BY status'), 'n', 'status'));
         return ['rows' => $rows, 'total' => $total, 'counts' => $counts];
+    }
+
+    /** Mọi yêu cầu mẫu thử của 1 creator, mới nhất trước. */
+    public static function creatorSamples(string $creator, int $limit = 50): array
+    {
+        return self::q("SELECT s.* FROM tiktok_aff_samples s WHERE s.creator = ? ORDER BY s.status = 'PENDING' DESC, s.first_seen DESC LIMIT " . (int) $limit, [ltrim($creator, '@')]);
     }
 
     public static function targets(int $limit = 8): array

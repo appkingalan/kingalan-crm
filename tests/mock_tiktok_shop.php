@@ -84,6 +84,8 @@ switch ($path) {
             ['id' => 'SA1', 'status' => 'PENDING', 'commission_rate' => '0.2', 'approve_expiration_time' => time() + 86400,
                 'creator' => ['username' => 'meo.review', 'nickname' => 'Mèo Review', 'follower_count' => 15200, 'gmv' => $m('35000000'), 'content_count' => 12],
                 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P', 'sku_name' => 'Chai 300ml']],
+            ['id' => 'SA3', 'status' => 'PENDING', 'commission_rate' => '0.1', 'approve_expiration_time' => time() + 2 * 86400, 'partner_name' => 'Agency ABC', 'is_approvable' => true,
+                'creator' => ['username' => 'tap.kol', 'nickname' => 'Tap KOL'], 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P']],
             ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang']],
         ], 'next_page_token' => '', 'total_count' => 2]);
     case '/affiliate_seller/202412/conversations':
@@ -125,6 +127,8 @@ switch ($path) {
     case '/affiliate_seller/202507/sample_applications/SA1/review':
         if (!in_array($body['review_result'] ?? '', ['APPROVE', 'REJECT'], true) || (($body['review_result'] ?? '') === 'REJECT' && empty($body['reject_reason']))) { $out([], 36009004, 'bad review'); }
         $out([]);
+    case '/affiliate_seller/202507/sample_applications/SA3/review':
+        $out([], 16022020, "Permission Denied. You are not allowed to operate this 'agency sample request': seller has no permission to operate agency sample request.");
     case '/affiliate_seller/202508/target_collaborations/search':
         if (($body['collaboration_status'] ?? '') === '') { $out([], 36009004, 'collaboration_status required'); }
         $out(['target_collaborations' => [['id' => 'TC1', 'name' => 'Tết 2027 – Q.P', 'start_time' => time() - 86400, 'end_time' => time() + 30 * 86400,

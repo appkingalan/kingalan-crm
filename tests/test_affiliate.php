@@ -37,7 +37,7 @@ $ok(TikTokAffiliate::creators(['q' => 'meo'] + $f, 'gmv', 1)['total'] === 1 && T
     && TikTokAffiliate::orders($f, 'returned', 1)['total'] === 1 && TikTokAffiliate::orders($f, 'settled', 1)['total'] === 1, 'search / type / settlement filters');
 $smp = TikTokAffiliate::samples('', '', 1);
 $sa1 = $db->query("SELECT * FROM tiktok_aff_samples WHERE id = 'SA1'")->fetch();
-$ok($smp['total'] === 2 && ($smp['counts']['PENDING'] ?? 0) === 1 && (float) $sa1['rate'] === 20.0 && (int) $sa1['followers'] === 15200 && (float) $sa1['creator_gmv'] === 35000000.0, 'samples stored (rate 0.2 => 20%)');
+$ok($smp['total'] === 3 && ($smp['counts']['PENDING'] ?? 0) === 2 && (float) $sa1['rate'] === 20.0 && (int) $sa1['followers'] === 15200 && (float) $sa1['creator_gmv'] === 35000000.0, 'samples stored (rate 0.2 => 20%)');
 $ok(count(TikTokAffiliate::targets()) === 1 && TikTokAffiliate::targets()[0]['invited'] == 12, 'target collaborations stored');
 // Chạy lại: không nhân đôi dòng
 TikTokAffiliate::sync(TikTokShop::shop('AF'), time() + 60);
@@ -87,8 +87,17 @@ $html = $render(['p' => 'kol-koc']);
 $ok(str_contains($html, 'Các mục cần lưu ý') && str_contains($html, 'kol-anh'), 'need-attention row + avatars');
 $html = $render(['p' => 'kol-koc', 'creator' => 'beauty.linh']);
 $ok(str_contains($html, '250.000') && str_contains($html, 'MCN Sao'), 'creator profile card');
+$html = $render(['p' => 'kol-koc', 'creator' => 'meo.review']);
+$ok(str_contains($html, 'Yêu cầu mẫu thử của creator') && str_contains($html, 'Tin nhắn với creator') && str_contains($html, 'Mở hội thoại') && str_contains($html, 'Video &amp; live ra đơn cho shop'), 'creator detail: samples, chat, content');
+$html = $render(['p' => 'kol-koc', 'creator' => 'tap.kol']);
+$ok(str_contains($html, 'chưa bán đơn nào cho shop') && str_contains($html, 'Qua agency Agency ABC') && str_contains($html, 'chưa nhắn tin'), 'creator without orders explained');
 $html = $render(['p' => 'kol-koc', 'creator' => 'meo.review', 'tab' => 'don']);
 $ok(str_contains($html, 'AO3') && !str_contains($html, 'AO1') && str_contains($html, 'Thêm vào danh sách KOL'), 'creator detail filters orders');
+$f = TikTokAffiliate::friendly("TikTok Shop báo lỗi 16022020: Permission Denied. You are not allowed to operate this 'agency sample request' — App chưa được cấp quyền API này: vào partner...", 'samples');
+$ok(str_contains($f, 'Affiliate Center') && !str_contains($f, 'Finance Information'), 'agency-only sample review explained');
+$html = $render(['p' => 'kol-koc', 'tab' => 'mau']);
+$ok(str_contains($html, 'Duyệt trên TikTok') && str_contains($html, 'Qua agency Agency ABC'), 'agency sample: TikTok link instead of buttons');
+try { TikTokCreators::review('AF', 'SA3', true); $ok(false, 'agency review refused'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), '16022020'), 'agency review refused'); }
 
 // Thiếu quyền Affiliate => ghi lỗi dễ hiểu, không ném lỗi ra ngoài
 $db->exec("UPDATE tiktok_shops SET access_token = 'noscope' WHERE shop_id = 'AF'");
