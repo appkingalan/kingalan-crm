@@ -11,8 +11,8 @@ if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Per
 }
 $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'], $r['q'] ?? []), 'iconSvg' => icon($r['icon'], 'ico sm')], $nav['rooms']);
 $ceremony = Office::nextCeremony();
-// Mặc định: khuôn viên đúng theo ảnh thiết kế của CEO (ảnh nét cao) + nhân vật thật. ?view=3d: bản dựng 3D vector.
-$artMode = ($_GET['view'] ?? '') !== '3d';
+// Mặc định: khuôn viên vẽ vector (nét ở mọi độ phân giải, phủ kín khung). ?view=anh: bản dùng ảnh thiết kế gốc.
+$artMode = ($_GET['view'] ?? '') === 'anh';
 ?>
 <section class="office" id="office" data-user="<?= e($user['name']) ?>">
     <div class="office-stage" id="office-stage">
@@ -83,7 +83,6 @@ $artMode = ($_GET['view'] ?? '') !== '3d';
         <button type="button" class="icon-btn" data-zoom="in" aria-label="Phóng to"><?= icon('plus') ?></button>
         <button type="button" class="icon-btn" data-zoom="out" aria-label="Thu nhỏ"><?= icon('minus') ?></button>
         <button type="button" class="icon-btn" data-zoom="reset" aria-label="Về góc nhìn ban đầu"><?= icon('target') ?></button>
-        <a class="icon-btn view-toggle" href="<?= e($artMode ? url('office', ['view' => '3d']) : url('office')) ?>" title="<?= $artMode ? 'Xem bản dựng 3D' : 'Xem bản thiết kế' ?>"><?= $artMode ? '3D' : icon('eye') ?></a>
     </div>
 
     <!-- Bảng thông tin phòng (mở khi nhấp vào phòng) -->
@@ -125,6 +124,9 @@ $artMode = ($_GET['view'] ?? '') !== '3d';
         'user'   => ['name' => $user['name'], 'initials' => $user['initials'], 'username' => $user['username'] ?? ''],
         'assets' => [
             'kaMark' => asset('img/ka-mark-light.png'),
+            'kgLogo' => asset('img/brand/kingalan-group-dark.png'),
+            'qpLogo' => asset('img/brand/qp-cosmetique.png'),
+            'farmLogo' => asset('img/brand/alan-farm.png'),
         ],
         // Nhân sự thật từ CSDL (rỗng nếu chưa có dữ liệu: bàn làm việc để trống, không hiện tên giả).
         'staff'   => array_map(static fn (array $s): array => $s + ['room' => office_room_of($s['department'] ?? null, $s['position'] ?? null, $s['code'] ?? null)['id']],
