@@ -1,11 +1,11 @@
 /*
- * KING ALAN AI OS – Văn phòng ảo 3D (isometric).
- * Vẽ toàn bộ văn phòng bằng SVG (không cần thư viện ngoài), gồm:
- *  - sàn, tường kính, cửa sổ thành phố, tường logo KINGALAN
- *  - các phòng ban bấm được (mở bảng thông tin + nhân vật đi tới cửa phòng)
- *  - nhân vật chibi, cột cờ, cây xanh, đèn
- *  - nhân vật của người dùng đi lại bằng tìm đường A* tránh tường/bàn ghế
- *  - kéo để di chuyển góc nhìn, cuộn chuột / nút +/- để phóng to thu nhỏ
+ * KINGALAN AI OS – Trung tâm điều hành (khuôn viên 3D isometric, vẽ hoàn toàn bằng SVG vector nên sắc nét ở mọi độ phân giải).
+ *  - Toà KINGALAN GROUP ở giữa (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique (trái), cánh ALAN Farm (phải),
+ *    Data & AI, Design, kho vận, khu làm việc chung, khu thư giãn và sân chào cờ ở trung tâm.
+ *  - Mỗi nhân sự THẬT (DATA.staff, từ bảng ka_employees) là một nhân vật chibi ngồi ở bàn của phòng ban mình,
+ *    thỉnh thoảng đứng dậy đi sang phòng khác (tìm đường A* tránh tường, bàn ghế) rồi quay về chỗ.
+ *  - Nhấp nhân vật: thẻ thông tin + Hồ sơ / Nhắn tin / Giao việc / Gọi lại đây. Nhấp phòng: bảng thông tin phòng.
+ *  - Nhấp lên sân: nhân vật của bạn đi tới. "Chào cờ · điểm danh": mọi người ra sân chào cờ 30 giây, điểm danh thật (lưu nhật ký).
  * Toạ độ thế giới: x chạy xuống-phải, y chạy xuống-trái, z hướng lên (đơn vị: ô sàn).
  */
 (() => {
@@ -19,11 +19,12 @@
   const stage = document.getElementById('office-stage');
   const labelsEl = document.getElementById('office-labels');
   const NS = 'http://www.w3.org/2000/svg';
+  const FONT = 'Be Vietnam Pro, system-ui, sans-serif';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Hình học isometric ----------
   const TW = 72, TH = 36, ZH = 34;      // độ rộng/cao 1 ô trên màn hình, chiều cao 1 đơn vị z
-  const W = 41, D = 26;                 // kích thước sàn (ô)
-  const WALL_H = 4.6;
+  const W = 40, D = 40;                 // khuôn viên 40 x 40 ô
   const iso = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
   const pts = (list) => list.map((p) => iso(p[0], p[1], p[2] || 0).map((n) => n.toFixed(1)).join(',')).join(' ');
 
@@ -33,40 +34,46 @@
     if (parent) parent.appendChild(n);
     return n;
   }
+  function txt(parent, x, y, s, attrs = {}) {
+    const t = el('text', { x, y, 'font-family': FONT, ...attrs }, parent);
+    t.textContent = s;
+    return t;
+  }
   function shade(hex, f) {
     const n = parseInt(hex.slice(1), 16);
     const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(Math.max(0, Math.min(255, f >= 1 ? v + (255 - v) * (f - 1) : v * f))));
     return `rgb(${ch[0]},${ch[1]},${ch[2]})`;
   }
   const poly = (g, list, fill, extra = {}) => el('polygon', { points: pts(list), fill, ...extra }, g);
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
 
-  /** Hộp chữ nhật: vẽ 3 mặt nhìn thấy (trái, phải, trên). */
+  /** Hộp chữ nhật: vẽ 3 mặt nhìn thấy (trái = mặt y+d, phải = mặt x+w, trên). */
   function box(g, x, y, z, w, d, h, color, opt = {}) {
     const grp = el('g', opt.cls ? { class: opt.cls } : {}, g);
     const st = opt.stroke ? { stroke: opt.stroke, 'stroke-width': opt.sw || 0.6, 'stroke-linejoin': 'round' } : {};
-    poly(grp, [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], opt.left || shade(color, 0.88), st);
-    poly(grp, [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], opt.right || shade(color, 0.7), st);
+    poly(grp, [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], opt.left || shade(color, 0.86), st);
+    poly(grp, [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], opt.right || shade(color, 0.66), st);
     poly(grp, [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], opt.top || shade(color, 1.12), st);
     if (opt.solid !== false && z < 1) block(x, y, x + w, y + d);
     return grp;
   }
-
   /* Ma trận để vẽ phẳng lên một mặt (chữ, logo, màn hình). Đơn vị cục bộ: 1/100 ô. */
   const S = 0.01;
-  function planeY(g, x, y, zTop) { // mặt tường y = const, nhìn từ phía +y, u chạy theo +x
+  function planeY(g, x, y, zTop) { // mặt y = const (nhìn từ phía +y), u theo +x, v hướng xuống
     const [ex, ey] = iso(x, y, zTop);
     return el('g', { transform: `matrix(${TW / 2 * S},${TH / 2 * S},0,${ZH * S},${ex},${ey})` }, g);
   }
-  function planeX(g, x, y, zTop) { // mặt tường x = const, nhìn từ phía +x, u chạy theo -y
+  function planeX(g, x, y, zTop) { // mặt x = const (nhìn từ phía +x), u theo -y
     const [ex, ey] = iso(x, y, zTop);
     return el('g', { transform: `matrix(${TW / 2 * S},${-TH / 2 * S},0,${ZH * S},${ex},${ey})` }, g);
   }
-  function planeZ(g, x, y, z) { // mặt sàn/mặt bàn, u theo +x, v theo +y
+  function planeZ(g, x, y, z) { // mặt sàn, u theo +x, v theo +y
     const [ex, ey] = iso(x, y, z);
     return el('g', { transform: `matrix(${TW / 2 * S},${TH / 2 * S},${-TW / 2 * S},${TH / 2 * S},${ex},${ey})` }, g);
   }
 
-  // ---------- Lưới tìm đường ----------
+  // ---------- Lưới tìm đường (A*) ----------
   const CELL = 0.5, GW = W / CELL, GD = D / CELL;
   const blocked = new Uint8Array(GW * GD);
   function block(x0, y0, x1, y1) {
@@ -74,30 +81,38 @@
     const j0 = Math.max(0, Math.floor(y0 / CELL)), j1 = Math.min(GD - 1, Math.ceil(y1 / CELL) - 1);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) blocked[j * GW + i] = 1;
   }
+  function unblock(x0, y0, x1, y1) {
+    const i0 = Math.max(0, Math.floor(x0 / CELL)), i1 = Math.min(GW - 1, Math.ceil(x1 / CELL) - 1);
+    const j0 = Math.max(0, Math.floor(y0 / CELL)), j1 = Math.min(GD - 1, Math.ceil(y1 / CELL) - 1);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) blocked[j * GW + i] = 0;
+  }
   const free = (i, j) => i >= 0 && j >= 0 && i < GW && j < GD && !blocked[j * GW + i];
-
+  const clampI = (v, n) => Math.max(0, Math.min(n - 1, v));
+  function nearestFree(i, j) {
+    for (let r = 1; r < 14; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (free(i + dx, j + dy)) return [i + dx, j + dy];
+    return null;
+  }
   function findPath(sx, sy, tx, ty) {
     const si = clampI(Math.floor(sx / CELL), GW), sj = clampI(Math.floor(sy / CELL), GD);
     let ti = clampI(Math.floor(tx / CELL), GW), tj = clampI(Math.floor(ty / CELL), GD);
-    if (!free(ti, tj)) { const n = nearestFree(ti, tj); if (!n) return null; [ti, tj] = n; }
-    const start = sj * GW + si, goal = tj * GW + ti;
-    const g = new Float32Array(GW * GD).fill(Infinity);
-    const from = new Int32Array(GW * GD).fill(-1);
-    const closed = new Uint8Array(GW * GD);
-    const open = [start]; g[start] = 0;
+    const exact = free(ti, tj);
+    if (!exact) { const n = nearestFree(ti, tj); if (!n) return null; [ti, tj] = n; }
+    const N = GW * GD, start = sj * GW + si, goal = tj * GW + ti;
+    const g = new Float32Array(N).fill(Infinity), f = new Float32Array(N).fill(Infinity);
+    const from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
     const h = (k) => { const dx = Math.abs(k % GW - ti), dy = Math.abs(((k / GW) | 0) - tj); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
-    const f = new Float32Array(GW * GD).fill(Infinity); f[start] = h(start);
+    const open = [start]; g[start] = 0; f[start] = h(start);
     while (open.length) {
       let bi = 0; for (let k = 1; k < open.length; k++) if (f[open[k]] < f[open[bi]]) bi = k;
       const cur = open[bi]; open[bi] = open[open.length - 1]; open.pop();
       if (cur === goal) break;
       if (closed[cur]) continue; closed[cur] = 1;
-      const ci = cur % GW, cj = (cur / GW) | 0;
+      const ci = cur % GW, cj = (cur / GW) | 0, startBlocked = cur === start && !free(ci, cj);
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
         if (!dx && !dy) continue;
         const ni = ci + dx, nj = cj + dy;
-        if (!free(ni, nj) && !(nj * GW + ni === start)) continue;
-        if (dx && dy && (!free(ci + dx, cj) || !free(ci, cj + dy))) continue; // không cắt góc tường
+        if (!free(ni, nj)) continue;
+        if (dx && dy && !startBlocked && (!free(ci + dx, cj) || !free(ci, cj + dy))) continue; // không cắt góc tường
         const nk = nj * GW + ni, cost = g[cur] + (dx && dy ? 1.414 : 1);
         if (cost < g[nk]) { g[nk] = cost; f[nk] = cost + h(nk); from[nk] = cur; open.push(nk); }
       }
@@ -105,13 +120,9 @@
     if (from[goal] === -1 && goal !== start) return null;
     const path = [];
     for (let k = goal; k !== -1; k = from[k]) path.unshift([(k % GW + 0.5) * CELL, (((k / GW) | 0) + 0.5) * CELL]);
-    path[path.length - 1] = free(clampI(Math.floor(tx / CELL), GW), clampI(Math.floor(ty / CELL), GD)) ? [tx, ty] : path[path.length - 1];
+    path[0] = [sx, sy];
+    if (exact) path[path.length - 1] = [tx, ty];
     return smooth(path);
-  }
-  const clampI = (v, n) => Math.max(0, Math.min(n - 1, v));
-  function nearestFree(i, j) {
-    for (let r = 1; r < 12; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (free(i + dx, j + dy)) return [i + dx, j + dy];
-    return null;
   }
   function lineFree(a, b) {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (CELL / 3));
@@ -132,47 +143,43 @@
     return out;
   }
 
-  // ---------- Khung SVG ----------
+  // ---------- Khung SVG + màu ----------
   svg.setAttribute('xmlns', NS);
+  svg.setAttribute('shape-rendering', 'geometricPrecision');
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
-    <linearGradient id="g-floor" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e9ecf1"/><stop offset=".55" stop-color="#d3d8df"/><stop offset="1" stop-color="#b9c0ca"/>
-    </linearGradient>
-    <radialGradient id="g-floor-shine" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#fff7e0" stop-opacity=".55"/><stop offset="1" stop-color="#fff7e0" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0b1a3a"/><stop offset=".65" stop-color="#1c3f6e"/><stop offset="1" stop-color="#3f6f99"/>
-    </linearGradient>
-    <linearGradient id="g-wall" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1a2234"/><stop offset="1" stop-color="#2a3246"/>
-    </linearGradient>
-    <linearGradient id="g-logo-wall" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14161c"/><stop offset=".5" stop-color="#262a33"/><stop offset="1" stop-color="#101217"/>
-    </linearGradient>
-    <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f2c351"/><stop offset="1" stop-color="#b8862b"/>
-    </linearGradient>
-    <linearGradient id="g-screen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3fb4ff"/><stop offset="1" stop-color="#1557c9"/>
-    </linearGradient>
-    <linearGradient id="g-glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#cfe6ff" stop-opacity=".28"/><stop offset=".5" stop-color="#9cc3ea" stop-opacity=".12"/><stop offset="1" stop-color="#cfe6ff" stop-opacity=".22"/>
-    </linearGradient>
-    <linearGradient id="g-flag" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#d4161c"/><stop offset=".5" stop-color="#f0272b"/><stop offset="1" stop-color="#c3121a"/>
-    </linearGradient>
+    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a18"/><stop offset=".6" stop-color="#0e1d3d"/><stop offset="1" stop-color="#1d3358"/></linearGradient>
+    <linearGradient id="g-mtn1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#506a98"/><stop offset=".5" stop-color="#26385a"/><stop offset="1" stop-color="#121c33"/></linearGradient>
+    <linearGradient id="g-mtn2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25344f"/><stop offset="1" stop-color="#0b1222"/></linearGradient>
+    <linearGradient id="g-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a44"/><stop offset="1" stop-color="#061527"/></linearGradient>
+    <radialGradient id="g-water-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d665d"/><stop offset=".5" stop-color="#8b8276"/><stop offset="1" stop-color="#5e5850"/></linearGradient>
+    <radialGradient id="g-shine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7b98c"/><stop offset="1" stop-color="#b8926a"/></linearGradient>
+    <linearGradient id="g-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1d26"/><stop offset="1" stop-color="#2a2e3a"/></linearGradient>
+    <linearGradient id="g-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset="1" stop-color="#f3b54e"/></linearGradient>
+    <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f2c351"/><stop offset="1" stop-color="#b8862b"/></linearGradient>
+    <linearGradient id="g-sign" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20232b"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>
+    <linearGradient id="g-screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb4ff"/><stop offset="1" stop-color="#1557c9"/></linearGradient>
+    <linearGradient id="g-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".26"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".10"/><stop offset="1" stop-color="#ffe9b8" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="g-flag" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d4161c"/><stop offset=".5" stop-color="#f0272b"/><stop offset="1" stop-color="#c3121a"/></linearGradient>
+    <linearGradient id="g-live" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b14bff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient>
     <filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
-    <filter id="f-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="f-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
     <symbol id="star5" viewBox="-1 -1 2 2"><polygon fill="#ffde00" points="0,-1 .2245,-.309 .951,-.309 .363,.118 .588,.809 0,.382 -.588,.809 -.363,.118 -.951,-.309 -.2245,-.309"/></symbol>
   `;
   const world = el('g', { class: 'world' }, svg);
-  const layerBase = el('g', {}, world);     // sàn, tường ngoài
-  const layerObj = el('g', {}, world);      // đồ vật & phòng (sắp xếp theo chiều sâu)
+  const layerBack = el('g', { 'pointer-events': 'none' }, world); // trời, núi, nước
+  const layerBase = el('g', {}, world);                            // nền khuôn viên
+  const layerObj = el('g', {}, world);                             // vật thể sắp theo chiều sâu
   const layerFx = el('g', { 'pointer-events': 'none' }, world);
 
-  /** Danh sách vật thể sắp xếp theo độ sâu (x + y). */
+  const C = {
+    skin: '#f9dcc4', hair: '#231b17', shirt: '#f7f8fb', pants: '#1b1e27', suit: '#191d29',
+    green1: '#2f6f3b', green2: '#3f8a46', green3: '#56a85a', green4: '#7cc66a', pink1: '#ff9ec7', pink2: '#ffc2dc', pink3: '#f27aae',
+  };
+
+  /** Danh sách vật thể toàn cảnh, sắp theo khoá độ sâu (x + y). */
   const drawables = [];
   function drawable(key, cls) {
     const g = el('g', cls ? { class: cls } : {});
@@ -181,860 +188,754 @@
     return g;
   }
 
-  // ---------- Bảng màu ----------
-  const C = {
-    skin: '#f7d6bd', hair: '#2a211d', hair2: '#3a2a22', suit: '#1e2d52', suit2: '#25365f', pants: '#1a2440',
-    shirt: '#f4f6fa', wood: '#e6d6bb', woodDark: '#5a3a24', metal: '#4b515e', white: '#f3f4f6',
-    gold: '#e7b64a', green1: '#2f7a3b', green2: '#3f9a4a', green3: '#5cb85c', green4: '#7fcf6a',
-  };
-
-  // ---------- Nhân vật chibi ----------
-  function person(parent, x, y, opt = {}) {
-    const z = opt.seated ? 0.42 : 0;
-    const [sx, sy] = iso(x, y, z);
-    const g = el('g', { class: 'npc' + (opt.cls ? ' ' + opt.cls : ''), transform: `translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(${opt.scale || 0.9})` }, parent);
-    const suit = opt.suit || C.suit, hair = opt.hair || C.hair;
-    const body = el('g', { class: opt.idle === false ? '' : 'npc-body' }, g);
-    if (opt.idle !== false) body.style.animationDelay = (-(x * 7 + y * 3) % 3).toFixed(2) + 's';
-    if (!opt.seated) {
-      el('ellipse', { cx: 0, cy: 0, rx: 10, ry: 4, fill: 'rgba(10,15,30,.28)' }, g).parentNode.insertBefore(g.lastChild, body);
-      el('rect', { x: -5.5, y: -15, width: 4.6, height: 14, rx: 2, fill: opt.pants || C.pants }, body);
-      el('rect', { x: 0.9, y: -15, width: 4.6, height: 14, rx: 2, fill: opt.pants || C.pants }, body);
-      el('ellipse', { cx: -3.2, cy: -1, rx: 3.4, ry: 1.8, fill: '#111' }, body);
-      el('ellipse', { cx: 3.2, cy: -1, rx: 3.4, ry: 1.8, fill: '#111' }, body);
-    }
-    const top = opt.seated ? -2 : -13;
-    // tay
-    el('rect', { x: -11, y: top - 17, width: 5, height: 14, rx: 2.5, fill: shade(suit, 0.85) }, body);
-    el('rect', { x: 6, y: top - 17, width: 5, height: 14, rx: 2.5, fill: shade(suit, 0.85) }, body);
-    // thân
-    el('rect', { x: -8.5, y: top - 19, width: 17, height: 19, rx: 6, fill: suit }, body);
-    if (!opt.back) {
-      if (suit !== C.shirt) {
-        el('polygon', { points: `-3.6,${top - 19} 3.6,${top - 19} 0,${top - 11}`, fill: C.shirt }, body);
-        el('polygon', { points: `-1,${top - 17} 1,${top - 17} 1.4,${top - 11} 0,${top - 9.5} -1.4,${top - 11}`, fill: opt.tie || '#b0263a' }, body);
-      } else {
-        el('rect', { x: -1, y: top - 18, width: 2, height: 9, fill: opt.tie || '#1e2d52' }, body);
+  // =====================================================================
+  // NỀN: trời đêm, núi, thác nước, mặt hồ
+  // =====================================================================
+  (function backdrop() {
+    const g = layerBack;
+    el('rect', { x: -5200, y: -1800, width: 10400, height: 2400, fill: 'url(#g-sky)' }, g);
+    for (let k = 0; k < 140; k++) el('circle', { cx: -4200 + rnd() * 8400, cy: -1500 + rnd() * 1200, r: 0.8 + rnd() * 2.2, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, g);
+    el('circle', { cx: -1250, cy: -560, r: 46, fill: '#fff6dc', opacity: 0.95 }, g);
+    el('circle', { cx: -1250, cy: -560, r: 110, fill: '#fff1c4', opacity: 0.12, filter: 'url(#f-soft)' }, g);
+    // hai lớp núi
+    const ridge = (y0, amp, step, fill, rim) => {
+      let d = `M-5200,${y0 + 700} L-5200,${y0}`;
+      let x = -5200;
+      const tops = [];
+      while (x < 5200) {
+        const w = step * (0.7 + rnd() * 0.8), h = amp * (0.45 + rnd() * 0.55);
+        const px = x + w * (0.4 + rnd() * 0.2), py = y0 - h;
+        d += ` Q${(x + px) / 2},${(y0 + py) / 2 + h * 0.18} ${px.toFixed(0)},${py.toFixed(0)} Q${((px + x + w) / 2).toFixed(0)},${((y0 + py) / 2 + h * 0.22).toFixed(0)} ${(x + w).toFixed(0)},${(y0 - amp * 0.08 * rnd()).toFixed(0)}`;
+        tops.push([px, py, w, h]);
+        x += w;
       }
-    }
-    // đầu
-    const hy = top - 29;
-    if (opt.female) el('rect', { x: -11.5, y: hy - 4, width: 23, height: 17, rx: 8, fill: hair }, body);
-    el('circle', { cx: 0, cy: hy, r: 10.5, fill: C.skin }, body);
-    if (opt.back) {
-      el('circle', { cx: 0, cy: hy - 0.5, r: 10.8, fill: hair }, body);
-    } else {
-      el('path', { d: `M-11,${hy + 1} C-12,${hy - 12} 12,${hy - 14} 11,${hy + 1} C8,${hy - 5} 2,${hy - 7} -3,${hy - 6} C-6,${hy - 5} -9,${hy - 3} -11,${hy + 1}Z`, fill: hair }, body);
-      el('circle', { cx: -3.6, cy: hy + 1.5, r: 1.35, fill: '#2b2b33' }, body);
-      el('circle', { cx: 3.6, cy: hy + 1.5, r: 1.35, fill: '#2b2b33' }, body);
-      el('ellipse', { cx: -6, cy: hy + 4.6, rx: 1.8, ry: 1, fill: '#f3a3a3', opacity: 0.6 }, body);
-      el('ellipse', { cx: 6, cy: hy + 4.6, rx: 1.8, ry: 1, fill: '#f3a3a3', opacity: 0.6 }, body);
-      el('path', { d: `M-1.8,${hy + 5.2} Q0,${hy + 6.6} 1.8,${hy + 5.2}`, stroke: '#9a5a4a', 'stroke-width': 0.9, fill: 'none', 'stroke-linecap': 'round' }, body);
-    }
-    if (opt.name) {
-      g.classList.add('clickable');
-      g.dataset.name = opt.name;
-      g.dataset.role = opt.role || '';
-      g.dataset.say = opt.say || 'Chào anh! Em đang xử lý công việc, anh cần gì cứ nhắn em nhé.';
-      if (opt.room) g.dataset.room = opt.room;
-      if (opt.code) g.dataset.code = opt.code;
-      if (opt.username) g.dataset.username = opt.username;
-      g.dataset.wx = x; g.dataset.wy = y;
-      if (opt.online) el('circle', { cx: 9.5, cy: hy - 9.5, r: 3.4, fill: '#35d07f', stroke: '#ffffff', 'stroke-width': 1.2, class: 'npc-online' }, body);
-    }
-    if (!opt.seated && opt.solid !== false) block(x - 0.25, y - 0.25, x + 0.25, y + 0.25);
-    return g;
+      d += ` L5200,${y0 + 700} Z`;
+      el('path', { d, fill }, g);
+      if (rim) tops.forEach(([px, py, w, h]) => el('path', { d: `M${px},${py} Q${px - w * 0.12},${py + h * 0.2} ${px - w * 0.2},${py + h * 0.36} Q${px - w * 0.05},${py + h * 0.22} ${px + w * 0.02},${py + h * 0.3} Q${px + w * 0.06},${py + h * 0.12} ${px},${py} Z`, fill: '#8ea7cf', opacity: 0.28 }, g));
+    };
+    ridge(-40, 640, 900, 'url(#g-mtn1)', true);
+    ridge(200, 380, 620, 'url(#g-mtn2)', false);
+    // vách đá + thác nước + chùa (góc phải phía sau)
+    el('path', { d: 'M1350,420 L1420,40 L1560,-60 L1760,-20 L1900,120 L1980,420 Z', fill: '#16233a' }, g);
+    el('path', { d: 'M1420,40 L1560,-60 L1760,-20 L1700,30 L1560,0 Z', fill: '#2a3d5e' }, g);
+    const fall = el('g', { class: 'waterfall' }, g);
+    [[1600, 18], [1648, 14], [1690, 10]].forEach(([x, w]) => el('rect', { x, y: 0, width: w, height: 420, fill: '#cfe9ff', opacity: 0.75 }, fall));
+    el('ellipse', { cx: 1650, cy: 420, rx: 120, ry: 26, fill: '#e6f4ff', opacity: 0.35, filter: 'url(#f-glow)' }, g);
+    // chùa
+    const pg = el('g', { transform: 'translate(1820,-60)' }, g);
+    [[0, 70, 46], [-26, 54, 36], [-48, 40, 26]].forEach(([y, w, h]) => {
+      el('rect', { x: -w * 0.42, y: y - h * 0.55, width: w * 0.84, height: h * 0.55, fill: '#3a1d14' }, pg);
+      el('rect', { x: -w * 0.32, y: y - h * 0.5, width: w * 0.64, height: h * 0.35, fill: '#ffcf6a', opacity: 0.85 }, pg);
+      el('path', { d: `M${-w * 0.7},${y - h * 0.55} Q0,${y - h * 1.05} ${w * 0.7},${y - h * 0.55} L${w * 0.5},${y - h * 0.62} Q0,${y - h * 0.95} ${-w * 0.5},${y - h * 0.62} Z`, fill: '#b8862b' }, pg);
+    });
+    // mặt hồ phủ quanh khuôn viên
+    el('rect', { x: -5200, y: 300, width: 10400, height: 3200, fill: 'url(#g-water)' }, g);
+    const ripples = el('g', { stroke: '#7fb6e6', 'stroke-width': 1.4, opacity: 0.18, 'stroke-linecap': 'round' }, g);
+    for (let k = 0; k < 120; k++) { const x = -3600 + rnd() * 7200, y = 360 + rnd() * 1900, w = 20 + rnd() * 60; el('line', { x1: x, y1: y, x2: x + w, y2: y }, ripples); }
+    // ánh vàng phản chiếu dưới nước quanh mép khuôn viên
+    [[-1440, 760], [1440, 760], [0, 1480], [-720, 1120], [720, 1120]].forEach(([x, y]) => el('ellipse', { cx: x, cy: y + 40, rx: 520, ry: 120, fill: 'url(#g-water-glow)' }, g));
+  })();
+
+  // =====================================================================
+  // NỀN KHUÔN VIÊN
+  // =====================================================================
+  (function ground() {
+    const g = layerBase;
+    el('polygon', { points: pts([[0, 0, -0.9], [W, 0, -0.9], [W, D, -0.9], [0, D, -0.9]]), fill: '#000', opacity: 0.5, filter: 'url(#f-soft)', transform: 'translate(0,30)' }, g);
+    box(g, 0, 0, -0.7, W, D, 0.7, '#6b645b', { top: 'url(#g-ground)', left: '#3b3833', right: '#2a2825', solid: false });
+    // gạch lát
+    const lines = el('g', { stroke: '#d9cdb8', 'stroke-width': 1, opacity: 0.28 }, g);
+    for (let x = 2; x < W; x += 2) { const [a, b] = iso(x, 0), [c, d] = iso(x, D); el('line', { x1: a, y1: b, x2: c, y2: d }, lines); }
+    for (let y = 2; y < D; y += 2) { const [a, b] = iso(0, y), [c, d] = iso(W, y); el('line', { x1: a, y1: b, x2: c, y2: d }, lines); }
+    // ánh đèn ấm hắt lên sân
+    [[23, 23, 9], [12, 12, 7], [6, 27, 5], [27, 6, 5], [34, 20, 5], [20, 34, 5], [35, 34, 4]].forEach(([x, y, r]) => {
+      const [cx, cy] = iso(x, y);
+      el('ellipse', { cx, cy, rx: r * TW / 2, ry: r * TH / 2, fill: 'url(#g-shine)' }, g);
+    });
+    // viền vàng mép khuôn viên
+    goldLine(g, [[0, D, 0], [W, D, 0], [W, 0, 0]], 2.2);
+    goldLine(g, [[0, D, -0.7], [W, D, -0.7], [W, 0, -0.7]], 1.2);
+    // lối đi phát sáng nối các khu
+    goldLine(g, [[16, 1], [16, 16], [1, 16]], 1);
+    goldLine(g, [[30, 11.5], [30, 30], [11.5, 30]], 1);
+  })();
+
+  function goldLine(parent, list, width = 3) {
+    const p = list.map((q) => iso(q[0], q[1], q[2] || 0).map((n) => n.toFixed(1)).join(',')).join(' ');
+    el('polyline', { points: p, fill: 'none', stroke: '#ffcf5a', 'stroke-width': width * 2.6, opacity: 0.42, filter: 'url(#f-glow)', 'stroke-linejoin': 'round' }, parent);
+    el('polyline', { points: p, fill: 'none', stroke: '#ffe7a3', 'stroke-width': width * 0.7, 'stroke-linejoin': 'round' }, parent);
   }
 
-  // ---------- Đồ vật ----------
+  // =====================================================================
+  // ĐỒ VẬT
+  // =====================================================================
   function plant(parent, x, y, size = 1, opt = {}) {
     const g = el('g', { class: 'plant' }, parent);
-    const pot = opt.pot || '#f1efe9';
-    const ps = 0.28 * size;
-    box(g, x - ps, y - ps, 0, ps * 2, ps * 2, 0.42 * size, pot, { top: '#3b2a1e' });
-    const [cx, cy] = iso(x, y, 0.42 * size);
+    const ps = 0.26 * size;
+    box(g, x - ps, y - ps, 0, ps * 2, ps * 2, 0.4 * size, opt.pot || '#1b1d22', { top: '#3b2a1e', solid: opt.solid !== false });
+    const [cx, cy] = iso(x, y, 0.4 * size);
     const r = 10 * size;
     const leaves = el('g', { class: 'leaves' }, g);
     leaves.style.animationDelay = (-(x + y) % 4).toFixed(2) + 's';
-    const blobs = opt.tall
-      ? [[0, -2.6, 0.9], [-0.8, -1.9, 0.8], [0.8, -2, 0.8], [-0.5, -1.1, 0.9], [0.6, -1.2, 0.85], [0, -3.3, 0.7], [0, -0.6, 0.8]]
-      : [[0, -1.1, 0.9], [-0.75, -0.6, 0.75], [0.75, -0.6, 0.75], [0, -0.2, 0.7], [-0.4, -1.6, 0.6], [0.45, -1.55, 0.6]];
-    if (opt.tall) el('line', { x1: cx, y1: cy, x2: cx, y2: cy - r * 2.8, stroke: '#5b4030', 'stroke-width': 2.2 * size }, leaves);
-    const cols = [C.green1, C.green2, C.green3, C.green2, C.green4, C.green3, C.green1];
-    blobs.forEach(([dx, dy, rr], k) => el('circle', { cx: cx + dx * r, cy: cy + dy * r, r: rr * r, fill: cols[k % cols.length] }, leaves));
-    if (opt.flowers) {
-      for (let k = 0; k < 7; k++) {
-        const a = k * 2.4, rad = r * (0.4 + (k % 3) * 0.25);
-        el('circle', { cx: cx + Math.cos(a) * rad, cy: cy - r * 0.9 + Math.sin(a) * rad * 0.7, r: 2.6 * size, fill: opt.flowers }, leaves);
-      }
-    }
-    el('circle', { cx: cx - r * 0.3, cy: cy - r * 1.3, r: r * 0.35, fill: '#ffffff', opacity: 0.12 }, leaves);
+    const blobs = [[0, -1.1, 0.9], [-0.75, -0.6, 0.75], [0.75, -0.6, 0.75], [0, -0.2, 0.7], [-0.4, -1.6, 0.6], [0.45, -1.55, 0.6]];
+    const cols = [C.green1, C.green2, C.green3, C.green2, C.green4, C.green3];
+    blobs.forEach(([dx, dy, rr], k) => el('circle', { cx: cx + dx * r, cy: cy + dy * r, r: rr * r, fill: cols[k] }, leaves));
+    el('circle', { cx: cx - r * 0.3, cy: cy - r * 1.3, r: r * 0.35, fill: '#fff', opacity: 0.12 }, leaves);
     return g;
   }
-
-  function flowerBed(parent, x, y, w, d, color) {
-    const g = el('g', {}, parent);
-    box(g, x, y, 0, w, d, 0.25, '#e9e4d8', { top: '#5a7a3a' });
-    for (let i = 0; i < w * d * 3; i++) {
-      const px = x + 0.2 + ((i * 0.618) % 1) * (w - 0.4), py = y + 0.2 + ((i * 0.381 + 0.13) % 1) * (d - 0.4);
-      const [cx, cy] = iso(px, py, 0.25);
-      el('circle', { cx, cy: cy - 4, r: 6, fill: i % 2 ? C.green3 : C.green2 }, g);
-      el('circle', { cx: cx + 1, cy: cy - 7, r: 2.4, fill: i % 3 === 0 ? '#ffffff' : color }, g);
-    }
+  /** Cây hoa anh đào (mai/đào) màu hồng như mockup. */
+  function cherry(parent, x, y, size = 1) {
+    const g = el('g', { class: 'plant' }, parent);
+    const [bx, by] = iso(x, y, 0);
+    const r = 26 * size;
+    el('ellipse', { cx: bx, cy: by, rx: r * 0.9, ry: r * 0.42, fill: '#000', opacity: 0.25 }, g);
+    el('path', { d: `M${bx - 4 * size},${by} C${bx - 6 * size},${by - 40 * size} ${bx + 10 * size},${by - 50 * size} ${bx + 2 * size},${by - 78 * size} L${bx + 8 * size},${by - 78 * size} C${bx + 16 * size},${by - 48 * size} ${bx + 4 * size},${by - 36 * size} ${bx + 5 * size},${by} Z`, fill: '#4a2c22' }, g);
+    const leaves = el('g', { class: 'leaves' }, g);
+    leaves.style.animationDelay = (-(x * 3 + y) % 5).toFixed(2) + 's';
+    const cy = by - 92 * size;
+    [[0, 0, 1], [-0.85, 0.25, 0.75], [0.85, 0.2, 0.8], [-0.4, -0.55, 0.7], [0.45, -0.5, 0.72], [0, 0.55, 0.7], [-1.2, 0.7, 0.5], [1.25, 0.7, 0.52]].forEach(([dx, dy, rr], k) => {
+      el('circle', { cx: bx + dx * r, cy: cy + dy * r, r: rr * r, fill: [C.pink1, C.pink2, C.pink3, C.pink2, C.pink1, C.pink3, C.pink2, C.pink1][k] }, leaves);
+    });
+    for (let k = 0; k < 14; k++) el('circle', { cx: bx + (rnd() - 0.5) * r * 2.4, cy: cy + (rnd() - 0.5) * r * 1.6, r: 2.2 * size, fill: '#fff', opacity: 0.8 }, leaves);
+    block(x - 0.3, y - 0.3, x + 0.3, y + 0.3);
     return g;
   }
-
-  function chair(parent, x, y, color = '#2b2f3a', facing = 'front') {
+  function bonsai(parent, x, y, size = 1) {
+    const g = el('g', { class: 'plant' }, parent);
+    box(g, x - 0.35 * size, y - 0.35 * size, 0, 0.7 * size, 0.7 * size, 0.25, '#2a2d35', { top: '#3b2a1e' });
+    const [bx, by] = iso(x, y, 0.25);
+    el('path', { d: `M${bx - 2},${by} C${bx - 10},${by - 18} ${bx + 12},${by - 22} ${bx + 2},${by - 38} L${bx + 6},${by - 38} C${bx + 16},${by - 22} ${bx - 4},${by - 18} ${bx + 3},${by} Z`, fill: '#4a3226' }, g);
+    [[-12, -36, 12], [10, -44, 11], [-2, -54, 10], [14, -28, 8]].forEach(([dx, dy, rr]) => el('ellipse', { cx: bx + dx * size, cy: by + dy * size, rx: rr * size * 1.4, ry: rr * size * 0.7, fill: C.green2 }, g));
+    return g;
+  }
+  function chair(parent, x, y, color = '#22252e', facing = 'front') {
     const g = el('g', {}, parent);
     box(g, x - 0.22, y - 0.22, 0.32, 0.44, 0.44, 0.1, color, { solid: false });
     if (facing === 'front') box(g, x - 0.22, y - 0.3, 0.42, 0.44, 0.08, 0.45, color, { solid: false });
     else box(g, x - 0.22, y + 0.18, 0.42, 0.44, 0.08, 0.45, color, { solid: false });
     return g;
   }
-
-  function monitor(parent, x, y, z, faceFront = true, w = 0.62) {
+  /** Bàn làm việc nhìn từ phía người xem: màn hình quay về phía người ngồi sau bàn. */
+  function desk(parent, x, y, opt = {}) {
     const g = el('g', {}, parent);
-    box(g, x - 0.05, y - 0.04, z, 0.1, 0.08, 0.16, '#2a2d35', { solid: false });
-    if (faceFront) {
-      box(g, x - w / 2, y - 0.04, z + 0.14, w, 0.06, 0.4, '#20232b', { solid: false, left: 'url(#g-screen)' });
-      const p = planeY(g, x - w / 2 + 0.05, y + 0.021, z + 0.5);
-      for (let k = 0; k < 3; k++) el('rect', { x: 4 + k * 14, y: 28 - k * 6, width: 9, height: 8 + k * 6, fill: '#bfe6ff', opacity: 0.75 }, p);
-    } else {
-      box(g, x - w / 2, y - 0.04, z + 0.14, w, 0.06, 0.4, '#2c3039', { solid: false });
-    }
+    const w = opt.w || 1.4;
+    box(g, x - w / 2, y, 0, w, 0.72, 0.68, opt.color || '#f2f0ec', { top: opt.top || '#e6d4b4' });
+    // màn hình (mặt sau quay về người xem) + ánh xanh
+    box(g, x - 0.05, y + 0.22, 0.68, 0.1, 0.08, 0.16, '#2a2d35', { solid: false });
+    box(g, x - 0.33, y + 0.2, 0.82, 0.66, 0.06, 0.42, '#20232b', { solid: false, top: '#2b2f38' });
+    const [gx, gy] = iso(x, y + 0.2, 1.05);
+    el('ellipse', { cx: gx, cy: gy, rx: 16, ry: 8, fill: '#59c3ff', opacity: 0.22, filter: 'url(#f-glow)' }, g);
+    box(g, x + 0.32, y + 0.45, 0.68, 0.26, 0.16, 0.02, '#cfd3da', { solid: false });
+    if (opt.lamp) { const [lx, ly] = iso(x - w / 2 + 0.2, y + 0.3, 0.68); el('rect', { x: lx - 1, y: ly - 14, width: 2, height: 14, fill: '#e7b64a' }, g); el('circle', { cx: lx, cy: ly - 15, r: 4, fill: '#ffe08a' }, g); }
     return g;
   }
-
-  /** Bàn làm việc + ghế + người. side: 'back' = người ngồi phía sau nhìn ra, 'front' = quay lưng lại. */
-  function workstation(parent, x, y, opt = {}) {
-    const g = el('g', {}, parent);
-    const facingViewer = opt.side !== 'front';
-    if (facingViewer) {
-      chair(g, x + 0.1, y - 0.25, '#2b2f3a', 'front');
-      if (opt.person !== false) person(g, x + 0.1, y - 0.2, { seated: true, ...opt.p });
-    }
-    box(g, x - 0.65, y, 0, 1.4, 0.72, 0.68, '#f2f2f0', { top: C.wood });
-    monitor(g, x + 0.05, y + 0.2, 0.68, !facingViewer);
-    box(g, x + 0.35, y + 0.45, 0.68, 0.26, 0.16, 0.02, '#cfd3da', { solid: false });
-    if (!facingViewer) {
-      chair(g, x + 0.1, y + 1.0, '#2b2f3a', 'back');
-      if (opt.person !== false) person(g, x + 0.1, y + 1.0, { seated: true, back: true, ...opt.p });
-    }
-    return g;
-  }
-
   function shelf(parent, x, y, w, d, h, opt = {}) {
     const g = el('g', {}, parent);
     box(g, x, y, 0, w, d, h, opt.color || '#3b2a1e');
     const alongX = w >= d;
     for (let k = 1; k < 4; k++) {
       const z = h * k / 4;
-      if (alongX) el('line', { x1: iso(x, y + d, z)[0], y1: iso(x, y + d, z)[1], x2: iso(x + w, y + d, z)[0], y2: iso(x + w, y + d, z)[1], stroke: '#c9a25a', 'stroke-width': 1.2, opacity: 0.8 }, g);
-      else el('line', { x1: iso(x + w, y, z)[0], y1: iso(x + w, y, z)[1], x2: iso(x + w, y + d, z)[0], y2: iso(x + w, y + d, z)[1], stroke: '#c9a25a', 'stroke-width': 1.2, opacity: 0.8 }, g);
+      const a = alongX ? iso(x, y + d, z) : iso(x + w, y, z), b = alongX ? iso(x + w, y + d, z) : iso(x + w, y + d, z);
+      el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#c9a25a', 'stroke-width': 1.2, opacity: 0.8 }, g);
       const n = Math.floor((alongX ? w : d) / 0.28);
       for (let i = 0; i < n; i++) {
-        const t = (i + 0.3) / n, col = ['#d9b45a', '#9b3d3d', '#3d5d9b', '#eaeaea', '#5a8a5a'][(i + k) % 5];
-        const bx = alongX ? x + t * w : x + w, by = alongX ? y + d : y + t * d;
-        const [sx, sy] = iso(bx, by, z);
-        if ((i + k) % 3 !== 0) el('rect', { x: sx - 2.5, y: sy - 11, width: 5, height: 10, fill: col, opacity: 0.9 }, g);
+        const t = (i + 0.3) / n, col = opt.boxes ? ['#c99a5b', '#b5844a', '#d8ae6e'][(i + k) % 3] : ['#d9b45a', '#9b3d3d', '#3d5d9b', '#eaeaea', '#5a8a5a'][(i + k) % 5];
+        const [sx, sy] = iso(alongX ? x + t * w : x + w, alongX ? y + d : y + t * d, z);
+        if ((i + k) % 3 !== 0 || opt.boxes) el('rect', { x: sx - (opt.boxes ? 4 : 2.5), y: sy - (opt.boxes ? 9 : 11), width: opt.boxes ? 8 : 5, height: opt.boxes ? 8 : 10, fill: col, opacity: 0.95 }, g);
       }
     }
     return g;
   }
-
   function sofa(parent, x, y, w, d, color = '#d9cbb3', back = 'y0') {
     const g = el('g', {}, parent);
     box(g, x, y, 0, w, d, 0.4, color);
     if (back === 'y0') box(g, x, y, 0.4, w, 0.25, 0.4, shade(color, 0.92));
     if (back === 'x0') box(g, x, y, 0.4, 0.25, d, 0.4, shade(color, 0.92));
-    for (let k = 0; k < 3; k++) {
-      const cx = back === 'y0' ? x + (k + 0.5) * w / 3 : x + 0.45, cy = back === 'y0' ? y + 0.45 : y + (k + 0.5) * d / 3;
-      const [sx, sy] = iso(cx, cy, 0.62);
-      el('ellipse', { cx: sx, cy: sy, rx: 9, ry: 6, fill: k === 1 ? '#c49a45' : shade(color, 1.08) }, g);
-    }
     return g;
   }
-
-  function lampPost(parent, x, y) {
+  function lantern(parent, x, y, h = 0.9) {
     const g = el('g', {}, parent);
-    box(g, x - 0.09, y - 0.09, 0, 0.18, 0.18, 0.7, '#2a2d35');
-    const [cx, cy] = iso(x, y, 0.75);
-    el('circle', { cx, cy, r: 9, fill: '#ffd36b', opacity: 0.55, filter: 'url(#f-glow)', class: 'lamp-glow' }, g);
-    el('circle', { cx, cy, r: 3.4, fill: '#fff4c8' }, g);
+    box(g, x - 0.08, y - 0.08, 0, 0.16, 0.16, h, '#2a2d35');
+    box(g, x - 0.17, y - 0.17, h, 0.34, 0.34, 0.34, '#f4c45a', { top: '#3a2a12', left: '#ffe3a0', right: '#f0b54a', solid: false });
+    const [cx, cy] = iso(x, y, h + 0.17);
+    el('circle', { cx, cy, r: 16, fill: '#ffd36b', opacity: 0.5, filter: 'url(#f-glow)', class: 'lamp-glow' }, g);
     return g;
   }
-
-  function screenOnWallY(parent, x, y, z, w, h, kind = 'chart') {
-    const p = planeY(parent, x, y, z);
-    el('rect', { x: -6, y: -6, width: w * 100 + 12, height: h * 100 + 12, rx: 6, fill: '#15181f' }, p);
-    el('rect', { x: 0, y: 0, width: w * 100, height: h * 100, rx: 3, fill: 'url(#g-screen)' }, p);
-    drawScreenContent(p, w * 100, h * 100, kind);
-    return p;
-  }
-  function screenOnWallX(parent, x, y, z, w, h, kind = 'chart') {
-    const p = planeX(parent, x, y, z);
-    el('rect', { x: -6, y: -6, width: w * 100 + 12, height: h * 100 + 12, rx: 6, fill: '#15181f' }, p);
-    el('rect', { x: 0, y: 0, width: w * 100, height: h * 100, rx: 3, fill: 'url(#g-screen)' }, p);
-    drawScreenContent(p, w * 100, h * 100, kind);
-    return p;
-  }
-  function drawScreenContent(p, w, h, kind) {
-    if (kind === 'chart') {
-      const vals = [0.35, 0.5, 0.42, 0.65, 0.58, 0.8, 0.92];
-      vals.forEach((v, k) => el('rect', { x: 12 + k * (w - 24) / vals.length, y: h - 10 - v * (h - 30), width: (w - 24) / vals.length - 6, height: v * (h - 30), fill: k === vals.length - 1 ? '#ffd36b' : '#d8f0ff', opacity: 0.9 }, p));
-      el('polyline', { points: vals.map((v, k) => `${16 + k * (w - 24) / vals.length},${h - 16 - v * (h - 30)}`).join(' '), fill: 'none', stroke: '#ffd36b', 'stroke-width': 3 }, p);
-    } else if (kind === 'line') {
-      el('polyline', { points: `10,${h - 15} ${w * 0.25},${h * 0.6} ${w * 0.45},${h * 0.7} ${w * 0.65},${h * 0.35} ${w - 10},${h * 0.2}`, fill: 'none', stroke: '#9effa8', 'stroke-width': 4 }, p);
-      el('text', { x: 12, y: 26, 'font-size': 18, 'font-weight': 700, fill: '#fff', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'Doanh số +12%';
+  function wallScreen(parent, plane, x, y, z, w, h, kind) {
+    const p = plane === 'x' ? planeX(parent, x, y, z) : planeY(parent, x, y, z);
+    el('rect', { x: -6, y: -6, width: w * 100 + 12, height: h * 100 + 12, rx: 6, fill: '#101218' }, p);
+    el('rect', { x: 0, y: 0, width: w * 100, height: h * 100, rx: 3, fill: kind === 'live' ? 'url(#g-live)' : 'url(#g-screen)' }, p);
+    const ww = w * 100, hh = h * 100;
+    if (kind === 'chart') { // biểu đồ minh hoạ, không ghi số
+      [0.35, 0.5, 0.42, 0.65, 0.58, 0.8].forEach((v, k, a) => el('rect', { x: 10 + k * (ww - 20) / a.length, y: hh - 8 - v * (hh - 24), width: (ww - 20) / a.length - 6, height: v * (hh - 24), fill: k === a.length - 1 ? '#ffd36b' : '#d8f0ff', opacity: 0.9 }, p));
+    } else if (kind === 'map') {
+      el('circle', { cx: ww * 0.3, cy: hh * 0.5, r: hh * 0.3, fill: 'none', stroke: '#d8f0ff', 'stroke-width': 4 }, p);
+      el('path', { d: `M${ww * 0.3},${hh * 0.5} L${ww * 0.3},${hh * 0.2} A${hh * 0.3},${hh * 0.3} 0 0 1 ${ww * 0.3 + hh * 0.28},${hh * 0.6} Z`, fill: '#ffd36b' }, p);
+      el('polyline', { points: `${ww * 0.55},${hh * 0.8} ${ww * 0.65},${hh * 0.5} ${ww * 0.75},${hh * 0.62} ${ww * 0.9},${hh * 0.25}`, fill: 'none', stroke: '#9effa8', 'stroke-width': 4 }, p);
     } else if (kind === 'live') {
       el('rect', { x: 10, y: 10, width: 56, height: 24, rx: 4, fill: '#ff2d55' }, p);
-      el('text', { x: 18, y: 28, 'font-size': 17, 'font-weight': 800, fill: '#fff', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'LIVE';
-      el('text', { x: 12, y: h - 14, 'font-size': 16, fill: '#fff', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'TikTok · Shopee';
+      txt(p, 18, 28, 'LIVE', { 'font-size': 17, 'font-weight': 800, fill: '#fff' });
+    } else if (kind === 'design') {
+      el('circle', { cx: ww * 0.3, cy: hh * 0.5, r: hh * 0.28, fill: '#ffd36b' }, p);
+      el('rect', { x: ww * 0.5, y: hh * 0.25, width: ww * 0.35, height: hh * 0.5, rx: 6, fill: '#ff8fb1' }, p);
     }
+    return p;
   }
-
-  function glassWall(parent, ax, ay, bx, by, h, opt = {}) {
+  function glassWall(parent, ax, ay, bx, by, h) {
     const g = el('g', { class: 'glass' }, parent);
-    poly(g, [[ax, ay, 0], [bx, by, 0], [bx, by, h], [ax, ay, h]], 'url(#g-glass)', { stroke: 'rgba(255,255,255,.18)', 'stroke-width': 0.6 });
+    poly(g, [[ax, ay, 0], [bx, by, 0], [bx, by, h], [ax, ay, h]], 'url(#g-glass)', { stroke: 'rgba(255,230,170,.25)', 'stroke-width': 0.6 });
     const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 1.6));
     for (let k = 0; k <= n; k++) {
       const t = k / n, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
       const [x1, y1] = iso(px, py, 0), [x2, y2] = iso(px, py, h);
-      el('line', { x1, y1, x2, y2, stroke: '#3c424f', 'stroke-width': 2 }, g);
+      el('line', { x1, y1, x2, y2, stroke: '#2d3038', 'stroke-width': 2 }, g);
     }
     const [t1x, t1y] = iso(ax, ay, h), [t2x, t2y] = iso(bx, by, h);
     el('line', { x1: t1x, y1: t1y, x2: t2x, y2: t2y, stroke: '#e7b64a', 'stroke-width': 2.4 }, g);
     const [b1x, b1y] = iso(ax, ay, 0), [b2x, b2y] = iso(bx, by, 0);
     el('line', { x1: b1x, y1: b1y, x2: b2x, y2: b2y, stroke: '#2c313b', 'stroke-width': 3 }, g);
-    // vệt phản chiếu
-    if (len > 2) {
-      const t0 = 0.2, t1 = 0.3;
-      poly(g, [[ax + (bx - ax) * t0, ay + (by - ay) * t0, 0.2], [ax + (bx - ax) * t1, ay + (by - ay) * t1, 0.2], [ax + (bx - ax) * (t1 + 0.12), ay + (by - ay) * (t1 + 0.12), h - 0.2], [ax + (bx - ax) * (t0 + 0.12), ay + (by - ay) * (t0 + 0.12), h - 0.2]], '#ffffff', { opacity: 0.1 });
+    block(Math.min(ax, bx) - 0.12, Math.min(ay, by) - 0.12, Math.max(ax, bx) + 0.12, Math.max(ay, by) + 0.12);
+    return g;
+  }
+  /** Tường đặc tối có cửa sổ sáng ấm (mặt trong nhìn thấy). side 'y' = tường dọc theo trục x tại y; 'x' = dọc theo trục y tại x. */
+  function solidWall(parent, side, a0, a1, at, h) {
+    const g = el('g', {}, parent);
+    const T = 0.22;
+    if (side === 'y') {
+      box(g, a0, at - T, 0, a1 - a0, T, h, '#22252f', { left: 'url(#g-wall)', top: '#3a3f4c' });
+      const p = planeY(g, a0, at + 0.001, h - 0.35);
+      const len = (a1 - a0) * 100, n = Math.max(1, Math.round((a1 - a0) / 1.4));
+      for (let k = 0; k < n; k++) {
+        const wx = 12 + k * (len - 12) / n, ww = (len - 12) / n - 12;
+        el('rect', { x: wx, y: 0, width: ww, height: (h - 1.1) * 100, rx: 3, fill: '#0f1a30' }, p);
+        el('rect', { x: wx + 4, y: 4, width: ww - 8, height: (h - 1.1) * 100 - 8, rx: 2, fill: 'url(#g-win)', opacity: 0.22 }, p);
+      }
+      el('rect', { x: 0, y: -28, width: len, height: 6, fill: '#e7b64a' }, p);
+    } else {
+      box(g, at - T, a0, 0, T, a1 - a0, h, '#22252f', { right: '#2c303b', top: '#3a3f4c' });
+      const p = planeX(g, at + 0.001, a1, h - 0.35);
+      const len = (a1 - a0) * 100, n = Math.max(1, Math.round((a1 - a0) / 1.4));
+      for (let k = 0; k < n; k++) {
+        const wx = 12 + k * (len - 12) / n, ww = (len - 12) / n - 12;
+        el('rect', { x: wx, y: 0, width: ww, height: (h - 1.1) * 100, rx: 3, fill: '#0f1a30' }, p);
+        el('rect', { x: wx + 4, y: 4, width: ww - 8, height: (h - 1.1) * 100 - 8, rx: 2, fill: 'url(#g-win)', opacity: 0.22 }, p);
+      }
+      el('rect', { x: 0, y: -28, width: len, height: 6, fill: '#e7b64a' }, p);
     }
-    if (!opt.noBlock) block(Math.min(ax, bx) - 0.12, Math.min(ay, by) - 0.12, Math.max(ax, bx) + 0.12, Math.max(ay, by) + 0.12);
     return g;
   }
 
-  function goldLine(parent, list, width = 3) {
-    const p = list.map((q) => iso(q[0], q[1], q[2] || 0).join(',')).join(' ');
-    el('polyline', { points: p, fill: 'none', stroke: '#ffcf5a', 'stroke-width': width * 2.4, opacity: 0.45, filter: 'url(#f-glow)', 'stroke-linejoin': 'round' }, parent);
-    el('polyline', { points: p, fill: 'none', stroke: '#ffe7a3', 'stroke-width': width * 0.6, 'stroke-linejoin': 'round' }, parent);
-  }
-
-  // ================= DỰNG CẢNH =================
-
-  // --- Sàn ---
-  (function floor() {
-    const g = layerBase;
-    // bóng đổ dưới sàn
-    el('polygon', { points: pts([[0, 0, -0.4], [W, 0, -0.4], [W, D, -0.4], [0, D, -0.4]]), fill: '#000', opacity: 0.45, filter: 'url(#f-soft)', transform: 'translate(0,24)' }, g);
-    box(g, 0, 0, -0.35, W, D, 0.35, '#c7ccd4', { top: 'url(#g-floor)', left: '#2a2f3a', right: '#1d212a', solid: false });
-    // ô gạch
-    const lines = el('g', { stroke: '#ffffff', 'stroke-width': 1, opacity: 0.45 }, g);
-    for (let x = 2; x < W; x += 2) { const [a, b] = iso(x, 0), [c, d] = iso(x, D); el('line', { x1: a, y1: b, x2: c, y2: d }, lines); }
-    for (let y = 2; y < D; y += 2) { const [a, b] = iso(0, y), [c, d] = iso(W, y); el('line', { x1: a, y1: b, x2: c, y2: d }, lines); }
-    const lines2 = el('g', { stroke: '#8d96a5', 'stroke-width': 0.6, opacity: 0.35 }, g);
-    for (let x = 2; x < W; x += 2) { const [a, b] = iso(x + 0.04, 0), [c, d] = iso(x + 0.04, D); el('line', { x1: a, y1: b, x2: c, y2: d }, lines2); }
-    // phản chiếu ánh đèn trên sàn bóng
-    [[11, 12, 5], [20, 15, 4], [6, 18, 4], [24, 24, 3], [35, 12, 4], [34, 24, 3]].forEach(([x, y, r]) => {
-      const [cx, cy] = iso(x, y);
-      el('ellipse', { cx, cy, rx: r * TW / 2, ry: r * TH / 2, fill: 'url(#g-floor-shine)' }, g);
-    });
-    // viền vàng sàn
-    goldLine(g, [[0, D, 0], [W, D, 0], [W, 0, 0]], 2.2);
-    goldLine(g, [[0, D, -0.35], [W, D, -0.35], [W, 0, -0.35]], 1.4);
-    // lối đi phát sáng quanh sân chào cờ
-    goldLine(layerBase, [[8.6, 7.6], [15.4, 7.6], [15.4, 21.6], [8.6, 21.6], [8.6, 7.6]], 1.6);
-  })();
-
-  // --- Tường ngoài + cửa sổ thành phố + tường logo ---
-  (function walls() {
-    const g = layerBase;
-    // tường phía sau bên phải (y = 0) – cửa kính nhìn ra thành phố
-    box(g, -0.5, -0.5, 0, W + 0.5, 0.5, WALL_H, '#1c2333', { left: 'url(#g-wall)', top: '#3a4255', solid: false });
-    const win = planeY(g, 0, 0.001, WALL_H - 0.25);
-    const ww = W * 100, wh = (WALL_H - 0.6) * 100;
-    el('rect', { x: 0, y: 0, width: ww, height: wh, fill: 'url(#g-sky)' }, win);
-    let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-    for (let bx = 0; bx < ww; bx += 40 + rnd() * 50) {
-      const bw = 40 + rnd() * 70, bh = 90 + rnd() * 230;
-      el('rect', { x: bx, y: wh - bh, width: bw, height: bh, fill: rnd() > 0.5 ? '#0f2140' : '#132a4f' }, win);
-      for (let wy = wh - bh + 10; wy < wh - 8; wy += 16) for (let wx = bx + 6; wx < bx + bw - 6; wx += 12) {
-        if (rnd() > 0.55) el('rect', { x: wx, y: wy, width: 5, height: 7, fill: rnd() > 0.3 ? '#ffd98a' : '#9fd3ff', opacity: 0.85 }, win);
-      }
-    }
-    for (let k = 0; k <= W; k += 2) el('rect', { x: k * 100 - 4, y: 0, width: 8, height: wh, fill: '#2a2f3a' }, win);
-    el('rect', { x: 0, y: -6, width: ww, height: 10, fill: '#e7b64a' }, win);
-    el('rect', { x: 0, y: wh - 4, width: ww, height: 10, fill: '#2a2f3a' }, win);
-
-    // tường phía sau bên trái (x = 0)
-    box(g, -0.5, 0, 0, 0.5, D, WALL_H, '#1c2333', { right: 'url(#g-wall)', top: '#3a4255', solid: false });
-    // ốp gỗ có đèn hắt vàng
-    const wallP = planeX(g, 0.001, D, WALL_H);
-    for (let k = 0; k < D; k += 1.3) el('rect', { x: k * 100, y: 0, width: 4, height: WALL_H * 100, fill: '#e7b64a', opacity: 0.35 }, wallP);
-    el('rect', { x: 0, y: 0, width: D * 100, height: 10, fill: '#e7b64a' }, wallP);
-
-    // Tường logo KINGALAN (y từ 2.5 tới 11.5)
-    const y0 = 2.6, y1 = 11.6, zt = WALL_H - 0.25;
-    box(g, 0, y0, 0, 0.22, y1 - y0, zt, '#17191f', { right: 'url(#g-logo-wall)', solid: false });
-    const lp = planeX(g, 0.221, y1, zt);
-    const lw = (y1 - y0) * 100, lh = zt * 100;
-    el('rect', { x: 10, y: 10, width: lw - 20, height: lh - 20, fill: 'none', stroke: '#e7b64a', 'stroke-width': 3, opacity: 0.8 }, lp);
-    el('image', { href: DATA.assets.kaMark, x: lw / 2 - 85, y: 45, width: 170, height: 180 }, lp);
-    const t1 = el('text', { x: lw / 2, y: 300, 'text-anchor': 'middle', 'font-size': 92, 'font-weight': 800, fill: 'url(#g-gold)', 'font-family': 'Be Vietnam Pro, sans-serif', 'letter-spacing': 6 }, lp);
-    t1.textContent = 'KINGALAN';
-    const t2 = el('text', { x: lw / 2, y: 345, 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 600, fill: '#f2c351', 'font-family': 'Be Vietnam Pro, sans-serif', 'letter-spacing': 22 }, lp);
-    t2.textContent = '— GROUP —';
-    const t3 = el('text', { x: lw / 2, y: 400, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#ffffff', 'font-family': 'Be Vietnam Pro, sans-serif', 'letter-spacing': 3 }, lp);
-    t3.textContent = 'CHANGE OR BE REPLACED.';
-    goldLine(g, [[0.25, y0, 0.05], [0.25, y1, 0.05]], 1.4);
-
-    // Bảng thương hiệu Q.P Cosmétique và ALAN Farm trên tường kính
-    [[DATA.assets.qp, 19.4, 2.4, 1.11], [DATA.assets.farm, 22.2, 3.3, 0.16]].forEach(([src, bx, bw, ratio]) => {
-      const zt = WALL_H - 0.35, bh = 1.9;
-      box(g, bx, 0, zt - bh, bw, 0.12, bh, '#f7f5ef', { left: '#ffffff', solid: false });
-      const bp = planeY(g, bx, 0.121, zt);
-      el('rect', { x: 0, y: 0, width: bw * 100, height: bh * 100, fill: 'none', stroke: '#e7b64a', 'stroke-width': 4 }, bp);
-      const iw = Math.min(bw * 100 - 30, (bh * 100 - 30) / ratio), ih = iw * ratio;
-      el('image', { href: src, x: (bw * 100 - iw) / 2, y: (bh * 100 - ih) / 2, width: iw, height: ih }, bp);
-      const [lx, ly] = iso(bx + bw / 2, 0.3, zt + 0.05);
-      el('ellipse', { cx: lx, cy: ly, rx: 40, ry: 8, fill: '#ffe7a3', opacity: 0.5, filter: 'url(#f-glow)' }, g);
-    });
-    block(0, 0, 0.3, D); block(0, 0, W, 0.3);
-  })();
-
-  // --- Phòng ban ---
+  // =====================================================================
+  // CÁC PHÒNG BAN
+  // =====================================================================
   const roomInfo = Object.fromEntries((DATA.rooms || []).map((r) => [r.id, r]));
-  const rooms = [];
-  /**
-   * Định nghĩa hình học các phòng. door: { side: 'y1' | 'x0', at, width }.
-   * area = khu vực mở (không có tường kính).
-   */
+  // ext: cạnh là tường ngoài (tall = tường cao có cửa sổ, mid = tường vừa). door: cạnh + vị trí cửa. open: khu mở, không tường.
   const ROOMS = [
-    { id: 'ceo', x: 4, y: 0, w: 7, d: 6, h: 1.9, floor: '#ece4d6', door: { side: 'y1', at: 9.3, width: 1.4 }, label: [7.5, 3, 3.2] },
-    { id: 'cfo', x: 13, y: 0, w: 8, d: 6, h: 1.9, floor: '#e9e2d2', door: { side: 'y1', at: 13.5, width: 1.4 }, label: [17, 3, 3.2] },
-    { id: 'tmdt', x: 23, y: 0, w: 7, d: 6.5, h: 1.8, floor: '#e5e2dc', door: { side: 'y1', at: 23.5, width: 1.4 }, label: [27, 3.2, 2.6] },
-    { id: 'hop', x: 32, y: 0, w: 9, d: 6, h: 1.9, floor: '#e3e6ec', door: { side: 'y1', at: 33, width: 1.4 }, label: [36.5, 3, 3.2] },
-    { id: 'marketing', x: 16, y: 8.5, w: 6, d: 5.5, h: 1.8, floor: '#e8e3ef', door: { side: 'x0', at: 12.2, width: 1.4 }, label: [19, 11.2, 2.6] },
-    { id: 'kol', x: 23.5, y: 8.5, w: 6.5, d: 5.5, h: 1.8, floor: '#f0e4e6', door: { side: 'y1', at: 24, width: 1.4 }, label: [26.7, 11.2, 2.6] },
-    { id: 'media', x: 32, y: 8.5, w: 9, d: 5.5, h: 1.8, floor: '#e2e6ee', door: { side: 'y1', at: 33, width: 1.4 }, label: [36.5, 11.2, 2.6] },
-    { id: 'design', x: 16, y: 16, w: 6, d: 6, h: 1.8, floor: '#e2ebe4', door: { side: 'x0', at: 19.8, width: 1.4 }, label: [19, 19, 2.6] },
-    { id: 'ketoan', x: 23.5, y: 16, w: 6.5, d: 6, h: 1.8, floor: '#e6e7dd', door: { side: 'y1', at: 24, width: 1.4 }, label: [26.7, 19, 2.6] },
-    { id: 'cskh', x: 32, y: 16, w: 4.6, d: 6, h: 1.8, floor: '#e4ecef', door: { side: 'y1', at: 32.6, width: 1.4 }, label: [34.3, 19, 2.6] },
-    { id: 'khovan', x: 37.2, y: 16, w: 3.8, d: 9.8, area: true, floor: '#d9d3c6', label: [39.1, 20.6, 2.4] },
-    { id: 'chung', x: 0.4, y: 13.2, w: 7.6, d: 7.2, area: true, floor: '#dcd6cc', label: [4.2, 16.8, 2.2] },
-    { id: 'thugian', x: 0.4, y: 21.2, w: 7.6, d: 4.6, area: true, floor: '#e8dcc8', label: [4.2, 23.5, 2] },
-    { id: 'sanh', x: 0.4, y: 2.6, w: 3.4, d: 9, area: true, floor: null, label: [2.4, 9.6, 1.9] },
-    // Sân chào cờ: chỉ nhãn bấm được (không phủ vùng bấm lên sân để vẫn bấm sàn để đi lại được)
-    { id: 'sanco', x: 8.6, y: 7.6, w: 6.8, d: 14, area: true, ghost: true, label: null },
+    { id: 'chienluoc', x: 2, y: 8.5, w: 6.5, d: 6.5, ext: { x0: 'tall' }, door: { side: 'y1', at: 4.6, width: 2 }, floor: '#cfb089' },
+    { id: 'ceo', x: 8.5, y: 2, w: 6.5, d: 6.5, ext: { y0: 'tall' }, door: { side: 'x1', at: 4.4, width: 2 }, floor: '#a8835a' },
+    { id: 'cfo', x: 8.5, y: 8.5, w: 6.5, d: 6.5, door: { side: 'x1', at: 11.6, width: 2 }, floor: '#c4a47c' },
+    { id: 'nhansu', x: 2, y: 17, w: 8, d: 5.5, ext: { x0: 'tall', y0: 'mid' }, door: { side: 'x1', at: 19, width: 2 } },
+    { id: 'marketing', x: 2, y: 22.5, w: 8, d: 5.5, ext: { x0: 'tall' }, door: { side: 'x1', at: 24.5, width: 2 } },
+    { id: 'kol', x: 2, y: 28, w: 8, d: 5.5, ext: { x0: 'tall' }, door: { side: 'x1', at: 30, width: 2 } },
+    { id: 'cskh', x: 2, y: 33.5, w: 8, d: 5.5, ext: { x0: 'tall' }, door: { side: 'x1', at: 35.5, width: 2 } },
+    { id: 'tmdt', x: 17, y: 2, w: 5.5, d: 8, ext: { y0: 'tall', x0: 'mid' }, door: { side: 'y1', at: 19, width: 2 } },
+    { id: 'media', x: 22.5, y: 2, w: 5.5, d: 8, ext: { y0: 'tall' }, door: { side: 'y1', at: 24.5, width: 2 } },
+    { id: 'rd', x: 28, y: 2, w: 5.5, d: 8, ext: { y0: 'tall' }, door: { side: 'y1', at: 30, width: 2 } },
+    { id: 'live', x: 33.5, y: 2, w: 5.5, d: 8, ext: { y0: 'tall' }, door: { side: 'y1', at: 35.5, width: 2 }, floor: '#3a2a4f' },
+    { id: 'data', x: 31, y: 13, w: 7.5, d: 5, door: { side: 'x0', at: 14.7, width: 2 }, floor: '#2c3a52' },
+    { id: 'design', x: 31, y: 18, w: 7.5, d: 5, door: { side: 'x0', at: 19.7, width: 2 } },
+    { id: 'khovan', x: 31, y: 25.5, w: 8, d: 6, open: true, floor: '#4b4f58' },
+    { id: 'chung', x: 21, y: 32.5, w: 7.5, d: 6, open: true, floor: '#b39a7a' },
+    { id: 'thugian', x: 11.5, y: 31.5, w: 7.5, d: 6.5, open: true, floor: '#8a6b4c' },
   ];
-
-  function roomContains(r, x, y) { return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.d; }
+  const rooms = [];
+  const R = {};
+  const roomContains = (d, x, y) => x > d.x && x < d.x + d.w && y > d.y && y < d.y + d.d;
+  const shares = (a, b, side) => {
+    if (side === 'y0') return Math.abs(b.y + b.d - a.y) < 0.01 && b.x < a.x + a.w - 0.01 && b.x + b.w > a.x + 0.01;
+    if (side === 'y1') return Math.abs(a.y + a.d - b.y) < 0.01 && b.x < a.x + a.w - 0.01 && b.x + b.w > a.x + 0.01;
+    if (side === 'x0') return Math.abs(b.x + b.w - a.x) < 0.01 && b.y < a.y + a.d - 0.01 && b.y + b.d > a.y + 0.01;
+    return Math.abs(a.x + a.w - b.x) < 0.01 && b.y < a.y + a.d - 0.01 && b.y + b.d > a.y + 0.01;
+  };
 
   function buildRoom(def) {
-    const info = roomInfo[def.id] || { name: def.id };
-    const g = drawable(def.x + def.w / 2 + def.y + def.d / 2, 'room');
+    const key = def.x + def.w / 2 + def.y + def.d / 2;
+    const g = drawable(key, 'room');
     g.dataset.room = def.id;
+    const room = { def, g, info: roomInfo[def.id] || { name: def.id }, items: [], seats: [] };
     const { x, y, w, d } = def;
-    // nền phòng (phòng "ghost" chỉ có nhãn, không phủ vùng bấm)
-    if (def.ghost) {
-      // không vẽ gì
-    } else if (def.floor) {
-      poly(g, [[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], def.floor, { class: 'room-floor', opacity: def.area ? 0.55 : 1 });
+    // sàn
+    room.floorG = el('g', { class: 'room-floor' }, g);
+    box(room.floorG, x, y, 0, w, d, 0.1, def.floor || '#c9ab83', { top: def.floor || 'url(#g-wood)', solid: false });
+    const fl = planeZ(room.floorG, x, y, 0.1);
+    for (let k = 1; k < w; k++) el('line', { x1: k * 100, y1: 0, x2: k * 100, y2: d * 100, stroke: '#000', 'stroke-width': 1.5, opacity: 0.08 }, fl);
+    el('polygon', { class: 'room-outline', points: pts([[x, y, 0.1], [x + w, y, 0.1], [x + w, y + d, 0.1], [x, y + d, 0.1]]), fill: 'none' }, g);
+    // tường phía sau (cạnh x0, y0)
+    room.back = el('g', {}, g);
+    room.content = el('g', {}, g);
+    room.front = el('g', {}, g);
+    if (!def.open) {
+      ['y0', 'x0', 'y1', 'x1'].forEach((side) => {
+        const neighbor = ROOMS.some((o) => o !== def && !o.open && shares(def, o, side));
+        const front = side === 'x1' || side === 'y1';
+        if (front && neighbor) return; // phòng bên cạnh vẽ vách này
+        const type = (def.ext || {})[side] || (neighbor ? 'part' : 'glass');
+        const parent = front ? room.front : room.back;
+        const alongX = side[0] === 'y';
+        const at = side === 'y0' ? y : side === 'y1' ? y + d : side === 'x0' ? x : x + w;
+        const a0 = alongX ? x : y, a1 = alongX ? x + w : y + d;
+        const segs = def.door && def.door.side === side ? [[a0, def.door.at], [def.door.at + def.door.width, a1]] : [[a0, a1]];
+        segs.forEach(([s0, s1]) => {
+          if (s1 - s0 < 0.05) return;
+          if (type === 'tall' || type === 'mid') {
+            solidWall(parent, alongX ? 'y' : 'x', s0, s1, at, type === 'tall' ? 3.1 : 2.2);
+            if (alongX) block(s0, at - 0.25, s1, at + 0.1); else block(at - 0.25, s0, at + 0.1, s1);
+          } else if (alongX) glassWall(parent, s0, at, s1, at, type === 'part' ? 1.35 : 1.05);
+          else glassWall(parent, at, s0, at, s1, type === 'part' ? 1.35 : 1.05);
+        });
+      });
+      // cột góc phía trước + dầm vàng
+      [[x + w, y + d]].forEach(([px, py]) => box(room.front, px - 0.12, py - 0.12, 0, 0.24, 0.24, 1.3, '#2a2d35', { solid: false, top: '#e7b64a' }));
     } else {
-      poly(g, [[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], '#ffffff', { class: 'room-floor', opacity: 0.001 });
+      // khu mở: viền vàng mảnh
+      goldLine(room.back, [[x, y, 0.1], [x + w, y, 0.1], [x + w, y + d, 0.1], [x, y + d, 0.1], [x, y, 0.1]], 0.7);
     }
-    if (!def.ghost) el('polygon', { points: pts([[x, y, 0.03], [x + w, y, 0.03], [x + w, y + d, 0.03], [x, y + d, 0.03]]), class: 'room-outline', fill: 'none' }, g);
-    const content = el('g', { class: 'room-content' }, g);
-    const front = el('g', {}, g);
-    if (!def.area) {
-      // tường phía sau (không vẽ nếu sát tường ngoài)
-      const back = el('g', {}, content);
-      if (y > 0.1) wallWithDoor(back, x, y, x + w, y, def.h, def.door, 'y0');
-      if (x > 0.1) wallWithDoor(back, x, y, x, y + d, def.h, def.door, 'x0');
-      // tường phía trước
-      wallWithDoor(front, x, y + d, x + w, y + d, def.h, def.door, 'y1');
-      wallWithDoor(front, x + w, y, x + w, y + d, def.h, def.door, 'x1');
-    }
-    const room = { def, info, g, content, items: [] };
     rooms.push(room);
+    R[def.id] = room;
     return room;
   }
-
-  function wallWithDoor(parent, ax, ay, bx, by, h, door, side) {
-    if (door && door.side === side) {
-      const alongX = ay === by;
-      const a = alongX ? ax : ay, b = alongX ? bx : by, s = door.at, e = door.at + door.width;
-      if (s > a) glassWall(parent, alongX ? a : ax, alongX ? ay : a, alongX ? s : ax, alongX ? ay : s, h);
-      if (e < b) glassWall(parent, alongX ? e : ax, alongX ? ay : e, alongX ? b : ax, alongX ? ay : b, h);
-      // khung cửa vàng
-      [s, e].forEach((p) => {
-        const [x1, y1] = iso(alongX ? p : ax, alongX ? ay : p, 0), [x2, y2] = iso(alongX ? p : ax, alongX ? ay : p, h);
-        el('line', { x1, y1, x2, y2, stroke: '#e7b64a', 'stroke-width': 3 }, parent);
-      });
-    } else {
-      glassWall(parent, ax, ay, bx, by, h);
-    }
-  }
-
-  /** Vật thể trong phòng: tự sắp xếp theo độ sâu bên trong nhóm phòng. */
+  /** Thêm vật vào nội thất phòng (khoá độ sâu = x + y của mép trước). */
   function item(room, key, fn) {
     const g = el('g', {});
     g.dataset.key = key;
     fn(g);
     room.items.push({ key, g });
+    return g;
   }
   function flushRoom(room) {
     room.items.sort((a, b) => a.key - b.key).forEach((it) => room.content.appendChild(it.g));
   }
+  ROOMS.forEach(buildRoom);
 
-  const R = Object.fromEntries(ROOMS.map((def) => [def.id, buildRoom(def)]));
-
-  // ---- Nhân sự thật (từ CSDL qua DATA.staff), xếp vào phòng theo phòng ban ----
-  const STAFF = Array.isArray(DATA.staff) ? DATA.staff.filter((s) => s && s.name) : [];
-  function roomOfStaff(s) {
-    if (s.room && R[s.room]) return s.room; // phòng do PHP xếp sẵn (office_room_of)
-    const d = String(s.department || '').toLowerCase(), p = String(s.position || '').toLowerCase();
-    if (s.code === 'KA000' || /(^|\W)ceo(\W|$)|tổng giám đốc/.test(p) || d.includes('ban điều hành')) return 'ceo';
-    if (/(^|\W)cfo(\W|$)|giám đốc tài chính/.test(p) || d.includes('tài chính')) return 'cfo';
-    if (d.includes('kế toán')) return 'ketoan';
-    if (d.includes('kho')) return 'khovan';
-    if (d.includes('design') || d.includes('thiết kế')) return 'design';
-    if (d.includes('mcn') || d.includes('kol') || d.includes('koc') || d.includes('affiliate')) return 'kol';
-    if (d.includes('ecommerce') || d.includes('thương mại điện tử') || d.includes('tmđt')) return 'tmdt';
-    if (d.includes('media')) return 'media';
-    if (d.includes('marketing')) return 'marketing';
-    if (d.includes('chăm sóc') || d.includes('cskh')) return 'cskh';
-    if (d.includes('lễ tân') || d.includes('hành chính')) return 'sanh';
-    return 'chung';
-  }
-  const lead = (s) => (/trưởng|giám đốc|ceo|cfo|quản lý|leader/i.test(s.position || '') ? 0 : 1);
-  const staffByRoom = {};
-  STAFF.forEach((s) => { const id = roomOfStaff(s); (staffByRoom[id] = staffByRoom[id] || []).push(s); });
-  Object.values(staffByRoom).forEach((list) => list.sort((a, b) => lead(a) - lead(b)));
-  const seatQueue = Object.fromEntries(Object.entries(staffByRoom).map(([k, v]) => [k, v.slice()]));
-  const SUITS = [C.suit, C.shirt, '#2b2f3a', '#25365f', '#4b515e', '#1f4f4a'];
-  function staffOpts(s, room) {
-    if (!s) return null;
-    let h = 0; for (const ch of String(s.code || s.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return {
-      name: s.name,
-      role: [s.position, s.department].filter(Boolean).join(' · '),
-      room,
-      code: s.code || '',
-      username: s.username || '',
-      online: !!s.online,
-      female: s.gender ? /nữ|female|f/i.test(s.gender) : undefined,
-      suit: SUITS[h % SUITS.length],
-      say: (s.online ? 'Đang trực tuyến' : 'Chưa trực tuyến') + (s.code ? ' · Mã NV ' + s.code : ''),
-    };
-  }
-  /** Lấy nhân sự kế tiếp của phòng cho một chỗ ngồi (null = chỗ trống). */
-  const nextStaff = (room) => staffOpts((seatQueue[room] || []).shift(), room);
-  const CEO = (staffByRoom.ceo || [])[0];
-  const ceoName = CEO ? CEO.name : DATA.user.name;
-
-  // ---- Workstations helper cho các phòng: mỗi bàn nhận 1 nhân sự thật của phòng, thiếu thì để bàn trống ----
-  function officeRow(r, xs, y, side) {
-    xs.forEach((px) => {
-      const p = nextStaff(r.def.id);
-      item(r, px + y + (side === 'front' ? 0.9 : 0), (g) => workstation(g, px, y, { side, person: !!p, p: p || {} }));
-    });
-  }
-
-  // ---- Phòng CEO ----
-  (() => {
-    const r = R.ceo;
-    item(r, 5, (g) => { shelf(g, 4.6, 0.25, 3.2, 0.45, 2.1); shelf(g, 8.3, 0.25, 2.2, 0.45, 2.1); });
-    item(r, 0, (g) => {
-      const p = planeZ(g, 5.4, 1.7, 0.03);
-      el('rect', { x: 0, y: 0, width: 420, height: 330, rx: 20, fill: '#9c7b4f', opacity: 0.35 }, p);
-      el('rect', { x: 20, y: 20, width: 380, height: 290, rx: 16, fill: 'none', stroke: '#e7b64a', 'stroke-width': 6, opacity: 0.6 }, p);
-    });
-    const ceo = nextStaff('ceo') || { name: DATA.user.name, role: 'Tổng Giám đốc', room: 'ceo' };
-    item(r, 9.5, (g) => {
-      chair(g, 7.6, 1.85, '#16181d', 'front');
-      box(g, 7.32, 1.45, 0.42, 0.56, 0.1, 0.75, '#16181d', { solid: false });
-      person(g, 7.6, 1.95, { ...ceo, seated: true, suit: '#18233f', say: 'Phòng CEO. Bấm "Vào phòng" để xem tổng quan toàn tập đoàn.' });
-    });
-    item(r, 10.9, (g) => {
-      box(g, 6.2, 2.45, 0, 2.9, 1.05, 0.74, '#4a2f1d', { top: '#6e4a2f', stroke: 'rgba(231,182,74,.5)', sw: 0.8 });
-      box(g, 7.2, 2.65, 0.74, 0.62, 0.42, 0.03, '#c7cbd2', { solid: false });
-      box(g, 7.2, 2.62, 0.77, 0.62, 0.04, 0.36, '#2d3138', { solid: false, left: '#2b2f37', top: '#2d3138' });
-      const [cx, cy] = iso(8.6, 2.75, 0.74);
-      el('ellipse', { cx, cy: cy - 3, rx: 6, ry: 3, fill: '#e7b64a' }, g);
-      el('rect', { x: cx - 1, y: cy - 16, width: 2, height: 13, fill: '#e7b64a' }, g);
-      const [nx, ny] = iso(6.6, 2.8, 0.74);
-      el('rect', { x: nx - 8, y: ny - 6, width: 16, height: 5, rx: 1, fill: '#e7b64a' }, g);
-    });
-    item(r, 12, (g) => { chair(g, 7, 4.4, '#ece6da', 'back'); chair(g, 8.4, 4.4, '#ece6da', 'back'); });
-    item(r, 11.2, (g) => plant(g, 10.4, 0.8, 1.15, { tall: true, pot: '#1b1d22' }));
-    item(r, 9.9, (g) => plant(g, 4.7, 5.2, 1.0, { flowers: '#ffffff', pot: '#1b1d22' }));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng CFO (cạnh phòng CEO) ----
-  (() => {
-    const r = R.cfo;
-    item(r, 14.5, (g) => { shelf(g, 13.5, 0.25, 3.0, 0.45, 2.0, { color: '#2e3442' }); });
-    item(r, 0, (g) => {
-      const p = planeZ(g, 14.6, 1.8, 0.03);
-      el('rect', { x: 0, y: 0, width: 380, height: 300, rx: 18, fill: '#7d6a4f', opacity: 0.28 }, p);
-      el('rect', { x: 18, y: 18, width: 344, height: 264, rx: 14, fill: 'none', stroke: '#e7b64a', 'stroke-width': 5, opacity: 0.55 }, p);
-    });
-    // két sắt
-    item(r, 18.2 + 1, (g) => {
-      box(g, 17.6, 0.4, 0, 0.9, 0.8, 1.05, '#3a3f4a', { top: '#4a505c', stroke: 'rgba(231,182,74,.45)', sw: 0.7 });
-      const [cx, cy] = iso(18.05, 1.2, 0.6);
-      el('circle', { cx, cy, r: 5, fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.8 }, g);
-      el('line', { x1: cx, y1: cy - 5, x2: cx, y2: cy + 5, stroke: '#e7b64a', 'stroke-width': 1 }, g);
-    });
-    const cfo = nextStaff('cfo');
-    item(r, 16.6 + 1.95, (g) => {
-      chair(g, 16.6, 1.85, '#16181d', 'front');
-      box(g, 16.32, 1.45, 0.42, 0.56, 0.1, 0.7, '#16181d', { solid: false });
-      if (cfo) person(g, 16.6, 1.95, { ...cfo, seated: true, suit: '#2b2f3a', tie: '#e7b64a' });
-    });
-    item(r, 16.6 + 2.95, (g) => {
-      box(g, 15.3, 2.45, 0, 2.7, 1.0, 0.74, '#3b2a1e', { top: '#5a3f2a', stroke: 'rgba(231,182,74,.45)', sw: 0.8 });
-      box(g, 16.3, 2.62, 0.74, 0.6, 0.4, 0.03, '#c7cbd2', { solid: false });
-      box(g, 16.3, 2.6, 0.77, 0.6, 0.04, 0.34, '#2d3138', { solid: false, left: '#2b2f37', top: '#2d3138' });
-      // sổ sách + máy tính tiền
-      const [bx, by] = iso(15.7, 2.8, 0.74);
-      el('rect', { x: bx - 7, y: by - 8, width: 14, height: 6, rx: 1, fill: '#9b3d3d' }, g);
-      el('rect', { x: bx - 6, y: by - 12, width: 12, height: 5, rx: 1, fill: '#3d5d9b' }, g);
-    });
-    item(r, 17 + 4.4, (g) => { chair(g, 16, 4.4, '#ece6da', 'back'); chair(g, 17.3, 4.4, '#ece6da', 'back'); });
-    // chỗ ngồi thêm cho nhân sự cùng phòng ban (nếu có)
-    officeRow(r, [19.9], 3.3, 'back');
-    item(r, 20.4 + 5.2, (g) => plant(g, 20.4, 5.3, 1.0, { flowers: '#ffffff', pot: '#1b1d22' }));
-    item(r, 13.6 + 5.3, (g) => plant(g, 13.6, 5.3, 1.0, { tall: true, pot: '#1b1d22' }));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng họp (cánh phía đông) – phòng dùng chung, ghế trống ----
-  (() => {
-    const r = R.hop, ox = 19; // dịch toàn bộ bố cục phòng họp cũ sang cánh đông
-    item(r, 0.5, (g) => screenOnWallY(g, 15.2 + ox, 0.02, 1.95, 3.4, 1.15, 'chart'));
-    const backY = 1.75, frontY = 4.25;
-    [15, 16.2, 17.4, 18.6].forEach((px, k) => item(r, 10 + k, (g) => chair(g, px + ox, backY - 0.05, '#2b2f3a', 'front')));
-    item(r, 20, (g) => box(g, 14.4 + ox, 2.2, 0, 5, 1.6, 0.72, '#f4f1ea', { top: '#f8f6f1', stroke: 'rgba(0,0,0,.08)' }));
-    item(r, 20.5, (g) => chair(g, 19.9 + ox, 3, '#2b2f3a', 'front'));
-    [15.6, 17.4].forEach((px, k) => item(r, 21 + k, (g) => chair(g, px + ox, frontY, '#2b2f3a', 'back')));
-    item(r, 21.2, (g) => plant(g, 20.4 + ox, 0.8, 1, { tall: true }));
-    item(r, 22.5, (g) => plant(g, 32.6, 0.8, 1, { flowers: '#ffffff' }));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng Ecommerce ----
-  (() => {
-    const r = R.tmdt;
-    item(r, 0.4, (g) => screenOnWallY(g, 24.4, 0.02, 1.95, 2.3, 1.1, 'live'));
-    officeRow(r, [24.6, 26.4], 2.2, 'back');
-    officeRow(r, [25.5, 27.3], 4.3, 'front');
-    item(r, 28.6 + 2, (g) => {
-      box(g, 28.2, 1.2, 0, 0.8, 0.8, 0.6, '#c99a5f', { top: '#d8ad75' });
-      box(g, 28.3, 1.3, 0.6, 0.6, 0.6, 0.45, '#c99a5f', { top: '#e0b884', solid: false });
-      box(g, 28.4, 2.3, 0, 0.7, 0.7, 0.5, '#c99a5f', { top: '#d8ad75' });
-    });
-    item(r, 29 + 5.6, (g) => plant(g, 29.3, 5.8, 0.9));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng Digital Marketing ----
-  (() => {
-    const r = R.marketing;
-    item(r, 16.2 + 8.6, (g) => {
-      const p = planeY(g, 17, 8.52, 1.5);
-      el('rect', { x: 0, y: 0, width: 260, height: 110, rx: 6, fill: '#f7f7f5', stroke: '#c9ccd2', 'stroke-width': 4 }, p);
-      ['#ffd36b', '#ff9aa2', '#9ad0ff', '#b8f0a0', '#ffd36b', '#ff9aa2'].forEach((c, k) => el('rect', { x: 16 + (k % 3) * 80, y: 14 + Math.floor(k / 3) * 46, width: 58, height: 36, fill: c }, p));
-    });
-    officeRow(r, [17.4, 19.4], 10.2, 'back');
-    officeRow(r, [17.4, 19.4], 12, 'front');
-    item(r, 21.4 + 9.1, (g) => plant(g, 21.4, 9.1, 0.9, { flowers: '#ff8fb1' }));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng MCN/KOL/KOC ----
-  (() => {
-    const r = R.kol;
-    item(r, 24 + 9, (g) => {
-      const p = planeY(g, 24, 8.52, 1.55);
-      el('rect', { x: 0, y: 0, width: 300, height: 150, fill: '#f6dfe4' }, p);
-      el('text', { x: 150, y: 90, 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 800, fill: '#c2185b', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'LIVE';
-    });
-    item(r, 25.4 + 10.8, (g) => {
-      box(g, 24.8, 10.5, 0, 1.3, 0.6, 0.7, '#ffffff', { top: '#f3e8ea' });
-      [[25, 10.7], [25.35, 10.7], [25.7, 10.7]].forEach(([px, py], k) => {
-        const [sx, sy] = iso(px, py, 0.7);
-        el('rect', { x: sx - 2.5, y: sy - 12, width: 5, height: 12, rx: 1.5, fill: ['#4f8db3', '#e7b64a', '#2f7a3b'][k] }, g);
-      });
-    });
-    const host = nextStaff('kol');
-    if (host) item(r, 25.5 + 10, (g) => person(g, 25.5, 10.1, { ...host, suit: '#c2185b' }));
-    item(r, 27.6 + 12, (g) => {
-      // đèn vòng + điện thoại trên chân máy
-      box(g, 27.55, 11.95, 0, 0.1, 0.1, 1.1, '#2a2d35', { solid: false });
-      block(27.4, 11.8, 27.8, 12.2);
-      const [cx, cy] = iso(27.6, 12, 1.45);
-      el('ellipse', { cx, cy, rx: 15, ry: 15, fill: 'none', stroke: '#fff6dc', 'stroke-width': 4 }, g);
-      el('ellipse', { cx, cy, rx: 15, ry: 15, fill: 'none', stroke: '#ffe9a6', 'stroke-width': 9, opacity: 0.35, filter: 'url(#f-glow)' }, g);
-      el('rect', { x: cx - 4, y: cy - 7, width: 8, height: 14, rx: 2, fill: '#111' }, g);
-    });
-    officeRow(r, [28.2], 9.2, 'back');
-    item(r, 24 + 13.3, (g) => sofa(g, 24, 12.6, 1.6, 0.9, '#efd8dd', 'y0'));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng Media (studio quay dựng) ----
-  (() => {
-    const r = R.media;
-    // phông xanh quay hình trên tường sau
-    item(r, 37 + 8.6, (g) => {
-      const p = planeY(g, 36.6, 8.52, 1.75);
-      el('rect', { x: 0, y: 0, width: 340, height: 175, rx: 4, fill: '#2fae5a' }, p);
-      el('rect', { x: 0, y: 0, width: 340, height: 175, rx: 4, fill: 'none', stroke: '#1f7a3e', 'stroke-width': 6 }, p);
-      const fl = planeZ(g, 36.6, 8.55, 0.03);
-      el('rect', { x: 0, y: 0, width: 340, height: 170, fill: '#2fae5a', opacity: 0.7 }, fl);
-    });
-    // máy quay trên chân máy
-    item(r, 38.4 + 12.4, (g) => {
-      box(g, 38.35, 12.35, 0, 0.1, 0.1, 0.95, '#2a2d35', { solid: false });
-      block(38.1, 12.1, 38.7, 12.7);
-      box(g, 38.15, 12.2, 0.95, 0.45, 0.3, 0.28, '#1b1d22', { solid: false });
-      const [lx, ly] = iso(38.25, 12.2, 1.09);
-      el('circle', { cx: lx, cy: ly, r: 4, fill: '#3fb4ff' }, g);
-      const [rx, ry] = iso(38.8, 12.6, 1.2);
-      el('circle', { cx: rx + 6, cy: ry - 6, r: 3, fill: '#ff2d55' }, g);
-    });
-    // đèn softbox hai bên
-    [[36.9, 11.6], [40.4, 11.2]].forEach(([sx, sy]) => item(r, sx + sy, (g) => {
-      box(g, sx - 0.05, sy - 0.05, 0, 0.1, 0.1, 1.2, '#2a2d35', { solid: false });
-      block(sx - 0.25, sy - 0.25, sx + 0.25, sy + 0.25);
-      box(g, sx - 0.3, sy - 0.08, 1.15, 0.6, 0.16, 0.5, '#f4f6fa', { solid: false, left: '#fffbe8' });
-      const [cx, cy] = iso(sx, sy, 1.4);
-      el('circle', { cx, cy, r: 14, fill: '#fff4c8', opacity: 0.35, filter: 'url(#f-glow)' }, g);
-    }));
-    // bàn dựng video
-    officeRow(r, [33.2, 35], 10.2, 'back');
-    officeRow(r, [33.2, 35], 12, 'front');
-    item(r, 40.4 + 9.1, (g) => plant(g, 40.4, 9.1, 0.9, { tall: true }));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng Design ----
-  (() => {
-    const r = R.design;
-    item(r, 17 + 16.1, (g) => {
-      const p = planeY(g, 17.2, 16.02, 1.5);
-      el('rect', { x: 0, y: 0, width: 240, height: 100, rx: 6, fill: '#f7f7f5', stroke: '#c9ccd2', 'stroke-width': 4 }, p);
-      ['#1e2d52', '#e7b64a', '#f3ead6', '#2f7a3b', '#c2185b'].forEach((c, k) => el('rect', { x: 16 + k * 44, y: 16, width: 34, height: 34, rx: 4, fill: c }, p));
-      el('text', { x: 16, y: 82, 'font-size': 20, 'font-weight': 800, fill: '#1e2d52', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'Brand palette';
-    });
-    officeRow(r, [17.4, 19.6], 17.6, 'back');
-    officeRow(r, [17.4, 19.6], 19.6, 'front');
-    item(r, 21.4 + 21.4, (g) => plant(g, 21.4, 21.4, 0.9));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng Kế toán ----
-  (() => {
-    const r = R.ketoan;
-    item(r, 24 + 16.4, (g) => { shelf(g, 24, 16.15, 2.4, 0.45, 1.3, { color: '#d8d4cc' }); });
-    item(r, 29.2 + 16.8, (g) => { box(g, 28.9, 16.3, 0, 0.8, 0.8, 1.0, '#3a3f4a', { top: '#4a505c' }); const [cx, cy] = iso(29.7, 16.7, 0.55); el('circle', { cx: cx + 2, cy, r: 4, fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.6 }, g); });
-    officeRow(r, [25, 27.2], 17.8, 'back');
-    officeRow(r, [26.1], 19.9, 'front');
-    item(r, 29.4 + 21.4, (g) => plant(g, 29.4, 21.4, 0.9, { flowers: '#ffffff' }));
-    flushRoom(r);
-  })();
-
-  // ---- Phòng CSKH ----
-  (() => {
-    const r = R.cskh;
-    item(r, 33 + 16.1, (g) => {
-      const p = planeY(g, 32.6, 16.02, 1.5);
-      el('rect', { x: 0, y: 0, width: 220, height: 90, rx: 6, fill: '#15181f' }, p);
-      el('rect', { x: 6, y: 6, width: 208, height: 78, rx: 4, fill: 'url(#g-screen)' }, p);
-      el('text', { x: 110, y: 40, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: '#fff', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'CSKH';
-      el('text', { x: 110, y: 68, 'text-anchor': 'middle', 'font-size': 15, fill: '#d8f0ff', 'font-family': 'Be Vietnam Pro, sans-serif' }, p).textContent = 'Shopee · TikTok · Website';
-    });
-    officeRow(r, [33.2, 35.2], 17.6, 'back');
-    officeRow(r, [34.2], 19.7, 'front');
-    item(r, 36.1 + 21.5, (g) => plant(g, 36.1, 21.5, 0.8, { flowers: '#ff8fb1' }));
-    flushRoom(r);
-  })();
-
-  // ---- Khu quản lý kho vận (mở) ----
-  (() => {
-    const r = R.khovan;
-    // kệ hàng sát mép sàn
-    item(r, 40.6 + 18, (g) => shelf(g, 40.3, 16.4, 0.6, 3.6, 1.9, { color: '#4b515e' }));
-    item(r, 40.6 + 22.5, (g) => shelf(g, 40.3, 20.6, 0.6, 3.2, 1.9, { color: '#4b515e' }));
-    // pallet thùng hàng
-    [[37.7, 21.6], [37.7, 23.4], [39, 24.4]].forEach(([bx, by], k) => item(r, bx + by + 1, (g) => {
-      box(g, bx, by, 0, 1.1, 1.1, 0.12, '#a07a4a', { top: '#b88c56' });
-      box(g, bx + 0.05, by + 0.05, 0.12, 0.5, 0.5, 0.42, '#c99a5f', { top: '#d8ad75', solid: false });
-      box(g, bx + 0.55, by + 0.05, 0.12, 0.5, 0.5, 0.42, '#c99a5f', { top: '#e0b884', solid: false });
-      box(g, bx + 0.05, by + 0.55, 0.12, 0.5, 0.5, 0.42, '#c99a5f', { top: '#d8ad75', solid: false });
-      if (k !== 1) box(g, bx + 0.3, by + 0.3, 0.54, 0.5, 0.5, 0.4, '#c99a5f', { top: '#e0b884', solid: false });
-    }));
-    // bàn đóng gói + nhân sự kho
-    officeRow(r, [38.4], 17.2, 'back');
-    item(r, 38 + 19.6, (g) => {
-      box(g, 37.6, 19.2, 0, 1.6, 0.8, 0.8, '#e9e2d4', { top: C.wood });
-      box(g, 37.8, 19.35, 0.8, 0.5, 0.45, 0.3, '#c99a5f', { top: '#e0b884', solid: false });
-      const [cx, cy] = iso(38.8, 19.5, 0.8);
-      el('rect', { x: cx - 6, y: cy - 6, width: 12, height: 4, rx: 1, fill: '#e7b64a' }, g);
-    });
-    flushRoom(r);
-  })();
-
-  // ---- Khu làm việc chung (mở) ----
-  (() => {
-    const r = R.chung;
-    item(r, 0.7 + 16, (g) => { shelf(g, 0.35, 13.6, 0.5, 3.2, 1.9, { color: '#e9e2d4' }); shelf(g, 0.35, 17.2, 0.5, 2.8, 1.9, { color: '#e9e2d4' }); });
-    const tables = [[2.6, 14.4], [2.6, 17.6]];
-    tables.forEach(([tx, ty], ti) => {
-      // dãy sau: người nhìn ra
-      [0, 1.5, 3].forEach((dx) => {
-        const p = nextStaff('chung');
-        item(r, tx + dx + ty - 0.3, (g) => {
-          chair(g, tx + dx + 0.5, ty - 0.2, '#2b2f3a', 'front');
-          if (p) person(g, tx + dx + 0.5, ty - 0.15, { ...p, seated: true });
-        });
-      });
-      item(r, tx + 2.2 + ty + 0.6, (g) => {
-        box(g, tx, ty, 0, 4.4, 1.1, 0.7, '#f2f2f0', { top: C.wood });
-        [0.5, 2, 3.5].forEach((dx) => monitor(g, tx + dx, ty + 0.3, 0.7, false, 0.5));
-        [0.6, 2.1, 3.6].forEach((dx) => { const [lx, ly] = iso(tx + dx, ty + 0.85, 0.7); el('rect', { x: lx - 5, y: ly - 3, width: 10, height: 4, rx: 1, fill: '#c9ced6' }, g); });
-      });
-      if (ti === 0) [0.8, 2.3].forEach((dx) => {
-        const p = nextStaff('chung');
-        item(r, tx + dx + ty + 3, (g) => { chair(g, tx + dx + 0.5, ty + 1.5, '#2b2f3a', 'back'); if (p) person(g, tx + dx + 0.5, ty + 1.5, { ...p, seated: true, back: true }); });
-      });
-    });
-    item(r, 7.6 + 13.6, (g) => plant(g, 7.6, 13.6, 0.85));
-    item(r, 7.6 + 20, (g) => plant(g, 7.6, 20, 0.85, { flowers: '#ff8fb1' }));
-    flushRoom(r);
-  })();
-
-  // ---- Khu thư giãn ----
-  (() => {
-    const r = R.thugian;
-    item(r, 1 + 22.5, (g) => sofa(g, 0.7, 21.8, 1, 3.6, '#e2d3ba', 'x0'));
-    item(r, 24, (g) => sofa(g, 2, 21.6, 3.6, 0.9, '#e2d3ba', 'y0'));
-    item(r, 3.6 + 23.5, (g) => {
-      const [cx, cy] = iso(3.6, 23.6, 0.4);
-      el('ellipse', { cx, cy: cy + 8, rx: 34, ry: 16, fill: 'rgba(0,0,0,.15)' }, g);
-      el('rect', { x: cx - 4, y: cy, width: 8, height: 13, fill: '#5a3a24' }, g);
-      el('ellipse', { cx, cy, rx: 34, ry: 16, fill: '#8a5a35', stroke: '#e7b64a', 'stroke-width': 1.5 }, g);
-      [[-12, -2], [10, 1], [0, 6]].forEach(([dx, dy]) => { el('rect', { x: cx + dx - 3, y: cy + dy - 7, width: 6, height: 7, rx: 1.5, fill: '#fff' }, g); });
-      block(3.0, 23.0, 4.2, 24.2);
-    });
-    item(r, 0.9 + 25.3, (g) => plant(g, 0.9, 25.3, 1.1, { tall: true }));
-    item(r, 7.5 + 22, (g) => plant(g, 7.5, 22, 0.9, { flowers: '#ff8fb1' }));
-    // quầy cà phê
-    item(r, 6.6 + 25.4, (g) => { box(g, 6, 25, 0, 1.6, 0.8, 0.85, '#3b2a1e', { top: '#e9dcc4' }); const [cx, cy] = iso(6.5, 25.3, 0.85); el('rect', { x: cx - 5, y: cy - 12, width: 10, height: 12, rx: 2, fill: '#2a2d35' }, g); });
-    flushRoom(r);
-  })();
-
-  // ---- Quầy lễ tân ----
-  (() => {
-    const r = R.sanh;
-    const rec = nextStaff('sanh');
-    if (rec) item(r, 1.4 + 7.4, (g) => person(g, 1.5, 7.4, rec));
-    item(r, 2.9 + 7.4, (g) => {
-      box(g, 2.3, 4.9, 0, 0.9, 5, 0.95, '#1f232b', { top: '#f3ead6', stroke: 'rgba(231,182,74,.6)', sw: 0.8 });
-      const p = planeX(g, 3.201, 9.7, 0.85);
-      el('rect', { x: 0, y: 0, width: 480, height: 70, fill: 'none' }, p);
-      el('text', { x: 240, y: 50, 'text-anchor': 'middle', 'font-size': 38, 'font-weight': 800, fill: 'url(#g-gold)', 'font-family': 'Be Vietnam Pro, sans-serif', 'letter-spacing': 2 }, p).textContent = 'TẬP ĐOÀN KING ALAN';
-      goldLine(g, [[3.2, 4.9, 0.08], [3.2, 9.9, 0.08]], 1);
-      monitor(g, 2.6, 7.2, 0.95, false, 0.5);
-    });
-    item(r, 3.5 + 3, (g) => plant(g, 3.4, 3.1, 1.2, { flowers: '#ff8fb1', pot: '#1b1d22' }));
-    item(r, 1 + 11.9, (g) => plant(g, 1.2, 11.9, 1.15, { flowers: '#ffffff', pot: '#1b1d22' }));
-    item(r, 1 + 1.6, (g) => plant(g, 1, 1.6, 1.3, { tall: true, pot: '#1b1d22' }));
-    flushRoom(r);
-  })();
-
-  // --- Sân chào cờ ---
-  const plaza = { flag: [11.2, 10.6] };
-  (() => {
-    const [fx, fy] = plaza.flag;
-    const g = drawable(fx + fy, 'flag-area');
-    // bục tròn 3 tầng
-    [[2.1, 0, '#e9ecf0'], [1.6, 0.16, '#f4f5f7'], [1.05, 0.32, '#ffffff']].forEach(([r, z, col]) => {
-      const [cx, cy] = iso(fx, fy, z), [, cy2] = iso(fx, fy, z + 0.16);
-      const rx = r * TW / 2 * 1.0, ry = r * TH / 2 * 1.0;
-      el('path', { d: `M${cx - rx},${cy2} L${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy} L${cx + rx},${cy2} Z`, fill: shade('#c9ced6', 0.9) }, g);
-      el('ellipse', { cx, cy: cy2, rx, ry, fill: col, stroke: '#e7b64a', 'stroke-width': 1.6 }, g);
-    });
-    block(fx - 1.6, fy - 1.6, fx + 1.6, fy + 1.6);
-    const [bx, by] = iso(fx, fy, 0.48), [, ty] = iso(fx, fy, 4.1);
-    el('rect', { x: bx - 2.4, y: ty, width: 4.8, height: by - ty, fill: 'url(#g-gold)' }, g);
-    el('circle', { cx: bx, cy: ty - 3, r: 4.5, fill: '#ffe08a' }, g);
-    const fg = el('g', { class: 'flag', transform: `translate(${bx + 2},${ty + 4})` }, g);
-    el('path', { d: 'M0,0 C30,-8 60,8 96,0 L96,62 C60,70 30,54 0,62 Z', fill: 'url(#g-flag)' }, fg);
-    el('use', { href: '#star5', x: 30, y: 13, width: 36, height: 36 }, fg);
-    // diễn giả
-    person(g, fx + 1.0, fy - 0.2, { name: ceoName, role: CEO ? [CEO.position, CEO.department].filter(Boolean).join(' · ') : 'Tổng Giám đốc', room: 'sanco', code: CEO ? CEO.code || '' : '', online: CEO ? !!CEO.online : false, say: 'Change or be replaced!', solid: false });
-  })();
-  // hàng người dự lễ chào cờ (hình minh hoạ, không gắn tên nhân sự)
-  (() => {
-    for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++) {
-      const px = 11.2 + col * 0.85 - row * 0.15, py = 13.6 + row * 1.05 + col * 0.1;
-      const g = drawable(px + py);
-      const female = (row + col) % 3 === 1;
-      person(g, px, py, { back: true, female, suit: C.shirt, pants: female ? '#1e2d52' : C.pants });
+  // số nhân sự thật của từng phòng (để chỉ kê đủ bàn, không bày bàn trống tràn lan)
+  const ROOM_COUNT = {};
+  (Array.isArray(DATA.staff) ? DATA.staff : []).forEach((s) => { if (s && s.name) { const id = ROOMS.some((r) => r.id === s.room) ? s.room : 'chung'; ROOM_COUNT[id] = (ROOM_COUNT[id] || 0) + 1; } });
+  /** Bàn làm việc xếp theo lưới trong phòng; trả về các chỗ ngồi (ghế sau bàn, quay mặt về người xem). */
+  function deskGrid(room, cols, rows, opt = {}) {
+    const { x, y, w, d } = room.def;
+    const used = room.seats.filter((st) => !st.boss).length;
+    const need = Math.min(cols * rows, Math.max(opt.min ?? 2, (ROOM_COUNT[room.def.id] || 0) - used - (room.seats.some((st) => st.boss) ? 1 : 0)));
+    let made = 0;
+    const x0 = opt.x0 ?? x + 1.3, x1 = opt.x1 ?? x + w - 1.6, y0 = opt.y0 ?? y + 1.2, y1 = opt.y1 ?? y + d - 1.4;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (made++ >= need) return;
+      const px = cols === 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * c / (cols - 1);
+      const py = rows === 1 ? (y0 + y1) / 2 : y0 + (y1 - y0) * r / (rows - 1);
+      const dy = Math.round(py * 2) / 2 + 0.1; // mép sau bàn
+      item(room, px + dy - 0.35, (g) => chair(g, px + 0.1, dy - 0.28, '#22252e', 'front'));
+      item(room, px + dy + 0.5, (g) => desk(g, px, dy, opt));
+      room.seats.push({ x: px + 0.1, y: dy - 0.22, room: room.def.id });
     }
-  })();
-  // hoa, cây, đèn quanh sân
-  [[8.2, 9.8, '#ff8fb1'], [13.6, 8.6, '#ffffff']].forEach(([x, y, c]) => { const g = drawable(x + y + 1); flowerBed(g, x, y, 1.4, 1, c); block(x, y, x + 1.4, y + 1); });
-  [[12.4, 7.2, 1.2, { tall: true }], [15.2, 22.9, 1, { flowers: '#ff8fb1' }], [8.9, 22.8, 1, { flowers: '#ffffff' }], [22.6, 7.5, 0.9, {}], [22.7, 15.1, 0.9, { flowers: '#ff8fb1' }], [29.3, 24.8, 1.2, { tall: true }], [21.8, 25, 1, { flowers: '#ffffff' }], [15.4, 14.6, 0.8, {}], [31.2, 7.3, 0.9, { flowers: '#ffffff' }], [35.8, 24.9, 1.1, { tall: true }], [31.2, 15.1, 0.8, {}]].forEach(([x, y, s, o]) => { const g = drawable(x + y); plant(g, x, y, s, o); });
-  [[8.6, 7.6], [15.4, 7.6], [15.4, 21.6], [8.6, 21.6], [12, 21.6], [15.4, 11.5], [15.4, 18], [22.8, 23.2], [26.5, 23.2], [12, 25.3], [18, 25.3], [30.6, 23.2], [34.6, 23.2]].forEach(([x, y]) => { const g = drawable(x + y); lampPost(g, x, y); });
+  }
 
-  // --- Nhân viên đi lại (hoạt cảnh) ---
-  const walkers = [
-    { route: [[16, 7.3], [22.2, 7.3], [22.2, 15], [16, 15]], opt: { female: false, suit: '#25365f' } },
-    { route: [[12, 23.6], [20, 24.2], [33, 23.6], [20, 24.2]], opt: { female: true, suit: C.shirt } },
-  ].map((w) => {
-    const g = drawable(w.route[0][0] + w.route[0][1]);
-    const p = person(g, 0, 0, { ...w.opt, solid: false, idle: false, cls: 'walker' });
-    return { ...w, g, p, x: w.route[0][0], y: w.route[0][1], seg: 0, t: 0 };
+  // ---- Toà KINGALAN GROUP: khối tháp biển hiệu ----
+  (() => {
+    const g = drawable(10.5, 'tower');
+    box(g, 2, 2, 0, 6.5, 6.5, 4.6, '#1c1f28', { left: 'url(#g-wall)', right: '#262a35', top: '#2d313c' });
+    // cửa kính sáng ở hai mặt
+    [['y', 2.4, 8.1], ['x', 2.4, 8.1]].forEach(([side, a0, a1]) => {
+      const p = side === 'y' ? planeY(g, a0, 8.5 + 0.001, 4.2) : planeX(g, 8.5 + 0.001, a1, 4.2);
+      const len = (a1 - a0) * 100;
+      for (let k = 0; k < 5; k++) for (let r = 0; r < 3; r++) el('rect', { x: 10 + k * (len - 10) / 5, y: r * 120 + 10, width: (len - 10) / 5 - 12, height: 100, rx: 3, fill: 'url(#g-win)', opacity: 0.55 + ((k + r) % 3) * 0.12 }, p);
+      el('rect', { x: 0, y: -8, width: len, height: 8, fill: '#e7b64a' }, p);
+    });
+    // mái + biển hiệu hình đầu hồi quay về người xem
+    goldLine(g, [[2, 8.5, 4.6], [8.5, 8.5, 4.6], [8.5, 2, 4.6]], 1.4);
+    const [sx, sy] = iso(8.5, 8.5, 4.4);
+    const sg = el('g', { class: 'hq-sign', transform: `translate(${sx},${sy})` }, g);
+    el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'url(#g-sign)', stroke: '#e7b64a', 'stroke-width': 6, 'stroke-linejoin': 'round' }, sg);
+    el('path', { d: 'M-190,-14 L-190,-160 L0,-278 L190,-160 L190,-14 Z', fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.5, opacity: 0.6 }, sg);
+    el('image', { href: DATA.assets.kaMark, x: -46, y: -262, width: 92, height: 97 }, sg);
+    txt(sg, 0, -108, 'KINGALAN', { 'text-anchor': 'middle', 'font-size': 58, 'font-weight': 800, fill: 'url(#g-gold)', 'letter-spacing': 3 });
+    txt(sg, 0, -66, 'GROUP', { 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#f6d27a', 'letter-spacing': 8 });
+    txt(sg, 0, -26, 'CHANGE OR BE REPLACED.', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#ffffff', 'letter-spacing': 1.5 });
+  })();
+
+  // ---- Biển hiệu hai cánh nhà (gắn trên đỉnh tường ngoài, quay vào sân) ----
+  (() => {
+    const g = drawable(2, 'wing-sign');
+    const p = planeX(g, 2.001, 23.5, 5.6);
+    el('rect', { x: 0, y: 0, width: 520, height: 230, rx: 10, fill: '#f6f2ea', stroke: '#e7b64a', 'stroke-width': 8 }, p);
+    txt(p, 260, 112, 'Q.P', { 'text-anchor': 'middle', 'font-size': 110, 'font-weight': 800, fill: '#1a1a1a', 'font-family': 'Georgia, serif' });
+    txt(p, 260, 190, 'Cosmétique', { 'text-anchor': 'middle', 'font-size': 62, 'font-style': 'italic', fill: '#1a1a1a', 'font-family': 'Georgia, serif' });
+    const g2 = drawable(2.1, 'wing-sign');
+    const p2 = planeY(g2, 26, 2.001, 5.6);
+    el('rect', { x: 0, y: 0, width: 640, height: 200, rx: 10, fill: '#f6f2ea', stroke: '#e7b64a', 'stroke-width': 8 }, p2);
+    txt(p2, 320, 135, 'ALAN Farm®', { 'text-anchor': 'middle', 'font-size': 96, 'font-weight': 800, fill: '#1a1a1a', 'font-family': 'Georgia, serif' });
+    // khung đỡ biển
+    [[2, 23.5], [2, 18.3]].forEach(([px, py]) => box(g, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
+    [[26.1, 2], [32.3, 2]].forEach(([px, py]) => box(g2, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
+  })();
+
+  // ---- Nội thất từng phòng ----
+  (() => { // CEO
+    const r = R.ceo;
+    item(r, 12, (g) => { shelf(g, 9.2, 2.25, 2.8, 0.45, 2.1); shelf(g, 12.4, 2.25, 2.2, 0.45, 2.1); });
+    item(r, 0, (g) => { const p = planeZ(g, 9.6, 4.6, 0.11); el('rect', { x: 0, y: 0, width: 420, height: 330, rx: 20, fill: '#7a1f24', opacity: 0.5 }, p); el('rect', { x: 18, y: 18, width: 384, height: 294, rx: 16, fill: 'none', stroke: '#e7b64a', 'stroke-width': 6, opacity: 0.7 }, p); });
+    item(r, 11.9 + 3.35, (g) => { chair(g, 11.9, 3.45, '#111318', 'front'); box(g, 11.62, 3.05, 0.42, 0.56, 0.1, 0.8, '#111318', { solid: false }); });
+    r.seats.push({ x: 11.9, y: 3.6, room: 'ceo', boss: true });
+    item(r, 11.9 + 4.6, (g) => {
+      box(g, 10.5, 4.05, 0, 2.9, 1.05, 0.74, '#3d2616', { top: '#6e4a2f', stroke: 'rgba(231,182,74,.6)', sw: 0.8 });
+      box(g, 11.55, 4.22, 0.74, 0.66, 0.06, 0.42, '#20232b', { solid: false });
+      const [cx, cy] = iso(13, 4.4, 0.74);
+      el('ellipse', { cx, cy: cy - 3, rx: 6, ry: 3, fill: '#e7b64a' }, g);
+      const [nx, ny] = iso(10.9, 4.6, 0.74);
+      el('rect', { x: nx - 9, y: ny - 7, width: 18, height: 6, rx: 1, fill: '#e7b64a' }, g);
+    });
+    item(r, 9.4 + 7.5, (g) => sofa(g, 9.0, 6.6, 2.4, 1.0, '#e9dcc6', 'y0'));
+    item(r, 14.3 + 2.7, (g) => plant(g, 14.3, 2.7, 1.1));
+    item(r, 9.1 + 4.4, (g) => { // cờ để bàn
+      const [bx, by] = iso(9.1, 4.4, 0); el('rect', { x: bx - 1.2, y: by - 70, width: 2.4, height: 70, fill: 'url(#g-gold)' }, g);
+      el('path', { d: `M${bx + 1},${by - 70} l34,4 l0,22 l-34,-4 Z`, fill: 'url(#g-flag)' }, g);
+      el('use', { href: '#star5', x: bx + 12, y: by - 64, width: 12, height: 12 }, g);
+    });
+    flushRoom(r);
+  })();
+  (() => { // CFO – Tài chính & Kế toán
+    const r = R.cfo;
+    item(r, 9.4 + 9.6, (g) => shelf(g, 8.85, 8.9, 0.45, 2.6, 2.0, { color: '#2e3442' }));
+    item(r, 14.4 + 9.3, (g) => { box(g, 13.9, 8.9, 0, 0.9, 0.8, 1.05, '#3a3f4a', { top: '#4a505c', stroke: 'rgba(231,182,74,.5)', sw: 0.7 }); const [cx, cy] = iso(14.8, 9.3, 0.55); el('circle', { cx, cy, r: 5, fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.8 }, g); });
+    item(r, 11.4 + 9.8, (g) => { chair(g, 11.4, 9.85, '#111318', 'front'); box(g, 11.12, 9.45, 0.42, 0.56, 0.1, 0.75, '#111318', { solid: false }); });
+    r.seats.push({ x: 11.4, y: 10.0, room: 'cfo', boss: true });
+    item(r, 11.4 + 10.9, (g) => desk(g, 11.4, 10.45, { w: 2.2, color: '#3b2a1e', top: '#6e4a2f', lamp: true }));
+    deskGrid(r, 2, 1, { x0: 10.3, x1: 12.9, y0: 13, y1: 13, min: 1 });
+    item(r, 14.4 + 14.4, (g) => plant(g, 14.4, 14.4, 0.9));
+    flushRoom(r);
+  })();
+  (() => { // Chiến lược & Dự án
+    const r = R.chienluoc;
+    item(r, 2.3 + 11.6, () => {});
+    wallScreen(r.back, 'x', 2.001, 13.8, 2.6, 3.6, 1.4, 'map');
+    item(r, 5.2 + 12.2, (g) => { box(g, 3.9, 11.2, 0, 2.6, 1.4, 0.7, '#f2f0ec', { top: '#e6d4b4' }); });
+    [[3.6, 11.0], [5.0, 10.9], [6.4, 11.0]].forEach(([cx, cy]) => item(r, cx + cy, (g) => chair(g, cx, cy, '#22252e', 'front')));
+    r.seats.push({ x: 3.6, y: 11.05, room: 'chienluoc' }, { x: 5.0, y: 10.95, room: 'chienluoc' }, { x: 6.4, y: 11.05, room: 'chienluoc' });
+    item(r, 7.6 + 14.2, (g) => plant(g, 7.6, 14.2, 1));
+    flushRoom(r);
+  })();
+  // Cánh Q.P Cosmétique
+  [['nhansu', 3, 2], ['marketing', 3, 2], ['kol', 3, 2], ['cskh', 3, 2]].forEach(([id, cols, rows]) => {
+    const r = R[id];
+    deskGrid(r, cols, rows);
+    item(r, r.def.x + 0.6 + r.def.y + 0.6, (g) => plant(g, r.def.x + 0.6, r.def.y + 0.6, 0.85));
+    if (id === 'marketing') wallScreen(r.back, 'x', 2.001, r.def.y + r.def.d - 1, 2.6, 3.4, 1.2, 'chart');
+    if (id === 'kol') wallScreen(r.back, 'x', 2.001, r.def.y + r.def.d - 1, 2.6, 3.4, 1.2, 'live');
+    if (id === 'nhansu') item(r, 2.6 + 21.6, (g) => shelf(g, 2.3, 18.2, 0.4, 3.0, 1.8));
+    flushRoom(r);
+  });
+  // Cánh ALAN Farm
+  [['tmdt', 2, 3], ['media', 2, 3], ['rd', 2, 2]].forEach(([id, cols, rows]) => {
+    const r = R[id];
+    deskGrid(r, cols, rows, { x0: r.def.x + 1.3, x1: r.def.x + r.def.w - 1.5 });
+    if (id === 'tmdt') wallScreen(r.back, 'y', r.def.x + 0.6, 2.001, 2.6, 4.2, 1.3, 'chart');
+    if (id === 'media') wallScreen(r.back, 'y', r.def.x + 0.6, 2.001, 2.6, 4.2, 1.3, 'design');
+    if (id === 'rd') { // bàn thí nghiệm + lọ mẫu
+      item(r, 30.5 + 8.6, (g) => { box(g, 28.6, 8.1, 0, 3.6, 0.8, 0.8, '#e9edf2', { top: '#ffffff' }); for (let k = 0; k < 7; k++) { const [bx, by] = iso(28.9 + k * 0.5, 8.5, 0.8); el('rect', { x: bx - 3, y: by - 14, width: 6, height: 14, rx: 2, fill: ['#9ee6ff', '#ffd36b', '#ff9ec7', '#b4f5a6'][k % 4], opacity: 0.9 }, g); } });
+    }
+    flushRoom(r);
+  });
+  (() => { // Studio Livestream
+    const r = R.live;
+    wallScreen(r.back, 'y', 34, 2.001, 2.7, 4.4, 1.6, 'live');
+    item(r, 36 + 5.6, (g) => { box(g, 34.6, 5.2, 0, 2.6, 0.8, 0.75, '#2a1f3a', { top: '#5b3e86', stroke: '#ff4fd8', sw: 1 }); });
+    [[35.2, 4.85], [36.6, 4.85]].forEach(([cx, cy]) => { item(r, cx + cy, (g) => chair(g, cx, cy, '#3d2a5a', 'front')); r.seats.push({ x: cx, y: cy + 0.05, room: 'live' }); });
+    item(r, 35.9 + 8.4, (g) => { // máy quay + đèn vòng
+      const [bx, by] = iso(35.9, 8.4, 0);
+      el('line', { x1: bx, y1: by, x2: bx, y2: by - 60, stroke: '#222', 'stroke-width': 3 }, g);
+      el('rect', { x: bx - 12, y: by - 74, width: 24, height: 16, rx: 3, fill: '#15171c' }, g);
+      const [rx, ry] = iso(38, 7.5, 0);
+      el('line', { x1: rx, y1: ry, x2: rx, y2: ry - 70, stroke: '#222', 'stroke-width': 3 }, g);
+      el('circle', { cx: rx, cy: ry - 84, r: 16, fill: 'none', stroke: '#fff4f9', 'stroke-width': 5 }, g);
+      el('circle', { cx: rx, cy: ry - 84, r: 26, fill: '#ff8fe1', opacity: 0.35, filter: 'url(#f-glow)' }, g);
+    });
+    item(r, 0, (g) => { const [cx, cy] = iso(36.2, 6, 0.12); el('ellipse', { cx, cy, rx: 150, ry: 75, fill: '#b14bff', opacity: 0.22, filter: 'url(#f-glow)' }, g); });
+    flushRoom(r);
+  })();
+  (() => { // Data & AI
+    const r = R.data;
+    wallScreen(r.back, 'y', 32, 13.001, 2.6, 2.6, 1.2, 'chart');
+    wallScreen(r.back, 'y', 34.9, 13.001, 2.6, 2.6, 1.2, 'map');
+    deskGrid(r, 3, 1, { x0: 32.6, x1: 37, y0: 15.6, y1: 15.6 });
+    item(r, 37.9 + 17.4, (g) => { box(g, 37.6, 16.9, 0, 0.6, 0.6, 1.5, '#1a1d26', { top: '#59c3ff' }); }); // máy chủ
+    flushRoom(r);
+  })();
+  (() => { // Design & Sáng tạo
+    const r = R.design;
+    deskGrid(r, 3, 1, { x0: 32.6, x1: 37, y0: 20.4, y1: 20.4 });
+    item(r, 37.6 + 22.2, (g) => { const [bx, by] = iso(37.6, 22.2, 0); el('path', { d: `M${bx - 14},${by} L${bx},${by - 56} L${bx + 14},${by} M${bx},${by - 56} L${bx},${by}`, stroke: '#7a5a3a', 'stroke-width': 2.5, fill: 'none' }, g); el('rect', { x: bx - 18, y: by - 62, width: 36, height: 28, fill: '#fff', stroke: '#e7b64a' }, g); el('circle', { cx: bx - 4, cy: by - 48, r: 7, fill: '#ff8fb1' }, g); });
+    flushRoom(r);
+  })();
+  (() => { // Kho vận (khu mở)
+    const r = R.khovan;
+    [[31.6, 26.1], [31.6, 28.1], [31.6, 30.1]].forEach(([sx, sy]) => item(r, sx + 2.4 + sy + 0.5, (g) => shelf(g, sx, sy, 4.6, 0.6, 1.6, { color: '#2e3442', boxes: true })));
+    item(r, 37.6 + 27.6, (g) => { // xe nâng
+      box(g, 37, 27, 0, 1.1, 0.8, 0.6, '#f2c94c', { top: '#ffd96b' });
+      box(g, 37.2, 27.1, 0.6, 0.5, 0.6, 0.6, '#2a2d35', { solid: false, top: '#3a3f4a' });
+      box(g, 36.6, 27.1, 0, 0.4, 0.6, 1.2, '#2a2d35', { solid: false });
+    });
+    [[37.5, 29.6], [36.5, 30.4]].forEach(([bx, by]) => item(r, bx + by, (g) => { box(g, bx, by, 0, 0.7, 0.7, 0.12, '#8a6a44'); box(g, bx + 0.05, by + 0.05, 0.12, 0.6, 0.6, 0.45, '#c99a5b', { top: '#dcb27a' }); }));
+    r.seats.push({ x: 37.7, y: 26.2, room: 'khovan', stand: true }, { x: 35.8, y: 31, room: 'khovan', stand: true });
+    flushRoom(r);
+  })();
+  (() => { // Khu làm việc chung
+    const r = R.chung;
+    deskGrid(r, 3, 2, { x0: 22.4, x1: 26.6, y0: 33.9, y1: 36.6, min: 3 });
+    flushRoom(r);
+  })();
+  (() => { // Khu thư giãn
+    const r = R.thugian;
+    item(r, 12.3 + 32.6, (g) => sofa(g, 12.2, 32.3, 3.2, 1.0, '#e9dcc6', 'y0'));
+    item(r, 13.8 + 34.6, (g) => { box(g, 13.0, 34.0, 0, 1.6, 0.9, 0.4, '#3b2a1e', { top: '#6e4a2f' }); const [cx, cy] = iso(13.8, 34.4, 0.4); el('circle', { cx, cy: cy - 2, r: 4, fill: '#fff' }, g); });
+    item(r, 17.4 + 35.2, (g) => { box(g, 16.8, 34.6, 0, 1.2, 1.2, 0.7, '#20232b', { top: '#e7b64a' }); }); // bàn cờ
+    item(r, 18.2 + 32.2, (g) => bonsai(g, 18.2, 32.2, 1));
+    item(r, 12.2 + 37.3, (g) => plant(g, 12.2, 37.3, 1));
+    r.seats.push({ x: 13.0, y: 32.9, room: 'thugian', lounge: true }, { x: 14.6, y: 32.9, room: 'thugian', lounge: true });
+    flushRoom(r);
+  })();
+
+  // =====================================================================
+  // SÂN CHÀO CỜ (trung tâm)
+  // =====================================================================
+  const PLAZA = { cx: 23, cy: 23, flag: [20.7, 20.7], podium: [22.7, 22.7] };
+  const flagParts = {};
+  (() => {
+    const base = el('g', {}, layerBase);
+    // vòng sáng đồng tâm trên nền sân
+    const p = planeZ(base, PLAZA.cx - 6.5, PLAZA.cy - 6.5, 0);
+    el('circle', { cx: 650, cy: 650, r: 650, fill: '#d9cdb6', opacity: 0.35 }, p);
+    [640, 520, 400, 260].forEach((rr, k) => {
+      el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 26, opacity: 0.25, filter: 'url(#f-glow)' }, p);
+      el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffe7a3', 'stroke-width': k === 0 ? 8 : 5 }, p);
+    });
+    // bục cột cờ tròn 3 tầng
+    const [fx, fy] = PLAZA.flag;
+    const g = drawable(fx + fy, 'flag-area');
+    [[1.7, 0, '#d8d2c6'], [1.25, 0.16, '#ece6da'], [0.8, 0.32, '#f8f4ec']].forEach(([r, z, col]) => {
+      const [cx, cy] = iso(fx, fy, z), [, cy2] = iso(fx, fy, z + 0.16);
+      const rx = r * TW / 2 * 1.41, ry = r * TH / 2 * 1.41;
+      el('path', { d: `M${cx - rx},${cy2} L${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy} L${cx + rx},${cy2} Z`, fill: '#b9b1a3' }, g);
+      el('ellipse', { cx, cy: cy2, rx, ry, fill: col, stroke: '#e7b64a', 'stroke-width': 2 }, g);
+    });
+    block(fx - 1.3, fy - 1.3, fx + 1.3, fy + 1.3);
+    const [bx, by] = iso(fx, fy, 0.48), [, ty] = iso(fx, fy, 6.2);
+    el('rect', { x: bx - 2.6, y: ty, width: 5.2, height: by - ty, fill: 'url(#g-gold)' }, g);
+    el('circle', { cx: bx, cy: ty - 3, r: 5, fill: '#ffe08a' }, g);
+    // lá cờ (kéo lên khi chào cờ)
+    flagParts.top = ty + 4; flagParts.bottom = by - 70;
+    flagParts.g = el('g', { transform: `translate(${bx + 2.6},${flagParts.top})` }, g);
+    const wave = el('g', { class: 'flag' }, flagParts.g);
+    el('path', { d: 'M0,0 C34,-9 68,9 108,0 L108,70 C68,79 34,61 0,70 Z', fill: 'url(#g-flag)' }, wave);
+    el('use', { href: '#star5', x: 34, y: 15, width: 40, height: 40 }, wave);
+    // bục phát biểu
+    const [px, py] = PLAZA.podium;
+    const pg = drawable(px + py + 0.3);
+    box(pg, px - 0.35, py - 0.25, 0, 0.7, 0.5, 0.95, '#3b2616', { top: '#6e4a2f', stroke: 'rgba(231,182,74,.7)', sw: 0.8 });
+    const pp = planeY(pg, px - 0.25, py + 0.251, 0.85);
+    el('circle', { cx: 25, cy: 30, r: 16, fill: '#e7b64a' }, pp);
+    txt(pp, 25, 38, 'K', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: '#2a1c0c' });
+  })();
+
+  // ---- Cây, hoa anh đào, đèn lồng, cầu, bậc thềm ----
+  [[13.2, 1.2, 1.1], [1.2, 13.5, 1], [16, 13.2, 0.9], [13.3, 16, 0.85], [29.4, 12.2, 0.9], [12.4, 29.4, 0.9], [39, 11.5, 1], [11, 39, 1], [29.6, 30.2, 0.8], [39.2, 33.5, 0.9], [19.6, 39.2, 0.8]].forEach(([x, y, s]) => cherry(drawable(x + y), x, y, s));
+  [[28.6, 28.6], [29, 17], [17, 29], [20.2, 30.6], [30.6, 24.5], [16.2, 10.4], [10.4, 16.2]].forEach(([x, y]) => plant(drawable(x + y), x, y, 1.05));
+  [[17.6, 17.6], [28.4, 17.6], [17.6, 28.4], [28.4, 28.4], [23, 16.4], [16.4, 23], [29.6, 23], [23, 29.6], [39.4, 24.5], [24.5, 39.4], [39.4, 39.4], [33.6, 38.6], [38.6, 33.6]].forEach(([x, y]) => { lantern(drawable(x + y), x, y); block(x - 0.15, y - 0.15, x + 0.15, y + 0.15); });
+  (() => { // bậc thềm + bảng KINGALAN GROUP ở mũi trước khuôn viên
+    const g = drawable(70);
+    for (let k = 0; k < 3; k++) box(g, 33 + k * 0.6, 37.4 + k * 0.6 - 0.6, -0.2 - k * 0.2, 4.6 - k * 0.6, 0.6, 0.2, '#b9b1a3', { top: '#d8d2c6', solid: false });
+    const p = planeZ(g, 33.6, 34.4, 0.02);
+    el('rect', { x: 0, y: 0, width: 300, height: 120, rx: 10, fill: '#0e0f13', stroke: '#e7b64a', 'stroke-width': 6 }, p);
+    txt(p, 150, 62, 'KINGALAN', { 'text-anchor': 'middle', 'font-size': 52, 'font-weight': 800, fill: '#f6d27a' });
+    txt(p, 150, 100, 'GROUP', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#f6d27a', 'letter-spacing': 6 });
+  })();
+  (() => { // cầu gỗ bên trái
+    const g = el('g', {}, layerBase);
+    const x0 = 4, x1 = 6.2;
+    for (let k = 0; k < 10; k++) { const y = 40 + k * 0.6, z = Math.sin(k / 9 * Math.PI) * 0.6 - 0.2; box(g, x0, y, z, x1 - x0, 0.55, 0.1, '#8a5a34', { top: '#b07a48', solid: false }); }
+    const rail = (x) => el('polyline', { points: Array.from({ length: 11 }, (_, k) => iso(x, 40 + k * 0.6, Math.sin(k / 10 * Math.PI) * 0.6 + 0.35).map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: '#c48a52', 'stroke-width': 3 }, g);
+    rail(x0); rail(x1);
+  })();
+  // cá koi bơi quanh khuôn viên (chỉ là trang trí)
+  const kois = [[-2, 18, 1.8, 0], [20, 42.5, 2.2, 1.7], [42.5, 18, 1.6, 3.1], [44, 38, 2.5, 4.2], [-2.5, 34, 1.4, 5]].map(([x, y, r, ph]) => {
+    const g = el('g', {}, layerBack);
+    el('ellipse', { cx: 0, cy: 0, rx: 16, ry: 6, fill: '#ff7a3d' }, g);
+    el('ellipse', { cx: 4, cy: -1, rx: 6, ry: 3, fill: '#fff' }, g);
+    el('path', { d: 'M-14,0 L-26,-7 L-24,0 L-26,7 Z', fill: '#ff7a3d' }, g);
+    return { g, x, y, r, ph };
   });
 
-  // --- Nhân vật của người dùng ---
-  const me = { x: 13.4, y: 21.4, path: [], g: el('g', { class: 'me' }) };
-  (() => {
-    me.ring = el('ellipse', { cx: 0, cy: 0, rx: 17, ry: 8, fill: 'none', stroke: '#59c3ff', 'stroke-width': 2.4, class: 'me-ring' }, me.g);
-    me.body = person(me.g, 0, 0, { suit: '#0f1a33', solid: false, idle: false, tie: '#e7b64a' });
-    me.body.classList.add('me-body');
-    const tag = el('g', { transform: 'translate(0,-84) scale(1.25)' }, me.g);
-    el('rect', { x: -26, y: -10, width: 52, height: 18, rx: 9, fill: '#0b1326', stroke: '#e7b64a', 'stroke-width': 1.2 }, tag);
-    el('text', { x: 0, y: 3.5, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: '#ffd36b', 'font-family': 'Be Vietnam Pro, sans-serif' }, tag).textContent = 'Bạn';
-  })();
+  // =====================================================================
+  // NHÂN SỰ THẬT -> NHÂN VẬT CHIBI
+  // =====================================================================
+  const STAFF = Array.isArray(DATA.staff) ? DATA.staff.filter((s) => s && s.name) : [];
+  const ME_USER = (DATA.user || {}).username || '';
+  let checkins = DATA.checkins && typeof DATA.checkins === 'object' && !Array.isArray(DATA.checkins) ? DATA.checkins : {};
+  const isLead = (s) => /trưởng|giám đốc|ceo|cfo|quản lý|leader|director/i.test(s.position || '') || s.code === 'KA000';
+  const SHIRTS = ['#f7f8fb', '#f7f8fb', '#eef3ff', '#fff6ea'];
+  const HAIRS = ['#231b17', '#2f221b', '#3a2a20', '#1b1716', '#4a3326'];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hashOf = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
+  /** Vẽ 1 tư thế chibi. pose: 'stand' | 'back' | 'sit'. */
+  function drawPose(parent, pose, look) {
+    const g = el('g', { class: 'pose pose-' + pose }, parent);
+    const sit = pose === 'sit', back = pose === 'back';
+    const top = sit ? -4 : -14;
+    if (!sit) {
+      el('ellipse', { cx: 0, cy: 0, rx: 9, ry: 3.6, fill: 'rgba(0,0,0,.32)' }, g);
+      const legL = el('g', { class: 'leg leg-l' }, g), legR = el('g', { class: 'leg leg-r' }, g);
+      el('rect', { x: -5.2, y: -15, width: 4.4, height: 14, rx: 2, fill: look.pants }, legL);
+      el('rect', { x: 0.8, y: -15, width: 4.4, height: 14, rx: 2, fill: look.pants }, legR);
+      el('ellipse', { cx: -3, cy: -1, rx: 3.2, ry: 1.7, fill: '#0c0c0e' }, legL);
+      el('ellipse', { cx: 3, cy: -1, rx: 3.2, ry: 1.7, fill: '#0c0c0e' }, legR);
+    } else {
+      el('rect', { x: -6, y: -6, width: 12, height: 6, rx: 2.5, fill: look.pants }, g);
+    }
+    const body = el('g', { class: 'npc-body' }, g);
+    const arm = look.suit ? shade(look.suit, 0.85) : shade(look.shirt, 0.88);
+    el('rect', { x: -10.6, y: top - 17, width: 4.8, height: 14, rx: 2.4, fill: arm, class: 'arm arm-l' }, body);
+    el('rect', { x: 5.8, y: top - 17, width: 4.8, height: 14, rx: 2.4, fill: arm, class: 'arm arm-r' }, body);
+    el('circle', { cx: -8.2, cy: top - 3.5, r: 2.2, fill: C.skin }, body);
+    el('circle', { cx: 8.2, cy: top - 3.5, r: 2.2, fill: C.skin }, body);
+    el('rect', { x: -8.2, y: top - 19, width: 16.4, height: 18.5, rx: 6, fill: look.suit || look.shirt }, body);
+    if (!back) {
+      if (look.suit) {
+        el('polygon', { points: `-3.4,${top - 19} 3.4,${top - 19} 0,${top - 11}`, fill: C.shirt }, body);
+        el('polygon', { points: `-1,${top - 17.5} 1,${top - 17.5} 1.4,${top - 11.5} 0,${top - 10} -1.4,${top - 11.5}`, fill: look.tie }, body);
+      } else {
+        el('path', { d: `M-3.6,${top - 19} L0,${top - 15} L3.6,${top - 19}`, stroke: '#c9ccd4', 'stroke-width': 1, fill: 'none' }, body);
+        el('rect', { x: 2.2, y: top - 14, width: 3.6, height: 4.4, rx: 0.8, fill: '#e7b64a' }, body); // thẻ tên vàng
+      }
+    }
+    const hy = top - 30;
+    if (look.female) el('path', { d: `M-11.5,${hy - 2} Q-13,${hy + 14} -8,${hy + 15} L8,${hy + 15} Q13,${hy + 14} 11.5,${hy - 2} Z`, fill: look.hair }, body);
+    el('circle', { cx: 0, cy: hy, r: 11, fill: C.skin }, body);
+    if (back) {
+      el('circle', { cx: 0, cy: hy - 0.6, r: 11.3, fill: look.hair }, body);
+      if (look.female) el('circle', { cx: 0, cy: hy - 9, r: 4, fill: look.hair }, body);
+    } else {
+      el('path', { d: `M-11.4,${hy + 1} C-12.4,${hy - 13} 12.4,${hy - 15} 11.4,${hy + 1} C8.6,${hy - 5} 2.4,${hy - 7.4} -3,${hy - 6.2} C-6.4,${hy - 5.2} -9.4,${hy - 3} -11.4,${hy + 1}Z`, fill: look.hair }, body);
+      el('ellipse', { cx: -3.8, cy: hy + 1.6, rx: 1.4, ry: 1.7, fill: '#24242c' }, body);
+      el('ellipse', { cx: 3.8, cy: hy + 1.6, rx: 1.4, ry: 1.7, fill: '#24242c' }, body);
+      el('circle', { cx: -3.4, cy: hy + 1, r: 0.5, fill: '#fff' }, body);
+      el('circle', { cx: 4.2, cy: hy + 1, r: 0.5, fill: '#fff' }, body);
+      el('ellipse', { cx: -6.4, cy: hy + 4.8, rx: 1.9, ry: 1, fill: '#f3a3a3', opacity: 0.6 }, body);
+      el('ellipse', { cx: 6.4, cy: hy + 4.8, rx: 1.9, ry: 1, fill: '#f3a3a3', opacity: 0.6 }, body);
+      el('path', { d: `M-1.8,${hy + 5.4} Q0,${hy + 6.9} 1.8,${hy + 5.4}`, stroke: '#9a5a4a', 'stroke-width': 0.9, fill: 'none', 'stroke-linecap': 'round' }, body);
+      if (look.glasses) { el('circle', { cx: -3.8, cy: hy + 1.6, r: 2.6, fill: 'none', stroke: '#222', 'stroke-width': 0.8 }, body); el('circle', { cx: 3.8, cy: hy + 1.6, r: 2.6, fill: 'none', stroke: '#222', 'stroke-width': 0.8 }, body); }
+    }
+    return g;
+  }
+
+  function lookOf(s) {
+    const h = hashOf(s.code || s.name);
+    const female = s.gender ? /nữ|female|^f$/i.test(s.gender) : /thị|thuý|thủy|thùy|linh|nhi|duyên|my|yến|vy|thảo|hương|lan|trang|ngọc/i.test(String(s.name).split(' ').slice(1).join(' '));
+    const ceo = s.code === 'KA000' || s.room === 'ceo';
+    const lead = isLead(s);
+    return {
+      female,
+      hair: HAIRS[h % HAIRS.length],
+      shirt: SHIRTS[h % SHIRTS.length],
+      pants: female && h % 2 ? '#1f2a44' : C.pants,
+      suit: ceo ? '#14161d' : lead ? ['#1e2d52', '#2b2f3a', '#1f3b37'][h % 3] : null,
+      tie: ceo ? '#e7b64a' : '#b0263a',
+      glasses: !female && h % 5 === 2,
+    };
+  }
+
+  const agents = [];
+  function makeAgent(s, opt = {}) {
+    const g = el('g', { class: 'npc clickable' + (opt.me ? ' me' : '') });
+    g.dataset.key = 0;
+    if (opt.me) el('ellipse', { cx: 0, cy: 0, rx: 22, ry: 10, fill: 'none', stroke: '#59c3ff', 'stroke-width': 2.4, class: 'me-ring' }, g);
+    const flip = el('g', { class: 'npc-flip' }, g);
+    const scale = el('g', { transform: 'scale(1.5)' }, flip);
+    const look = lookOf(s);
+    drawPose(scale, 'stand', look); drawPose(scale, 'back', look); drawPose(scale, 'sit', look);
+    if (s.online) el('circle', { cx: 15, cy: -84, r: 4.2, fill: '#35d07f', stroke: '#fff', 'stroke-width': 1.2, class: 'npc-online' }, g);
+    if (opt.me) {
+      const tag = el('g', { transform: 'translate(0,-100)' }, g);
+      el('rect', { x: -20, y: -10, width: 40, height: 17, rx: 8.5, fill: '#0b1326', stroke: '#59c3ff', 'stroke-width': 1.2 }, tag);
+      txt(tag, 0, 2.6, 'Bạn', { 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: '#9fdcff' });
+    }
+    const name = el('g', { class: 'npc-name' }, g);
+    const short = String(s.name).trim().split(/\s+/).slice(-2).join(' ');
+    const tw = Math.max(36, short.length * 5.6 + 12);
+    el('rect', { x: -tw / 2, y: -96, width: tw, height: 14, rx: 7, fill: 'rgba(8,10,16,.85)', stroke: '#e7b64a', 'stroke-width': 0.8 }, name);
+    txt(name, 0, -86, short, { 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 700, fill: '#ffe7a3' });
+    el('title', {}, g).textContent = s.name + (s.position ? ' · ' + s.position : '');
+    const a = { s, g, flip, x: 0, y: 0, path: [], speed: 2.6, state: 'sit', pose: '', seat: null, wait: 0, me: !!opt.me, visitor: !!opt.visitor };
+    g._agent = a;
+    agents.push(a);
+    return a;
+  }
+  function setPose(a, pose) {
+    if (a.pose === pose) return;
+    a.pose = pose;
+    a.g.dataset.pose = pose;
+  }
+
+  // xếp chỗ ngồi: trưởng phòng trước, theo mã nhân sự; thiếu chỗ => khu làm việc chung
+  const staffByRoom = {};
+  STAFF.forEach((s) => { const id = R[s.room] ? s.room : 'chung'; (staffByRoom[id] = staffByRoom[id] || []).push(s); });
+  Object.values(staffByRoom).forEach((list) => list.sort((a, b) => (isLead(b) - isLead(a)) || String(a.code || a.name).localeCompare(String(b.code || b.name))));
+  const roomOfStaff = (s) => (R[s.room] ? s.room : 'chung');
+  const freeSeats = Object.fromEntries(rooms.map((r) => [r.def.id, r.seats.slice().sort((a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0))]));
+  function takeSeat(roomId) {
+    const list = freeSeats[roomId] || [];
+    return list.shift() || null;
+  }
+  STAFF.forEach((s) => {
+    const a = makeAgent(s, { me: !!ME_USER && s.username === ME_USER });
+    const home = roomOfStaff(s);
+    a.home = home;
+    a.seat = takeSeat(home) || takeSeat('chung') || takeSeat('thugian');
+    if (!a.seat) { // hết ghế: đứng ở mép sân
+      const k = agents.length;
+      a.seat = { x: 18 + (k % 6) * 0.9, y: 30.6 + Math.floor(k / 6) * 0.8, room: 'sanco', stand: true };
+    }
+    a.x = a.seat.x; a.y = a.seat.y;
+    a.state = a.seat.stand || a.seat.lounge ? 'idle' : 'sit';
+    setPose(a, a.state === 'sit' ? 'sit' : 'stand');
+  });
+  let ME = agents.find((a) => a.me) || null;
+  if (!ME) { // người đăng nhập chưa gắn hồ sơ nhân sự: nhân vật khách mang tên tài khoản (không phải nhân sự giả)
+    ME = makeAgent({ name: DATA.user.name || 'Bạn', position: 'Tài khoản đang đăng nhập', username: ME_USER, code: '', online: true, room: 'sanco' }, { me: true, visitor: true });
+    ME.x = 16.6; ME.y = 16.6; ME.state = 'idle'; ME.seat = null; setPose(ME, 'stand');
+  }
+  ME.speed = 4;
+
+  // ---- Sắp xếp độ sâu ----
+  drawables.sort((a, b) => a.key - b.key).forEach((d) => layerObj.appendChild(d.g));
+  function placeDynamic(a) {
+    const key = a.x + a.y + (a.pose === 'sit' ? 0 : 0.02);
+    const inRoom = rooms.find((r) => roomContains(r.def, a.x, a.y));
+    const container = inRoom ? inRoom.content : layerObj;
+    const node = a.g;
+    node.dataset.key = key;
+    let before = null;
+    for (const n of container.children) { if (n !== node && parseFloat(n.dataset.key) > key) { before = n; break; } }
+    if (node.parentNode !== container || (node.nextSibling !== before && node !== before)) container.insertBefore(node, before);
+    const [sx, sy] = iso(a.x, a.y, a.pose === 'sit' ? 0.42 : 0);
+    node.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
+  }
+  agents.forEach(placeDynamic);
+
   const marker = el('g', { class: 'move-marker', opacity: 0 }, layerFx);
   el('ellipse', { cx: 0, cy: 0, rx: 22, ry: 11, fill: 'rgba(89,195,255,.18)', stroke: '#59c3ff', 'stroke-width': 2 }, marker);
   el('ellipse', { cx: 0, cy: 0, rx: 10, ry: 5, fill: '#59c3ff', opacity: 0.6 }, marker);
 
-  // --- Sắp xếp theo độ sâu và gắn vào cảnh ---
-  drawables.sort((a, b) => a.key - b.key).forEach((d) => layerObj.appendChild(d.g));
-
-  /** Đặt một nhóm động (nhân vật di chuyển) đúng lớp theo độ sâu. */
-  function placeDynamic(node, x, y) {
-    const key = x + y;
-    const inRoom = rooms.find((r) => roomContains(r.def, x, y));
-    const container = inRoom ? inRoom.content : layerObj;
-    const list = inRoom ? inRoom.items.map((it) => it.g) : drawables.map((d) => d.g);
-    let before = null;
-    for (const n of list) { if (n !== node && n.parentNode === container && parseFloat(n.dataset.key) > key) { before = n; break; } }
-    if (node.parentNode !== container || node.nextSibling !== before) container.insertBefore(node, before);
-    const [sx, sy] = iso(x, y, 0);
-    node.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
-  }
-  placeDynamic(me.g, me.x, me.y);
-
-  // ---------- Nhãn HTML (tên phòng, sự kiện) ----------
+  // =====================================================================
+  // NHÃN HTML (tên phòng, sự kiện chào cờ)
+  // =====================================================================
   const labels = [];
   function addLabel(wx, wy, wz, html, cls, onClick) {
     const n = document.createElement(onClick ? 'button' : 'div');
@@ -1047,71 +948,113 @@
     labels.push({ n, x, y });
     return n;
   }
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LABEL_AT = {
+    chienluoc: [5.2, 13.6, 2.6], ceo: [13.6, 5.2, 3.4], cfo: [13.2, 12.6, 2.2], nhansu: [7.6, 19.8, 2.4], marketing: [7.6, 25.3, 2.4], kol: [7.6, 30.8, 2.4], cskh: [7.6, 36.3, 2.4],
+    tmdt: [19.8, 7.6, 2.4], media: [25.3, 7.6, 2.4], rd: [30.8, 7.6, 2.4], live: [36.3, 7.6, 2.6], data: [34.8, 16.4, 2.2], design: [34.8, 21.4, 2.2],
+    khovan: [35, 30, 1.8], chung: [24.8, 36.6, 1.4], thugian: [15.2, 35.4, 1.4],
+  };
   rooms.forEach((room) => {
-    if (!room.def.label) return;
-    const [lx, ly, lz] = room.def.label;
-    room.labelEl = addLabel(lx, ly, lz, `${room.info.iconSvg || ''}<span>${esc(room.info.name)}</span>`, 'room-label', () => openRoom(room));
+    const at = LABEL_AT[room.def.id];
+    if (!at) return;
+    const sub = room.info.sub ? `<small>${esc(room.info.sub)}</small>` : '';
+    room.labelEl = addLabel(at[0], at[1], at[2], `${room.info.iconSvg || ''}<span><b>${esc(room.info.name)}</b>${sub}</span>`, 'room-label', () => openRoom(room));
     room.labelEl.dataset.room = room.def.id;
   });
-  addLabel(11.6, 20.8, 0.2, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span><strong>Sân chào cờ</strong><small>Lễ chào cờ đầu tuần</small><small>Thứ Hai - 08:00</small></span>`, 'event-label', () => openRoom(R.sanco));
-  R.sanco.labelEl = labels[labels.length - 1].n;
+  const cer = DATA.ceremony;
+  const cerLine = cer ? `${esc(cer.time)} &nbsp;|&nbsp; ${esc(cer.when)}` : 'Chưa đặt lịch · bấm để xem';
+  const sanco = { def: { id: 'sanco', x: 17, y: 17, w: 12, d: 12, area: true }, info: roomInfo.sanco || { name: 'Sân chào cờ' }, g: null, seats: [] };
+  sanco.labelEl = addLabel(17.4, 17.4, 3.4, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M12 14h2M16 14h0M8 18h2M12 18h2"/></svg></span><span><strong>CHÀO CỜ - KHAI TUẦN</strong><small class="ev-time">${cerLine}</small><small class="ev-motto">Đoàn kết - Kỷ luật - Tăng tốc - Bứt phá</small></span>`, 'event-label', () => openRoom(sanco));
 
-  // ---------- Camera: phóng to / kéo ----------
-  const bounds = { x0: iso(0, D)[0] - 40, x1: iso(W, 0)[0] + 40, y0: iso(0, 0, WALL_H)[1] - 20, y1: iso(W, D)[1] + 40 };
+  // =====================================================================
+  // CAMERA: phóng to / kéo / chụm 2 ngón
+  // =====================================================================
+  const bounds = { x0: iso(0, D)[0] - 60, x1: iso(W, 0)[0] + 60, y0: -300, y1: iso(W, D)[1] + 50 };
   const cam = { s: 1, tx: 0, ty: 0 };
-  let fitS = 1, mobile = false;
-  function fit() {
+  let fitS = 1, mobile = false, camAnim = null;
+  function fitParams() {
     const r = stage.getBoundingClientRect();
     const bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
     mobile = r.width < 760;
     if (mobile) {
-      // điện thoại: phóng to quanh sân chào cờ, kéo để xem các phòng khác
-      fitS = r.width / bw * 2.5;
-      cam.s = fitS;
-      const [cx, cy] = iso(13, 12);
-      cam.tx = r.width / 2 - cx * cam.s;
-      cam.ty = r.height * 0.44 - cy * cam.s;
-    } else {
-      fitS = Math.min(r.width / bw * 1.02, (r.height - 120) / bh * 1.08);
-      cam.s = fitS;
-      cam.tx = r.width / 2 - ((bounds.x0 + bounds.x1) / 2) * cam.s + r.width * 0.015;
-      cam.ty = (r.height - 120) / 2 - ((bounds.y0 + bounds.y1) / 2) * cam.s + 22;
+      const s = r.width / bw * 2.1;
+      const [cx, cy] = iso(20, 20);
+      return { s, tx: r.width / 2 - cx * s, ty: r.height * 0.45 - cy * s, base: s };
     }
+    const reserveB = 100; // khoảng dành cho thanh dock
+    const s = Math.min(r.width / bw, (r.height - reserveB) / bh) * 1.17;
+    const [cx, cy] = iso(20, 20, 2.2);
+    return { s, tx: r.width / 2 - cx * s, ty: (r.height - reserveB) * 0.5 - cy * s + 12, base: s };
+  }
+  function fit() {
+    const p = fitParams();
+    fitS = p.base; cam.s = p.s; cam.tx = p.tx; cam.ty = p.ty; camAnim = null;
     apply();
   }
   function apply() {
-    world.setAttribute('transform', `translate(${cam.tx.toFixed(1)},${cam.ty.toFixed(1)}) scale(${cam.s.toFixed(4)})`);
-    const ls = Math.max(0.72, Math.min(1.15, cam.s / fitS * 0.95 + 0.05)) * (mobile ? 0.72 : 1);
+    world.setAttribute('transform', `translate(${cam.tx.toFixed(2)},${cam.ty.toFixed(2)}) scale(${cam.s.toFixed(5)})`);
+    const ls = Math.max(0.55, Math.min(1.05, cam.s / fitS * 0.72 + 0.1)) * (mobile ? 0.7 : 1);
     labelsEl.style.setProperty('--ls', ls.toFixed(3));
     for (const l of labels) l.n.style.transform = `translate(${(l.x * cam.s + cam.tx).toFixed(1)}px,${(l.y * cam.s + cam.ty).toFixed(1)}px) translate(-50%,-100%) scale(var(--ls))`;
+    stage.classList.toggle('zoomed', cam.s > fitS * 1.5);
     positionPop();
   }
+  function clampScale(s) { return Math.max(fitS * 0.6, Math.min(fitS * 4, s)); }
   function zoomAt(f, px, py) {
-    const ns = Math.max(fitS * 0.7, Math.min(fitS * 2.8, cam.s * f));
-    const k = ns / cam.s;
+    camAnim = null;
+    const ns = clampScale(cam.s * f), k = ns / cam.s;
     cam.tx = px - (px - cam.tx) * k; cam.ty = py - (py - cam.ty) * k; cam.s = ns;
     apply();
   }
+  /** Đưa camera mượt tới điểm thế giới (x, y) với tỉ lệ zoom so với khung vừa màn hình. */
+  function flyTo(wx, wy, zoom, ms = 900, offX = 0) {
+    const r = stage.getBoundingClientRect();
+    const s = clampScale(fitS * zoom);
+    const [sx, sy] = iso(wx, wy);
+    const to = { s, tx: r.width * (0.5 + offX) - sx * s, ty: r.height * (mobile ? 0.3 : 0.5) - sy * s };
+    camAnim = { from: { ...cam }, to, t0: performance.now(), ms };
+  }
   const toWorld = (px, py) => {
     const sx = (px - cam.tx) / cam.s, sy = (py - cam.ty) / cam.s;
-    // nghịch đảo iso tại z = 0
     const a = sx / (TW / 2), b = sy / (TH / 2);
     return [(a + b) / 2, (b - a) / 2];
   };
-
-  let drag = null;
+  const pointers = new Map();
+  let drag = null, pinch = null;
   svg.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [p1, p2] = [...pointers.values()];
+      pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), s: cam.s, cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2, tx: cam.tx, ty: cam.ty };
+      drag = { moved: true };
+      return;
+    }
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, moved: false };
   });
   window.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size === 2) {
+      const [p1, p2] = [...pointers.values()];
+      const r = stage.getBoundingClientRect();
+      const ns = clampScale(pinch.s * Math.hypot(p1.x - p2.x, p1.y - p2.y) / pinch.d), k = ns / pinch.s;
+      const cx = pinch.cx - r.left, cy = pinch.cy - r.top;
+      cam.s = ns; cam.tx = cx - (cx - pinch.tx) * k + ((p1.x + p2.x) / 2 - pinch.cx); cam.ty = cy - (cy - pinch.ty) * k + ((p1.y + p2.y) / 2 - pinch.cy);
+      camAnim = null; apply();
+      return;
+    }
+    if (!drag || drag.x === undefined) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; stage.classList.add('dragging'); }
+    if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; stage.classList.add('dragging'); camAnim = null; }
     if (drag.moved) { cam.tx = drag.tx + dx; cam.ty = drag.ty + dy; apply(); }
   });
-  window.addEventListener('pointerup', () => { setTimeout(() => { drag = null; }, 0); stage.classList.remove('dragging'); });
+  const endPointer = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    setTimeout(() => { if (!pointers.size) drag = null; }, 0);
+    stage.classList.remove('dragging');
+  };
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
   stage.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = stage.getBoundingClientRect();
@@ -1120,93 +1063,175 @@
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
     const r = stage.getBoundingClientRect();
     if (b.dataset.zoom === 'reset') fit();
-    else zoomAt(b.dataset.zoom === 'in' ? 1.2 : 1 / 1.2, r.width / 2, r.height / 2);
+    else zoomAt(b.dataset.zoom === 'in' ? 1.25 : 1 / 1.25, r.width / 2, r.height / 2);
   }));
   window.addEventListener('resize', fit);
 
-  // ---------- Tương tác ----------
+  // =====================================================================
+  // TƯƠNG TÁC: bảng phòng + thẻ nhân viên
+  // =====================================================================
   const panel = document.getElementById('room-panel');
   const pop = document.getElementById('npc-pop');
-  let popTarget = null;
+  const toast = (msg) => { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200); };
+  let popAgent = null;
+  const peopleIn = (id) => (id === 'sanco' ? STAFF : STAFF.filter((s) => roomOfStaff(s) === id));
+  const initial = (n) => String(n).trim().split(/\s+/).pop().charAt(0).toUpperCase();
 
   function openRoom(room) {
     const info = room.info;
-    panel.querySelector('[data-room-name]').textContent = info.name;
+    panel.querySelector('[data-room-name]').textContent = info.name + (info.sub ? ' ' + info.sub : '');
     panel.querySelector('[data-room-icon]').innerHTML = info.iconSvg || '';
     panel.querySelector('[data-room-desc]').textContent = info.desc || '';
-    const inside = room.def.id === 'sanco' ? STAFF : (staffByRoom[room.def.id] || []);
+    const inside = peopleIn(room.def.id);
     const online = inside.filter((p) => p.online).length;
     panel.querySelector('[data-room-people]').textContent = !STAFF.length ? 'Chưa có dữ liệu nhân sự'
-      : SHARED.includes(room.def.id) && room.def.id !== 'sanco' ? 'Khu vực dùng chung'
+      : room.def.id === 'thugian' ? 'Khu vực dùng chung'
       : inside.length ? `${inside.length} nhân sự · ${online} đang trực tuyến` : 'Chưa có nhân sự thuộc phòng này';
-    panel.querySelector('[data-room-avatars]').innerHTML = inside.slice(0, 6).map((p) => `<span class="avatar sm${p.online ? ' on' : ''}" title="${esc(p.name)} · ${esc([p.position, p.department].filter(Boolean).join(' · '))}">${esc(String(p.name).split(' ').pop().charAt(0).toUpperCase())}</span>`).join('') + (inside.length > 6 ? `<span class="avatar sm more">+${inside.length - 6}</span>` : '');
-    panel.querySelector('[data-room-link]').href = info.url || '#';
+    const av = panel.querySelector('[data-room-avatars]');
+    av.innerHTML = inside.slice(0, 8).map((p) => `<button type="button" class="avatar sm${p.online ? ' on' : ''}" data-focus="${esc(p.code || p.name)}" title="${esc(p.name)} · ${esc([p.position, p.department].filter(Boolean).join(' · '))}">${esc(initial(p.name))}</button>`).join('') + (inside.length > 8 ? `<span class="avatar sm more">+${inside.length - 8}</span>` : '');
+    const link = panel.querySelector('[data-room-link]');
+    if (room.def.id === 'sanco') link.href = cer ? cer.url : DATA.ceremonyNewUrl;
+    else link.href = info.url || '#';
+    link.lastChild && link.firstChild && (link.firstChild.textContent = room.def.id === 'sanco' ? (cer ? 'Xem lịch chào cờ ' : 'Đặt lịch chào cờ ') : 'Vào phòng ');
+    panel.querySelector('[data-room-flag]').hidden = room.def.id !== 'sanco';
     panel.dataset.room = room.def.id;
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
     rooms.forEach((r) => { r.g.classList.toggle('selected', r === room); if (r.labelEl) r.labelEl.classList.toggle('selected', r === room); });
+    if (sanco.labelEl) sanco.labelEl.classList.toggle('selected', room === sanco);
     hidePop();
-    walkTo(...doorPoint(room));
   }
-  const SHARED = ['hop', 'thugian', 'sanco'];
   function closeRoom() {
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
     rooms.forEach((r) => { r.g.classList.remove('selected'); if (r.labelEl) r.labelEl.classList.remove('selected'); });
+    if (sanco.labelEl) sanco.labelEl.classList.remove('selected');
   }
   panel.querySelector('[data-close-room]').addEventListener('click', closeRoom);
   panel.querySelector('[data-room-chat]').addEventListener('click', () => { window.location.href = DATA.chatUrl; });
-  // Gọi họp: mở biểu mẫu tạo lịch họp thật (lưu vào Lịch làm việc), điền sẵn phòng ban tham dự
   panel.querySelector('[data-room-meet]').addEventListener('click', () => {
-    const name = (roomInfo[panel.dataset.room] || {}).name || '';
+    const info = roomInfo[panel.dataset.room] || {};
     const u = new URL(DATA.meetUrl, window.location.href);
+    const name = (info.name || '') + (info.sub ? ' ' + info.sub : '');
     u.searchParams.set('title', 'Họp ' + name);
     u.searchParams.set('attendees', name);
     u.searchParams.set('back', window.location.pathname + window.location.search);
     window.location.href = u.toString();
   });
+  panel.querySelector('[data-room-go]').addEventListener('click', () => {
+    const id = panel.dataset.room;
+    const room = id === 'sanco' ? sanco : R[id];
+    if (room) goToRoom(ME, room);
+  });
+  panel.querySelector('[data-room-flag]').addEventListener('click', () => { closeRoom(); startCeremony(); });
+  panel.querySelector('[data-room-avatars]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-focus]');
+    if (!b) return;
+    const a = agents.find((x) => !x.visitor && (x.s.code || x.s.name) === b.dataset.focus);
+    if (a) focusAgent(a);
+  });
 
-  function doorPoint(room) {
+  function roomPoint(room) {
     const d = room.def;
-    if (d.area) return [d.x + d.w / 2 + 0.5, d.y + d.d / 2 + 0.3];
-    if (d.door.side === 'y1') return [d.door.at + d.door.width / 2, d.y + d.d - 0.6];
-    return [d.x + 0.6, d.door.at + d.door.width / 2];
+    if (d.id === 'sanco') return [PLAZA.cx + 1.6 + Math.random() * 2, PLAZA.cy + 1.6 + Math.random() * 2];
+    // điểm trống ngẫu nhiên trong phòng
+    for (let k = 0; k < 30; k++) {
+      const x = d.x + 0.8 + Math.random() * (d.w - 1.6), y = d.y + 0.8 + Math.random() * (d.d - 1.6);
+      if (free(Math.floor(x / CELL), Math.floor(y / CELL))) return [x, y];
+    }
+    return [d.x + d.w / 2, d.y + d.d / 2];
+  }
+  function goToRoom(a, room) {
+    const [x, y] = roomPoint(room);
+    walk(a, x, y, { stay: a.me ? Infinity : 8 + Math.random() * 6 });
   }
 
-  function showPop(node) {
-    pop.querySelector('[data-npc-name]').textContent = node.dataset.name;
-    pop.querySelector('[data-npc-role]').textContent = node.dataset.role;
-    pop.querySelector('[data-npc-say]').textContent = node.dataset.say;
-    popTarget = node;
+  function statusLine(s) {
+    const parts = [];
+    parts.push(s.online ? 'Đang trực tuyến' : 'Chưa trực tuyến');
+    if (s.code) parts.push('Mã NV ' + s.code);
+    if (s.username && checkins[s.username]) parts.push('Đã điểm danh ' + checkins[s.username]);
+    return parts.join(' · ');
+  }
+  function showPop(a) {
+    const s = a.s;
+    popAgent = a;
+    pop.querySelector('[data-npc-name]').textContent = s.name;
+    const roomName = a.visitor ? '' : ((roomInfo[roomOfStaff(s)] || {}).name || '');
+    pop.querySelector('[data-npc-role]').textContent = [s.position, s.department].filter(Boolean).join(' · ') || roomName;
+    pop.querySelector('[data-npc-ava]').textContent = initial(s.name);
+    pop.querySelector('[data-npc-ava]').classList.toggle('on', !!s.online);
+    pop.querySelector('[data-npc-say]').textContent = a.me ? 'Đây là bạn. Nhấp lên sân hoặc vào phòng để di chuyển.' : (roomName ? roomName + ' · ' : '') + statusLine(s);
+    const prof = pop.querySelector('[data-npc-profile]');
+    prof.hidden = !s.username;
+    if (s.username) prof.href = DATA.profileUrl + (DATA.profileUrl.includes('?') ? '&' : '?') + 'u=' + encodeURIComponent(s.username);
+    const task = pop.querySelector('[data-npc-task]');
+    task.hidden = a.me || !s.username;
+    if (s.username) {
+      const u = new URL(DATA.taskUrl, window.location.href);
+      u.searchParams.set('assignee', s.username);
+      if (s.department_id) u.searchParams.set('department_id', s.department_id);
+      u.searchParams.set('back', window.location.pathname + window.location.search);
+      task.href = u.toString();
+    }
+    pop.querySelector('[data-npc-chat]').hidden = a.me || !s.username;
+    pop.querySelector('[data-npc-call]').hidden = a.me || ceremony.on;
     pop.hidden = false;
     positionPop();
   }
-  function hidePop() { pop.hidden = true; popTarget = null; }
+  function hidePop() { pop.hidden = true; popAgent = null; }
   function positionPop() {
-    if (!popTarget || pop.hidden) return;
-    const r = popTarget.getBoundingClientRect(), s = stage.getBoundingClientRect();
-    pop.style.left = (r.left + r.width / 2 - s.left) + 'px';
-    pop.style.top = (r.top - s.top - 8) + 'px';
+    if (!popAgent || pop.hidden) return;
+    const r = popAgent.g.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    let left = r.left + r.width / 2 - s.left;
+    const half = Math.min(150, s.width / 2 - 8);
+    left = Math.max(half + 6, Math.min(s.width - half - 6, left));
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(pop.offsetHeight + 10, r.top - s.top - 6) + 'px';
   }
-  pop.querySelector('[data-npc-chat]').addEventListener('click', () => { window.location.href = DATA.chatUrl; });
+  pop.querySelector('[data-npc-close]').addEventListener('click', hidePop);
+  pop.querySelector('[data-npc-chat]').addEventListener('click', async () => {
+    const s = popAgent && popAgent.s;
+    if (!s || !s.username) return;
+    try {
+      const fd = new FormData();
+      fd.append('a', 'dm'); fd.append('user', s.username);
+      fd.append('_csrf', document.querySelector('meta[name="csrf-token"]').content);
+      const res = await fetch(DATA.chatApi, { method: 'POST', body: fd, headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content } });
+      const j = await res.json();
+      if (j && j.room) { window.location.href = DATA.chatUrl + (DATA.chatUrl.includes('?') ? '&' : '?') + 'room=' + j.room; return; }
+      toast(j && j.error ? j.error : 'Chưa mở được cuộc trò chuyện.');
+    } catch (err) { window.location.href = DATA.chatUrl; }
+  });
+  pop.querySelector('[data-npc-call]').addEventListener('click', () => {
+    const a = popAgent;
+    if (!a || a.me) return;
+    const ang = Math.random() * Math.PI * 2;
+    walk(a, ME.x + Math.cos(ang) * 0.9, ME.y + Math.sin(ang) * 0.9, { stay: 25, face: ME });
+    toast(`${a.s.name} đang đi tới chỗ bạn.`);
+    hidePop();
+  });
+
+  function focusAgent(a) {
+    closeRoom();
+    flyTo(a.x, a.y, mobile ? 1.5 : 2.2, 700);
+    setTimeout(() => showPop(a), 720);
+  }
 
   svg.addEventListener('click', (e) => {
     if (drag && drag.moved) return;
-    const npc = e.target.closest('.npc.clickable');
-    if (npc) { e.stopPropagation(); showPop(npc); return; }
-    const roomG = e.target.closest('.room');
+    const npcG = e.target.closest('.npc');
+    if (npcG && npcG._agent) { e.stopPropagation(); showPop(npcG._agent); return; }
     const r = stage.getBoundingClientRect();
     const [wx, wy] = toWorld(e.clientX - r.left, e.clientY - r.top);
-    if (roomG) {
-      const room = rooms.find((x) => x.g === roomG);
-      if (room) { openRoom(room); return; }
-    }
     hidePop();
-    if (wx >= 0 && wy >= 0 && wx <= W && wy <= D) walkTo(wx, wy);
+    const roomG = e.target.closest('.room');
+    const room = roomG && rooms.find((x) => x.g === roomG);
+    if (room && !ceremony.on) openRoom(room);
+    if (ceremony.on) return;
+    if (wx >= 0 && wy >= 0 && wx <= W && wy <= D) walk(ME, wx, wy, { stay: Infinity, marker: true });
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeRoom(); hidePop(); } });
-
-  // Hover phòng: làm sáng nhãn tương ứng
   rooms.forEach((room) => {
     room.g.addEventListener('mouseenter', () => room.labelEl && room.labelEl.classList.add('hover'));
     room.g.addEventListener('mouseleave', () => room.labelEl && room.labelEl.classList.remove('hover'));
@@ -1216,69 +1241,294 @@
     }
   });
 
-  function walkTo(tx, ty) {
-    const path = findPath(me.x, me.y, tx, ty);
-    if (!path) return;
-    me.path = path.slice(1);
-    const [mx, my] = iso(path[path.length - 1][0], path[path.length - 1][1]);
-    marker.setAttribute('transform', `translate(${mx},${my})`);
-    marker.setAttribute('opacity', 1);
-    marker.classList.remove('pulse'); void marker.getBoundingClientRect(); marker.classList.add('pulse');
-    me.g.classList.add('walking');
+  // =====================================================================
+  // DI CHUYỂN + HÀNH VI TỰ ĐỘNG
+  // =====================================================================
+  /** Cho nhân vật đi tới (x, y). opt.stay: số giây đứng lại rồi về chỗ (Infinity = ở lại), opt.then: hàm khi tới nơi. */
+  function walk(a, x, y, opt = {}) {
+    const path = findPath(a.x, a.y, x, y);
+    if (!path) return false;
+    a.path = path.slice(1);
+    a.state = 'walk';
+    a.stay = opt.stay ?? 8;
+    a.then = opt.then || null;
+    a.face = opt.face || null;
+    if (a.pose === 'sit') setPose(a, 'stand');
+    a.g.classList.add('walking');
+    if (opt.marker) {
+      const [mx, my] = iso(path[path.length - 1][0], path[path.length - 1][1]);
+      marker.setAttribute('transform', `translate(${mx.toFixed(1)},${my.toFixed(1)})`);
+      marker.setAttribute('opacity', 1);
+      marker.classList.remove('pulse'); void marker.getBoundingClientRect(); marker.classList.add('pulse');
+    }
+    if (!a.path.length) arrive(a);
+    return true;
+  }
+  function arrive(a) {
+    a.g.classList.remove('walking');
+    if (a.me) setTimeout(() => marker.setAttribute('opacity', 0), 400);
+    if (a.face) { const dx = a.face.x - a.x, dy = a.face.y - a.y; turn(a, dx, dy); }
+    if (a.then) { const f = a.then; a.then = null; f(a); return; }
+    if (a.going === 'home') { a.going = null; sitDown(a); return; }
+    a.state = 'idle';
+    setPose(a, 'stand');
+    a.wait = a.stay;
+  }
+  function sitDown(a) {
+    if (!a.seat) { a.state = 'idle'; a.wait = Infinity; return; }
+    a.x = a.seat.x; a.y = a.seat.y;
+    a.flip.setAttribute('transform', '');
+    if (a.seat.stand || a.seat.lounge) { a.state = 'idle'; a.wait = Infinity; setPose(a, 'stand'); }
+    else { a.state = 'sit'; setPose(a, 'sit'); }
+    placeDynamic(a);
+  }
+  function goHome(a) {
+    if (!a.seat) { a.state = 'idle'; a.wait = Infinity; return; }
+    a.going = 'home';
+    if (!walk(a, a.seat.x, a.seat.y, { stay: 0 })) { a.going = null; sitDown(a); }
+  }
+  function pathLen(a) {
+    let len = 0, px = a.x, py = a.y;
+    for (const [x, y] of a.path) { len += Math.hypot(x - px, y - py); px = x; py = y; }
+    return len;
+  }
+  function turn(a, dx, dy) {
+    const sx = dx - dy;
+    if (Math.abs(sx) > 0.01) a.flip.setAttribute('transform', sx < 0 ? 'scale(-1,1)' : '');
   }
 
-  // ---------- Vòng lặp hoạt cảnh ----------
+  let nextWander = 4;
+  function wander(dt) {
+    nextWander -= dt;
+    if (nextWander > 0 || ceremony.on) return;
+    nextWander = 4 + Math.random() * 6;
+    const walking = agents.filter((a) => !a.me && (a.state === 'walk' || (a.state === 'idle' && a.wait !== Infinity))).length;
+    if (walking >= Math.max(2, Math.ceil(agents.length / 4))) return;
+    const pool = agents.filter((a) => !a.me && (a.state === 'sit' || (a.state === 'idle' && a.wait === Infinity)));
+    if (!pool.length) return;
+    const a = pool[Math.floor(Math.random() * pool.length)];
+    const options = rooms.filter((r) => r.def.id !== a.home && r.def.id !== 'live');
+    const dest = Math.random() < 0.25 ? sanco : options[Math.floor(Math.random() * options.length)];
+    goToRoom(a, dest);
+  }
+
+  // =====================================================================
+  // LỄ CHÀO CỜ + ĐIỂM DANH (30 giây)
+  // =====================================================================
+  const CER_SECONDS = 30;
+  const ceremony = { on: false, t: 0, el: document.getElementById('ceremony'), btn: document.getElementById('flag-btn'), called: 0, done: false };
+  const cerList = ceremony.el.querySelector('[data-cer-list]');
+  function slotsFor(n) {
+    // hàng ngang hướng về cột cờ (quay lưng về người xem), bắt đầu phía trước bục
+    const cols = Math.max(3, Math.min(7, Math.ceil(Math.sqrt(n * 1.6))));
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const row = Math.floor(k / cols), col = k % cols;
+      const off = (col - (Math.min(cols, n - row * cols) - 1) / 2) * 0.95;
+      out.push([25.3 + row * 1.05 + off, 25.3 + row * 1.05 - off]);
+    }
+    return out;
+  }
+  function rollStatus(s) {
+    if (s.username && checkins[s.username]) return ['ok', 'Đã điểm danh ' + checkins[s.username]];
+    if (!s.username) return ['none', 'Chưa có tài khoản'];
+    return s.online ? ['on', 'Trực tuyến · chưa điểm danh'] : ['off', 'Chưa điểm danh'];
+  }
+  function renderRoll() {
+    const people = agents.filter((a) => !a.visitor);
+    cerList.innerHTML = people.map((a, i) => {
+      const [cls, label] = rollStatus(a.s);
+      return `<li class="${i < ceremony.called ? 'called' : ''}${a.atPlaza ? ' here' : ''}"><span class="ava${a.s.online ? ' on' : ''}">${esc(initial(a.s.name))}</span><span class="nm">${esc(a.s.name)}<small>${esc(a.s.code || '')}${a.s.department ? ' · ' + esc(a.s.department) : ''}</small></span><em class="st ${cls}">${esc(label)}</em></li>`;
+    }).join('') || '<li class="empty">Chưa có dữ liệu nhân sự để điểm danh.</li>';
+    const ok = people.filter((a) => a.s.username && checkins[a.s.username]).length;
+    ceremony.el.querySelector('[data-cer-sum]').textContent = people.length ? `Đã điểm danh hôm nay: ${ok}/${people.length} nhân sự` : '';
+  }
+  async function checkinApi(action) {
+    try {
+      const fd = new FormData();
+      fd.append('action', action);
+      fd.append('_csrf', document.querySelector('meta[name="csrf-token"]').content);
+      const res = await fetch(DATA.apiUrl, { method: 'POST', body: fd });
+      return await res.json();
+    } catch (err) { return { ok: false, msg: 'Mất kết nối, chưa lưu được điểm danh.' }; }
+  }
+  async function startCeremony() {
+    if (ceremony.on) return;
+    closeRoom(); hidePop();
+    ceremony.on = true; ceremony.t = 0; ceremony.called = 0; ceremony.done = false;
+    ceremony.el.hidden = false;
+    ceremony.el.classList.remove('finished');
+    ceremony.btn.disabled = true;
+    stage.classList.add('ceremony-on');
+    ceremony.el.querySelector('[data-cer-stop]').textContent = 'Kết thúc';
+    const meLine = ceremony.el.querySelector('[data-cer-me]');
+    meLine.textContent = 'Đang ghi nhận điểm danh của bạn...';
+    meLine.className = 'cer-me';
+    // xếp đội hình: CEO lên bục, mọi người thành hàng trước cột cờ
+    const people = agents.filter((a) => !a.visitor);
+    const ceo = people.find((a) => a.s.code === 'KA000') || people.find((a) => a.home === 'ceo');
+    const crowd = agents.filter((a) => a !== ceo);
+    const slots = slotsFor(crowd.length);
+    people.forEach((a) => { a.atPlaza = false; });
+    unblock(PLAZA.podium[0] - 0.6, PLAZA.podium[1] - 0.6, PLAZA.podium[0] + 0.1, PLAZA.podium[1] + 0.1);
+    if (ceo) walk(ceo, PLAZA.podium[0] - 0.55, PLAZA.podium[1] - 0.55, { stay: Infinity, then: (a) => { a.state = 'cer'; a.atPlaza = true; setPose(a, 'stand'); a.flip.setAttribute('transform', ''); renderRoll(); } });
+    crowd.forEach((a, k) => {
+      const [sx, sy] = slots[k];
+      const ok = walk(a, sx, sy, { stay: Infinity, then: (b) => { b.state = 'cer'; b.atPlaza = true; setPose(b, 'back'); renderRoll(); } });
+      if (!ok) { a.x = sx; a.y = sy; a.state = 'cer'; a.atPlaza = true; setPose(a, 'back'); placeDynamic(a); }
+    });
+    // ai ở xa thì đi nhanh hơn để có mặt đủ trong ~7 giây đầu
+    agents.forEach((a) => { if (a.state === 'walk') a.speed = Math.max(3.6, pathLen(a) / 6.5); });
+    flyTo(PLAZA.cx + 1.6, PLAZA.cy + 1.6, mobile ? 1.05 : 1.45, 1400, mobile ? 0 : -0.14);
+    setFlag(0);
+    renderRoll();
+    const j = await checkinApi('checkin');
+    if (j && j.checkins && typeof j.checkins === 'object') checkins = Array.isArray(j.checkins) ? {} : j.checkins;
+    if (j && j.ok) {
+      meLine.textContent = j.already ? `Bạn đã điểm danh hôm nay lúc ${j.time}.` : `Đã điểm danh cho bạn lúc ${j.time} (lưu trong Nhật ký thao tác).`;
+      meLine.classList.add('ok');
+    } else {
+      meLine.textContent = (j && j.msg) || 'Chưa lưu được điểm danh.';
+      meLine.classList.add('err');
+    }
+    renderRoll();
+  }
+  function setFlag(p) {
+    const y = flagParts.bottom + (flagParts.top - flagParts.bottom) * p;
+    const [fx, fy] = PLAZA.flag;
+    const [bx] = iso(fx, fy, 0.48);
+    flagParts.g.setAttribute('transform', `translate(${(bx + 2.6).toFixed(1)},${y.toFixed(1)})`);
+  }
+  function ceremonyTick(dt) {
+    if (!ceremony.on) return;
+    ceremony.t += dt;
+    const t = ceremony.t, left = Math.max(0, Math.ceil(CER_SECONDS - t));
+    ceremony.el.querySelector('[data-cer-time]').textContent = left;
+    ceremony.el.querySelector('[data-cer-bar]').style.width = Math.min(100, t / CER_SECONDS * 100) + '%';
+    const phase = t < 8 ? 'Tập trung tại sân chào cờ' : t < 22 ? 'Nghiêm! Chào cờ – chào!' : 'Điểm danh';
+    ceremony.el.querySelector('[data-cer-phase]').textContent = phase;
+    setFlag(Math.max(0, Math.min(1, (t - 8) / 14)));
+    if (t >= 22) {
+      const people = agents.filter((a) => !a.visitor).length;
+      const want = Math.min(people, Math.floor((t - 22) / 7.5 * people) + 1);
+      if (want !== ceremony.called) {
+        ceremony.called = want; renderRoll();
+        const li = cerList.children[want - 1]; if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    if (t >= CER_SECONDS) finishCeremony();
+  }
+  function finishCeremony() {
+    if (!ceremony.on) return;
+    ceremony.on = false; ceremony.done = true;
+    ceremony.btn.disabled = false;
+    stage.classList.remove('ceremony-on');
+    ceremony.el.classList.add('finished');
+    ceremony.el.querySelector('[data-cer-phase]').textContent = 'Kết thúc lễ chào cờ';
+    ceremony.el.querySelector('[data-cer-time]').textContent = '0';
+    ceremony.el.querySelector('[data-cer-stop]').textContent = 'Đóng';
+    ceremony.called = agents.length; renderRoll();
+    setFlag(1);
+    block(PLAZA.podium[0] - 0.35, PLAZA.podium[1] - 0.25, PLAZA.podium[0] + 0.35, PLAZA.podium[1] + 0.25);
+    agents.forEach((a, k) => {
+      a.atPlaza = false;
+      a.speed = a.me ? 4 : 2.6;
+      if (a.me) { a.state = 'idle'; a.wait = Infinity; setPose(a, 'stand'); return; }
+      setTimeout(() => goHome(a), 600 + k * 220);
+    });
+  }
+  ceremony.btn.addEventListener('click', startCeremony);
+  ceremony.el.querySelector('[data-cer-stop]').addEventListener('click', () => {
+    if (ceremony.on) finishCeremony();
+    else ceremony.el.hidden = true;
+  });
+
+  // =====================================================================
+  // VÒNG LẶP HOẠT CẢNH
+  // =====================================================================
   let last = performance.now();
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function step(a, dt) {
+    if (a.state === 'walk' && a.path.length) {
+      const [tx, ty] = a.path[0];
+      const dx = tx - a.x, dy = ty - a.y, dist = Math.hypot(dx, dy), st = a.speed * dt;
+      if (dist <= st) { a.x = tx; a.y = ty; a.path.shift(); } else { a.x += dx / dist * st; a.y += dy / dist * st; }
+      turn(a, dx, dy);
+      setPose(a, dx + dy < -0.01 ? 'back' : 'stand');
+      placeDynamic(a);
+      if (!a.path.length) arrive(a);
+    } else if (a.state === 'idle' && a.wait !== Infinity) {
+      a.wait -= dt;
+      if (a.wait <= 0) goHome(a);
+    }
+  }
   function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    // nhân vật của tôi
-    if (me.path.length) {
-      const [tx, ty] = me.path[0];
-      const dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy), step = 4.2 * dt;
-      if (dist <= step) { me.x = tx; me.y = ty; me.path.shift(); } else { me.x += dx / dist * step; me.y += dy / dist * step; }
-      if (dx - dy !== 0) me.body.setAttribute('transform', `scale(${dx - dy < 0 ? -1 : 1},1)`);
-      placeDynamic(me.g, me.x, me.y);
-      if (!me.path.length) { me.g.classList.remove('walking'); setTimeout(() => marker.setAttribute('opacity', 0), 400); }
+    if (camAnim) {
+      const k = Math.min(1, (now - camAnim.t0) / camAnim.ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      cam.s = camAnim.from.s + (camAnim.to.s - camAnim.from.s) * e;
+      cam.tx = camAnim.from.tx + (camAnim.to.tx - camAnim.from.tx) * e;
+      cam.ty = camAnim.from.ty + (camAnim.to.ty - camAnim.from.ty) * e;
+      apply();
+      if (k >= 1) camAnim = null;
     }
-    // nhân viên đi lại
-    if (!reduceMotion) for (const w of walkers) {
-      const a = w.route[w.seg], b = w.route[(w.seg + 1) % w.route.length];
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      w.t += (1.3 * dt) / len;
-      if (w.t >= 1) { w.t = 0; w.seg = (w.seg + 1) % w.route.length; }
-      w.x = a[0] + (b[0] - a[0]) * w.t; w.y = a[1] + (b[1] - a[1]) * w.t;
-      placeDynamic(w.g, w.x, w.y);
-    }
+    for (const a of agents) step(a, reduceMotion && !a.me && !ceremony.on ? 0 : dt);
+    if (!reduceMotion) wander(dt);
+    ceremonyTick(dt);
+    if (!reduceMotion) kois.forEach((k) => {
+      k.ph += dt * 0.25;
+      const x = k.x + Math.cos(k.ph) * k.r, y = k.y + Math.sin(k.ph) * k.r * 0.6;
+      const [sx, sy] = iso(x, y, -0.7);
+      const ang = Math.atan2(Math.cos(k.ph) * k.r * 0.6 * TH, -Math.sin(k.ph) * k.r * TW) * 180 / Math.PI;
+      k.g.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(.9,.6)`);
+    });
+    if (popAgent) positionPop();
     requestAnimationFrame(tick);
   }
 
   fit();
-  // ?u=<username>: làm nổi bật và đưa camera tới chỗ ngồi của nhân sự đó (dùng từ trang hồ sơ)
+  // ?u=<username>: đưa camera tới nhân sự đó (dùng từ trang hồ sơ)
   (() => {
     const u = new URLSearchParams(window.location.search).get('u');
     if (!u) return;
-    const node = Array.from(svg.querySelectorAll('.npc.clickable')).find((n) => n.dataset.username === u);
-    if (!node) {
-      const s = STAFF.find((x) => x.username === u);
-      const room = s && rooms.find((r) => r.def.id === roomOfStaff(s));
-      if (room) openRoom(room);
-      return;
-    }
-    el('ellipse', { cx: 0, cy: 0, rx: 18, ry: 9, class: 'focus-ring' }, node);
-    node.classList.add('focused');
-    const rr = stage.getBoundingClientRect();
-    cam.s = fitS * (mobile ? 1.3 : 1.7);
-    const [sx, sy] = iso(parseFloat(node.dataset.wx), parseFloat(node.dataset.wy));
-    cam.tx = rr.width / 2 - sx * cam.s;
-    cam.ty = rr.height * 0.66 - sy * cam.s;
+    const a = agents.find((x) => !x.visitor && x.s.username === u);
+    if (!a) return;
+    a.g.classList.add('focused');
+    el('ellipse', { cx: 0, cy: 0, rx: 18, ry: 9, class: 'focus-ring' }, a.g).parentNode.insertBefore(a.g.lastChild, a.g.firstChild);
+    const r = stage.getBoundingClientRect();
+    cam.s = clampScale(fitS * (mobile ? 1.4 : 2.2));
+    const [sx, sy] = iso(a.x, a.y);
+    cam.tx = r.width / 2 - sx * cam.s; cam.ty = r.height * 0.6 - sy * cam.s;
     apply();
-    showPop(node);
+    setTimeout(() => showPop(a), 50);
   })();
   document.getElementById('office-loading')?.remove();
   stage.classList.add('ready');
   requestAnimationFrame(tick);
 
+  // Đồng hồ trên thanh đầu trang
+  (() => {
+    const c = document.querySelector('[data-clock]');
+    if (!c) return;
+    const tz = c.dataset.tz || undefined;
+    const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    const upd = () => {
+      const now = new Date();
+      let parts;
+      try { parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour12: false, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(now).map((p) => [p.type, p.value])); } catch (e) { parts = null; }
+      if (!parts) return;
+      const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
+      c.querySelector('[data-clock-time]').textContent = `${parts.hour === '24' ? '00' : parts.hour}:${parts.minute}:${parts.second}`;
+      c.querySelector('[data-clock-date]').textContent = `${days[wd]}, ${parts.day}/${parts.month}/${parts.year}`;
+    };
+    upd(); setInterval(upd, 1000);
+  })();
+
   // để kiểm thử / gỡ lỗi
-  window.KAOffice = { walkTo, openRoom: (id) => { const r = rooms.find((x) => x.def.id === id); if (r) openRoom(r); }, fit };
+  window.KAOffice = {
+    walkTo: (x, y) => walk(ME, x, y, { stay: Infinity, marker: true }),
+    openRoom: (id) => { const r = id === 'sanco' ? sanco : R[id]; if (r) openRoom(r); },
+    startCeremony, finishCeremony, fit, agents, focus: (u) => { const a = agents.find((x) => x.s.username === u || x.s.code === u); if (a) focusAgent(a); },
+    _fp: findPath,
+    state: () => ({ staff: STAFF.length, agents: agents.length, ceremony: ceremony.on, t: ceremony.t }),
+  };
 })();

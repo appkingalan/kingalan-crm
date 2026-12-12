@@ -27,6 +27,27 @@ return [
         ],
         'links' => [['Dữ liệu các phân hệ', 'du-lieu', []]],
     ],
+    'office' => [
+        'title' => 'Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh',
+        'for' => 'Mọi người dùng',
+        'what' => 'Trang chủ là khuôn viên 3D của KINGALAN GROUP: toà KINGALAN (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique, cánh ALAN Farm, các phòng ban, kho vận, khu thư giãn và sân chào cờ. Mỗi nhân sự thật trong danh sách Nhân sự là một nhân vật ngồi ở phòng ban của mình.',
+        'steps' => [
+            'Nhấp lên sân hoặc vào một phòng: nhân vật của bạn đi tới đó (tự tìm đường qua cửa). Kéo để di chuyển góc nhìn, cuộn chuột hoặc chụm 2 ngón trên điện thoại để phóng to, nút tròn để về góc nhìn ban đầu.',
+            'Nhấp vào nhãn phòng ban: xem số nhân sự, ai đang trực tuyến, rồi "Vào phòng" (mở phân hệ), "Nhắn phòng", "Gọi họp" (tạo lịch họp thật) hoặc "Đi tới đây".',
+            'Nhấp vào một nhân viên: xem chức vụ, phòng ban, trạng thái trực tuyến, rồi "Hồ sơ", "Nhắn tin" (mở tin nhắn riêng), "Giao việc" (mở biểu mẫu công việc đã điền sẵn người nhận) hoặc "Gọi lại đây" (nhân viên đi tới chỗ bạn).',
+            'Bấm "Chào cờ · điểm danh": mọi người tập trung ở sân chào cờ, CEO đứng bục, cờ được kéo lên, lễ kéo dài 30 giây. Hệ thống điểm danh cho tài khoản của bạn và hiện danh sách ai đã điểm danh hôm nay.',
+            'Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".',
+        ],
+        'auto' => [
+            'Nhân viên tự đứng dậy sang phòng khác rồi quay về chỗ ngồi; nhân sự mới thêm vào danh sách Nhân sự tự có nhân vật và chỗ ngồi theo phòng ban.',
+            'Điểm danh lưu vào Nhật ký thao tác (mỗi tài khoản 1 lần mỗi ngày), xem lại ở Cài đặt hệ thống > Nhật ký thao tác.',
+        ],
+        'note' => [
+            'Chỉ hiện nhân sự thật, không có tên giả. Nhân sự chưa gán phòng ban ngồi ở Khu làm việc chung.',
+            'Danh sách điểm danh chỉ đánh dấu "Đã điểm danh" cho người thật sự đã bấm Chào cờ hôm nay bằng tài khoản của mình; người chưa có tài khoản hiện "Chưa có tài khoản".',
+        ],
+        'links' => [['Lịch làm việc', 'lich-lam-viec', []], ['Nhật ký thao tác', 'nhat-ky', []]],
+    ],
     'tong-quan' => [
         'title' => 'Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)',
         'for' => 'CEO, CFO, quản lý',

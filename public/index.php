@@ -140,6 +140,19 @@ if ($page === 'game-api') {
     exit;
 }
 
+// Trung tâm điều hành: điểm danh chào cờ (POST + CSRF, theo tài khoản đang đăng nhập; mỗi ngày 1 lần) và danh sách đã điểm danh hôm nay.
+if ($page === 'chao-co-api') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($method !== 'POST' || !csrf_valid()) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'msg' => 'Phiên làm việc đã hết hạn, tải lại trang.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $res = ($_POST['action'] ?? '') === 'checkin' ? Office::checkin($user) : ['ok' => true, 'checkins' => Office::checkins()];
+    echo json_encode($res, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // Dữ liệu thật: danh sách / thêm / sửa / xoá, tài khoản, chat, thông báo + kiểm tra quyền.
 require APP_PATH . '/routes.php';
 

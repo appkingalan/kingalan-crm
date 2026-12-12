@@ -9,13 +9,14 @@ if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Per
         $today = null;
     }
 }
-$rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page']), 'iconSvg' => icon($r['icon'], 'ico sm')], $nav['rooms']);
+$rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'], $r['q'] ?? []), 'iconSvg' => icon($r['icon'], 'ico sm')], $nav['rooms']);
+$ceremony = Office::nextCeremony();
 ?>
 <section class="office" id="office" data-user="<?= e($user['name']) ?>">
     <div class="office-stage" id="office-stage">
-        <svg id="office-scene" class="office-scene" role="img" aria-label="Văn phòng ảo 3D KING ALAN"></svg>
+        <svg id="office-scene" class="office-scene" role="img" aria-label="Trung tâm điều hành KINGALAN – khuôn viên 3D"></svg>
         <div class="office-labels" id="office-labels"></div>
-        <div class="office-loading" id="office-loading">Đang dựng văn phòng...</div>
+        <div class="office-loading" id="office-loading">Đang dựng Trung tâm điều hành...</div>
     </div>
 
     <!-- Lịch làm việc hôm nay -->
@@ -42,8 +43,25 @@ $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'])
 
     <!-- Hướng dẫn thao tác -->
     <div class="widget hint" id="office-hint">
-        <p><?= icon('mouse', 'ico sm gold') ?><b>Di chuyển:</b> Nhấp vào vị trí để đến</p>
-        <p><?= icon('hand', 'ico sm gold') ?><b>Tương tác:</b> Nhấp vào nhân vật / khu vực để trò chuyện</p>
+        <p><?= icon('mouse', 'ico sm gold') ?><b>Di chuyển:</b> Nhấp vào sân / phòng để nhân vật của bạn đi tới</p>
+        <p><?= icon('hand', 'ico sm gold') ?><b>Tương tác:</b> Nhấp vào nhân viên hoặc nhãn phòng ban</p>
+    </div>
+
+    <!-- Lễ chào cờ + điểm danh (30 giây) -->
+    <button class="flag-btn" type="button" id="flag-btn"><?= icon('flag', 'ico sm') ?><span>Chào cờ · điểm danh</span></button>
+    <div class="ceremony" id="ceremony" hidden>
+        <header>
+            <span class="cer-ico"><?= icon('flag') ?></span>
+            <div><strong>Lễ chào cờ · điểm danh</strong><small data-cer-phase>Tập trung tại sân chào cờ</small></div>
+            <span class="cer-time" data-cer-time>30</span>
+        </header>
+        <div class="cer-bar"><i data-cer-bar></i></div>
+        <p class="cer-me" data-cer-me></p>
+        <ul class="cer-list" data-cer-list></ul>
+        <footer>
+            <span data-cer-sum></span>
+            <button type="button" class="btn-ghost sm" data-cer-stop>Kết thúc</button>
+        </footer>
     </div>
 
     <!-- Điều khiển góc nhìn -->
@@ -66,28 +84,45 @@ $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'])
             <a class="btn-gold" data-room-link href="#">Vào phòng <?= icon('arrow-right', 'ico sm') ?></a>
             <button class="btn-ghost" type="button" data-room-chat><?= icon('chat', 'ico sm') ?> Nhắn phòng</button>
             <button class="btn-ghost" type="button" data-room-meet><?= icon('video', 'ico sm') ?> Gọi họp</button>
+            <button class="btn-ghost" type="button" data-room-go><?= icon('mouse', 'ico sm') ?> Đi tới đây</button>
+            <button class="btn-gold wide" type="button" data-room-flag hidden><?= icon('flag', 'ico sm') ?> Bắt đầu chào cờ · điểm danh</button>
         </div>
     </aside>
 
-    <!-- Bong bóng khi nhấp vào nhân vật -->
+    <!-- Thẻ thông tin khi nhấp vào nhân viên -->
     <div class="npc-pop" id="npc-pop" hidden>
-        <strong data-npc-name></strong><small data-npc-role></small>
-        <p data-npc-say></p>
-        <div><button type="button" class="btn-gold sm" data-npc-chat><?= icon('chat', 'ico sm') ?> Trò chuyện</button></div>
+        <button class="icon-btn xs close" type="button" data-npc-close aria-label="Đóng"><?= icon('x', 'ico sm') ?></button>
+        <div class="npc-head">
+            <span class="npc-ava" data-npc-ava></span>
+            <div><strong data-npc-name></strong><small data-npc-role></small></div>
+        </div>
+        <p class="npc-meta" data-npc-say></p>
+        <div class="npc-actions">
+            <a class="btn-ghost sm" data-npc-profile href="#"><?= icon('user', 'ico sm') ?> Hồ sơ</a>
+            <button type="button" class="btn-ghost sm" data-npc-chat><?= icon('chat', 'ico sm') ?> Nhắn tin</button>
+            <a class="btn-ghost sm" data-npc-task href="#"><?= icon('assign', 'ico sm') ?> Giao việc</a>
+            <button type="button" class="btn-gold sm" data-npc-call><?= icon('hand', 'ico sm') ?> Gọi lại đây</button>
+        </div>
     </div>
 
     <script type="application/json" id="office-data"><?= json_encode([
         'rooms'  => $rooms,
-        'user'   => ['name' => $user['name'], 'initials' => $user['initials']],
+        'user'   => ['name' => $user['name'], 'initials' => $user['initials'], 'username' => $user['username'] ?? ''],
         'assets' => [
             'kaMark' => asset('img/ka-mark-light.png'),
-            'qp'     => asset('img/qp-cosmetique.png'),
-            'farm'   => asset('img/alan-farm.png'),
         ],
         // Nhân sự thật từ CSDL (rỗng nếu chưa có dữ liệu: bàn làm việc để trống, không hiện tên giả).
         'staff'   => array_map(static fn (array $s): array => $s + ['room' => office_room_of($s['department'] ?? null, $s['position'] ?? null, $s['code'] ?? null)['id']],
             (class_exists('Live') && method_exists('Live', 'staff')) ? Live::staff() : []),
+        'checkins'  => Office::checkins(),
+        'ceremony'  => $ceremony,
+        'ceremonyNewUrl' => url('ql', ['e' => 'events', 'new' => 1, 'title' => 'Lễ chào cờ đầu tuần', 'kind' => 'Sự kiện', 'location' => 'Sân chào cờ', 'attendees' => 'Toàn công ty']),
         'chatUrl' => url('chat'),
+        'chatApi' => url('chat-api'),
+        'apiUrl'  => url('chao-co-api'),
+        'profileUrl' => url('ho-so'),
+        'taskUrl' => url('ql', ['e' => 'tasks', 'new' => 1]),
         'meetUrl' => url('ql', ['e' => 'events', 'new' => 1, 'kind' => 'Họp']),
+        'logUrl'  => url('nhat-ky'),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </section>
