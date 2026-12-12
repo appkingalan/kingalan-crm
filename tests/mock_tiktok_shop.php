@@ -147,6 +147,11 @@ switch ($path) {
             ['id' => 'IK1', 'seller_sku' => 'IMG-1', 'sales_attributes' => [['name' => 'Loại', 'value_name' => 'Gói', 'sku_img' => $img('goi')]]],
             ['id' => 'IK2', 'seller_sku' => 'IMG-2', 'sales_attributes' => [['name' => 'Loại', 'value_name' => 'Hộp']]],
         ]]);
+    case '/order/202309/orders/search': // đối chiếu: TikTok có 2 đơn hôm qua (CK1, CK2)
+        $all = [['id' => 'CK1', 'status' => 'COMPLETED', 'create_time' => strtotime('yesterday 10:00'), 'payment' => ['original_total_product_price' => '50000', 'seller_discount' => '0', 'platform_discount' => '0', 'total_amount' => '50000'], 'line_items' => []],
+            ['id' => 'CK2', 'status' => 'COMPLETED', 'create_time' => strtotime('yesterday 11:00'), 'payment' => ['original_total_product_price' => '60000', 'seller_discount' => '0', 'platform_discount' => '0', 'total_amount' => '60000'], 'line_items' => []]];
+        $in = array_values(array_filter($all, static fn ($o) => $o['create_time'] >= (int) ($body['create_time_ge'] ?? 0) && $o['create_time'] < (int) ($body['create_time_lt'] ?? PHP_INT_MAX)));
+        $out(['orders' => array_slice($in, 0, (int) ($q['page_size'] ?? 100)), 'total_count' => count($in), 'next_page_token' => '']);
     case '/order/202309/orders': // chi tiết đơn (lấy GMV): G3 coi như TikTok không trả
         $out(['orders' => array_values(array_map(static fn ($id) => ['id' => $id, 'status' => 'COMPLETED', 'payment' => ['original_total_product_price' => '100000', 'seller_discount' => '10000', 'platform_discount' => '5000', 'total_amount' => '85000']],
             array_filter(explode(',', (string) ($q['ids'] ?? '')), static fn ($id) => $id !== 'G3')))]);

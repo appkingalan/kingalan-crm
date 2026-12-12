@@ -65,6 +65,12 @@ final class AutoSync
             }
             if (TikTokShop::configured()) {
                 try {
+                    foreach (TikTokShop::shops() as $shop) { // tự đối chiếu số đơn với TikTok, thiếu thì tải lại
+                        if (time() < $deadline - 30) {
+                            $c = TikTokShop::selfCheck(TikTokShop::freshShop((string) $shop['shop_id']), $deadline - 20);
+                            $out[] = 'Đối chiếu ' . $shop['shop_name'] . ': ' . ($c['bad'] ?? [] ? 'lệch ' . implode(', ', $c['bad']) : 'khớp');
+                        }
+                    }
                     TikTokShop::rebuildSkuStats(); // số bán 30 ngày từng SKU cho Sản phẩm / SKU
                     ProductImages::apply(); // ảnh mới lấy từ TikTok => gán cho sản phẩm
                 } catch (Throwable $e) {

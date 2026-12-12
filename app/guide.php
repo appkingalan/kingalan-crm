@@ -231,6 +231,7 @@ return [
             'Sau khi kết nối, bấm Đồng bộ để lấy đơn và sản phẩm. Máy chủ tự đồng bộ định kỳ nếu đã cài lịch chạy (xem tài liệu triển khai).',
             'Tổng quan TMĐT: doanh thu 30 ngày, tỷ trọng theo sàn, trạng thái từng sàn.',
             'Trang TikTok Shop, ô Đơn hôm nay: GMV tính như Seller Center (tiền hàng sau mọi giảm giá, chưa gồm phí ship, gồm cả đơn huỷ sau khi đặt) và khách trả (không tính đơn huỷ).',
+            'App tự đối chiếu mỗi giờ: so số đơn từng ngày (7 ngày qua + hôm nay) với TikTok, thiếu đơn thì tự tải lại cả ngày; vẫn lệch thì báo admin. Kết quả hiện ngay dưới các ô số trên trang TikTok Shop.',
             'Chăm sóc khách hàng: tạo yêu cầu hỗ trợ, giao cho nhân viên, cập nhật đến khi Đã xử lý.',
             'Quảng cáo TikTok (GMV Max): kết nối tài khoản quảng cáo, chọn khoảng ngày rồi bấm Xem. Bảng Chiến dịch so chi QC với đơn thực trong CRM; lọc Đang lỗ / Lãi mỏng / Lãi tốt / Nên tăng, bấm tiêu đề cột để sắp xếp.',
             'Sửa ngân sách ngày, ROI mục tiêu, Tạm dừng / Bật ngay trên bảng (quản lý trở lên, tối đa 6 lần mỗi chiến dịch mỗi ngày). Bảng Theo sản phẩm: chọn nhóm cho từng sản phẩm để chia doanh thu thực đúng chiến dịch.',

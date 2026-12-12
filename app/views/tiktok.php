@@ -59,6 +59,9 @@ TIKTOK_SERVICE_ID=</pre>
                 <div class="stat card"><small>Doanh thu 30 ngày</small><strong><?= e($short($stats['revenue_30d'])) ?></strong><span class="trend flat">không tính đơn huỷ</span></div>
                 <div class="stat card"><small>Sản phẩm đang bán</small><strong><?= number_format($stats['products'], 0, ',', '.') ?></strong><span class="trend <?= $stats['low_stock'] ? 'down' : 'flat' ?>"><?= (int) $stats['low_stock'] ?> sắp hết hàng</span></div>
             </div>
+            <?php foreach (TikTokShop::checkState() as $chk): if (empty($chk['at'])) { continue; } ?>
+                <p class="muted" style="margin:-6px 0 14px"><?= $chk['bad'] ? '<b class="bad">Số đơn chưa khớp TikTok: ' . e(implode(', ', $chk['bad'])) . '</b> (app đang tự tải lại)' : 'Đã đối chiếu với TikTok: số đơn ' . count($chk['days']) . ' ngày gần nhất khớp' ?> · lúc <?= e(date('H:i d/m', (int) $chk['at'])) ?></p>
+            <?php endforeach; ?>
         <?php endif; ?>
 
         <div class="card" style="margin-bottom:16px">
