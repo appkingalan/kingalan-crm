@@ -45,6 +45,7 @@ require APP_PATH . '/CsFacebook.php';
 require APP_PATH . '/AutoSync.php';
 require APP_PATH . '/CostRules.php';
 require APP_PATH . '/ProductImages.php';
+require APP_PATH . '/Avatar.php';
 
 load_env(BASE_PATH . '/.env');
 

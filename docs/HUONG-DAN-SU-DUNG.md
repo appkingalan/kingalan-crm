@@ -588,9 +588,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 2. Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.
 3. Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá).
 4. Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.
-5. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
-6. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
-7. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
+5. Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.
+6. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
+7. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
+8. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
 
 ### Lưu ý
 

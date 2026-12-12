@@ -153,6 +153,22 @@ if ($page === 'chao-co-api') {
     exit;
 }
 
+// Ảnh đại diện: xem (người đã đăng nhập) và tự đổi / bỏ ảnh của chính mình (POST + CSRF).
+if ($page === 'anh-dai-dien') {
+    Avatar::serve((string) ($_GET['u'] ?? ''));
+}
+if ($page === 'anh-dai-dien-luu') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($method !== 'POST' || !csrf_valid()) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'msg' => 'Phiên làm việc đã hết hạn, tải lại trang.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $res = ($_POST['action'] ?? '') === 'remove' ? Avatar::remove($user['username']) : Avatar::save($user['username'], $_FILES['file'] ?? []);
+    echo json_encode($res, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // Dữ liệu thật: danh sách / thêm / sửa / xoá, tài khoản, chat, thông báo + kiểm tra quyền.
 require APP_PATH . '/routes.php';
 

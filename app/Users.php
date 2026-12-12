@@ -74,6 +74,7 @@ final class Users
             'last_seen' => 'DATETIME NULL',
             'invite_token' => 'VARCHAR(64) NULL',
             'invite_expires' => 'DATETIME NULL',
+            'avatar' => 'VARCHAR(120) NULL',
         ];
         if (array_diff(array_keys($add), $cols) && (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
             $pdo->exec('CREATE TABLE IF NOT EXISTS bak_users_' . date('Ymd_His') . ' AS SELECT * FROM users'); // sao lưu trước khi đổi bảng

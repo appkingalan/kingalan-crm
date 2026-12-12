@@ -121,6 +121,26 @@ h=get('?p=nhat-ky'); ok('điểm danh chào cờ' in h,'check-in visible in acti
 h=get('?p=office'); ok('"checkins":{"hoang"' in h,'office shows today check-ins')
 ok('js/office.js' in h and 'art-world' not in h,'office: default view = crisp vector campus')
 h3=get('?p=office&view=anh'); ok('office-art.js' in h3 and 'art-world' in h3,'office: ?view=anh keeps design-image view')
+# ảnh đại diện: tải lên (multipart) -> hiện ở thanh trên + hồ sơ; ảnh giả bị từ chối; bỏ ảnh
+import zlib, struct, uuid
+def _png(w,h):
+    raw=b''.join(b'\x00'+bytes([200,150,40])*w for _ in range(h))
+    ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+    return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b'')
+def _up(fields,fname,data):
+    bd=uuid.uuid4().hex; body=b''
+    for k,v in fields.items(): body+=f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+    body+=f'--{bd}\r\nContent-Disposition: form-data; name="file"; filename="{fname}"\r\nContent-Type: image/png\r\n\r\n'.encode()+data+f'\r\n--{bd}--\r\n'.encode()
+    rq=urllib.request.Request(B+'?p=anh-dai-dien-luu',body,{'Content-Type':'multipart/form-data; boundary='+bd})
+    return json.loads(op.open(rq).read().decode())
+hp=get('?p=ho-so'); t=tok(hp)
+j=_up({'_csrf':t},'a.png',b'<?php echo 1; ?>'); ok(not j.get('ok'),'avatar: non-image rejected')
+j=_up({'_csrf':t},'a.png',_png(60,40)); ok(j.get('ok') and 'anh-dai-dien' in (j.get('url') or ''),'avatar: upload saved')
+hp=get('?p=ho-so'); ok('profile-photo' in hp and 'avatar has-img' in hp and 'data-avatar-open' in hp,'avatar: shown in header + profile, change button')
+m=re.search(r'src="([^"]*anh-dai-dien[^"]*)"',hp); img=op.open(B+m.group(1).replace('&amp;','&').lstrip('/').replace('index.php','')).read() if m else b''
+ok(img[:2]==b'\xff\xd8' or img[:4]==b'\x89PNG','avatar: image served')
+r,u=post('?p=anh-dai-dien-luu',{'action':'remove'},hp); ok('"ok":true' in r and 'profile-photo' not in get('?p=ho-so'),'avatar: removed')
+j=_up({'_csrf':t},'a.png',_png(50,50)); ok(j.get('ok'),'avatar: re-upload')
 # Đăng xuất, đăng nhập lại: dữ liệu vẫn còn
 post('?p=logout',{},h); h=get('?p=login'); ok('name="password"' in h,'logged out')
 post('?p=login',{'username':'hoang','password':'matkhau123'},h)
