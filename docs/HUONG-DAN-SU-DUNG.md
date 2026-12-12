@@ -384,7 +384,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 10. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
 11. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
 12. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
-13. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
+13. Mở "Hoa hồng affiliate": danh sách creator ĐANG HỢP TÁC trên TikTok Shop (có đơn trong kỳ hoặc đang làm mẫu thử đã duyệt) với % hoa hồng đang hưởng, hoa hồng hưởng / đã quyết toán, doanh số, số đơn, hợp tác từ ngày nào và bao lâu, tình trạng (Đang bán / Chậm lại / Đang làm mẫu / Ngừng). Tìm theo creator, lọc tình trạng, bấm tiêu đề cột để xếp, bấm creator để xem chi tiết.
+14. Cuối trang Hoa hồng affiliate là hoa hồng booking KOL nhập tay: phải trả, đã trả, còn lại.
 
 ### Hệ thống tự làm
 
