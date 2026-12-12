@@ -1,7 +1,7 @@
 <?php
 /**
  * @var bool $configured @var ?string $flash @var ?string $dbError
- * @var array $shops @var ?array $stats @var array $orders @var array $lowStock
+ * @var array $shops @var string $continue @var ?array $stats @var array $orders @var array $lowStock
  */
 $money = static fn(float $v): string => number_format($v, 0, ',', '.') . ' ₫';
 $short = static function (float $v): string {
@@ -19,9 +19,10 @@ $short = static function (float $v): string {
         <div>
             <nav class="crumbs"><a href="<?= e(url()) ?>">Văn phòng ảo 3D</a> <?= icon('chevron-right', 'ico xs') ?> <a href="<?= e(url('tmdt')) ?>">Thương mại điện tử</a> <?= icon('chevron-right', 'ico xs') ?> <span>Shopee</span></nav>
             <h1>Kết nối Shopee</h1>
-            <p>Đơn hàng và sản phẩm thật lấy trực tiếp từ Shopee Seller qua Shopee Open Platform.</p>
+            <p>Đơn hàng, sản phẩm, tồn kho và tiền về ví thật lấy trực tiếp từ Shopee Seller Centre qua Shopee Open Platform (không qua BigSeller). Tự cập nhật mỗi 10 phút.</p>
         </div>
         <div class="page-actions">
+            <a class="btn-ghost" href="<?= e(url('shopee-ads')) ?>"><?= icon('megaphone', 'ico sm') ?>Quảng cáo Shopee</a>
             <?php if ($configured && !$dbError): ?>
                 <form method="post" action="<?= e(url('shopee-connect')) ?>">
                     <?= csrf_field() ?>
@@ -37,17 +38,16 @@ $short = static function (float $v): string {
     <?php if (!$configured): ?>
         <div class="card" style="max-width:760px">
             <h3 class="card-title"><?= icon('link', 'ico sm') ?> Chưa cấu hình Shopee</h3>
-            <p class="muted">Cần thêm 3 dòng sau vào file <b>.env</b> trên server (aaPanel &gt; Files &gt; /www/wwwroot/app.kingalan.com.vn/.env), lấy số từ open.shopee.com &gt; App Management:</p>
+            <p class="muted">Cần thêm các dòng sau vào file <b>.env</b> trên server (aaPanel &gt; Files &gt; /www/wwwroot/app.kingalan.com.vn/.env), lấy ở open.shopee.com &gt; App Management &gt; app của mình:</p>
             <pre style="white-space:pre-wrap;background:rgba(0,0,0,.25);padding:12px;border-radius:10px">SHOPEE_PARTNER_ID=
 SHOPEE_PARTNER_KEY=
 SHOPEE_ENV=live</pre>
-            <p class="muted">Trên open.shopee.com, mục Test Redirect URL Domain và Live Redirect URL Domain điền: <b><?= e(rtrim((string) env('APP_URL', 'https://app.kingalan.com.vn'), '/')) ?>/</b></p>
+            <p class="muted">Trên open.shopee.com: bật quyền Order, Product, Payment, Ads cho app; Test và Live Redirect URL Domain điền <b><?= e(rtrim((string) env('APP_URL', 'https://app.kingalan.com.vn'), '/')) ?>/</b></p>
         </div>
     <?php elseif (!$shops && !$dbError): ?>
         <div class="card" style="max-width:760px">
             <h3 class="card-title"><?= icon('link', 'ico sm') ?> Chưa có shop nào được kết nối</h3>
-            <p class="muted">Bấm <b>Kết nối shop Shopee</b> ở góc trên, đăng nhập bằng tài khoản Shopee Seller của shop rồi bấm <b>Xác nhận uỷ quyền</b>. Mỗi shop làm 1 lần; nhiều shop thì lặp lại.</p>
-            <p class="muted">Chế độ: <b><?= Shopee::mode() === 'test' ? 'Thử nghiệm (sandbox)' : 'Chính thức (live)' ?></b></p>
+            <p class="muted">Bấm <b>Kết nối shop Shopee</b> ở góc trên, đăng nhập bằng tài khoản chủ shop Shopee rồi bấm <b>Xác nhận uỷ quyền</b>. Mỗi shop làm 1 lần; nhiều shop thì lặp lại. Chế độ: <b><?= Shopee::mode() === 'test' ? 'Thử nghiệm (sandbox)' : 'Chính thức (live)' ?></b>.</p>
         </div>
     <?php endif; ?>
 
@@ -68,7 +68,7 @@ SHOPEE_ENV=live</pre>
                     <thead><tr><th>Shop</th><th>Đồng bộ đơn tới</th><th>Sản phẩm cập nhật</th><th>Trạng thái</th><th></th></tr></thead>
                     <tbody>
                     <?php foreach ($shops as $s): ?>
-                        <?php $expired = (int) $s['refresh_expires_at'] < time(); ?>
+                        <?php $expired = (int) $s['refresh_expires_at'] > 0 && (int) $s['refresh_expires_at'] < time(); ?>
                         <tr>
                             <td><strong><?= e($s['shop_name'] ?: 'Shop ' . $s['shop_id']) ?></strong><br><small class="muted">ID <?= e($s['shop_id']) ?><?= $s['region'] ? ' · ' . e($s['region']) : '' ?></small></td>
                             <td><?= $s['orders_synced_to'] ? e(date('H:i d/m/Y', (int) $s['orders_synced_to'])) : 'Chưa đồng bộ' ?></td>
@@ -81,7 +81,8 @@ SHOPEE_ENV=live</pre>
                             <td style="white-space:nowrap">
                                 <form method="post" action="<?= e(url('shopee-sync')) ?>" style="display:inline" data-sync-form>
                                     <?= csrf_field() ?><input type="hidden" name="shop_id" value="<?= e($s['shop_id']) ?>">
-                                    <button type="submit" class="btn-gold">Đồng bộ ngay</button>
+                                    <input type="hidden" name="continue" value="<?= ($continue ?? '') === (string) $s['shop_id'] ? '1' : '0' ?>">
+                                    <button type="submit" class="btn-gold"<?= ($continue ?? '') === (string) $s['shop_id'] ? ' data-auto' : '' ?>>Đồng bộ ngay</button>
                                 </form>
                                 <form method="post" action="<?= e(url('shopee-disconnect')) ?>" style="display:inline" onsubmit="return confirm('Gỡ kết nối shop này khỏi CRM?')">
                                     <?= csrf_field() ?><input type="hidden" name="shop_id" value="<?= e($s['shop_id']) ?>">
@@ -127,15 +128,18 @@ SHOPEE_ENV=live</pre>
                 <ul class="side-list">
                     <?php if (!$lowStock): ?><li><small>Chưa có dữ liệu sản phẩm.</small></li><?php endif; ?>
                     <?php foreach ($lowStock as $p): ?>
-                        <li><strong><?= e(mb_strimwidth((string) $p['item_name'], 0, 60, '…')) ?></strong><small>Còn <?= (int) $p['stock'] ?><?= $p['item_sku'] ? ' · SKU ' . e($p['item_sku']) : '' ?><?= count($shops) > 1 ? ' · ' . e($p['shop_name']) : '' ?></small></li>
+                        <li><strong><?= e(mb_strimwidth((string) $p['title'], 0, 60, '…')) ?></strong><small>Còn <?= (int) $p['stock'] ?><?= $p['seller_sku'] ? ' · SKU ' . e($p['seller_sku']) : '' ?><?= count($shops) > 1 ? ' · ' . e($p['shop_name']) : '' ?></small></li>
                     <?php endforeach; ?>
                 </ul>
             </aside>
         </div>
         <script>
             document.querySelectorAll('[data-sync-form]').forEach((f) => f.addEventListener('submit', () => {
-                const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Đang đồng bộ… (có thể 1-2 phút)';
+                const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Đang đồng bộ…';
             }));
+            // Lượt trước chưa xong: tự chạy lượt tiếp.
+            const auto = document.querySelector('[data-sync-form] button[data-auto]');
+            if (auto) { setTimeout(() => auto.form.requestSubmit(), 800); }
         </script>
     <?php endif; ?>
 </section>

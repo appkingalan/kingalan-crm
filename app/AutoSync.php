@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Tự cập nhật TikTok Shop (đơn, SKU, tiền về ví) + Quảng cáo GMV Max, không cần bấm "Đồng bộ".
+ * Tự cập nhật TikTok Shop + Shopee (đơn, SKU, tiền về ví) và quảng cáo (GMV Max, Shopee Ads), không cần bấm "Đồng bộ".
  * - Cron bin/tiktok-sync.php (deploy tự cài crontab mỗi 10 phút) và
  * - dự phòng: ai đang mở CRM mà dữ liệu cũ hơn 10 phút thì chạy nền sau khi đã trả trang.
  * Khoá MySQL GET_LOCK để cron và web không chạy chồng nhau.
@@ -14,7 +14,7 @@ final class AutoSync
     public static function due(): bool
     {
         try {
-            return (TikTokShop::configured() || TikTokAds::configured())
+            return (TikTokShop::configured() || TikTokAds::configured() || Shopee::configured())
                 && time() - (int) Settings::get('tt_auto_at', '0') >= self::EVERY;
         } catch (Throwable) {
             return false;
@@ -81,18 +81,88 @@ final class AutoSync
                 }
                 self::cover(date('Y-m-d', strtotime('-2 day')));
             }
+            if (Shopee::configured()) {
+                $out = array_merge($out, self::runShopee($deadline));
+            }
         } finally {
             $pdo->query("SELECT RELEASE_LOCK('ka_tiktok_sync')");
         }
         return $out;
     }
 
-    /** Ngày sớm nhất đã có đủ số liệu quảng cáo (TikTok giữ số theo giờ tối đa ~30 ngày). */
-    private static function cover(?string $day = null): string
+    /** Shopee: đơn + SKU + tiền về ví từng shop, rồi quảng cáo 3 ngày gần nhất (theo ngày + theo giờ). */
+    private static function runShopee(int $deadline): array
     {
-        $cur = (string) Settings::get('tt_ads_cover', '');
+        $out = [];
+        foreach (Shopee::shops() as $shop) {
+            if (time() > $deadline - 20) {
+                break;
+            }
+            $id = (int) $shop['shop_id'];
+            try {
+                $r = Shopee::sync($id, max(20, min(600, $deadline - time() - 40)));
+                $out[] = 'Shopee ' . $shop['shop_name'] . ': ' . $r['orders'] . ' đơn, ' . $r['products'] . ' SKU, ' . $r['finance'] . ' dòng tiền về ví' . ($r['done'] ? '' : ' (còn tiếp lần sau)');
+            } catch (Throwable $e) {
+                $out[] = 'Shopee ' . $id . ' LỖI: ' . $e->getMessage();
+                continue;
+            }
+            if (time() > $deadline - 15) {
+                continue;
+            }
+            try {
+                $r = ShopeeAds::sync($id, 3);
+                $out[] = 'QC Shopee ' . $shop['shop_name'] . ': ' . $r['campaigns'] . ' chiến dịch, ' . $r['hours'] . ' dòng theo giờ';
+                self::cover(date('Y-m-d', strtotime('-2 day')), 'sp_ads_cover');
+            } catch (Throwable $e) {
+                $out[] = 'QC Shopee ' . $id . ' LỖI: ' . $e->getMessage();
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Shopee: chọn khoảng ngày chưa có số liệu quảng cáo (trong 90 ngày) => tải theo ngày từ Shopee rồi lưu DB.
+     */
+    public static function ensureShopeeAds(string $from): int
+    {
+        if (!Shopee::configured() || !($pdo = Users::pdo())) {
+            return 0;
+        }
+        $want = max($from, date('Y-m-d', strtotime('-90 day')));
+        $cover = self::cover(null, 'sp_ads_cover');
+        if ($cover !== '' && $want >= $cover) {
+            return 0;
+        }
+        $days = max(3, (int) floor((strtotime('today') - strtotime($want)) / 86400) + 1);
+        if ((int) $pdo->query("SELECT GET_LOCK('ka_tiktok_sync', 25)")->fetchColumn() !== 1) {
+            return 0;
+        }
+        @set_time_limit(300);
+        $ok = false;
+        try {
+            foreach (Shopee::shops() as $shop) {
+                try {
+                    ShopeeAds::sync((int) $shop['shop_id'], $days, $cover === '');
+                    $ok = true;
+                } catch (Throwable $e) {
+                    error_log('AutoSync Shopee ads: ' . $e->getMessage());
+                }
+            }
+            if ($ok) {
+                self::cover($want, 'sp_ads_cover');
+            }
+        } finally {
+            $pdo->query("SELECT RELEASE_LOCK('ka_tiktok_sync')");
+        }
+        return $ok ? $days : 0;
+    }
+
+    /** Ngày sớm nhất đã có đủ số liệu quảng cáo (TikTok giữ số theo giờ tối đa ~30 ngày). */
+    private static function cover(?string $day = null, string $key = 'tt_ads_cover'): string
+    {
+        $cur = (string) Settings::get($key, '');
         if ($day !== null && ($cur === '' || $day < $cur)) {
-            Settings::set('tt_ads_cover', $day);
+            Settings::set($key, $day);
             return $day;
         }
         return $cur;

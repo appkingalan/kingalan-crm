@@ -100,6 +100,21 @@ final class CostRules
             foreach ($pdo->query("SELECT seller_sku, sku_id, variant FROM tiktok_products WHERE variant <> ''")->fetchAll(PDO::FETCH_ASSOC) as $r) {
                 $map[mb_strtolower(trim((string) $r['seller_sku']) ?: (string) $r['sku_id'])] = (string) $r['variant'];
             }
+            try {
+                foreach ($pdo->query("SELECT seller_sku, sku_id, variant FROM shopee_products WHERE variant <> ''")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                    $map[mb_strtolower(trim((string) $r['seller_sku']) ?: (string) $r['sku_id'])] ??= (string) $r['variant'];
+                }
+                foreach ($pdo->query('SELECT items_json FROM shopee_orders ORDER BY create_time DESC LIMIT 2000')->fetchAll(PDO::FETCH_COLUMN) as $j) {
+                    foreach (json_decode((string) $j, true) ?: [] as $it) {
+                        $k = mb_strtolower(trim((string) ($it['sku'] ?? '')) ?: (string) ($it['sku_id'] ?? ''));
+                        if ($k !== '' && !isset($map[$k]) && trim((string) ($it['model'] ?? '')) !== '') {
+                            $map[$k] = (string) $it['model'];
+                        }
+                    }
+                }
+            } catch (Throwable) {
+                // chưa kết nối Shopee
+            }
             foreach ($pdo->query('SELECT items_json FROM tiktok_orders ORDER BY create_time DESC LIMIT 4000')->fetchAll(PDO::FETCH_COLUMN) as $j) {
                 foreach (json_decode((string) $j, true) ?: [] as $it) {
                     $k = mb_strtolower(trim((string) ($it['sku'] ?? '')) ?: (string) ($it['sku_id'] ?? ''));
@@ -120,8 +135,8 @@ final class CostRules
         $rules = self::get();
         $var = self::variants($pdo);
         $rows = [];
-        foreach ($pdo->query('SELECT id, sku, name, cost, tiktok_sku FROM ka_products ORDER BY name, sku')->fetchAll(PDO::FETCH_ASSOC) as $p) {
-            $code = (string) ($p['tiktok_sku'] ?: $p['sku']);
+        foreach ($pdo->query('SELECT id, sku, name, cost, tiktok_sku, shopee_sku FROM ka_products ORDER BY name, sku')->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            $code = (string) ($p['tiktok_sku'] ?: ($p['shopee_sku'] ?: $p['sku']));
             $v = $var[mb_strtolower(trim($code))] ?? '';
             if ($rules['scope'] !== '' && !str_contains(self::ascii($p['name'] . ' ' . $v), self::ascii($rules['scope']))) {
                 continue;
@@ -142,10 +157,10 @@ final class CostRules
         $var = self::variants($pdo);
         $out = ['updated' => 0, 'kept' => 0, 'unknown' => []];
         $up = $pdo->prepare('UPDATE ka_products SET cost = ? WHERE id = ?');
-        foreach ($pdo->query('SELECT id, sku, name, cost, tiktok_sku FROM ka_products')->fetchAll(PDO::FETCH_ASSOC) as $p) {
-            $key = mb_strtolower(trim((string) ($p['tiktok_sku'] ?: $p['sku'])));
+        foreach ($pdo->query('SELECT id, sku, name, cost, tiktok_sku, shopee_sku FROM ka_products')->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            $key = mb_strtolower(trim((string) ($p['tiktok_sku'] ?: ($p['shopee_sku'] ?: $p['sku']))));
             $v = $var[$key] ?? '';
-            $code = (string) ($p['tiktok_sku'] ?: $p['sku']);
+            $code = (string) ($p['tiktok_sku'] ?: ($p['shopee_sku'] ?: $p['sku']));
             // Tên có đuôi " – mã" = 1 trong nhiều phân loại của cùng sản phẩm: tên chung không nói được quy cách của mã này
             $cost = self::compute((string) $p['name'], $v, $code, $rules, str_ends_with((string) $p['name'], ' – ' . $code));
             $inScope = $rules['scope'] === '' || str_contains(self::ascii($p['name'] . ' ' . $v), self::ascii($rules['scope']));

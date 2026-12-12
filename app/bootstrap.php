@@ -30,6 +30,7 @@ require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Game.php';
 require APP_PATH . '/Shopee.php';
+require APP_PATH . '/ShopeeAds.php';
 require APP_PATH . '/TikTokShop.php';
 require APP_PATH . '/TikTokAds.php';
 require APP_PATH . '/AutoSync.php';

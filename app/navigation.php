@@ -71,6 +71,7 @@ return [
             ['label' => 'TikTok Shop', 'page' => 'tiktok'],
             ['label' => 'Quảng cáo TikTok (GMV Max)', 'page' => 'tiktok-ads'],
             ['label' => 'Shopee', 'page' => 'shopee'],
+            ['label' => 'Quảng cáo Shopee', 'page' => 'shopee-ads'],
             ['label' => 'Chăm sóc khách hàng', 'page' => 'ql', 'q' => ['e' => 'tickets']],
         ]],
         ['page' => 'noi-dung', 'label' => 'Nội dung & Truyền thông', 'icon' => 'video', 'sub' => [

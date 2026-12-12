@@ -116,26 +116,56 @@ final class Shopee
                 KEY idx_create (create_time),
                 KEY idx_status (order_status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Bản đầu lưu 1 dòng / sản phẩm; nay 1 dòng / SKU (phân loại) như TikTok. Bảng cũ còn trống thì đổi luôn.
+            $old = $pdo->query("SHOW TABLES LIKE 'shopee_products'")->fetchColumn()
+                && !$pdo->query("SHOW COLUMNS FROM shopee_products LIKE 'sku_id'")->fetch();
+            if ($old) {
+                $pdo->exec('RENAME TABLE shopee_products TO bak_shopee_products_' . date('YmdHis'));
+            }
             $pdo->exec('CREATE TABLE IF NOT EXISTS shopee_products (
                 shop_id BIGINT UNSIGNED NOT NULL,
-                item_id BIGINT UNSIGNED NOT NULL,
-                item_name VARCHAR(255) NOT NULL DEFAULT \'\',
-                item_sku VARCHAR(120) NOT NULL DEFAULT \'\',
-                item_status VARCHAR(30) NOT NULL DEFAULT \'\',
+                sku_id VARCHAR(40) NOT NULL,
+                item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+                model_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+                title VARCHAR(255) NOT NULL DEFAULT \'\',
+                seller_sku VARCHAR(120) NOT NULL DEFAULT \'\',
+                variant VARCHAR(255) NOT NULL DEFAULT \'\',
+                product_status VARCHAR(40) NOT NULL DEFAULT \'\',
                 price DECIMAL(15,2) NULL,
+                currency VARCHAR(8) NOT NULL DEFAULT \'VND\',
                 stock INT NULL,
-                has_model TINYINT(1) NOT NULL DEFAULT 0,
                 image_url VARCHAR(500) NOT NULL DEFAULT \'\',
                 update_time INT UNSIGNED NOT NULL DEFAULT 0,
                 synced_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                PRIMARY KEY (shop_id, item_id),
+                PRIMARY KEY (shop_id, sku_id),
+                KEY idx_item (item_id),
                 KEY idx_stock (stock)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Tiền về ví từng đơn (Shopee Payment API, escrow): đơn hoàn thành = số thật, chưa hoàn thành = Shopee ước tính.
+            $pdo->exec('CREATE TABLE IF NOT EXISTS shopee_settlements (
+                shop_id BIGINT UNSIGNED NOT NULL,
+                order_sn VARCHAR(40) NOT NULL,
+                status VARCHAR(12) NOT NULL DEFAULT \'UNSETTLED\',
+                revenue DECIMAL(15,2) NOT NULL DEFAULT 0,
+                fee_tax DECIMAL(15,2) NOT NULL DEFAULT 0,
+                affiliate DECIMAL(15,2) NOT NULL DEFAULT 0,
+                shipping DECIMAL(15,2) NOT NULL DEFAULT 0,
+                settlement DECIMAL(15,2) NOT NULL DEFAULT 0,
+                currency VARCHAR(8) NOT NULL DEFAULT \'VND\',
+                order_create_time INT UNSIGNED NOT NULL DEFAULT 0,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (shop_id, order_sn),
+                KEY idx_ct (order_create_time)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS shopee_finance_state (
+                shop_id BIGINT UNSIGNED PRIMARY KEY,
+                synced_at INT UNSIGNED NOT NULL DEFAULT 0,
+                last_error TEXT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
             self::$tablesReady = true;
         }
         return $pdo;
     }
-
     /** @return list<array<string,mixed>> */
     public static function shops(): array
     {
@@ -165,7 +195,7 @@ final class Shopee
      * Gọi API Shopee. $shop = dòng trong shopee_shops (API của shop) hoặc null (API chung).
      * @return array<string,mixed>
      */
-    private static function call(string $path, array $query = [], ?array $shop = null, ?array $body = null): array
+    public static function call(string $path, array $query = [], ?array $shop = null, ?array $body = null): array
     {
         $ts = time();
         $common = ['partner_id' => self::partnerId(), 'timestamp' => $ts];
@@ -316,12 +346,13 @@ final class Shopee
         return self::shop($shopId);
     }
 
+
     // ------------------------------------------------------------------ Đồng bộ
 
     /**
-     * Đồng bộ đơn hàng + sản phẩm của 1 shop. Dừng an toàn khi gần hết $budget giây;
-     * lần sau sẽ chạy tiếp từ chỗ dừng.
-     * @return array{orders:int, products:int, done:bool}
+     * Đồng bộ đơn hàng + SKU/tồn kho + tiền về ví của 1 shop (giống TikTok Shop). Dừng an toàn khi gần hết
+     * $budget giây; lần sau chạy tiếp từ chỗ dừng.
+     * @return array{orders:int, products:int, finance:int, done:bool}
      */
     public static function sync(int $shopId, int $budget = 100): array
     {
@@ -329,23 +360,46 @@ final class Shopee
         $shop = self::freshShop($shopId);
         try {
             [$orders, $done] = self::syncOrders($shop, $deadline);
-            $products = time() < $deadline - 10 ? self::syncProducts($shop, $deadline) : 0;
+            $products = 0;
+            if ((int) $shop['products_synced_at'] > time() - 1800) {
+                // SKU vừa cập nhật trong 30 phút: bỏ qua để dồn thời gian cho đơn và tiền về ví.
+            } elseif (time() < $deadline - 10) {
+                [$products, $pDone] = self::syncProducts($shop, $deadline);
+                $done = $done && $pDone;
+            } else {
+                $done = false;
+            }
             self::setError($shopId, null);
         } catch (ShopeeError $e) {
             self::setError($shopId, $e->getMessage());
             throw $e;
         }
-        return ['orders' => $orders, 'products' => $products, 'done' => $done];
+        // Tiền về ví: lỗi (VD app chưa có quyền Payment) không làm hỏng đồng bộ đơn, chỉ ghi lại để trang báo.
+        $fin = 0;
+        if ($done && time() < $deadline - 8) {
+            try {
+                [$fin, $fDone] = self::syncFinance($shop, $deadline);
+                $done = $fDone;
+            } catch (ShopeeError $e) {
+                self::finState($shopId, ['last_error' => $e->getMessage()]);
+            }
+        }
+        return ['orders' => $orders, 'products' => $products, 'finance' => $fin, 'done' => $done];
     }
 
-    /** @return array{0:int,1:bool} */
+    /**
+     * Đơn theo update_time, từng khoảng tối đa 15 ngày (giới hạn của Shopee), lưu mốc sau mỗi khoảng/trang:
+     * bị ngắt giữa chừng thì lần sau chạy tiếp từ mốc đó.
+     * @return array{0:int,1:bool}
+     */
     private static function syncOrders(array $shop, int $deadline): array
     {
         $shopId = (int) $shop['shop_id'];
         $now = time();
         $from = (int) $shop['orders_synced_to'] > 0
-            ? (int) $shop['orders_synced_to'] - 3600 // lùi 1 giờ cho chắc không sót đơn
+            ? (int) $shop['orders_synced_to'] - 600 // lùi 10 phút cho chắc không sót đơn
             : $now - self::FIRST_SYNC_DAYS * 86400;
+        $mark = self::db()->prepare('UPDATE shopee_shops SET orders_synced_to = ? WHERE shop_id = ?');
         $count = 0;
         while ($from < $now) {
             if (time() > $deadline - 5) {
@@ -370,11 +424,12 @@ final class Shopee
                 $more = !empty($r['more']) && $cursor !== '';
             } while ($more && time() < $deadline - 5);
             if ($more) {
-                return [$count, false]; // hết giờ giữa chừng, lần sau làm lại cửa sổ này
+                return [$count, false]; // hết giờ giữa chừng: lần sau làm lại khoảng này
             }
-            self::db()->prepare('UPDATE shopee_shops SET orders_synced_to = ? WHERE shop_id = ?')->execute([$to, $shopId]);
+            $mark->execute([$to + 600, $shopId]); // +600 bù cho phần lùi 10 phút
             $from = $to;
         }
+        $mark->execute([$now, $shopId]);
         return [$count, true];
     }
 
@@ -392,18 +447,22 @@ final class Shopee
                     item_count = VALUES(item_count), items_json = VALUES(items_json), update_time = VALUES(update_time), pay_time = VALUES(pay_time)');
         $n = 0;
         foreach ($res['response']['order_list'] ?? [] as $o) {
-            $items = array_map(static fn(array $i) => [
-                'item_id' => $i['item_id'] ?? null,
-                'name' => $i['item_name'] ?? '',
-                'sku' => ($i['model_sku'] ?? '') ?: ($i['item_sku'] ?? ''),
-                'model' => $i['model_name'] ?? '',
-                'qty' => (int) ($i['model_quantity_purchased'] ?? 0),
-                'price' => (float) ($i['model_discounted_price'] ?? 0),
+            if (empty($o['order_sn'])) {
+                continue;
+            }
+            $items = array_map(static fn (array $i) => [
+                'product_id' => (string) ($i['item_id'] ?? ''),
+                'sku_id' => (string) (($i['model_id'] ?? 0) ?: ($i['item_id'] ?? '')),
+                'name' => (string) ($i['item_name'] ?? ''),
+                'model' => (string) ($i['model_name'] ?? ''),
+                'sku' => (string) (($i['model_sku'] ?? '') ?: ($i['item_sku'] ?? '')),
+                'qty' => max(1, (int) ($i['model_quantity_purchased'] ?? 1)),
+                'price' => (float) (($i['model_discounted_price'] ?? 0) ?: ($i['model_original_price'] ?? 0)),
             ], $o['item_list'] ?? []);
             $st->execute([
                 $shopId, (string) $o['order_sn'], (string) ($o['order_status'] ?? ''),
                 (float) ($o['total_amount'] ?? 0), (string) ($o['currency'] ?? 'VND'),
-                (string) ($o['buyer_username'] ?? ''), (string) ($o['shipping_carrier'] ?? ''),
+                mb_substr((string) ($o['buyer_username'] ?? ''), 0, 120), mb_substr((string) ($o['shipping_carrier'] ?? ''), 0, 120),
                 array_sum(array_column($items, 'qty')), json_encode($items, JSON_UNESCAPED_UNICODE),
                 (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['pay_time'] ?? 0),
             ]);
@@ -412,11 +471,18 @@ final class Shopee
         return $n;
     }
 
-    private static function syncProducts(array $shop, int $deadline): int
+    /** SKU = phân loại (model) của sản phẩm; sản phẩm không có phân loại thì chính nó là 1 SKU. @return array{0:int,1:bool} */
+    private static function syncProducts(array $shop, int $deadline): array
     {
         $shopId = (int) $shop['shop_id'];
         $offset = 0;
         $count = 0;
+        $st = self::db()->prepare('INSERT INTO shopee_products
+                (shop_id, sku_id, item_id, model_id, title, seller_sku, variant, product_status, price, currency, stock, image_url, update_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE item_id = VALUES(item_id), model_id = VALUES(model_id), title = VALUES(title), seller_sku = VALUES(seller_sku),
+                    variant = IF(VALUES(variant) <> \'\', VALUES(variant), variant), product_status = VALUES(product_status), price = VALUES(price),
+                    currency = VALUES(currency), stock = VALUES(stock), image_url = VALUES(image_url), update_time = VALUES(update_time)');
         do {
             $res = self::call('/api/v2/product/get_item_list', [
                 'offset' => $offset,
@@ -426,40 +492,231 @@ final class Shopee
             $r = $res['response'] ?? [];
             $ids = array_column($r['item'] ?? [], 'item_id');
             foreach (array_chunk($ids, 50) as $chunk) {
-                $count += self::saveProducts($shopId, $chunk, $shop);
+                $info = self::call('/api/v2/product/get_item_base_info', ['item_id_list' => implode(',', $chunk)], $shop);
+                foreach ($info['response']['item_list'] ?? [] as $it) {
+                    $itemId = (int) ($it['item_id'] ?? 0);
+                    if (!$itemId) {
+                        continue;
+                    }
+                    $title = mb_substr((string) ($it['item_name'] ?? ''), 0, 255);
+                    $status = (string) ($it['item_status'] ?? '');
+                    $img = mb_substr((string) ($it['image']['image_url_list'][0] ?? ''), 0, 500);
+                    $models = [];
+                    if (!empty($it['has_model'])) {
+                        $ml = self::call('/api/v2/product/get_model_list', ['item_id' => $itemId], $shop)['response'] ?? [];
+                        $tiers = $ml['tier_variation'] ?? [];
+                        foreach ($ml['model'] ?? [] as $m) {
+                            $names = [];
+                            foreach (($m['tier_index'] ?? []) as $ti => $oi) {
+                                $names[] = (string) ($tiers[$ti]['option_list'][$oi]['option'] ?? '');
+                            }
+                            $models[] = ['model_id' => (int) ($m['model_id'] ?? 0), 'sku' => (string) ($m['model_sku'] ?? ''),
+                                'variant' => implode(' / ', array_filter($names)), 'price' => $m['price_info'][0]['current_price'] ?? null,
+                                'stock' => $m['stock_info_v2']['summary_info']['total_available_stock'] ?? null];
+                        }
+                    }
+                    if (!$models) {
+                        $models[] = ['model_id' => 0, 'sku' => (string) ($it['item_sku'] ?? ''), 'variant' => '',
+                            'price' => $it['price_info'][0]['current_price'] ?? null,
+                            'stock' => $it['stock_info_v2']['summary_info']['total_available_stock'] ?? null];
+                    }
+                    foreach ($models as $m) {
+                        $st->execute([$shopId, (string) ($m['model_id'] ?: $itemId), $itemId, $m['model_id'], $title,
+                            mb_substr(trim($m['sku']), 0, 120), mb_substr($m['variant'], 0, 255), $status,
+                            $m['price'] === null ? null : (float) $m['price'], (string) ($it['price_info'][0]['currency'] ?? 'VND'),
+                            $m['stock'] === null ? null : (int) $m['stock'], $img, (int) ($it['update_time'] ?? 0)]);
+                        $count++;
+                    }
+                }
             }
             $more = !empty($r['has_next_page']);
             $offset = (int) ($r['next_offset'] ?? ($offset + 100));
         } while ($more && time() < $deadline - 5);
         if (!$more) {
             self::db()->prepare('UPDATE shopee_shops SET products_synced_at = ? WHERE shop_id = ?')->execute([time(), $shopId]);
+            try {
+                self::importProducts(); // SKU mới trên Shopee => tự có trong Sản phẩm / SKU
+            } catch (Throwable $e) {
+                error_log('Shopee importProducts: ' . $e->getMessage());
+            }
         }
-        return $count;
+        return [$count, !$more];
     }
 
-    private static function saveProducts(int $shopId, array $ids, array $shop): int
+    // ------------------------------------------------------------------ Tài chính (tiền về ví)
+
+    /** @return array{synced_at:int,last_error:?string} */
+    public static function finance(int $shopId): array
     {
-        $res = self::call('/api/v2/product/get_item_base_info', ['item_id_list' => implode(',', $ids)], $shop);
-        $st = self::db()->prepare('INSERT INTO shopee_products
-                (shop_id, item_id, item_name, item_sku, item_status, price, stock, has_model, image_url, update_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE item_name = VALUES(item_name), item_sku = VALUES(item_sku), item_status = VALUES(item_status),
-                    price = VALUES(price), stock = VALUES(stock), has_model = VALUES(has_model), image_url = VALUES(image_url),
-                    update_time = VALUES(update_time)');
+        $st = self::db()->prepare('SELECT * FROM shopee_finance_state WHERE shop_id = ?');
+        $st->execute([$shopId]);
+        $r = $st->fetch() ?: [];
+        return ['synced_at' => (int) ($r['synced_at'] ?? 0), 'last_error' => $r['last_error'] ?? null];
+    }
+
+    private static function finState(int $shopId, array $set): void
+    {
+        $row = array_merge(self::finance($shopId), $set);
+        self::db()->prepare('REPLACE INTO shopee_finance_state (shop_id, synced_at, last_error) VALUES (?, ?, ?)')
+            ->execute([$shopId, $row['synced_at'], $row['last_error']]);
+    }
+
+    /**
+     * Tiền về ví từng đơn (Payment API get_escrow_detail_batch, 50 đơn/lần) cho đơn 35 ngày gần nhất:
+     * đơn chưa có số, đơn đang ước tính mà đã hoàn thành, và số ước tính cũ hơn 6 giờ.
+     * @return array{0:int,1:bool}
+     */
+    public static function syncFinance(array $shop, int $deadline): array
+    {
+        $shopId = (int) $shop['shop_id'];
+        $db = self::db();
+        $st = $db->prepare("SELECT o.order_sn, o.order_status, o.create_time FROM shopee_orders o
+            LEFT JOIN shopee_settlements s ON s.shop_id = o.shop_id AND s.order_sn = o.order_sn
+            WHERE o.shop_id = ? AND o.create_time >= ? AND o.order_status NOT IN ('UNPAID', 'CANCELLED', 'IN_CANCEL')
+              AND (s.order_sn IS NULL OR (s.status <> 'SETTLED' AND (o.order_status = 'COMPLETED' OR s.updated_at < NOW() - INTERVAL 6 HOUR)))
+            ORDER BY o.create_time DESC LIMIT 1000");
+        $st->execute([$shopId, time() - 35 * 86400]);
+        $rows = $st->fetchAll();
         $n = 0;
-        foreach ($res['response']['item_list'] ?? [] as $it) {
-            $price = $it['price_info'][0]['current_price'] ?? null;
-            $stock = $it['stock_info_v2']['summary_info']['total_available_stock'] ?? null;
-            $st->execute([
-                $shopId, (int) $it['item_id'], mb_substr((string) ($it['item_name'] ?? ''), 0, 255),
-                (string) ($it['item_sku'] ?? ''), (string) ($it['item_status'] ?? ''),
-                $price === null ? null : (float) $price, $stock === null ? null : (int) $stock,
-                !empty($it['has_model']) ? 1 : 0, (string) ($it['image']['image_url_list'][0] ?? ''),
-                (int) ($it['update_time'] ?? 0),
-            ]);
-            $n++;
+        foreach (array_chunk($rows, 50) as $chunk) {
+            if (time() > $deadline - 5) {
+                return [$n, false];
+            }
+            $meta = array_column($chunk, null, 'order_sn');
+            $res = self::call('/api/v2/payment/get_escrow_detail_batch', [], $shop, ['order_sn_list' => array_keys($meta)]);
+            $list = $res['response'] ?? [];
+            $list = isset($list['order_income_list']) ? $list['order_income_list'] : $list;
+            foreach ((array) $list as $row) {
+                $d = $row['escrow_detail'] ?? $row;
+                $sn = (string) ($d['order_sn'] ?? '');
+                if ($sn === '' || !isset($meta[$sn])) {
+                    continue;
+                }
+                $n += self::saveSettlement($shopId, $d, $meta[$sn]);
+            }
+            self::finState($shopId, ['last_error' => null]); // gọi được API => xoá lỗi cũ
         }
-        return $n;
+        self::finState($shopId, ['synced_at' => time(), 'last_error' => null]);
+        return [$n, true];
+    }
+
+    private static function saveSettlement(int $shopId, array $d, array $order): int
+    {
+        $inc = $d['order_income'] ?? [];
+        if (!$inc) {
+            return 0;
+        }
+        $num = static fn ($v): float => (float) (is_numeric($v) ? $v : 0);
+        $fee = 0.0;
+        foreach (['commission_fee', 'service_fee', 'seller_transaction_fee', 'credit_card_transaction_fee', 'campaign_fee',
+            'seller_order_processing_fee', 'fbs_fee', 'withholding_tax', 'withholding_vat_tax', 'withholding_pit_tax', 'withholding_cit_tax'] as $k) {
+            $fee += abs($num($inc[$k] ?? 0));
+        }
+        // Phí vận chuyển người bán chịu = phí thực tế − Shopee trợ giá − khách trả; cộng phí trả hàng nếu có.
+        $ship = max(0.0, $num($inc['actual_shipping_fee'] ?? 0) - $num($inc['shopee_shipping_rebate'] ?? 0) - $num($inc['buyer_paid_shipping_fee'] ?? 0)
+            - $num($inc['shipping_fee_discount_from_3pl'] ?? 0)) + abs($num($inc['reverse_shipping_fee'] ?? 0)) + abs($num($inc['final_return_to_seller_shipping_fee'] ?? 0));
+        $escrow = isset($inc['escrow_amount_after_adjustment']) && is_numeric($inc['escrow_amount_after_adjustment'])
+            ? (float) $inc['escrow_amount_after_adjustment'] : $num($inc['escrow_amount'] ?? 0);
+        $revenue = $num($inc['buyer_total_amount'] ?? ($d['buyer_payment_info']['buyer_total_amount'] ?? 0));
+        $settled = (string) $order['order_status'] === 'COMPLETED';
+        self::db()->prepare('INSERT INTO shopee_settlements (shop_id, order_sn, status, revenue, fee_tax, affiliate, shipping, settlement, currency, order_create_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status), revenue = VALUES(revenue), fee_tax = VALUES(fee_tax),
+                affiliate = VALUES(affiliate), shipping = VALUES(shipping), settlement = VALUES(settlement), currency = VALUES(currency),
+                order_create_time = VALUES(order_create_time), updated_at = NOW()')
+            ->execute([$shopId, (string) $order['order_sn'], $settled ? 'SETTLED' : 'UNSETTLED', $revenue, $fee,
+                abs($num($inc['order_ams_commission_fee'] ?? 0)), $ship, $escrow, 'VND', (int) $order['create_time']]);
+        return 1;
+    }
+
+    // ------------------------------------------------------------------ Đưa SKU Shopee vào danh mục Sản phẩm / SKU
+
+    /**
+     * Thêm mọi SKU Shopee (trừ SKU đã xoá) vào ka_products. Không ghi đè dữ liệu đã nhập: SKU đã có (khớp Mã SKU,
+     * Mã SKU TikTok hoặc Mã SKU Shopee) chỉ được điền thêm Mã SKU Shopee / Giá bán lẻ nếu đang trống. Giá vốn để trống.
+     * @return array{created: int, linked: int, existing: int}
+     */
+    public static function importProducts(): array
+    {
+        $pdo = Records::pdo();
+        if (!$pdo || !Records::def('products')) {
+            throw new ShopeeError('Chưa kết nối được cơ sở dữ liệu.');
+        }
+        self::db();
+        $table = Records::def('products')['table'];
+        $map = [];
+        foreach ($pdo->query("SELECT id, sku, tiktok_sku, shopee_sku, price FROM $table")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            foreach ([$r['shopee_sku'], $r['sku'], $r['tiktok_sku']] as $k) {
+                $k = mb_strtolower(trim((string) $k));
+                if ($k !== '' && !isset($map[$k])) {
+                    $map[$k] = $r;
+                }
+            }
+        }
+        $rows = $pdo->query("SELECT sku_id, item_id, title, seller_sku, product_status, price FROM shopee_products
+            WHERE product_status NOT IN ('DELETED', 'SELLER_DELETE', 'SHOPEE_DELETE') ORDER BY title, seller_sku")->fetchAll(PDO::FETCH_ASSOC);
+        $perItem = [];
+        foreach ($rows as $r) {
+            $perItem[$r['item_id']] = ($perItem[$r['item_id']] ?? 0) + 1;
+        }
+        $ins = $pdo->prepare("INSERT INTO $table (sku, name, brand, unit, price, cost, min_stock, shopee_sku, status, description, created_by)
+            VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)");
+        $by = Perm::me()['username'] ?: 'shopee-sync';
+        $out = ['created' => 0, 'linked' => 0, 'existing' => 0];
+        foreach ($rows as $r) {
+            $key = trim((string) $r['seller_sku']) !== '' ? trim((string) $r['seller_sku']) : (string) $r['sku_id'];
+            $lk = mb_strtolower($key);
+            $price = $r['price'] !== null ? (int) round((float) $r['price']) : null;
+            if (isset($map[$lk])) {
+                $ex = $map[$lk];
+                $sets = $args = [];
+                if (trim((string) $ex['shopee_sku']) === '') {
+                    $sets[] = 'shopee_sku = ?';
+                    $args[] = $key;
+                }
+                if ($ex['price'] === null && $price !== null) {
+                    $sets[] = 'price = ?';
+                    $args[] = $price;
+                }
+                if ($sets) {
+                    $pdo->prepare("UPDATE $table SET " . implode(', ', $sets) . ' WHERE id = ?')->execute([...$args, $ex['id']]);
+                    $map[$lk]['shopee_sku'] = $ex['shopee_sku'] ?: $key;
+                    $map[$lk]['price'] = $ex['price'] ?? $price;
+                    Records::log('sua', 'products', (int) $ex['id'], 'Nối sản phẩm "' . $ex['sku'] . '" với SKU Shopee ' . $key);
+                    $out['linked']++;
+                } else {
+                    $out['existing']++;
+                }
+                continue;
+            }
+            $title = trim((string) $r['title']) !== '' ? trim((string) $r['title']) : $key;
+            $name = ($perItem[$r['item_id']] ?? 1) > 1 ? $title . ' – ' . $key : $title; // đuôi " – mã" = SKU nhiều phân loại
+            $ins->execute([mb_substr($key, 0, 255), mb_substr($name, 0, 255), self::guessBrand($title), 'Hộp', $price, 10, mb_substr($key, 0, 255),
+                $r['product_status'] === 'NORMAL' ? 'Đang bán' : 'Ngừng', 'Đồng bộ từ Shopee (sản phẩm ' . $r['item_id'] . ', SKU ' . $r['sku_id'] . ').', $by]);
+            $id = (int) $pdo->lastInsertId();
+            $map[$lk] = ['id' => $id, 'sku' => $key, 'tiktok_sku' => '', 'shopee_sku' => $key, 'price' => $price];
+            Records::log('tao', 'products', $id, 'Tạo sản phẩm "' . $name . '" từ Shopee');
+            $out['created']++;
+        }
+        try {
+            CostRules::apply(); // SKU bông mới => tự có giá vốn theo quy cách
+        } catch (Throwable $e) {
+            error_log('CostRules: ' . $e->getMessage());
+        }
+        return $out;
+    }
+
+    private static function guessBrand(string $title): ?string
+    {
+        $t = mb_strtolower($title);
+        foreach (['Q.P Cosmétique' => ['q.p', 'qp cosm'], 'ALAN Farm' => ['alan farm', 'alanfarm'], 'Vua Mực' => ['vua mực', 'vua muc'],
+            'KINGALAN Home' => ['kingalan home', 'king alan home']] as $brand => $keys) {
+            foreach ($keys as $k) {
+                if (str_contains($t, $k)) {
+                    return $brand;
+                }
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ Báo cáo cho trang CRM
@@ -478,8 +735,8 @@ final class Shopee
             'revenue_today' => (float) $q("SELECT COALESCE(SUM(total_amount),0) FROM shopee_orders WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','UNPAID')", [$today]),
             'revenue_30d' => (float) $q("SELECT COALESCE(SUM(total_amount),0) FROM shopee_orders WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','UNPAID')", [$today - 29 * 86400]),
             'to_ship' => (int) $q("SELECT COUNT(*) FROM shopee_orders WHERE order_status IN ('READY_TO_SHIP','PROCESSED')"),
-            'products' => (int) $q("SELECT COUNT(*) FROM shopee_products WHERE item_status = 'NORMAL'"),
-            'low_stock' => (int) $q("SELECT COUNT(*) FROM shopee_products WHERE item_status = 'NORMAL' AND stock IS NOT NULL AND stock <= 10"),
+            'products' => (int) $q("SELECT COUNT(*) FROM shopee_products WHERE product_status = 'NORMAL'"),
+            'low_stock' => (int) $q("SELECT COUNT(*) FROM shopee_products WHERE product_status = 'NORMAL' AND stock IS NOT NULL AND stock <= 10"),
         ];
     }
 
@@ -494,7 +751,7 @@ final class Shopee
     public static function lowStock(int $limit = 15): array
     {
         $st = self::db()->prepare("SELECT p.*, s.shop_name FROM shopee_products p LEFT JOIN shopee_shops s USING (shop_id)
-            WHERE p.item_status = 'NORMAL' AND p.stock IS NOT NULL ORDER BY p.stock ASC LIMIT " . max(1, min(100, $limit)));
+            WHERE p.product_status = 'NORMAL' AND p.stock IS NOT NULL ORDER BY p.stock ASC LIMIT " . max(1, min(100, $limit)));
         $st->execute();
         return $st->fetchAll();
     }

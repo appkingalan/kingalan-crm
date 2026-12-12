@@ -164,7 +164,7 @@ if ($page === 'doi-mat-khau') {
     exit;
 }
 
-// ---- Kết nối Shopee ----
+// ---- Kết nối Shopee (giống TikTok Shop) ----
 if (in_array($page, ['shopee-connect', 'shopee-sync', 'shopee-disconnect'], true)) {
     if ($method !== 'POST' || !csrf_valid()) {
         flash('shopee', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
@@ -186,10 +186,18 @@ if (in_array($page, ['shopee-connect', 'shopee-sync', 'shopee-disconnect'], true
         } else {
             set_time_limit(180);
             session_write_close(); // không khoá các tab khác trong lúc đồng bộ
-            $r = Shopee::sync($shopId, 100);
+            // Mỗi lượt tối đa ~40 giây (máy chủ web thường cắt sau 60 giây); chưa xong thì trang tự chạy lượt tiếp.
+            $r = Shopee::sync($shopId, 40);
             session_start();
-            flash('shopee', 'ok|Đồng bộ xong: ' . $r['orders'] . ' đơn hàng, ' . $r['products'] . ' sản phẩm.'
-                . ($r['done'] ? '' : ' Còn dữ liệu cũ chưa lấy hết, bấm "Đồng bộ ngay" thêm lần nữa.'));
+            $_SESSION['shopee_total'] = ($_POST['continue'] ?? '') === '1'
+                ? (int) ($_SESSION['shopee_total'] ?? 0) + $r['orders'] : $r['orders'];
+            if (!$r['done']) {
+                flash('shopee', 'ok|Đang đồng bộ: đã lấy ' . $_SESSION['shopee_total'] . ' đơn, đang chạy tiếp, anh để nguyên trang này…');
+                redirect(url('shopee', ['tiep' => $shopId]));
+            }
+            $finErr = Shopee::finance($shopId)['last_error'];
+            flash('shopee', 'ok|Đồng bộ xong: ' . $_SESSION['shopee_total'] . ' đơn hàng, ' . $r['products'] . ' SKU sản phẩm'
+                . ($finErr ? '. Chưa lấy được tiền về ví: ' . $finErr : ', tiền về ví ' . $r['finance'] . ' đơn.'));
         }
     } catch (Throwable $e) {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -202,6 +210,7 @@ if (in_array($page, ['shopee-connect', 'shopee-sync', 'shopee-disconnect'], true
 
 if ($page === 'shopee') {
     $data = ['configured' => Shopee::configured(), 'flash' => flash('shopee'), 'dbError' => null,
+        'continue' => preg_replace('/\D/', '', (string) ($_GET['tiep'] ?? '')),
         'shops' => [], 'stats' => null, 'orders' => [], 'lowStock' => []];
     try {
         $data['shops'] = Shopee::shops();
@@ -433,6 +442,9 @@ if ($page === 'tiktok-ads') {
     echo view('layout', $shared + ['title' => 'Quảng cáo TikTok Shop (GMV Max)', 'active' => 'tiktok-ads', 'content' => $content, 'bodyClass' => 'is-module is-dash']);
     exit;
 }
+
+// ---- Quảng cáo Shopee (giống Quảng cáo TikTok) ----
+require APP_PATH . '/shopee-ads-routes.php';
 
 if ($page === 'office') {
     $content = view('office', $shared);
