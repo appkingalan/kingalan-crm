@@ -473,6 +473,7 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 .msg small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; text-align: right; }
 .msg.me, .msg.user { align-self: flex-end; background: linear-gradient(135deg, rgba(231, 182, 74, .3), rgba(231, 182, 74, .14)); border: 1px solid rgba(231, 182, 74, .35); }
 .msg.bot { background: rgba(89, 195, 255, .08); border: 1px solid rgba(89, 195, 255, .2); }
+.msg .ai-src { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .msg.typing { color: var(--muted); font-style: italic; }
 .chat-input, .ai-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: center; }
 .chat-input input, .ai-input input { flex: 1; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(3, 7, 16, .55); outline: none; }

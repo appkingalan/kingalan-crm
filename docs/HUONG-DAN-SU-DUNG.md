@@ -89,13 +89,16 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Mở "Trung tâm KA AI" > "Trợ lý KA AI", gõ câu hỏi (VD: "Doanh thu tháng này thế nào?") rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.
-2. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
-3. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
+1. Bấm nút tròn "KA AI" ở giữa thanh dưới màn hình văn phòng 3D (hoặc thẻ KA AI cuối menu trái) để mở khung chat ở mọi trang; hoặc mở "Trung tâm KA AI" > "Trợ lý KA AI". Gõ câu hỏi rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.
+2. Hỏi được: thông tin King Alan Group, Q.P Cosmétique, ALAN Farm, King Alan Home (giới thiệu, sản phẩm, chính sách, liên hệ); số liệu CRM như doanh thu / đơn / lãi / chi phí quảng cáo các sàn theo kỳ bất kỳ, bán hàng trong ngày theo giờ, sản phẩm bán chạy, giá và tồn kho, KOL/KOC affiliate, tin nhắn khách chưa trả lời, công việc, dự án, lịch, phê duyệt, nhân sự, thu chi, tài liệu trong Kho tri thức.
+3. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
+4. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
 
 ### Hệ thống tự làm
 
 - Lịch sử trò chuyện được lưu theo từng tài khoản.
+- KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương chỉ quản lý xem được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.
+- Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.
 
 ### Lưu ý
 

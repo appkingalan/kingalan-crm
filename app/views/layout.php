@@ -185,8 +185,8 @@ unset($navItem);
     <nav class="dock" aria-label="Truy cập nhanh">
         <?php foreach ($nav['dock'] as $item): ?>
             <?php if (!empty($item['center'])): ?>
-                <a class="dock-center <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>">
-                    <strong>KA</strong><span>Kết nối</span>
+                <a class="dock-center <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>" data-open-ai title="Hỏi KA AI về công ty và số liệu CRM">
+                    <strong>KA</strong><span>AI</span>
                 </a>
             <?php else: ?>
                 <a class="dock-item <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>">
@@ -206,11 +206,13 @@ unset($navItem);
         <button class="icon-btn" type="button" data-close-ai aria-label="Đóng"><?= icon('x') ?></button>
     </header>
     <div class="ai-messages" data-ai-messages>
-        <div class="msg bot"><?= e(greeting()) ?>, <?= e($user['name']) ?>! Tôi là KA AI. Anh muốn xem nhanh doanh thu, lịch hôm nay hay việc cần duyệt?</div>
+        <div class="msg bot"><?= e(greeting()) ?>, <?= e($user['name']) ?>! Em là KA AI. Anh/chị hỏi em mọi điều về King Alan, Q.P Cosmétique, ALAN Farm, hoặc số liệu trong CRM (doanh thu, đơn hàng, quảng cáo, sản phẩm, KOL, tin nhắn khách, công việc...) theo đúng quyền của tài khoản.</div>
     </div>
     <div class="ai-suggest">
         <button type="button" data-ai-ask="Doanh thu hôm nay thế nào?">Doanh thu hôm nay</button>
-        <button type="button" data-ai-ask="Lịch làm việc hôm nay của tôi?">Lịch hôm nay</button>
+        <button type="button" data-ai-ask="Tháng này doanh thu, chi phí quảng cáo và lãi các sàn thế nào? So với tháng trước?">Lãi tháng này</button>
+        <button type="button" data-ai-ask="Top 10 sản phẩm bán chạy 7 ngày qua?">SP bán chạy</button>
+        <button type="button" data-ai-ask="Giới thiệu ngắn về King Alan Group và các thương hiệu">Về King Alan</button>
         <button type="button" data-ai-ask="Có gì cần tôi phê duyệt?">Việc cần duyệt</button>
     </div>
     <form class="ai-input" data-ai-form>

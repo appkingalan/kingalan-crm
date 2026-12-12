@@ -45,11 +45,12 @@ return [
         'for' => 'Mọi người dùng',
         'what' => 'Hỏi KA AI về số liệu công ty, nhờ soạn nội dung, lập kế hoạch. KA AI chỉ thấy dữ liệu thuộc các phân hệ bạn có quyền.',
         'steps' => [
-            'Mở "Trung tâm KA AI" > "Trợ lý KA AI", gõ câu hỏi (VD: "Doanh thu tháng này thế nào?") rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.',
+            'Bấm nút tròn "KA AI" ở giữa thanh dưới màn hình văn phòng 3D (hoặc thẻ KA AI cuối menu trái) để mở khung chat ở mọi trang; hoặc mở "Trung tâm KA AI" > "Trợ lý KA AI". Gõ câu hỏi rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.',
+            'Hỏi được: thông tin King Alan Group, Q.P Cosmétique, ALAN Farm, King Alan Home (giới thiệu, sản phẩm, chính sách, liên hệ); số liệu CRM như doanh thu / đơn / lãi / chi phí quảng cáo các sàn theo kỳ bất kỳ, bán hàng trong ngày theo giờ, sản phẩm bán chạy, giá và tồn kho, KOL/KOC affiliate, tin nhắn khách chưa trả lời, công việc, dự án, lịch, phê duyệt, nhân sự, thu chi, tài liệu trong Kho tri thức.',
             'Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.',
             'Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.',
         ],
-        'auto' => ['Lịch sử trò chuyện được lưu theo từng tài khoản.'],
+        'auto' => ['Lịch sử trò chuyện được lưu theo từng tài khoản.', 'KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương chỉ quản lý xem được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.', 'Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.'],
         'note' => [
             'KA AI dùng mô hình Claude. Khi máy chủ chưa có khoá ANTHROPIC_API_KEY, trang báo "chưa kết nối" và KA AI vẫn trả lời các câu về doanh thu, lịch, việc cần duyệt, tồn kho bằng số liệu thật.',
             'Chưa có chức năng tự tạo quy tắc tự động mới trên giao diện.',

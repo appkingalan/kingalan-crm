@@ -157,7 +157,7 @@ return [
         ['page' => 'danh-ba',       'label' => 'Danh bạ',       'icon' => 'users'],
         ['page' => 'lich-lam-viec', 'label' => 'Lịch làm việc', 'icon' => 'calendar'],
         ['page' => 'giao-viec',     'label' => 'Giao việc',     'icon' => 'assign'],
-        ['page' => 'ka-ket-noi',    'label' => 'KA Kết nối',    'icon' => 'link', 'center' => true],
+        ['page' => 'ka-ai',         'label' => 'KA AI',         'icon' => 'sparkles', 'center' => true], // nút tròn giữa: mở trợ lý KA AI (Kết nối dữ liệu vẫn ở menu Hệ thống)
         ['page' => 'phe-duyet',     'label' => 'Phê duyệt',     'icon' => 'shield'],
         ['page' => 'bao-cao',       'label' => 'Báo cáo nhanh', 'icon' => 'chart'],
         ['page' => 'thong-bao',     'label' => 'Thông báo',     'icon' => 'bell', 'dot' => true],

@@ -59,10 +59,7 @@ final class Ai
         }
         $t0 = microtime(true);
         try {
-            $client = new AnthropicClient(
-                apiKey: (string) env('ANTHROPIC_API_KEY'),
-                requestOptions: ['transporter' => new GuzzleClient(['timeout' => (float) ($o['timeout'] ?? 100)]), 'maxRetries' => 1],
-            );
+            $client = self::client((float) ($o['timeout'] ?? 100));
             $outputConfig = ['effort' => $o['effort'] ?? 'low'];
             if (!empty($o['schema'])) {
                 $outputConfig['format'] = ['type' => 'json_schema', 'schema' => $o['schema']];
@@ -118,12 +115,32 @@ final class Ai
         return $out;
     }
 
+    /** Máy khách Anthropic. ANTHROPIC_BASE_URL chỉ dùng cho kiểm thử (máy chủ giả). */
+    private static function client(float $timeout): AnthropicClient
+    {
+        return new AnthropicClient(
+            apiKey: (string) env('ANTHROPIC_API_KEY'),
+            baseUrl: env('ANTHROPIC_BASE_URL'),
+            requestOptions: ['transporter' => new GuzzleClient(['timeout' => $timeout]), 'maxRetries' => 1],
+        );
+    }
+
     // ------------------------------------------------------------------ Hướng dẫn & dữ liệu
+
+    /** Kiến thức cố định về công ty (app/knowledge/*.md), đặt trước phần dữ liệu thay đổi để dùng prompt cache. */
+    public static function knowledge(): string
+    {
+        $out = '';
+        foreach (glob(APP_PATH . '/knowledge/*.md') ?: [] as $f) {
+            $out .= trim((string) file_get_contents($f)) . "\n\n";
+        }
+        return trim($out);
+    }
 
     public static function persona(): string
     {
         return <<<TXT
-Bạn là KA AI, trợ lý điều hành nội bộ của KING ALAN Group (thương hiệu Q.P Cosmétique - mỹ phẩm và ALAN Farm - nông sản), làm việc trong hệ thống KING ALAN AI OS.
+Bạn là KA AI, trợ lý điều hành nội bộ của KING ALAN Group (các thương hiệu Q.P Cosmétique - mỹ phẩm, chăm sóc cá nhân; ALAN Farm - thực phẩm, dinh dưỡng, quà tặng; King Alan Home - gia dụng thông minh; King Alan Media), làm việc trong hệ thống KING ALAN AI OS.
 Luôn trả lời bằng tiếng Việt, xưng "em", gọi người hỏi là "anh/chị" (hoặc theo tên), ngắn gọn, đi thẳng vào việc, dùng gạch đầu dòng khi liệt kê.
 Mọi con số về công ty chỉ được lấy từ phần "DỮ LIỆU THẬT" đi kèm. Nếu dữ liệu không có hoặc người hỏi không có quyền xem, nói rõ là chưa có dữ liệu, tuyệt đối không bịa số liệu.
 Khi được nhờ soạn nội dung (caption, kịch bản, email, kế hoạch), hãy soạn hoàn chỉnh, sẵn dùng. Khi đưa đề xuất, nêu bước làm cụ thể, người phụ trách gợi ý và thời hạn.
@@ -135,7 +152,8 @@ TXT;
     public static function context(): string
     {
         $me = Perm::me();
-        $lines = ['DỮ LIỆU THẬT (lấy từ hệ thống lúc ' . date('H:i d/m/Y') . ')', 'Người hỏi: ' . $me['name'] . ' (' . ($me['role'] ?: $me['level']) . ', tài khoản ' . $me['username'] . ')'];
+        $thu = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][(int) date('w')];
+        $lines = ['DỮ LIỆU THẬT (lấy từ hệ thống lúc ' . date('H:i') . ', ' . $thu . ' ' . date('d/m/Y') . '; hôm nay = ' . date('Y-m-d') . ', giờ Việt Nam)', 'Người hỏi: ' . $me['name'] . ' (' . ($me['role'] ?: $me['level']) . ', tài khoản ' . $me['username'] . ')'];
         if (!Records::ready()) {
             return implode("\n", $lines) . "\nChưa kết nối được cơ sở dữ liệu.";
         }
@@ -266,12 +284,117 @@ TXT;
         } else {
             $messages[] = ['role' => 'user', 'content' => $q];
         }
-        $chat = "\nĐây là khung chat: viết văn bản thường, không dùng ký hiệu markdown (**, #, bảng); xuống dòng và dùng dấu • khi liệt kê.";
-        $r = self::call(self::persona() . $chat, self::context(), $messages, ['effort' => 'low', 'max_tokens' => 3000, 'timeout' => 55]);
+        $r = self::converse($messages);
         $answer = $r['text'] ?? ('Em chưa trả lời được: ' . $r['error']);
         $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content, model, tokens_in, tokens_out, ms, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$me['username'], 'assistant', $answer, $r['model'] ?? self::MODEL, $r['tokens_in'], $r['tokens_out'], $r['ms'], $r['error'] ? 1 : 0]);
-        return ['text' => $answer, 'error' => $r['error']];
+        if ($r['tools']) {
+            Records::log('ai', 'ai', 0, 'KA AI tra cứu: ' . implode(', ', array_unique($r['tools'])) . ' · câu hỏi: ' . mb_substr($q, 0, 200));
+        }
+        return ['text' => $answer, 'error' => $r['error'], 'tools' => array_values(array_unique($r['tools']))];
+    }
+
+    /** Hướng dẫn riêng cho khung chat có công cụ tra cứu. */
+    private static function chatRules(): string
+    {
+        return <<<TXT
+
+CÁCH LÀM VIỆC TRONG KHUNG CHAT:
+- Bạn có các công cụ tra cứu CRM theo quyền của người hỏi. Với mọi câu hỏi về số liệu (doanh thu, đơn hàng, lãi, quảng cáo, sản phẩm, giá, tồn kho, KOL, tin nhắn khách, nhân sự, công việc, dự án, thu chi...), LUÔN gọi công cụ để lấy số mới nhất rồi mới trả lời; có thể gọi nhiều công cụ cùng lúc. Không trả lời số liệu bằng trí nhớ.
+- "Hôm nay", "hôm qua", "tuần này", "tháng này", "tháng trước" tính theo ngày giờ Việt Nam ở phần DỮ LIỆU THẬT. Tuần bắt đầu thứ Hai.
+- Câu hỏi về công ty, thương hiệu, sản phẩm, chính sách, liên hệ: dùng phần KIẾN THỨC CÔNG TY, bổ sung bằng công cụ tim_tai_lieu (Kho tri thức) và tra_cuu_du_lieu loai=products (giá, SKU, tồn kho thật).
+- Công cụ báo không có quyền thì nói rõ tài khoản này chưa được cấp quyền xem phần đó. Công cụ báo chưa kết nối / chưa có dữ liệu thì nói đúng như vậy. Tuyệt đối không bịa.
+- Trả lời bằng tiếng Việt, ngắn gọn, số tiền viết dạng 12.345.678đ, nêu rõ kỳ số liệu. Khi hợp lý, thêm 1–2 nhận xét hoặc gợi ý hành động.
+- Đây là khung chat: viết văn bản thường, không dùng ký hiệu markdown (**, #, bảng); xuống dòng và dùng dấu • khi liệt kê.
+TXT;
+    }
+
+    /**
+     * Hội thoại có công cụ: Claude tự gọi AiTools để lấy số liệu thật rồi trả lời.
+     * @return array{text: ?string, error: ?string, tokens_in: int, tokens_out: int, ms: int, model: ?string, tools: string[]}
+     */
+    public static function converse(array $messages, int $maxSteps = 8): array
+    {
+        $out = ['text' => null, 'error' => null, 'tokens_in' => 0, 'tokens_out' => 0, 'ms' => 0, 'model' => null, 'tools' => []];
+        if ($p = self::problem()) {
+            $out['error'] = $p;
+            return $out;
+        }
+        $t0 = microtime(true);
+        $system = [
+            ['type' => 'text', 'text' => self::persona() . self::chatRules() . "\n\n" . self::knowledge(), 'cacheControl' => ['type' => 'ephemeral']],
+            ['type' => 'text', 'text' => self::context()],
+        ];
+        $tools = AiTools::defs();
+        try {
+            $client = self::client(90);
+            for ($step = 0; $step < $maxSteps; $step++) {
+                $msg = $client->beta->messages->create(
+                    model: self::MODEL,
+                    maxTokens: 8000,
+                    system: $system,
+                    messages: $messages,
+                    tools: $tools,
+                    outputConfig: ['effort' => 'low'],
+                    fallbacks: 'default',
+                    betas: ['server-side-fallback-2026-07-01'],
+                );
+                $out['tokens_in'] += (int) $msg->usage->inputTokens + (int) ($msg->usage->cacheReadInputTokens ?? 0) + (int) ($msg->usage->cacheCreationInputTokens ?? 0);
+                $out['tokens_out'] += (int) $msg->usage->outputTokens;
+                $out['model'] = $msg->model;
+                if ($msg->stopReason === 'refusal') {
+                    $out['error'] = 'KA AI từ chối yêu cầu này vì lý do an toàn nội dung. Anh/chị diễn đạt lại giúp em nhé.';
+                    break;
+                }
+                $text = '';
+                $calls = [];
+                foreach ($msg->content as $block) {
+                    if ($block->type === 'text') {
+                        $text .= $block->text;
+                    } elseif ($block->type === 'tool_use') {
+                        $calls[] = $block;
+                    }
+                }
+                if ($msg->stopReason !== 'tool_use' || !$calls) {
+                    if ($msg->stopReason === 'max_tokens') {
+                        $text .= "\n\n(Câu trả lời dài quá giới hạn nên bị cắt bớt.)";
+                    }
+                    $out['text'] = trim($text) !== '' ? trim($text) : null;
+                    if ($out['text'] === null) {
+                        $out['error'] = 'KA AI không trả về nội dung, anh/chị hỏi lại giúp em.';
+                    }
+                    break;
+                }
+                $results = [];
+                foreach ($calls as $c) {
+                    $out['tools'][] = $c->name;
+                    [$content, $isError] = AiTools::run($c->name, is_array($c->input) ? $c->input : (array) $c->input);
+                    $results[] = ['type' => 'tool_result', 'toolUseID' => $c->id, 'content' => $content, 'isError' => $isError];
+                }
+                $messages[] = ['role' => 'assistant', 'content' => $msg->content];
+                $messages[] = ['role' => 'user', 'content' => $results];
+                if (microtime(true) - $t0 > 100) { // gần hết giờ: yêu cầu trả lời luôn với dữ liệu đã có
+                    $maxSteps = $step + 2;
+                }
+            }
+            if ($out['text'] === null && $out['error'] === null) {
+                $out['error'] = 'Câu hỏi cần tra cứu quá nhiều bước, anh/chị hỏi cụ thể hơn giúp em.';
+            }
+        } catch (APIStatusException $e) {
+            $out['error'] = match ((int) $e->status) {
+                401 => 'Khoá ANTHROPIC_API_KEY không hợp lệ hoặc đã bị thu hồi.',
+                402, 403 => 'Tài khoản Anthropic chưa đủ điều kiện (kiểm tra thanh toán / quyền của khoá API).',
+                429 => 'KA AI đang nhận quá nhiều yêu cầu, thử lại sau ít phút.',
+                529, 503 => 'Máy chủ AI đang quá tải, thử lại sau ít phút.',
+                default => 'Lỗi từ máy chủ AI (' . (int) $e->status . '): ' . mb_substr((string) ($e->getAPIMessage() ?? $e->getMessage()), 0, 200),
+            };
+        } catch (APIConnectionException) {
+            $out['error'] = 'Không kết nối được tới máy chủ AI (quá thời gian hoặc mạng của server chặn api.anthropic.com).';
+        } catch (Throwable $e) {
+            $out['error'] = 'Lỗi KA AI: ' . mb_substr($e->getMessage(), 0, 200);
+        }
+        $out['ms'] = (int) round((microtime(true) - $t0) * 1000);
+        return $out;
     }
 
     /** Khi chưa nối mô hình AI: trả lời bằng số liệu thật cho vài câu hỏi thường gặp, còn lại báo rõ. */

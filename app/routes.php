@@ -676,7 +676,7 @@ switch ($page) {
         if ($q === '') {
             json_out(['error' => 'Chưa nhập câu hỏi.'], 422);
         }
-        @set_time_limit(90);
+        @set_time_limit(180);
         session_write_close();
         json_out(Ai::ask($q));
     // ------------------------------------------------------------ Tài chính: hạn mức duyệt chi của CFO (CEO / quản trị đặt)

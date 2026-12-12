@@ -77,6 +77,12 @@
       const r = await fetch(aiUrl('ask'), { method: 'POST', body: fd, credentials: 'same-origin' });
       const j = await r.json().catch(() => ({ error: 'Máy chủ trả lời không hợp lệ (mã ' + r.status + ').' }));
       t.textContent = j.text || ('Lỗi: ' + (j.error || 'không rõ'));
+      if (j.tools && j.tools.length) {
+        const s = document.createElement('small');
+        s.className = 'ai-src';
+        s.textContent = 'Số liệu tra trực tiếp từ CRM lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        t.appendChild(s);
+      }
     } catch (e) {
       t.textContent = 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại.';
     } finally {
@@ -103,7 +109,15 @@
   }));
   function openAI() { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); loadHistory(box); }
   function closeAI() { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
-  $$('[data-open-ai]').forEach((b) => b.addEventListener('click', openAI));
+  $$('[data-open-ai]').forEach((b) => b.addEventListener('click', (e) => {
+    // Nút tròn KA AI ở thanh dưới là link tới trang KA AI: mở ngăn kéo chat; đang ở trang KA AI thì đưa con trỏ vào ô hỏi của trang.
+    if (b.tagName === 'A') e.preventDefault();
+    const pageForm = inline ? $$('[data-ai-form]').find((f) => !f.closest('#ai-drawer')) : null;
+    if (pageForm && b.tagName === 'A') { pageForm.q.focus(); return; }
+    openAI();
+    const di = drawer.querySelector('input[name="q"]');
+    if (di) setTimeout(() => di.focus(), 250);
+  }));
   $$('[data-close-ai]').forEach((b) => b.addEventListener('click', closeAI));
   $$('[data-ai-ask]').forEach((b) => b.addEventListener('click', () => ask(b.dataset.aiAsk, !!b.closest('#ai-drawer'))));
   $$('[data-ai-form]').forEach((form) => form.addEventListener('submit', (e) => { e.preventDefault(); const i = form.q; ask(i.value, !!form.closest('#ai-drawer')); i.value = ''; }));
