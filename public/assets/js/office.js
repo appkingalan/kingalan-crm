@@ -175,6 +175,8 @@
   const layerBase = el('g', {}, world);                            // nền khuôn viên
   const layerObj = el('g', {}, world);                             // vật thể sắp theo chiều sâu
   const layerFx = el('g', { 'pointer-events': 'none' }, world);
+  const tint = el('rect', { x: -6000, y: -2500, width: 12000, height: 6000, fill: '#0a1430', opacity: 0, class: 'daylight-tint', 'pointer-events': 'none' }, layerFx);
+  const layerLife = el('g', { 'pointer-events': 'none' }, world); // chim bay, cá nhảy
 
   const C = {
     skin: '#f9dcc4', hair: '#231b17', shirt: '#f7f8fb', pants: '#1b1e27', suit: '#191d29',
@@ -183,6 +185,7 @@
 
   /** Danh sách vật thể toàn cảnh, sắp theo khoá độ sâu (x + y). */
   const drawables = [];
+  const SKY = {};
   function drawable(key, cls) {
     const g = el('g', cls ? { class: cls } : {});
     g.dataset.key = key;
@@ -196,9 +199,20 @@
   (function backdrop() {
     const g = layerBack;
     el('rect', { x: -5200, y: -1800, width: 10400, height: 2400, fill: 'url(#g-sky)' }, g);
-    for (let k = 0; k < 260; k++) el('circle', { cx: -4200 + rnd() * 8400, cy: -1500 + rnd() * 1650, r: 0.8 + rnd() * 2.2, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, g);
-    el('circle', { cx: -1050, cy: -150, r: 40, fill: '#fff6dc', opacity: 0.95 }, g);
-    el('circle', { cx: -1050, cy: -150, r: 120, fill: '#fff1c4', opacity: 0.12, filter: 'url(#f-soft)' }, g);
+    SKY.stars = el('g', {}, g);
+    for (let k = 0; k < 260; k++) el('circle', { cx: -4200 + rnd() * 8400, cy: -1500 + rnd() * 1650, r: 0.8 + rnd() * 2.2, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, SKY.stars);
+    SKY.moon = el('g', { transform: 'translate(-1050,-150)' }, g);
+    el('circle', { cx: 0, cy: 0, r: 120, fill: '#fff1c4', opacity: 0.12, filter: 'url(#f-soft)' }, SKY.moon);
+    el('circle', { cx: 0, cy: 0, r: 40, fill: '#fff6dc', opacity: 0.95 }, SKY.moon);
+    SKY.sun = el('g', { transform: 'translate(900,-200)', opacity: 0 }, g);
+    el('circle', { cx: 0, cy: 0, r: 190, fill: '#ffd36b', opacity: 0.25, filter: 'url(#f-soft)' }, SKY.sun);
+    el('circle', { cx: 0, cy: 0, r: 56, fill: '#fff3c4' }, SKY.sun);
+    el('circle', { cx: 0, cy: 0, r: 46, fill: '#ffe08a' }, SKY.sun);
+    SKY.clouds = el('g', { opacity: 0 }, g);
+    [[-2200, -260, 1.4], [-700, -330, 1], [600, -120, 1.2], [2000, -300, 1.5], [-1500, 40, 0.8], [1400, 60, 0.9]].forEach(([x, y, k]) => {
+      const c = el('g', { transform: `translate(${x},${y}) scale(${k})`, class: 'cloud' }, SKY.clouds);
+      [[0, 0, 90, 36], [70, -18, 70, 40], [140, 0, 80, 32], [-70, 6, 60, 26]].forEach(([cx, cy, rx, ry]) => el('ellipse', { cx, cy, rx, ry, fill: '#ffffff', opacity: 0.85 }, c));
+    });
     // hai lớp núi
     const ridge = (y0, amp, step, fill, rim) => {
       let d = `M-5200,${y0 + 700} L-5200,${y0}`;
@@ -866,6 +880,13 @@
     const scale = el('g', { transform: 'scale(1.5)' }, flip);
     const look = lookOf(s);
     drawPose(scale, 'stand', look); drawPose(scale, 'back', look); drawPose(scale, 'sit', look);
+    const rod = el('g', { class: 'rod' }, scale); // cần câu (hiện khi đang câu cá)
+    el('path', { d: 'M8,-22 L30,-52', stroke: '#6b4a2b', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, rod);
+    el('path', { d: 'M30,-52 Q40,-30 44,4', stroke: '#e8eef7', 'stroke-width': 0.5, fill: 'none', opacity: 0.85 }, rod);
+    el('circle', { cx: 44, cy: 5, r: 2, fill: '#ff4d4d', stroke: '#fff', 'stroke-width': 0.6, class: 'bobber' }, rod);
+    const ripple = el('g', { class: 'swim-ripple' }, g); // gợn nước quanh người đang bơi
+    el('ellipse', { cx: 0, cy: 0, rx: 20, ry: 8, fill: 'rgba(120,190,240,.35)', stroke: '#cfe9ff', 'stroke-width': 1.4 }, ripple);
+    el('ellipse', { cx: 0, cy: 0, rx: 28, ry: 11, fill: 'none', stroke: '#cfe9ff', 'stroke-width': 0.8, opacity: 0.6, class: 'ring2' }, ripple);
     if (s.online) el('circle', { cx: 15, cy: -84, r: 4.2, fill: '#35d07f', stroke: '#fff', 'stroke-width': 1.2, class: 'npc-online' }, g);
     if (opt.me) {
       const tag = el('g', { transform: 'translate(0,-100)' }, g);
@@ -930,7 +951,7 @@
     let before = null;
     for (const n of container.children) { if (n !== node && parseFloat(n.dataset.key) > key) { before = n; break; } }
     if (node.parentNode !== container || (node.nextSibling !== before && node !== before)) container.insertBefore(node, before);
-    const [sx, sy] = iso(a.x, a.y, a.pose === 'sit' ? 0.42 : 0);
+    const [sx, sy] = iso(a.x, a.y, a.pose === 'sit' ? 0.42 : a.inWater ? -0.7 : 0);
     node.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
   }
   agents.forEach(placeDynamic);
@@ -972,6 +993,106 @@
   sanco.labelEl = addLabel(17.4, 17.4, 3.4, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M12 14h2M16 14h0M8 18h2M12 18h2"/></svg></span><span><strong>CHÀO CỜ - KHAI TUẦN</strong><small class="ev-time">${cerLine}</small><small class="ev-motto">Đoàn kết - Kỷ luật - Tăng tốc - Bứt phá</small></span>`, 'event-label', () => openRoom(sanco));
 
   // =====================================================================
+  // NGÀY / ĐÊM THEO GIỜ THẬT VIỆT NAM + CHIM BAY, CÁ NHẢY
+  // =====================================================================
+  const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, k) => { const x = hex2rgb(a), y = hex2rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  // giờ: [trời trên, trời giữa, trời gần núi, chân trời, núi xa đỉnh, núi xa chân, núi gần, nước trên, nước giữa, nước dưới, sao, phủ tối]
+  const DAY_KEYS = [
+    [0, ['#040916', '#0d1d40', '#26386b', '#4a3f6e', '#7d97c6', '#14203a', '#2c4166', '#123c5e', '#0a2843', '#05162a'], 1, 0.22],
+    [4.8, ['#040916', '#0d1d40', '#26386b', '#4a3f6e', '#7d97c6', '#14203a', '#2c4166', '#123c5e', '#0a2843', '#05162a'], 1, 0.22],
+    [6, ['#2b3f7a', '#6a6fa8', '#f0a37a', '#ffd29a', '#a9b6d8', '#3a4a70', '#4f6188', '#3d6f9a', '#285a86', '#163c63'], 0.25, 0.08],
+    [7.5, ['#3d8de8', '#6fb3f5', '#a9d6ff', '#e4f4ff', '#cfdcf2', '#5e7aa8', '#6f8cb5', '#3a9ad8', '#2378b8', '#145a92'], 0, 0],
+    [16.3, ['#3d8de8', '#6fb3f5', '#a9d6ff', '#e4f4ff', '#cfdcf2', '#5e7aa8', '#6f8cb5', '#3a9ad8', '#2378b8', '#145a92'], 0, 0],
+    [17.6, ['#334f96', '#b0749c', '#ff9a6b', '#ffcf86', '#c9a9b8', '#4a4a72', '#5a5a86', '#4f6e9e', '#2f5384', '#183a63'], 0.15, 0.06],
+    [19, ['#0a1530', '#1d2a58', '#3a3f74', '#6a4f78', '#8090bf', '#1a2440', '#33456b', '#16405f', '#0c2b46', '#06182c'], 0.8, 0.18],
+    [24, ['#040916', '#0d1d40', '#26386b', '#4a3f6e', '#7d97c6', '#14203a', '#2c4166', '#123c5e', '#0a2843', '#05162a'], 1, 0.22],
+  ];
+  const vnHour = () => {
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false, hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+      return (parseInt(p.hour, 10) % 24) + parseInt(p.minute, 10) / 60;
+    } catch (e) { const d = new Date(); return (d.getUTCHours() + 7) % 24 + d.getUTCMinutes() / 60; }
+  };
+  const stopsOf = (id) => [...svg.querySelectorAll(`#${id} stop`)];
+  const STOPS = { sky: stopsOf('g-sky'), m1: stopsOf('g-mtn1'), m2: stopsOf('g-mtn2'), water: stopsOf('g-water') };
+  let dayPhase = '';
+  function applyDaylight(hOverride) {
+    const h = hOverride ?? vnHour();
+    let i = 0; while (i < DAY_KEYS.length - 2 && h >= DAY_KEYS[i + 1][0]) i++;
+    const [h0, c0, st0, t0] = DAY_KEYS[i], [h1, c1, st1, t1] = DAY_KEYS[i + 1];
+    const k = Math.max(0, Math.min(1, (h - h0) / (h1 - h0 || 1)));
+    const c = c0.map((v, j) => mix(v, c1[j], k));
+    STOPS.sky.forEach((st, j) => st.setAttribute('stop-color', c[j]));
+    if (STOPS.m1[0]) { STOPS.m1[0].setAttribute('stop-color', c[4]); STOPS.m1[STOPS.m1.length - 1].setAttribute('stop-color', c[5]); }
+    if (STOPS.m1[1]) STOPS.m1[1].setAttribute('stop-color', mix(c[4], c[5], 0.5));
+    if (STOPS.m2[0]) { STOPS.m2[0].setAttribute('stop-color', c[6]); STOPS.m2[1].setAttribute('stop-color', c[5]); }
+    STOPS.water.forEach((st, j) => st.setAttribute('stop-color', c[7 + Math.min(j, 2)]));
+    const stars = st0 + (st1 - st0) * k, dark = t0 + (t1 - t0) * k;
+    SKY.stars.setAttribute('opacity', stars.toFixed(2));
+    tint.setAttribute('opacity', dark.toFixed(3));
+    const sunUp = h > 5.6 && h < 18.4;
+    const sp = Math.max(0, Math.min(1, (h - 5.6) / 12.8)); // 0 mọc .. 1 lặn
+    SKY.sun.setAttribute('transform', `translate(${(-1700 + sp * 3400).toFixed(0)},${(260 - Math.sin(sp * Math.PI) * 620).toFixed(0)})`);
+    SKY.sun.setAttribute('opacity', sunUp ? Math.min(1, Math.sin(sp * Math.PI) * 3).toFixed(2) : 0);
+    SKY.moon.setAttribute('opacity', stars.toFixed(2));
+    SKY.clouds.setAttribute('opacity', (1 - stars) * 0.9);
+    const phase = h >= 5 && h < 7 ? 'dawn' : h >= 7 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night';
+    if (phase !== dayPhase) { dayPhase = phase; stage.dataset.daylight = phase; }
+  }
+  applyDaylight();
+  setInterval(() => applyDaylight(), 60000);
+
+  // Chim bay ngang trời + cá nhảy khỏi mặt nước (mỗi 2–3 giây)
+  const life = [];
+  function spawnBird() {
+    const fromLeft = Math.random() < 0.5, y = -320 + Math.random() * 460, n = 1 + Math.floor(Math.random() * 3);
+    const g = el('g', { class: 'bird-flock' }, layerLife);
+    for (let k = 0; k < n; k++) {
+      const b = el('g', { transform: `translate(${k * 34 * (fromLeft ? -1 : 1)},${k * 14 - (k % 2) * 8}) scale(${0.9 + Math.random() * 0.5})` }, g);
+      el('path', { d: 'M-16,0 Q-8,-9 0,0 Q8,-9 16,0', fill: 'none', stroke: dayPhase === 'day' ? '#1d2433' : '#e8eef8', 'stroke-width': 2.6, 'stroke-linecap': 'round', class: 'wing', style: `animation-delay:${(-Math.random()).toFixed(2)}s` }, b);
+    }
+    life.push({ kind: 'bird', g, x: fromLeft ? -2600 : 2600, y, vx: (fromLeft ? 1 : -1) * (300 + Math.random() * 160), t: 0, ttl: 18 });
+  }
+  const JUMP_SPOTS = [[-3, 24], [-3.5, 33], [-2.5, 15], [44, 6], [44.5, 12], [43.5, 20], [8, 44], [14, 43.5], [2, 44.5], [24, -3], [33, -3.5]];
+  function spawnFish() {
+    const [wx, wy] = JUMP_SPOTS[Math.floor(Math.random() * JUMP_SPOTS.length)];
+    const [x, y] = iso(wx + Math.random() - 0.5, wy + Math.random() - 0.5, -0.7);
+    const g = el('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, layerLife);
+    const splash = el('g', { class: 'splash' }, g);
+    el('ellipse', { cx: 0, cy: 0, rx: 18, ry: 6, fill: 'none', stroke: '#dff1ff', 'stroke-width': 1.6 }, splash);
+    el('ellipse', { cx: 0, cy: 0, rx: 30, ry: 10, fill: 'none', stroke: '#dff1ff', 'stroke-width': 1, opacity: 0.6 }, splash);
+    const f = el('g', { class: 'jump-fish' }, g);
+    const col = ['#ff7a3d', '#ffffff', '#ffb000', '#f2f2f2'][Math.floor(Math.random() * 4)];
+    el('ellipse', { cx: 0, cy: 0, rx: 13, ry: 5.5, fill: col }, f);
+    el('ellipse', { cx: 4, cy: -1, rx: 4.5, ry: 2.6, fill: col === '#ffffff' ? '#ff7a3d' : '#fff' }, f);
+    el('path', { d: 'M-11,0 L-21,-7 L-19,0 L-21,7 Z', fill: col }, f);
+    life.push({ kind: 'fish', g, f, splash, t: 0, ttl: 1.6, dir: Math.random() < 0.5 ? 1 : -1 });
+  }
+  let nextBird = 1.5, nextFish = 2.2;
+  function lifeTick(dt) {
+    nextBird -= dt; nextFish -= dt;
+    if (nextBird <= 0) { spawnBird(); nextBird = 2 + Math.random(); }
+    if (nextFish <= 0) { spawnFish(); nextFish = 2 + Math.random(); }
+    for (let i = life.length - 1; i >= 0; i--) {
+      const o = life[i]; o.t += dt;
+      if (o.kind === 'bird') {
+        o.x += o.vx * dt;
+        o.g.setAttribute('transform', `translate(${o.x.toFixed(1)},${(o.y + Math.sin(o.t * 2) * 12).toFixed(1)})${o.vx < 0 ? ' scale(-1,1)' : ''}`);
+      } else {
+        const k = Math.min(1, o.t / 1.1);
+        const hgt = Math.sin(k * Math.PI) * 70, dx = (k - 0.5) * 60 * o.dir;
+        o.f.setAttribute('transform', `translate(${dx.toFixed(1)},${(-hgt).toFixed(1)}) rotate(${((k - 0.5) * 140 * o.dir).toFixed(0)}) scale(${o.dir},1)`);
+        o.f.setAttribute('opacity', k >= 1 ? 0 : 1);
+        const sk = o.t < 0.25 ? o.t / 0.25 : o.t > 1 ? (o.t - 1) / 0.25 : 0;
+        o.splash.setAttribute('opacity', o.t < 0.25 || (o.t > 1 && o.t < 1.5) ? (1 - (o.t > 1 ? o.t - 1 : o.t) * 2).toFixed(2) : 0);
+        o.splash.setAttribute('transform', `scale(${(0.6 + sk * 0.8).toFixed(2)})`);
+      }
+      if (o.t > o.ttl) { o.g.remove(); life.splice(i, 1); }
+    }
+  }
+
+  // =====================================================================
   // CAMERA: phóng to / kéo / chụm 2 ngón
   // =====================================================================
   const bounds = { x0: iso(0, D)[0] - 60, x1: iso(W, 0)[0] + 60, y0: -300, y1: iso(W, D)[1] + 50 };
@@ -994,6 +1115,7 @@
   function fit() {
     const p = fitParams();
     fitS = p.base; cam.s = p.s; cam.tx = p.tx; cam.ty = p.ty; camAnim = null;
+    document.getElementById('office')?.classList.toggle('cam-fixed', camFixed());
     apply();
   }
   function apply() {
@@ -1012,7 +1134,10 @@
     apply();
   }
   /** Đưa camera mượt tới điểm thế giới (x, y) với tỉ lệ zoom so với khung vừa màn hình. */
+  // Khung nhìn cố định trên máy tính (theo yêu cầu CEO): không kéo / phóng to bản đồ; điện thoại vẫn kéo + chụm để xem.
+  const camFixed = () => !mobile;
   function flyTo(wx, wy, zoom, ms = 900, offX = 0) {
+    if (camFixed()) return;
     const r = stage.getBoundingClientRect();
     const s = clampScale(fitS * zoom);
     const [sx, sy] = iso(wx, wy);
@@ -1039,7 +1164,7 @@
   });
   window.addEventListener('pointermove', (e) => {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pointers.size === 2) {
+    if (pinch && pointers.size === 2 && !camFixed()) {
       const [p1, p2] = [...pointers.values()];
       const r = stage.getBoundingClientRect();
       const ns = clampScale(pinch.s * Math.hypot(p1.x - p2.x, p1.y - p2.y) / pinch.d), k = ns / pinch.s;
@@ -1050,8 +1175,8 @@
     }
     if (!drag || drag.x === undefined) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; stage.classList.add('dragging'); camAnim = null; }
-    if (drag.moved) { cam.tx = drag.tx + dx; cam.ty = drag.ty + dy; apply(); }
+    if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; if (!camFixed()) stage.classList.add('dragging'); camAnim = null; }
+    if (drag.moved && !camFixed()) { cam.tx = drag.tx + dx; cam.ty = drag.ty + dy; apply(); }
   });
   const endPointer = (e) => {
     pointers.delete(e.pointerId);
@@ -1063,6 +1188,7 @@
   window.addEventListener('pointercancel', endPointer);
   stage.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (camFixed()) return;
     const r = stage.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
@@ -1290,6 +1416,8 @@
     placeDynamic(a);
   }
   function goHome(a) {
+    if (a.onDone) { const f = a.onDone; a.onDone = null; f(); }
+    if (a.swim) { shoreBusy.delete(a.swim.spot); a.x = a.swim.x0; a.y = a.swim.y0; a.swim = null; a.inWater = false; setActivity(a, null); placeDynamic(a); }
     if (!a.seat) { a.state = 'idle'; a.wait = Infinity; return; }
     a.going = 'home';
     if (!walk(a, a.seat.x, a.seat.y, { stay: 0 })) { a.going = null; sitDown(a); }
@@ -1304,25 +1432,88 @@
     if (Math.abs(sx) > 0.01) a.flip.setAttribute('transform', sx < 0 ? 'scale(-1,1)' : '');
   }
 
+  // ---- Ra biển: câu cá ở mép khuôn viên / xuống nước tắm ----
+  const SHORE = [];
+  // mép trước bên trái (gần cầu gỗ) và mép trước bên phải: phần bờ nhìn thấy rõ trên màn hình
+  for (let x = 2.5; x <= 14; x += 2.3) SHORE.push({ x, y: 39.55, dx: 0, dy: 1 });
+  for (let y = 2.5; y <= 14; y += 2.3) SHORE.push({ x: 39.55, y, dx: 1, dy: 0 });
+  const shoreBusy = new Set();
+  function setActivity(a, kind) {
+    a.g.classList.toggle('fishing', kind === 'fish');
+    a.g.classList.toggle('swimming', kind === 'swim');
+  }
+  function beachTrip(a, kind) {
+    const free = SHORE.filter((p) => !shoreBusy.has(p));
+    if (!free.length) return false;
+    const spot = free[Math.floor(Math.random() * free.length)];
+    shoreBusy.add(spot);
+    const ok = walk(a, spot.x, spot.y, { stay: 0, then: (b) => {
+      turn(b, spot.dx, spot.dy);
+      if (kind === 'fish') {
+        setPose(b, 'stand'); setActivity(b, 'fish');
+        b.state = 'idle'; b.wait = 14 + Math.random() * 12;
+        b.onDone = () => { setActivity(b, null); shoreBusy.delete(spot); };
+      } else {
+        b.state = 'swim';
+        b.swim = { spot, phase: 'out', t: 0, stay: 6 + Math.random() * 8, x0: b.x, y0: b.y };
+        setActivity(b, 'swim');
+      }
+    } });
+    if (!ok) shoreBusy.delete(spot);
+    return ok;
+  }
+  function swimStep(a, dt) {
+    const w = a.swim, far = 2.6;
+    w.t += dt;
+    if (w.phase === 'out') {
+      const k = Math.min(1, w.t / 2.6);
+      a.x = w.x0 + w.spot.dx * far * k; a.y = w.y0 + w.spot.dy * far * k; a.inWater = k > 0.15;
+      if (k >= 1) { w.phase = 'stay'; w.t = 0; }
+    } else if (w.phase === 'stay') {
+      a.x = w.x0 + w.spot.dx * far + Math.sin(w.t * 0.8) * 0.5 * w.spot.dy; a.y = w.y0 + w.spot.dy * far + Math.sin(w.t * 0.8) * 0.5 * w.spot.dx;
+      if (w.t >= w.stay) { w.phase = 'back'; w.t = 0; turn(a, -w.spot.dx, -w.spot.dy); setPose(a, 'back'); }
+    } else {
+      const k = Math.min(1, w.t / 2.6);
+      a.x = w.x0 + w.spot.dx * far * (1 - k); a.y = w.y0 + w.spot.dy * far * (1 - k); a.inWater = k < 0.85;
+      if (k >= 1) { a.inWater = false; a.swim = null; setActivity(a, null); shoreBusy.delete(w.spot); goHome(a); return; }
+    }
+    placeDynamic(a);
+  }
+
   let nextWander = 4;
   function wander(dt) {
     nextWander -= dt;
     if (nextWander > 0 || ceremony.on) return;
     nextWander = 4 + Math.random() * 6;
-    const walking = agents.filter((a) => !a.me && (a.state === 'walk' || (a.state === 'idle' && a.wait !== Infinity))).length;
+    const walking = agents.filter((a) => !a.me && (a.state === 'walk' || a.state === 'swim' || (a.state === 'idle' && a.wait !== Infinity))).length;
     if (walking >= Math.max(2, Math.ceil(agents.length / 4))) return;
     const pool = agents.filter((a) => !a.me && (a.state === 'sit' || (a.state === 'idle' && a.wait === Infinity)));
     if (!pool.length) return;
     const a = pool[Math.floor(Math.random() * pool.length)];
+    const roll = Math.random();
+    if (roll < 0.18 && beachTrip(a, 'fish')) return;
+    if (roll < 0.32 && beachTrip(a, 'swim')) return;
     const options = rooms.filter((r) => r.def.id !== a.home && r.def.id !== 'live');
-    const dest = Math.random() < 0.25 ? sanco : options[Math.floor(Math.random() * options.length)];
-    goToRoom(a, dest);
+    goToRoom(a, options[Math.floor(Math.random() * options.length)]);
   }
 
   // =====================================================================
   // LỄ CHÀO CỜ + ĐIỂM DANH (30 giây)
   // =====================================================================
-  const CER_SECONDS = 30;
+  // Lễ: 7 giây tập trung, Quốc ca (cờ kéo lên theo nhạc), rồi điểm danh 7 giây. Có thể kết thúc sớm bất cứ lúc nào.
+  const GATHER = 7, ROLL = 7;
+  const anthem = document.querySelector('[data-cer-anthem]');
+  const muteBtn = document.querySelector('[data-cer-mute]');
+  let anthemLen = 48;
+  let CER_SECONDS = GATHER + anthemLen + ROLL;
+  if (anthem) {
+    anthem.addEventListener('loadedmetadata', () => { if (isFinite(anthem.duration) && anthem.duration > 5) { anthemLen = anthem.duration; CER_SECONDS = GATHER + anthemLen + ROLL; } });
+    anthem.muted = localStorage.getItem('ka-anthem-muted') === '1';
+  }
+  const syncMute = () => { if (muteBtn && anthem) { muteBtn.classList.toggle('muted', anthem.muted); muteBtn.title = anthem.muted ? 'Bật tiếng Quốc ca' : 'Tắt tiếng Quốc ca'; } };
+  syncMute();
+  muteBtn?.addEventListener('click', () => { if (!anthem) return; anthem.muted = !anthem.muted; localStorage.setItem('ka-anthem-muted', anthem.muted ? '1' : '0'); syncMute(); });
+  let anthemStarted = false;
   const ceremony = { on: false, t: 0, el: document.getElementById('ceremony'), btn: document.getElementById('flag-btn'), called: 0, done: false };
   const cerList = ceremony.el.querySelector('[data-cer-list]');
   function slotsFor(n) {
@@ -1362,7 +1553,9 @@
   async function startCeremony() {
     if (ceremony.on) return;
     closeRoom(); hidePop();
-    ceremony.on = true; ceremony.t = 0; ceremony.called = 0; ceremony.done = false;
+    ceremony.on = true; ceremony.t = 0; ceremony.called = 0; ceremony.done = false; anthemStarted = false;
+    if (anthem) { try { anthem.preload = 'auto'; anthem.load(); } catch (e) { /* bỏ qua */ } }
+    agents.forEach((a) => { if (a.onDone || a.swim) { a.state = 'idle'; goHome(a); } });
     ceremony.el.hidden = false;
     ceremony.el.classList.remove('finished');
     ceremony.btn.classList.add('running'); ceremony.btn.querySelector('span').textContent = 'Kết thúc chào cờ';
@@ -1412,12 +1605,15 @@
     const t = ceremony.t, left = Math.max(0, Math.ceil(CER_SECONDS - t));
     ceremony.el.querySelector('[data-cer-time]').textContent = left;
     ceremony.el.querySelector('[data-cer-bar]').style.width = Math.min(100, t / CER_SECONDS * 100) + '%';
-    const phase = t < 8 ? 'Tập trung tại sân chào cờ' : t < 22 ? 'Nghiêm! Chào cờ – chào!' : 'Điểm danh';
+    const anthemEnd = GATHER + anthemLen;
+    if (t >= GATHER && !anthemStarted && anthem) { anthemStarted = true; try { anthem.currentTime = 0; const pr = anthem.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* trình duyệt chặn âm thanh */ } }
+    const phase = t < GATHER ? 'Tập trung tại sân chào cờ' : t < anthemEnd ? 'Nghiêm! Chào cờ – chào! · Quốc ca' : 'Điểm danh';
     ceremony.el.querySelector('[data-cer-phase]').textContent = phase;
-    setFlag(Math.max(0, Math.min(1, (t - 8) / 14)));
-    if (t >= 22) {
+    stage.classList.toggle('salute', t >= GATHER && t < anthemEnd);
+    setFlag(Math.max(0, Math.min(1, (t - GATHER) / anthemLen)));
+    if (t >= anthemEnd) {
       const people = agents.filter((a) => !a.visitor).length;
-      const want = Math.min(people, Math.floor((t - 22) / 7.5 * people) + 1);
+      const want = Math.min(people, Math.floor((t - anthemEnd) / (ROLL - 0.5) * people) + 1);
       if (want !== ceremony.called) {
         ceremony.called = want; renderRoll();
         const li = cerList.children[want - 1]; if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
@@ -1428,6 +1624,8 @@
   function finishCeremony() {
     if (!ceremony.on) return;
     ceremony.on = false; ceremony.done = true;
+    if (anthem) { try { anthem.pause(); anthem.currentTime = 0; } catch (e) { /* bỏ qua */ } }
+    stage.classList.remove('salute');
     ceremony.btn.classList.remove('running'); ceremony.btn.querySelector('span').textContent = 'Bắt đầu chào cờ';
     stage.classList.remove('ceremony-on');
     ceremony.el.classList.add('finished');
@@ -1463,6 +1661,8 @@
       setPose(a, dx + dy < -0.01 ? 'back' : 'stand');
       placeDynamic(a);
       if (!a.path.length) arrive(a);
+    } else if (a.state === 'swim' && a.swim) {
+      swimStep(a, dt);
     } else if (a.state === 'idle' && a.wait !== Infinity) {
       a.wait -= dt;
       if (a.wait <= 0) goHome(a);
@@ -1481,6 +1681,7 @@
     for (const a of agents) step(a, reduceMotion && !a.me && !ceremony.on ? 0 : dt);
     if (!reduceMotion) wander(dt);
     ceremonyTick(dt);
+    if (!reduceMotion) lifeTick(dt);
     if (!reduceMotion) kois.forEach((k) => {
       k.ph += dt * 0.25;
       const x = k.x + Math.cos(k.ph) * k.r, y = k.y + Math.sin(k.ph) * k.r * 0.6;
@@ -1501,11 +1702,13 @@
     if (!a) return;
     a.g.classList.add('focused');
     el('ellipse', { cx: 0, cy: 0, rx: 18, ry: 9, class: 'focus-ring' }, a.g).parentNode.insertBefore(a.g.lastChild, a.g.firstChild);
-    const r = stage.getBoundingClientRect();
-    cam.s = clampScale(fitS * (mobile ? 1.4 : 2.2));
-    const [sx, sy] = iso(a.x, a.y);
-    cam.tx = r.width / 2 - sx * cam.s; cam.ty = r.height * 0.6 - sy * cam.s;
-    apply();
+    if (!camFixed()) {
+      const r = stage.getBoundingClientRect();
+      cam.s = clampScale(fitS * 1.4);
+      const [sx, sy] = iso(a.x, a.y);
+      cam.tx = r.width / 2 - sx * cam.s; cam.ty = r.height * 0.6 - sy * cam.s;
+      apply();
+    }
     setTimeout(() => showPop(a), 50);
   })();
   document.getElementById('office-loading')?.remove();
@@ -1534,7 +1737,7 @@
   window.KAOffice = {
     walkTo: (x, y) => walk(ME, x, y, { stay: Infinity, marker: true }),
     openRoom: (id) => { const r = id === 'sanco' ? sanco : R[id]; if (r) openRoom(r); },
-    startCeremony, finishCeremony, fit, agents, focus: (u) => { const a = agents.find((x) => x.s.username === u || x.s.code === u); if (a) focusAgent(a); },
+    startCeremony, finishCeremony, fit, agents, daylight: applyDaylight, beach: (u, kind) => { const a = agents.find((x) => x.s.username === u || x.s.code === u); return a ? beachTrip(a, kind) : false; }, focus: (u) => { const a = agents.find((x) => x.s.username === u || x.s.code === u); if (a) focusAgent(a); },
     _fp: findPath,
     state: () => ({ staff: STAFF.length, agents: agents.length, ceremony: ceremony.on, t: ceremony.t }),
   };

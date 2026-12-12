@@ -1,0 +1,4 @@
+quoc-ca.mp3 - Tiến quân ca (Quốc ca Việt Nam), nhạc và lời: Văn Cao. Bản quyền tác phẩm đã được gia đình tác giả hiến tặng Nhà nước (2016).
+Bản hoà âm không lời dựng từ tệp MIDI "vn.mid" trong bộ "National Anthems of the World" (Maicarons/openttd-national-anthem-6),
+giấy phép Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Kết xuất âm thanh bằng FluidSynth + bộ tiếng FluidR3_GM.
