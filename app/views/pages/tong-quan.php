@@ -28,7 +28,6 @@ $ratio = static fn (?float $a, ?float $b): string => ($b ?? 0) > 0 && $a !== nul
 $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
 ?>
 <div class="dash">
-    <?php if ($canMk) { require __DIR__ . '/_ban-hang.php'; } ?>
     <div class="row top-goal">
         <section class="hero welcome">
             <div class="hero-text">
@@ -57,6 +56,8 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
         </a>
     </div>
 
+    <?php if ($canMk) { require __DIR__ . '/_ban-hang.php'; } ?>
+
     <div class="dash-grid">
         <div class="dash-col">
             <div class="row c4">
@@ -72,14 +73,33 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
                 <section class="panel">
                     <?php if ($o): ?>
                         <?= ph('chart', 'Tăng trưởng doanh thu', data_tag(true), '(6 tháng, mọi kênh)') ?>
-                        <?= chart_line($o['months'], $o['series'], ['fmt' => static fn ($v) => money_short($v), 'labels' => true]) ?>
+                        <?php $ser = array_map('floatval', array_values($o['series'])); $gr = [];
+                        foreach ($ser as $i => $v) { $gr[] = $i > 0 && $ser[$i - 1] > 0 ? round(100 * ($v - $ser[$i - 1]) / $ser[$i - 1], 1) : null; }
+                        $last = count($ser) - 1; ?>
+                        <?= ka_chart('tq-growth', ['type' => 'bar', 'data' => ['labels' => array_values($o['months']), 'datasets' => [
+                            ['type' => 'bar', 'label' => 'Doanh thu', 'fmt' => 'vnd', 'data' => $ser, 'yAxisID' => 'y', 'order' => 2, 'maxBarThickness' => 46, 'kaLegend' => '#f2c351',
+                                'backgroundColor' => array_map(static fn ($i) => $i === $last ? '#f2c351' : 'rgba(242,195,81,.45)', array_keys($ser))],
+                            ['type' => 'line', 'label' => '% so tháng trước', 'fmt' => 'pct', 'data' => $gr, 'yAxisID' => 'y1', 'order' => 1, 'borderColor' => '#4c8dff', 'backgroundColor' => '#4c8dff', 'borderWidth' => 2, 'pointRadius' => 3, 'spanGaps' => true],
+                        ]], 'options' => ['scales' => [
+                            'x' => ['ticks' => ['autoSkip' => false]],
+                            'y' => ['position' => 'left', 'beginAtZero' => true, 'fmt' => 'vnd'],
+                            'y1' => ['position' => 'right', 'fmt' => 'pct', 'grid' => ['display' => false]],
+                        ]]], 260) ?>
+                        <p class="bh-note muted">Tháng hiện tại tính đến hôm nay (chưa trọn tháng). Bấm chú thích để bật / tắt, rê chuột để xem số.</p>
                     <?php else: ?>
                         <?= ph('chart', 'Tăng trưởng doanh thu') ?>
                         <p class="muted">Chưa đọc được dữ liệu (cơ sở dữ liệu chưa sẵn sàng).</p>
                     <?php endif; ?>
                 </section>
-                <?php if ($o): $chs = []; foreach ($o['channels'] as $k => $v) { $chs[] = [$k, $v]; } ?>
-                    <?= donut_panel('target', 'Cơ cấu doanh thu tháng theo kênh', $chs, money_short(array_sum($o['channels'])), 'Tổng', true, 180) ?>
+                <?php if ($o): $chL = array_keys($o['channels']); $chV = array_map('floatval', array_values($o['channels'])); $chT = array_sum($chV); ?>
+                    <section class="panel">
+                        <?= ph('pie', 'Cơ cấu doanh thu tháng theo kênh', data_tag(true)) ?>
+                        <?= ka_chart('tq-channels', ['type' => 'doughnut',
+                            'data' => ['labels' => $chT > 0 ? $chL : ['Chưa có dữ liệu'], 'datasets' => [['label' => 'Doanh thu', 'fmt' => 'vnd', 'data' => $chT > 0 ? $chV : [1],
+                                'backgroundColor' => $chT > 0 ? array_slice(array_merge(KA_COLORS, KA_COLORS), 0, count($chV)) : ['#22304d'], 'borderColor' => '#0b1428', 'borderWidth' => 3, 'hoverOffset' => 6]]],
+                            'center' => ['big' => money_short($chT), 'small' => 'Tổng tháng'],
+                            'options' => ['plugins' => ['legend' => ['position' => 'right']]]], 260) ?>
+                    </section>
                 <?php endif; ?>
             </div>
         </div>

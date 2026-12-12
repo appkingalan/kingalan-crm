@@ -846,3 +846,9 @@ html, body { overflow-x: hidden; }
 .kb-import { display: flex; align-items: center; gap: 14px; padding: 12px 16px; flex-wrap: wrap; }
 .kb-import > div { flex: 1 1 280px; }
 .kb-import input[type=file] { flex: 1 1 220px; min-width: 0; font-size: 13px; }
+
+/* Biểu đồ Chart.js (ka_chart) */
+.kc { position: relative; width: 100%; min-width: 0; }
+.kc canvas { display: block; }
+.bh-note { margin: 2px 0 8px; font-size: 12px; color: #cfd6e6; line-height: 1.5; }
+.bh-chart .bh-head { flex-wrap: wrap; gap: 8px; }
