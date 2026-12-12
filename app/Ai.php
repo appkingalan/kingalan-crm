@@ -302,7 +302,7 @@ TXT;
 CÁCH LÀM VIỆC TRONG KHUNG CHAT:
 - Bạn có các công cụ tra cứu CRM theo quyền của người hỏi. Với mọi câu hỏi về số liệu (doanh thu, đơn hàng, lãi, quảng cáo, sản phẩm, giá, tồn kho, KOL, tin nhắn khách, nhân sự, công việc, dự án, thu chi...), LUÔN gọi công cụ để lấy số mới nhất rồi mới trả lời; có thể gọi nhiều công cụ cùng lúc. Không trả lời số liệu bằng trí nhớ.
 - "Hôm nay", "hôm qua", "tuần này", "tháng này", "tháng trước" tính theo ngày giờ Việt Nam ở phần DỮ LIỆU THẬT. Tuần bắt đầu thứ Hai.
-- Câu hỏi về công ty, thương hiệu, sản phẩm, chính sách, liên hệ: dùng phần KIẾN THỨC CÔNG TY, bổ sung bằng công cụ tim_tai_lieu (Kho tri thức) và tra_cuu_du_lieu loai=products (giá, SKU, tồn kho thật).
+- Câu hỏi về công ty, thương hiệu, sản phẩm, chính sách, liên hệ: dùng phần KIẾN THỨC CÔNG TY, bổ sung bằng công cụ tim_tai_lieu (Kho tri thức) và tra_cuu_du_lieu loai=products (giá, SKU, tồn kho thật). Cần thông tin công khai mới hơn hoặc chưa có (tin tức về King Alan / Q.P Cosmétique / ALAN Farm, đối thủ, xu hướng, giá thị trường, chính sách sàn) thì dùng web_search, ưu tiên kingalan.vn, qpcosmetique.vn, báo chí chính thống, và nêu nguồn. Cẩn thận trùng tên (xem lưu ý trùng tên). Không dùng web cho số liệu nội bộ.
 - Công cụ báo không có quyền thì nói rõ tài khoản này chưa được cấp quyền xem phần đó. Công cụ báo chưa kết nối / chưa có dữ liệu thì nói đúng như vậy. Tuyệt đối không bịa.
 - Trả lời bằng tiếng Việt, ngắn gọn, số tiền viết dạng 12.345.678đ, nêu rõ kỳ số liệu. Khi hợp lý, thêm 1–2 nhận xét hoặc gợi ý hành động.
 - Đây là khung chat: viết văn bản thường, không dùng ký hiệu markdown (**, #, bảng); xuống dòng và dùng dấu • khi liệt kê.
@@ -326,19 +326,32 @@ TXT;
             ['type' => 'text', 'text' => self::context()],
         ];
         $tools = AiTools::defs();
+        // Tìm kiếm web (Anthropic chạy) cho thông tin công khai mới: tin tức, thị trường, website thương hiệu.
+        // Tài khoản Anthropic chưa bật web search => tự gọi lại không có công cụ này.
+        $web = env('KA_AI_WEB', '1') !== '0';
+        $webTool = ['type' => 'web_search_20260318', 'name' => 'web_search', 'maxUses' => 4, 'userLocation' => ['type' => 'approximate', 'country' => 'VN', 'timezone' => 'Asia/Ho_Chi_Minh']];
         try {
             $client = self::client(90);
             for ($step = 0; $step < $maxSteps; $step++) {
-                $msg = $client->beta->messages->create(
+                $req = static fn (bool $withWeb) => $client->beta->messages->create(
                     model: self::MODEL,
                     maxTokens: 8000,
                     system: $system,
                     messages: $messages,
-                    tools: $tools,
+                    tools: $withWeb ? [...$tools, $webTool] : $tools,
                     outputConfig: ['effort' => 'low'],
                     fallbacks: 'default',
                     betas: ['server-side-fallback-2026-07-01'],
                 );
+                try {
+                    $msg = $req($web);
+                } catch (APIStatusException $e) {
+                    if (!$web || (int) $e->status !== 400 || !str_contains(mb_strtolower((string) ($e->getAPIMessage() ?? $e->getMessage())), 'web_search')) {
+                        throw $e;
+                    }
+                    $web = false;
+                    $msg = $req(false);
+                }
                 $out['tokens_in'] += (int) $msg->usage->inputTokens + (int) ($msg->usage->cacheReadInputTokens ?? 0) + (int) ($msg->usage->cacheCreationInputTokens ?? 0);
                 $out['tokens_out'] += (int) $msg->usage->outputTokens;
                 $out['model'] = $msg->model;
@@ -353,6 +366,16 @@ TXT;
                         $text .= $block->text;
                     } elseif ($block->type === 'tool_use') {
                         $calls[] = $block;
+                    }
+                }
+                if ($msg->stopReason === 'pause_turn') { // tìm web chạy lâu: gửi lại để Claude làm tiếp
+                    $out['tools'][] = 'web_search';
+                    $messages[] = ['role' => 'assistant', 'content' => $msg->content];
+                    continue;
+                }
+                foreach ($msg->content as $block) {
+                    if ($block->type === 'server_tool_use') {
+                        $out['tools'][] = 'web_search';
                     }
                 }
                 if ($msg->stopReason !== 'tool_use' || !$calls) {

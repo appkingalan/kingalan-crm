@@ -1,6 +1,6 @@
 # KIẾN THỨC CÔNG TY (thông tin công khai, tổng hợp từ website và báo chí)
 
-Nguồn: kingalan.vn (các trang Giới thiệu, Hệ sinh thái, Năng lực, Phát triển brand, Liên hệ), qpcosmetique.vn, bài Dân trí 12/06/2026 về Q.P Cosmétique trên TikTok Shop Mall, bài OBranding 18/11/2025 về ALAN Farm, shop Shopee chính thức của ALAN Farm. Cập nhật 12/12/2026.
+Nguồn: kingalan.vn (các trang Giới thiệu, Hệ sinh thái, Năng lực, Phát triển brand, Liên hệ), qpcosmetique.vn, bài Dân trí 12/06/2026 và video "Mall Success Spotlight" của Học Viện TikTok Shop (03/06/2026) về Q.P Cosmétique, bài OBranding 18/11/2025 về Q.P Cosmétique và ALAN Farm, hồ sơ doanh nghiệp trên JobsGO / TopCV, shop Shopee chính thức của ALAN Farm, tìm kiếm Google. Cập nhật 12/12/2026.
 Số liệu bán hàng, giá, tồn kho, đơn hàng HIỆN TẠI luôn lấy bằng công cụ tra cứu CRM, không lấy từ phần này.
 
 ## 1. KING ALAN GROUP (công ty mẹ)
@@ -13,6 +13,11 @@ Số liệu bán hàng, giá, tồn kho, đơn hàng HIỆN TẠI luôn lấy b�
 - 5 giá trị cốt lõi: Chính trực, Phát triển, Hiệu quả, Đổi mới, Chủ động.
 - Văn hoá: con người là nền tảng; đề cao chủ động, trách nhiệm, học hỏi, hợp tác, tin tưởng. Hoạt động cộng đồng: thiện nguyện, Lễ hội Tết Việt 2026, giải thể thao cộng đồng "Kết nối đam mê, lan toả yêu thương"; ALAN Farm tổ chức Mountain Trail 2025.
 - Thương hiệu thành viên: Q.P Cosmétique (làm đẹp, chăm sóc cá nhân), ALAN Farm (thực phẩm, dinh dưỡng, quà tặng), King Alan Home (gia dụng thông minh), King Alan Media (sản xuất nội dung). Trong CRM còn có Vua Mực (mực Phú Quốc).
+- Pháp nhân liên quan (theo hồ sơ công khai):
+  • Công ty TNHH King Alan Group: hồ sơ TopCV ghi quy mô 25–99 nhân viên, ngành bán buôn / bán lẻ đồ dùng gia đình, đồ điện gia dụng, mỹ phẩm, thực phẩm; địa chỉ cũ 122/10 Trường Sa, P.2, Bình Thạnh. Địa chỉ hiện tại trên website: 18 Đường số 7, KĐT Vạn Phúc, Hiệp Bình.
+  • Công ty TNHH Thương mại Điện tử King Alan (KING ALAN ECOMMERCE CO., LTD): mã số thuế 0316133221, hoạt động từ 07/02/2020, người đại diện pháp luật Nguyễn Bảo Hoàng, địa chỉ đăng ký 39/4/3 Đặng Thùy Trâm, P.13, Bình Thạnh (theo JobsGO).
+- Lưu ý trùng tên: doanh nhân Nguyễn Bảo Hoàng (Henry Nguyễn) của IDG Ventures, McDonald's Việt Nam, Timo, Forbes Việt Nam là MỘT NGƯỜI KHÁC, không liên quan King Alan. Tin "cơ sở bán 100.000 đơn mỹ phẩm giả" trên báo năm 2025 cũng không liên quan Q.P. Website qpcosmetique.com KHÔNG phải của Q.P (trang chính thức là qpcosmetique.vn).
+- Có vợt pickleball phiên bản "CEO Tập đoàn King ALAN" (King ALAN Edition, logo King Alan ở giữa) do Tuấn Vũ Sport thiết kế từ trao đổi với anh Nguyễn Bảo Hoàng.
 - Định hướng 2027–2030: 4 lĩnh vực tăng trưởng là làm đẹp & chăm sóc cá nhân, thực phẩm & dinh dưỡng, gia dụng thông minh, thương mại điện tử.
 
 ### Năng lực và dịch vụ cho đối tác
@@ -29,6 +34,9 @@ Số liệu bán hàng, giá, tồn kho, đơn hàng HIỆN TẠI luôn lấy b�
 - Website: qpcosmetique.vn. TikTok: @qpcosmetiquevn. Messenger: m.me/qpcosmetiquevn. Tra cứu đơn: qpcosmetique.vn/tracuudon.
 - Hotline & Zalo CSKH: 0825 180 036 (8:00–17:00, thứ 2–thứ 7). Email: corporate@qpcosmetique.vn. Địa chỉ: Số 18 đường số 7, KĐT Vạn Phúc, phường Hiệp Bình, TP.HCM.
 - Kênh bán: TikTok Shop Mall (gian hàng chính hãng từ tháng 3/2025, sau gần 3 năm bán trên TikTok Shop), Shopee, Lazada, spa và cửa hàng toàn quốc, đại lý / nhà phân phối / siêu thị.
+- Thông điệp trên OBranding (11/2025): mỹ phẩm lành tính cho làn da đẹp tự nhiên, thuần khiết; thương hiệu nội địa Việt, hợp làn da châu Á và phụ nữ Việt; kết hợp thành phần tự nhiên với công nghệ thẩm thấu, nuôi dưỡng, khoá ẩm; hạn chế hoá chất độc hại. Danh mục kể trong bài: kem dưỡng trắng toàn thân, kem chống nắng, toner, gel rửa mặt, nước tẩy trang, bông tẩy trang hữu cơ, sữa tắm, dầu gội, mặt nạ mắt, gel lô hội dưỡng ẩm (một số có thể là kế hoạch/không còn bán; danh mục đang bán xem trong CRM). Liên hệ cũ trên bài: hotline 0818 111 019, email pcosmetique@kingalan.vn.
+- Có cửa hàng Haravan: kingalancompany.myharavan.com (ví dụ "Bông tẩy trang cotton massage hữu cơ 2in1 Q.P Cosmetique").
+- Câu chuyện trên TikTok Shop Mall (Học Viện TikTok Shop, 3 từ khoá: niềm tin, độ phủ, sự trung thành): vào Mall để củng cố hình ảnh gian hàng chính hãng, tiếp cận thêm khách và cải thiện trải nghiệm mua; tinh gọn danh mục, đầu tư nội dung chất lượng, lấy livestream làm kênh bán chính.
 - Thành tích công bố: Top 2 doanh thu ngành trang điểm/tẩy trang trên TikTok Shop; cao điểm khoảng 120.000 đơn/tháng trên sàn; năm 2025 tăng trưởng 181%, doanh thu +141% (tháng đầu vào Mall +141%, tháng 12/2025 tăng 181% và chạm mốc gần 100.000 đơn).
 - Chiến lược (Dân trí): "test & learn" video ngắn và livestream, đầu tư sản xuất nội dung, tối ưu xử lý đơn và thời gian phản hồi, tận dụng chính sách hỗ trợ và dữ liệu của sàn; kế hoạch mở rộng ngành hàng, tăng nguồn lực nội dung số và livestream.
 - Dòng sản phẩm (theo website; giá hiện hành tra trong CRM):

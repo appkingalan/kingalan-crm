@@ -18,6 +18,13 @@ if ($key !== 'test-key') {
     echo json_encode(['type' => 'error', 'error' => ['type' => 'authentication_error', 'message' => 'invalid x-api-key']]);
     exit;
 }
+// Giả lập tài khoản chưa bật web search: câu hỏi chứa NOWEB mà vẫn gửi công cụ web_search => lỗi 400
+$hasWeb = in_array('web_search', array_column($body['tools'] ?? [], 'name'), true);
+if ($hasWeb && str_contains(json_encode($msgs, JSON_UNESCAPED_UNICODE), 'NOWEB')) {
+    http_response_code(400);
+    echo json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'web_search is not enabled for this organization']]);
+    exit;
+}
 // Kết quả công cụ trả về => trả lời bằng chính kết quả đó
 if (is_array($last['content'] ?? null)) {
     $parts = [];
