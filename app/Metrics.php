@@ -171,6 +171,97 @@ final class Metrics
         ];
     }
 
+    /**
+     * Kỳ so sánh cùng độ dài: khoảng trong 1 tháng bắt đầu từ ngày 1 => cùng các ngày đó của tháng trước
+     * (1–12/12 so với 1–12/11); còn lại => ngay trước, cùng số ngày.
+     */
+    public static function prevPeriod(string $from, string $to): array
+    {
+        if (substr($from, 8) === '01' && substr($from, 0, 7) === substr($to, 0, 7)) {
+            $pf = date('Y-m-01', strtotime($from . ' -1 month'));
+            $day = min((int) substr($to, 8), (int) date('t', strtotime($pf)));
+            return [$pf, substr($pf, 0, 8) . sprintf('%02d', $day)];
+        }
+        $days = (int) round((strtotime($to) - strtotime($from)) / 86400) + 1;
+        return [date('Y-m-d', strtotime($from . " -{$days} day")), date('Y-m-d', strtotime($from . ' -1 day'))];
+    }
+
+    /** Đơn tay (đại lý / sỉ / bán lẻ ngoài sàn) trong khoảng ngày, không tính đơn huỷ. */
+    public static function offline(string $from, string $to): array
+    {
+        $r = ['orders' => 0, 'rev' => 0.0, 'paid' => 0.0, 'cancelled' => 0, 'daily' => [], 'ok' => false];
+        try {
+            foreach (Records::query("SELECT order_date d, status, total, paid FROM ka_orders WHERE order_date BETWEEN ? AND ?", [$from, $to]) as $o) {
+                if ($o['status'] === 'Đã huỷ') { $r['cancelled']++; continue; }
+                $r['orders']++;
+                $r['rev'] += (float) $o['total'];
+                $r['paid'] += (float) $o['paid'];
+                $d = substr((string) $o['d'], 0, 10);
+                $r['daily'][$d] = ($r['daily'][$d] ?? 0) + (float) $o['total'];
+            }
+            $r['ok'] = true;
+        } catch (Throwable) {
+        }
+        return $r;
+    }
+
+    /** Doanh thu tổng (khách trả) theo ngày của các sàn + đơn tay: ['Y-m-d' => v]. */
+    public static function dailyAll(string $from, string $to): array
+    {
+        $out = [];
+        for ($t = strtotime($from); $t <= strtotime($to); $t += 86400) { $out[date('Y-m-d', $t)] = 0.0; }
+        $end = strtotime($to . ' +1 day');
+        foreach (array_keys(self::SOURCES) as $ch) {
+            foreach (self::orders($ch, strtotime($from)) as [$t, $v]) {
+                if ($t < $end && isset($out[date('Y-m-d', $t)])) { $out[date('Y-m-d', $t)] += $v; }
+            }
+        }
+        foreach (self::offline($from, $to)['daily'] as $d => $v) {
+            if (isset($out[$d])) { $out[$d] += $v; }
+        }
+        return $out;
+    }
+
+    /** SKU bán chạy trên các sàn trong khoảng ngày (không tính đơn huỷ / chưa thanh toán). */
+    public static function topSkus(string $from, string $to, int $limit = 15): array
+    {
+        $pdo = Users::pdo();
+        if (!$pdo) {
+            return [];
+        }
+        $cost = [];
+        try {
+            foreach (Records::query('SELECT sku, tiktok_sku, shopee_sku, cost FROM ka_products WHERE cost IS NOT NULL AND cost > 0') as $p) {
+                foreach ([(string) $p['tiktok_sku'], (string) $p['shopee_sku'], (string) $p['sku']] as $k) {
+                    if ($k !== '' && !isset($cost[$k])) { $cost[$k] = (float) $p['cost']; }
+                }
+            }
+        } catch (Throwable) {
+        }
+        $agg = [];
+        foreach (self::SOURCES as $ch => [$table, $excluded]) {
+            try {
+                $st = $pdo->prepare("SELECT items_json FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}");
+                $st->execute([strtotime($from), strtotime($to . ' +1 day')]);
+                foreach ($st as $row) {
+                    foreach (json_decode((string) $row['items_json'], true) ?: [] as $it) {
+                        $sku = (string) ($it['sku'] ?? '');
+                        $k = $sku !== '' ? $sku : '#' . ($it['product_id'] ?? '');
+                        $qty = (int) ($it['qty'] ?? 1);
+                        $agg[$k] ??= ['sku' => $sku, 'name' => (string) ($it['name'] ?? ''), 'model' => (string) ($it['model'] ?? ''), 'channels' => [], 'qty' => 0, 'rev' => 0.0, 'cogs' => null];
+                        $agg[$k]['qty'] += $qty;
+                        $agg[$k]['rev'] += (float) ($it['price'] ?? 0) * $qty;
+                        $agg[$k]['channels'][$ch] = true;
+                        if (isset($cost[$sku])) { $agg[$k]['cogs'] = ($agg[$k]['cogs'] ?? 0) + $cost[$sku] * $qty; }
+                    }
+                }
+            } catch (Throwable) {
+            }
+        }
+        usort($agg, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
+        return ['rows' => array_slice($agg, 0, $limit), 'count' => count($agg), 'rev' => array_sum(array_column($agg, 'rev'))];
+    }
+
     /** Số SKU đang có trên các sàn đã kết nối (null nếu chưa có dữ liệu). */
     public static function skuCount(): ?int
     {

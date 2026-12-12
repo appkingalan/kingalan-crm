@@ -721,3 +721,27 @@ html, body { overflow-x: hidden; }
 .mkt-recon .ico { color: var(--ok); vertical-align: -2px; }
 @media (max-width: 1100px) { .mkt .tta-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .mkt { padding: 12px; } .mkt .tta-range { width: 100%; } .mkt .tta-range input[type=date] { flex: 1; width: auto; } .mkt .tta-presets { width: 100%; flex-wrap: nowrap; overflow-x: auto; } }
+
+/* Báo cáo doanh thu tổng thể (app/views/pages/bao-cao.php) */
+.rv { display: flex; flex-direction: column; gap: 14px; }
+.rv .tta-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rv-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rv .tta-kpi.gold { border-color: rgba(231, 182, 74, .6); box-shadow: 0 0 18px rgba(231, 182, 74, .12); }
+.rv .tta-kpi.gold strong { color: var(--gold-2); }
+.rv-d { font-weight: 700; white-space: nowrap; color: var(--muted); }
+.rv-d.up { color: var(--ok); }
+.rv-d.down { color: var(--bad); }
+.rv-two { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; }
+.rv-two > .panel { min-width: 0; }
+.rv-legend { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.rv-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-left: 6px; }
+.rv-legend i.cur { background: #f2c351; }
+.rv-legend i.prev { background: transparent; border-top: 2px dashed #8fd0ff; }
+.rv-one { font-size: 15px; }
+.rv-pl tr.b td { font-weight: 700; color: #fff; }
+.rv-pl tr.total td { border-top: 1px solid rgba(231, 182, 74, .4); background: rgba(231, 182, 74, .06); }
+.rv-pl td.up { color: var(--ok); } .rv-pl td.down { color: var(--bad); }
+.rv-sku .rv-name { display: block; color: var(--muted); font-size: 11.5px; }
+.rv-sku td small, .mkt-tbl td small { display: block; }
+@media (max-width: 1280px) { .rv-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .rv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

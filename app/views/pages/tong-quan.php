@@ -60,7 +60,7 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
         <div class="dash-col">
             <div class="row c4">
                 <?php if ($o): ?>
-                <?= kpi('coins', 'Doanh thu tháng (mọi kênh)', money_short($o['revenue']), $pct($o['revenue'], $o['revenue_prev']), $o['revenue_prev'] > 0 ? 'so với tháng trước' : 'đơn tay + TikTok + Shopee', $o['revenue'] >= $o['revenue_prev'], url('bao-cao')) ?>
+                <?= kpi('coins', 'Doanh thu tháng (mọi kênh)', money_short($o['revenue']), $pct($o['revenue'], $o['revenue_prev']), $o['revenue_prev'] > 0 ? 'so với cùng kỳ ' . $o['prev_label'] : 'đơn tay + TikTok + Shopee', $o['revenue'] >= $o['revenue_prev'], url('bao-cao', ['from' => date('Y-m-01'), 'to' => date('Y-m-d')])) ?>
                 <?= kpi('trending', 'Thu – chi tháng', money_short($o['profit']), '', 'chi ' . money_short($o['chi']) . ' (sổ thu chi)', $o['profit'] >= 0, url('tai-chinh')) ?>
                 <?= kpi('folder', 'Dự án đang triển khai', num($o['projects']) . ' dự án', '', num($o['projects'] - $o['projects_late']) . ' đúng tiến độ · ' . num($o['projects_late']) . ' cần chú ý', true, url('du-an')) ?>
                 <?= kpi('users', 'Nhân sự', num($o['staff']) . ' nhân viên', '', num($o['late_tasks']) . ' việc quá hạn · ' . num($o['pending']) . ' chờ duyệt', true, url('nhan-su')) ?>
