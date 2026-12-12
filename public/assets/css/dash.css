@@ -815,3 +815,31 @@ html, body { overflow-x: hidden; }
   .bh-sku li { grid-template-columns: 22px 36px minmax(0, 1fr) 56px 70px; }
   .bh-sku li .v:last-child { display: none; }
 }
+
+/* Banner thương hiệu bằng ảnh sản phẩm thật (thay ảnh minh hoạ cũ) */
+.th-stage { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr); gap: 12px; padding: 4px 16px 16px; min-height: 250px; }
+.th-core { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 14px;
+  background: radial-gradient(circle at 50% 35%, rgba(246, 210, 122, .18), transparent 65%), linear-gradient(180deg, #0d1424, #05080f); border: 1px solid rgba(231, 182, 74, .45); }
+.th-core img { width: 128px; height: auto; }
+.th-core span { font-size: 11px; letter-spacing: .14em; color: var(--gold-2); text-align: center; }
+.bshow { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(231, 182, 74, .35); }
+.bshow.qp { background: linear-gradient(135deg, #0f3a78 0%, #1764b8 55%, #9fd0ff 130%); }
+.bshow.farm { background: linear-gradient(135deg, #0f4a22 0%, #24803a 55%, #c7e9a0 130%); }
+.bshow.ka { background: linear-gradient(135deg, #1a1408, #3a2b0c); }
+.bshow-id { display: flex; align-items: center; gap: 10px; color: #fff; }
+.bshow-id b { font-size: 17px; }
+.bshow-id small { opacity: .85; font-size: 12px; margin-left: auto; text-align: right; }
+.bshow-logo { height: 40px; width: auto; max-width: 120px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px 8px; }
+.bshow-items { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: center; }
+.bshow-item { display: block; aspect-ratio: 1; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transition: transform .15s; }
+.bshow-item:hover { transform: translateY(-2px); }
+.bshow-item img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bshow-empty { grid-column: 1 / -1; color: rgba(255, 255, 255, .85); font-size: 13px; }
+.bshow.wide { margin: 4px 0 10px; }
+.bshow.wide .bshow-items { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+@media (max-width: 900px) {
+  .th-stage { grid-template-columns: 1fr; padding: 4px 10px 12px; }
+  .th-core { padding: 14px; flex-direction: row; }
+  .th-core img { width: 64px; }
+  .bshow-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
