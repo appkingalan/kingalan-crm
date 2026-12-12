@@ -107,6 +107,20 @@
             }
         };
         if (!round) {
+            // Cột chồng nhiều phần (vd theo kiểu nội dung): thêm dòng tổng dưới tooltip
+            opt.plugins.tooltip.callbacks.footer = function (items) {
+                var g = {};
+                items.forEach(function (it) {
+                    var ds = it.dataset;
+                    if ((ds.type || type) !== 'bar' || !ds.stack) return;
+                    (g[ds.stack] = g[ds.stack] || { n: 0, sum: 0, fmt: ds.fmt || 'num' });
+                    g[ds.stack].n++; g[ds.stack].sum += +it.parsed.y || 0;
+                });
+                var out = [];
+                Object.keys(g).forEach(function (k) { if (g[k].n > 1) out.push('Tổng: ' + fmt(g[k].fmt, g[k].sum, true)); });
+                return out;
+            };
+            opt.plugins.tooltip.footerColor = GOLD;
             opt.scales = opt.scales || {};
             Object.keys(opt.scales).forEach(function (k) {
                 var sc = opt.scales[k], f = sc.fmt;
@@ -145,6 +159,7 @@
                         document.querySelectorAll('[data-kc-view^="' + id + ':"]').forEach(function (x) { x.classList.toggle('on', x === b); });
                         chart.data.labels = v.labels;
                         chart.data.datasets = v.datasets;
+                        if (v.center) chart.options.kaCenter = v.center;
                         chart.update();
                         var note = document.querySelector('[data-kc-note="' + id + '"]');
                         if (note && v.note !== undefined) note.textContent = v.note;
