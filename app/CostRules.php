@@ -41,7 +41,7 @@ final class CostRules
     }
 
     /** Số lượng từng đơn vị trong 1 đoạn chữ; null = đoạn này không nói gì hoặc mập mờ. */
-    private static function count(string $text, array $units, bool $strict): ?array
+    private static function count(string $text, array $units, bool $strict, bool $needNum = false): ?array
     {
         $t = ' ' . self::ascii($text) . ' ';
         $found = [];
@@ -54,7 +54,7 @@ final class CostRules
             }
             if ($nums) {
                 $found[$u] = array_sum($nums);
-            } elseif (preg_match('/\b' . $a . '\b/u', $t)) {
+            } elseif (!$needNum && preg_match('/\b' . $a . '\b/u', $t)) {
                 $found[$u] = 1;
             }
         }
@@ -76,11 +76,14 @@ final class CostRules
         }
         // Mã SKU: QP_COMBO3HOP / QPBTT-CBHOP => "3 hop", "hop"
         $skuText = preg_replace(['/[_\-]+/', '/x(?=\d)/i', '/(\d)([a-z])/i', '/([a-z])(\d)/i'], [' ', ' x ', '$1 $2', '$1 $2'], $sku);
-        foreach ([[$variant, false], [(string) $skuText, false], [$multi ? '' : $name, true]] as [$src, $strict]) {
-            if (trim($src) === '') {
+        // Tên sản phẩm có số rõ ràng ("Combo 4 Gói | 600 Miếng") đi trước; tên có nhiều số ("4 Gói & 8 Gói") thì dựa vào phân loại / mã.
+        // SKU nhiều phân loại: tên chung chỉ tính khi có số đứng trước gói/hộp, không lấy chữ "Hộp 220 miếng" chung chung.
+        $base = preg_replace('/ – \S+$/u', '', $name);
+        foreach ([[$base, true, $multi], [$variant, false, false], [(string) $skuText, false, false]] as [$src, $strict, $needNum]) {
+            if (trim((string) $src) === '') {
                 continue;
             }
-            $c = self::count($src, $rules['units'], $strict);
+            $c = self::count((string) $src, $rules['units'], $strict, $needNum);
             if ($c) {
                 $sum = 0;
                 foreach ($c as $u => $n) {
