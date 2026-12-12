@@ -419,14 +419,19 @@ final class TikTokShop
     public static function sync(string $shopId, int $budget = 100): array
     {
         $deadline = time() + $budget;
+        $t0 = time();
+        $trace = [];
+        // Mỗi phần chỉ được một phần thời gian (phần còn dở chạy tiếp lần sau), để Affiliate / tin nhắn creator lượt nào cũng được cập nhật
+        $share = static fn (float $part) => min($deadline, time() + max(15, (int) (($deadline - time()) * $part)));
         $shop = self::freshShop($shopId);
         try {
-            [$orders, $done] = self::syncOrders($shop, $deadline);
+            [$orders, $done] = self::syncOrders($shop, $share(0.45));
+            $trace['orders'] = time() - $t0;
             $products = 0;
             if ((int) $shop['products_synced_at'] > time() - 1800) {
                 // Sản phẩm vừa cập nhật trong 30 phút: bỏ qua để dồn thời gian cho đơn và tiền về ví.
             } elseif (time() < $deadline - 10) {
-                [$products, $pDone] = self::syncProducts($shop, $deadline);
+                [$products, $pDone] = self::syncProducts($shop, $share(0.4));
                 $done = $done && $pDone;
             } else {
                 $done = false;
@@ -439,7 +444,7 @@ final class TikTokShop
         // Ảnh sản phẩm: lấy chi tiết những sản phẩm chưa có ảnh (mỗi lần tối đa vài chục), lỗi không làm hỏng đồng bộ
         if (time() < $deadline - 15) {
             try {
-                self::syncImages($shop, $deadline - 10);
+                self::syncImages($shop, min($deadline - 10, $share(0.2)));
             } catch (Throwable $e) {
                 error_log('TikTok images: ' . $e->getMessage());
             }
@@ -448,7 +453,9 @@ final class TikTokShop
         $fin = 0;
         if ($done && time() < $deadline - 8) {
             try {
-                [$fin, $fDone] = self::syncFinance($shop, $deadline);
+                $tf = time();
+                [$fin, $fDone] = self::syncFinance($shop, $share(0.4));
+                $trace['finance'] = time() - $tf;
                 $done = $fDone;
             } catch (TikTokShopError $e) {
                 self::finState($shopId, ['last_error' => $e->getMessage(), 'state_json' => null]);
@@ -456,13 +463,24 @@ final class TikTokShop
         }
         // Affiliate (creator KOL/KOC, đơn affiliate, mẫu thử): lỗi (VD chưa có quyền Affiliate) ghi riêng, không làm hỏng phần khác.
         $aff = 0;
+        $trace['before_aff'] = time() - $t0;
         if (time() < $deadline - 10) {
+            $ta = time();
             try {
                 $a = TikTokAffiliate::sync($shop, $deadline);
                 $aff = $a['orders'];
+                $trace['aff'] = array_diff_key($a, ['done' => 1]);
             } catch (Throwable $e) {
                 error_log('TikTok affiliate: ' . $e->getMessage());
+                $trace['aff_error'] = mb_substr($e->getMessage(), 0, 200);
             }
+            $trace['aff_s'] = time() - $ta;
+        } else {
+            $trace['aff'] = 'bỏ qua: hết thời gian';
+        }
+        try { // xem ở ?p=tiktok-check: mỗi phần chạy bao lâu
+            Settings::set('tt_sync_trace', json_encode(['at' => date('H:i:s d/m'), 'budget' => $budget] + $trace, JSON_UNESCAPED_UNICODE));
+        } catch (Throwable) {
         }
         return ['orders' => $orders, 'products' => $products, 'finance' => $fin, 'affiliate' => $aff, 'done' => $done];
     }
@@ -542,6 +560,7 @@ final class TikTokShop
         }
         try {
             $out['aff_state_errors'] = self::db()->query('SELECT errors_json FROM tiktok_aff_state')->fetchAll(PDO::FETCH_COLUMN);
+            $out['sync_trace'] = json_decode((string) Settings::get('tt_sync_trace'), true);
         } catch (Throwable) {
         }
         return $out;
