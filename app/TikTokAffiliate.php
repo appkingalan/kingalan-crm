@@ -583,6 +583,111 @@ final class TikTokAffiliate
         return self::q('SELECT * FROM tiktok_aff_targets WHERE seen_at >= ? ORDER BY (end_time < UNIX_TIMESTAMP()) , create_time DESC LIMIT ' . (int) $limit, [time() - 3 * 86400]);
     }
 
+    /** Mẫu thử đã duyệt, creator đang làm nội dung (tính là đang hợp tác dù chưa ra đơn). */
+    public const ACTIVE_SAMPLE = ['AWAITING_SHIPMENT', 'SHIPPED', 'CONTENT_PENDING'];
+    public const COLLAB_STATUS = ['ban' => 'Đang bán (có đơn ≤ 7 ngày)', 'cham' => 'Chậm lại (đơn cuối 8–30 ngày)', 'mau' => 'Đang làm mẫu thử, chưa ra đơn', 'ngung' => 'Ngừng bán (> 30 ngày)'];
+    public const COLLAB_SORTS = ['creator', 'rate', 'comm', 'paid', 'gmv', 'orders', 'qty', 'contents', 'since', 'days', 'last', 'followers'];
+
+    /**
+     * Danh sách creator đang hợp tác với shop: có đơn affiliate trong kỳ hoặc đang có mẫu thử đã duyệt.
+     * Mỗi dòng: % hoa hồng creator (và agency), hoa hồng hưởng, đã quyết toán, doanh số, đơn, hợp tác từ ngày nào / bao lâu.
+     * "Hợp tác từ" = đơn affiliate hoặc mẫu thử đã duyệt sớm nhất CRM có (đơn lấy được tối đa ~90 ngày trước lần đồng bộ đầu).
+     * @return array{rows:list<array>, total:int, all:int, counts:array<string,int>, sum:array<string,float>, floor:int}
+     */
+    public static function collabs(int $from, int $to, string $q = '', string $status = '', string $sort = 'gmv', string $dir = 'desc', int $page = 1, int $per = 25): array
+    {
+        $now = time();
+        $cc = '(CASE WHEN a.comm_act > 0 THEN a.comm_act ELSE a.comm_est END)';
+        $pc = '(CASE WHEN a.partner_act > 0 THEN a.partner_act ELSE a.partner_est END)';
+        $rows = [];
+        foreach (self::q("SELECT a.creator, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.quantity, 0)) qty, SUM(IF(a.returned = 0, a.gmv, 0)) gmv,
+                SUM(IF(a.returned = 0, $cc, 0)) comm, SUM(IF(a.returned = 0, $pc, 0)) pcomm, SUM(a.comm_act) paid,
+                MIN(a.rate) rmin, MAX(a.rate) rmax, SUM(IF(a.rate IS NOT NULL AND a.returned = 0, a.gmv * a.rate, 0)) rw, SUM(IF(a.rate IS NOT NULL AND a.returned = 0, a.gmv, 0)) rg,
+                MAX(a.partner_rate) prate, COUNT(DISTINCT IF(a.returned = 1, a.order_id, NULL)) ret,
+                COUNT(DISTINCT NULLIF(a.content_id,'')) contents, COUNT(DISTINCT NULLIF(a.product_id,'')) products,
+                MAX(a.target_collab_id <> '') target, MAX(a.open_collab_id <> '') open
+            FROM tiktok_aff_orders a WHERE a.creator <> '' AND a.create_time >= ? AND a.create_time < ? GROUP BY a.creator", [$from, $to]) as $r) {
+            $rows[mb_strtolower((string) $r['creator'])] = $r + ['samples' => 0];
+        }
+        foreach (self::q("SELECT creator, COUNT(*) n, MAX(rate) rate FROM tiktok_aff_samples WHERE creator <> '' AND status IN ('" . implode("','", self::ACTIVE_SAMPLE) . "') GROUP BY creator") as $s) {
+            $k = mb_strtolower((string) $s['creator']);
+            $rows[$k] ??= ['creator' => $s['creator'], 'orders' => 0, 'qty' => 0, 'gmv' => 0, 'comm' => 0, 'pcomm' => 0, 'paid' => 0, 'rmin' => $s['rate'], 'rmax' => $s['rate'],
+                'rw' => 0, 'rg' => 0, 'prate' => null, 'ret' => 0, 'contents' => 0, 'products' => 0, 'target' => 0, 'open' => 0];
+            $rows[$k]['samples'] = (int) $s['n'];
+        }
+        $floor = (int) (self::q('SELECT MIN(create_time) m FROM tiktok_aff_orders')[0]['m'] ?? 0);
+        $keys = array_keys($rows);
+        $first = $last = $since = [];
+        if ($keys) {
+            $in = implode(',', array_fill(0, count($keys), '?'));
+            foreach (self::q("SELECT LOWER(creator) u, MIN(create_time) f, MAX(create_time) l FROM tiktok_aff_orders WHERE creator IN ($in) GROUP BY LOWER(creator)", $keys) as $r) {
+                $first[$r['u']] = (int) $r['f'];
+                $last[$r['u']] = (int) $r['l'];
+            }
+            foreach (self::q("SELECT LOWER(creator) u, MIN(UNIX_TIMESTAMP(first_seen)) f FROM tiktok_aff_samples WHERE creator IN ($in) AND status IN ('AWAITING_SHIPMENT','SHIPPED','CONTENT_PENDING','COMPLETED') GROUP BY LOWER(creator)", $keys) as $r) {
+                $since[$r['u']] = (int) $r['f'];
+            }
+        }
+        $pfs = class_exists('TikTokCreators') ? TikTokCreators::profiles($keys) : [];
+        $counts = array_fill_keys(array_keys(self::COLLAB_STATUS), 0);
+        $sum = ['gmv' => 0.0, 'comm' => 0.0, 'pcomm' => 0.0, 'paid' => 0.0, 'orders' => 0.0, 'rw' => 0.0, 'rg' => 0.0];
+        foreach ($rows as $k => &$r) {
+            $l = $last[$k] ?? 0;
+            $start = min(array_filter([$first[$k] ?? 0, $since[$k] ?? 0]) ?: [$now]);
+            $r['last_at'] = $l;
+            $r['since'] = $start;
+            $r['since_floor'] = $floor > 0 && isset($first[$k]) && $start <= $floor + 2 * 86400; // đơn đầu trùng mốc dữ liệu cũ nhất => hợp tác có thể lâu hơn
+            $r['days'] = max(1, (int) floor(($now - $start) / 86400) + 1);
+            $r['rate'] = (float) $r['rg'] > 0 ? (float) $r['rw'] / (float) $r['rg'] : ($r['rmax'] !== null ? (float) $r['rmax'] : null);
+            $r['state'] = (int) $r['orders'] === 0 || $l === 0 ? 'mau' : ($l >= $now - 7 * 86400 ? 'ban' : ($l >= $now - 30 * 86400 ? 'cham' : 'ngung'));
+            $r['followers'] = isset($pfs[$k]['followers']) ? (int) $pfs[$k]['followers'] : null;
+            $r['profile'] = $pfs[$k] ?? null;
+            $counts[$r['state']]++;
+            foreach ($sum as $c => $_) {
+                $sum[$c] += (float) $r[$c];
+            }
+        }
+        unset($r);
+        $all = count($rows);
+        if ($q !== '') {
+            $needle = mb_strtolower(ltrim($q, '@'));
+            $rows = array_filter($rows, static fn ($r) => str_contains(mb_strtolower((string) $r['creator']), $needle) || str_contains(mb_strtolower((string) ($r['profile']['nickname'] ?? '')), $needle));
+        }
+        if (isset(self::COLLAB_STATUS[$status])) {
+            $rows = array_filter($rows, static fn ($r) => $r['state'] === $status);
+        }
+        $sort = in_array($sort, self::COLLAB_SORTS, true) ? $sort : 'gmv';
+        $col = ['last' => 'last_at'][$sort] ?? $sort;
+        $sign = $dir === 'asc' ? 1 : -1;
+        usort($rows, static function ($a, $b) use ($col, $sign) {
+            if ($col === 'creator') {
+                return $sign * strcasecmp((string) $a['creator'], (string) $b['creator']);
+            }
+            if (($a[$col] === null) !== ($b[$col] === null)) {
+                return $a[$col] === null ? 1 : -1; // ô trống luôn xuống cuối
+            }
+            return $sign * ((float) $a[$col] <=> (float) $b[$col]) ?: ((float) $b['gmv'] <=> (float) $a['gmv']);
+        });
+        $total = count($rows);
+        return ['rows' => array_slice($rows, max(0, $page - 1) * $per, $per), 'total' => $total, 'all' => $all, 'counts' => $counts, 'sum' => $sum, 'floor' => $floor];
+    }
+
+    /** "45 ngày", "3 tháng 5 ngày", "1 năm 2 tháng". */
+    public static function duration(int $days): string
+    {
+        if ($days < 31) {
+            return $days . ' ngày';
+        }
+        if ($days < 365) {
+            $m = intdiv($days, 30);
+            $d = $days - $m * 30;
+            return $m . ' tháng' . ($d ? ' ' . $d . ' ngày' : '');
+        }
+        $y = intdiv($days, 365);
+        $m = intdiv($days - $y * 365, 30);
+        return $y . ' năm' . ($m ? ' ' . $m . ' tháng' : '');
+    }
+
     /** Creator có trong Danh sách KOL/KOC (ka_kols.handle hoặc tên chứa username) => id. @return array<string,int> */
     public static function kolMap(array $usernames): array
     {
