@@ -95,6 +95,19 @@ final class Hooks
                     self::projectProgress($pid);
                 }
                 break;
+            case 'work_reports':
+                if (!$old) {
+                    $to = $new['receiver'] ? [$new['receiver']] : array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username');
+                    foreach ($to as $u) {
+                        if ($u !== $me['username']) {
+                            Notify::send($u, 'file', $me['name'] . ' gửi ' . mb_strtolower((string) $new['kind']) . ': "' . $new['title'] . '"'
+                                . ($new['due_date'] ? ' · cần xử lý trước ' . date('d/m', strtotime($new['due_date'])) : ''), $link);
+                        }
+                    }
+                } elseif ($old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                    Notify::send($new['created_by'], 'file', $me['name'] . ' đã cập nhật báo cáo "' . $new['title'] . '": ' . $new['status'], $link);
+                }
+                break;
             case 'approvals':
                 if (!$old) {
                     $to = $new['approver'] ? [$new['approver']] : array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username');
