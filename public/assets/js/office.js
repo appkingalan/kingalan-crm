@@ -1111,9 +1111,11 @@
     // phủ kín khung: khuôn viên chiếm hết bề ngang, phần thừa là trời/núi/hồ (không còn khoảng trống)
     // Thấy trọn khuôn viên (từ đỉnh biển toà KINGALAN tới mũi bậc thềm), căn giữa, đứng yên.
     // Thế giới: x từ -1440..1440, y từ khoảng -160 (đỉnh biển hiệu) tới 1500 (mũi trước).
-    const s = Math.min(r.width / 3000, (r.height - 8) / 1680);
+    // Như ảnh CEO gửi: khuôn viên chiếm khoảng 2/3 bề ngang, biển bao quanh, không bị thanh dưới che.
+    const availH = r.height - 112; // chừa chỗ thanh công cụ dưới
+    const s = Math.min(r.width * 0.68 / 2880, availH / 1680);
     const [cx] = iso(20, 20);
-    return { s, tx: r.width / 2 - cx * s, ty: 6 + 165 * s, base: s };
+    return { s, tx: r.width / 2 - cx * s, ty: Math.max(4, (availH - 1680 * s) / 2) + 165 * s, base: s };
   }
   function fit() {
     const p = fitParams();
