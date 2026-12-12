@@ -10,11 +10,7 @@ foreach (['top', 'sidebar', 'dock'] as $k) {
 }
 foreach ($nav['sidebar'] as &$navItem) { // menu con cũng lọc theo quyền
     $navItem['sub'] = array_values(array_filter($navItem['sub'] ?? [], static function ($s) {
-        if (!empty($s['soon'])) { return true; }
-        if ($s['page'] === 'ql') { $d = Records::def($s['q']['e'] ?? ''); return $d && Perm::can($d['module']); }
-        if ($s['page'] === 'tai-khoan') { return Perm::isAdmin(); }
-        if ($s['page'] === 'nhat-ky') { return Perm::isManager(); }
-        return Perm::canPage($s['page']);
+        return Perm::canLink($s['page'], $s['q'] ?? []);
     }));
 }
 unset($navItem);
@@ -108,7 +104,7 @@ unset($navItem);
     </header>
 
     <aside class="sidebar" id="sidebar">
-        <a class="group-brand" href="<?= e(url('tong-quan')) ?>">
+        <a class="group-brand" href="<?= e(url(Perm::canPage('tong-quan') ? 'tong-quan' : 'office')) ?>">
             <img src="<?= e(asset('img/ka-mark-light.png')) ?>" alt="" width="30" height="32">
             <span>KING ALAN GROUP</span>
         </a>
@@ -182,7 +178,7 @@ unset($navItem);
     <div class="sidebar-backdrop" data-toggle-sidebar></div>
 
     <main class="main" id="main">
-        <?= $content ?>
+        <?= Perm::lockLinks($content) ?>
     </main>
 
     <nav class="dock" aria-label="Truy cập nhanh">
