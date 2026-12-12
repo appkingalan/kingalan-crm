@@ -61,14 +61,16 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
         <p><?= icon('hand', 'ico sm gold') ?><b>Tương tác:</b> Nhấp vào nhân viên hoặc nhãn phòng ban</p>
     </div>
 
-    <!-- Lễ chào cờ + điểm danh (30 giây) -->
+    <!-- Lễ chào cờ + điểm danh: Quốc ca (Tiến quân ca, bản nhạc không lời) -->
     <button class="flag-btn" type="button" id="flag-btn"><?= icon('flag', 'ico sm') ?><span>Bắt đầu chào cờ</span></button>
     <div class="ceremony" id="ceremony" hidden>
         <header>
             <span class="cer-ico"><?= icon('flag') ?></span>
             <div><strong>Lễ chào cờ · điểm danh</strong><small data-cer-phase>Tập trung tại sân chào cờ</small></div>
+            <button type="button" class="icon-btn cer-mute" data-cer-mute aria-label="Tắt / bật tiếng Quốc ca" title="Tắt / bật tiếng Quốc ca"><?= icon('volume', 'ico sm') ?></button>
             <span class="cer-time" data-cer-time>30</span>
         </header>
+        <audio data-cer-anthem preload="none" src="<?= e(asset('audio/quoc-ca.mp3')) ?>"></audio>
         <div class="cer-bar"><i data-cer-bar></i></div>
         <p class="cer-me" data-cer-me></p>
         <ul class="cer-list" data-cer-list></ul>

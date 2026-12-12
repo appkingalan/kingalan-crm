@@ -767,3 +767,23 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 .npc-pop [data-npc-ava] img, .room-panel .avatar img, .ceremony .ava img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 .npc-pop [data-npc-ava], .room-panel .avatar, .ceremony .ava { overflow: hidden; }
 .avatar-empty[hidden] { display: none; }
+/* khung nhìn cố định trên máy tính */
+.office.cam-fixed .view-controls { display: none; }
+.office.cam-fixed .office-stage, .office.cam-fixed .office-stage svg { cursor: default; }
+/* biển: câu cá, tắm */
+.npc .rod, .npc .swim-ripple { display: none; }
+.npc.fishing .rod { display: inline; }
+.npc.fishing .bobber { animation: bob 1.6s ease-in-out infinite; transform-box: fill-box; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+.npc.swimming .swim-ripple { display: inline; }
+.npc.swimming .swim-ripple .ring2 { animation: ripple 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ripple { from { transform: scale(.7); opacity: .8; } to { transform: scale(1.3); opacity: 0; } }
+.npc.swimming .leg, .npc.swimming .pose > ellipse:first-child { display: none; }
+.npc.swimming .npc-body { transform: translateY(15px); animation: none !important; }
+/* chim bay, cá nhảy */
+.bird-flock .wing { animation: flap .38s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.55); } }
+/* nút tắt tiếng Quốc ca */
+.ceremony .cer-mute { width: 32px; height: 32px; margin-left: auto; }
+.ceremony .cer-mute.muted { opacity: .55; position: relative; }
+.ceremony .cer-mute.muted::after { content: ""; position: absolute; left: 7px; right: 7px; top: 50%; height: 2px; background: #ff6b6b; transform: rotate(-35deg); }
