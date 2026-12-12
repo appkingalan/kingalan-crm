@@ -10,7 +10,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
-- [Kinh doanh (Khách hàng & Đại lý, Cơ hội bán hàng, Đơn hàng)](#kinh-doanh)
+- [Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)](#kinh-doanh)
+- [Chăm sóc khách hàng (Phiếu CSKH)](#cskh)
 - [Thương hiệu & Sản phẩm](#thuong-hieu)
 - [Marketing & Quảng cáo (Chiến dịch, Báo cáo ROAS/CPA/CTR, Design)](#marketing)
 - [MCN/KOL/KOC & Affiliate (KOL, Booking & livestream, Hoa hồng)](#kol-koc)
@@ -177,11 +178,11 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="kinh-doanh"></a>
 
-## Kinh doanh (Khách hàng & Đại lý, Cơ hội bán hàng, Đơn hàng)
+## Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)
 
-**Ai dùng:** Phòng Kinh doanh, Ecommerce, CSKH, quản lý
+**Ai dùng:** Phòng Kinh doanh, quản lý
 
-**Dùng để:** Quản lý khách hàng, đại lý, nhà phân phối, cơ hội bán hàng và đơn hàng sỉ/đại lý (đơn tay).
+**Dùng để:** Kênh bán offline: quản lý nhà phân phối (NPP), chuỗi siêu thị / bán lẻ, đại lý, cơ hội bán hàng và đơn hàng sỉ (đơn tay).
 
 ### Các bước
 
@@ -200,7 +201,33 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - Đơn TikTok Shop và Shopee không nhập ở đây; chúng tự đồng bộ ở phân hệ Thương mại điện tử.
 
-**Mở nhanh:** `/?p=kinh-doanh` (Tổng quan kinh doanh) · `/?p=ql&e=orders` (Đơn hàng) · `/?p=ql&e=customers` (Khách hàng)
+**Mở nhanh:** `/?p=kinh-doanh` (Tổng quan Kinh doanh Offline) · `/?p=ql&e=orders` (Đơn hàng) · `/?p=ql&e=customers` (Khách hàng)
+
+<a id="cskh"></a>
+
+## Chăm sóc khách hàng (Phiếu CSKH)
+
+**Ai dùng:** Phòng CSKH, Ecommerce, Kinh doanh, quản lý
+
+**Dùng để:** Tiếp nhận và xử lý mọi phản ánh của khách từ các kênh (TikTok Shop, Shopee, Facebook/Zalo, hotline, NPP/đại lý): tư vấn, khiếu nại, đổi trả, đánh giá xấu, giao hàng, bảo hành.
+
+### Các bước
+
+1. Bấm "Tạo phiếu CSKH": ghi nội dung khách phản ánh, chọn loại, kênh, tên và số điện thoại khách, mã đơn liên quan (nếu có).
+2. Chọn người xử lý, mức ưu tiên và hạn xử lý.
+3. Khi xử lý: đổi trạng thái Mới → Đang xử lý → Chờ khách phản hồi → Đã giải quyết / Đóng, và ghi cách xử lý vào ô "Cách xử lý / kết quả".
+4. Menu Chăm sóc khách hàng có lối tắt lọc sẵn Khiếu nại, Đổi trả / hoàn tiền, Đánh giá xấu.
+
+### Hệ thống tự làm
+
+- Trang Tổng quan đếm phiếu đang mở, quá hạn, khiếu nại/đổi trả đang mở và số phiếu đã giải quyết trong tháng.
+- Danh sách tự xếp phiếu Mới và ưu tiên Khẩn cấp lên đầu.
+
+### Lưu ý
+
+- Nhân viên chỉ sửa được phiếu do mình tạo hoặc được giao; quản lý thấy và sửa mọi phiếu. Quyền dùng chung nhóm "Kinh doanh Offline & Chăm sóc khách hàng".
+
+**Mở nhanh:** `/?p=cskh` (Tổng quan CSKH) · `/?p=ql&e=cskh_cases` (Phiếu CSKH)
 
 <a id="thuong-hieu"></a>
 

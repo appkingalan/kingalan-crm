@@ -101,8 +101,8 @@ return [
         'desc'  => 'Giao việc nhanh cho nhân sự hoặc phòng ban, kèm hạn và mức ưu tiên.',
     ],
     'kinh-doanh' => [
-        'title' => 'Kinh doanh', 'icon' => 'trending',
-        'desc'  => 'Khách hàng, đại lý, nhà phân phối và cơ hội bán hàng.',
+        'title' => 'Kinh doanh Offline', 'icon' => 'trending',
+        'desc'  => 'Nhà phân phối, chuỗi siêu thị / bán lẻ, đại lý và đơn hàng sỉ.',
         'actions' => ['Thêm khách hàng', 'Tạo báo giá'],
         'stats' => [
             ['Doanh số tháng', '3,12 tỷ', '78% kế hoạch', 'up'],
@@ -523,6 +523,7 @@ return [
     'bao-cao-quang-cao' => ['title' => 'Báo cáo ROAS, CPA, CTR', 'icon' => 'chart', 'desc' => 'Hiệu quả chi tiêu quảng cáo theo kênh và từng chiến dịch.', 'stats' => [], 'table' => null, 'side' => null],
     'hoa-hong' => ['title' => 'Hoa hồng affiliate', 'icon' => 'coins', 'desc' => 'Hoa hồng phải trả, đã trả và còn nợ cho từng KOL/KOC.', 'stats' => [], 'table' => null, 'side' => null],
     'hieu-qua-video' => ['title' => 'Hiệu quả video', 'icon' => 'video', 'desc' => 'Lượt xem, tương tác, đơn hàng và doanh thu của nội dung đã đăng.', 'stats' => [], 'table' => null, 'side' => null],
+    'cskh' => ['title' => 'Chăm sóc khách hàng', 'icon' => 'headset', 'desc' => 'Tiếp nhận và xử lý hỏi đáp, khiếu nại, đổi trả, đánh giá xấu từ mọi kênh bán.', 'stats' => [], 'table' => null, 'side' => null],
     'tu-dong-hoa' => ['title' => 'Tự động hoá', 'icon' => 'zap', 'desc' => 'Các quy tắc hệ thống tự làm khi dữ liệu thay đổi, và số lần đã chạy.', 'stats' => [], 'table' => null, 'side' => null],
     'huong-dan' => ['title' => 'Hướng dẫn sử dụng', 'icon' => 'help', 'desc' => 'Cách dùng từng phân hệ.', 'stats' => [], 'table' => null, 'side' => null],
 ];

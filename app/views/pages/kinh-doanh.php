@@ -14,7 +14,20 @@ if ($m['has']) {
 }
 $real = !empty($info['real']);
 if ($real) {
-    $since = date('Y-m-d', strtotime('-30 day'));
+    // Kinh doanh Offline: số liệu từ đơn sỉ nhập tay (NPP, chuỗi, đại lý). Đơn TikTok Shop / Shopee nằm ở Thương mại điện tử.
+    $since = date('Y-m-d', strtotime('-29 day'));
+    $off = array_fill_keys(array_map(static fn ($i) => date('Y-m-d', strtotime("-$i day")), range(29, 0)), 0.0);
+    $offN = 0;
+    foreach (Records::query("SELECT order_date d, SUM(total) v, COUNT(*) n FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ' GROUP BY order_date", [$since]) as $r) {
+        if (isset($off[$r['d']])) { $off[$r['d']] = (float) $r['v']; }
+        $offN += (int) $r['n'];
+    }
+    $labels = array_map(static fn ($k) => date('d/m', strtotime($k)), array_keys($off));
+    $values = array_values($off);
+    $off30 = array_sum($values);
+    $offToday = (float) end($values);
+    $chains = (int) Records::scalar("SELECT COUNT(*) FROM ka_customers WHERE kind = 'Siêu thị / Chuỗi' AND status = 'Đang hoạt động'");
+    $npp = (int) Records::scalar("SELECT COUNT(*) FROM ka_customers WHERE kind = 'Nhà phân phối' AND status = 'Đang hoạt động'");
     $kd = Live::salesNumbers();
     $newCust = (int) Records::scalar('SELECT COUNT(*) FROM ka_customers WHERE created_at >= ?', [date('Y-m-01')]);
     $stages = [];
@@ -36,10 +49,13 @@ if ($real) {
 $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e6 ? num($v / 1e6) . ' Tr' : num($v));
 ?>
 <div class="dash">
-    <?= hero('trending', 'Kinh doanh', 'Phát triển doanh số • Mở rộng thị trường • Tăng trưởng bền vững', ['kd-team.jpg', 'kd-logo.jpg']) ?>
+    <?= hero('trending', 'Kinh doanh Offline', 'Nhà phân phối • Chuỗi siêu thị / bán lẻ • Đại lý', ['kd-team.jpg', 'kd-logo.jpg']) ?>
 
     <div class="row c4">
-        <?php if ($m['has']): ?>
+        <?php if ($real): ?>
+            <?= kpi('coins', 'Doanh số offline 30 ngày', vnd($off30), '', 'hôm nay: ' . vnd($offToday), true, url('ql', ['e' => 'orders'])) ?>
+            <?= kpi('package', 'Đơn sỉ 30 ngày', num($offN) . ' đơn', '', 'tháng này: ' . num($kd['orders']) . ' đơn', true, url('ql', ['e' => 'orders'])) ?>
+        <?php elseif ($m['has']): ?>
             <?= kpi('coins', 'Doanh thu hôm nay (TMĐT)', vnd($m['revenue_today']), $d !== null ? num(abs($d), 1) . '%' : '', $d !== null ? 'so với hôm qua' : 'TikTok Shop + Shopee', $d === null || $d >= 0, url('tmdt')) ?>
             <?= kpi('package', 'Đơn hàng hôm nay', num($m['orders_today']) . ' đơn', '', '30 ngày: ' . num($m['orders_30d']) . ' đơn', true, url('tmdt')) ?>
         <?php else: ?>
@@ -47,8 +63,8 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
             <?= kpi('package', 'Đơn hàng', '1.742 đơn', '15,3%') ?>
         <?php endif; ?>
         <?php if ($real): ?>
-            <?= kpi('users', 'Khách hàng mới (tháng)', num($newCust) . ' khách', '', 'tổng ' . num($kd['customers']) . ' khách hàng', true, url('ql', ['e' => 'customers'])) ?>
-            <?= kpi('store', 'Nhà phân phối / Đại lý', num($kd['agents']) . ' đối tác', $kd['agentsNew'] ? '+' . num($kd['agentsNew']) : '', 'mới trong tháng', true, url('ql', ['e' => 'customers', 'kind' => 'Đại lý'])) ?>
+            <?= kpi('store', 'Nhà phân phối đang hoạt động', num($npp) . ' NPP', '', 'đại lý: ' . num($kd['agents'] - $npp), true, url('ql', ['e' => 'customers', 'kind' => 'Nhà phân phối'])) ?>
+            <?= kpi('users', 'Chuỗi siêu thị / bán lẻ', num($chains) . ' chuỗi', '', 'khách mới tháng này: ' . num($newCust), true, url('ql', ['e' => 'customers', 'kind' => 'Siêu thị / Chuỗi'])) ?>
         <?php else: ?>
             <?= kpi('users', 'Khách hàng mới', '856 khách', '18,6%') ?>
             <?= kpi('store', 'Nhà phân phối / Đại lý', '128 đối tác', '+6', 'mới trong tháng') ?>
@@ -59,7 +75,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
         <div class="dash-col">
             <div class="row c21">
                 <section class="panel">
-                    <?= ph('chart', 'Doanh số theo thời gian', data_tag($m['has'], 'Dữ liệu thật TMĐT'), '(30 ngày)') ?>
+                    <?= ph('chart', $real ? 'Doanh số đơn sỉ theo ngày' : 'Doanh số theo thời gian', data_tag($real || $m['has'], $real ? 'Dữ liệu thật' : 'Dữ liệu thật TMĐT'), '(30 ngày)') ?>
                     <?= chart_line($labels, $values, ['fmt' => $fmtMoney, 'height' => 250]) ?>
                     <p class="muted" style="margin:6px 0 0;font-size:12.5px">Ngày gần nhất: <b class="gold"><?= e(vnd(end($values))) ?></b></p>
                 </section>
@@ -134,7 +150,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                 <section class="panel">
                     <?= ph('zap', 'Thao tác nhanh') ?>
                     <div class="actions">
-                        <a href="<?= e(url('ql', ['e' => 'customers', 'new' => 1])) ?>"><?= icon('user-plus', 'ico sm') ?>Thêm khách hàng</a>
+                        <a href="<?= e(url('ql', ['e' => 'customers', 'new' => 1, 'kind' => 'Siêu thị / Chuỗi'])) ?>"><?= icon('user-plus', 'ico sm') ?>Thêm chuỗi bán lẻ</a>
                         <a href="<?= e(url('ql', ['e' => 'customers', 'new' => 1, 'kind' => 'Nhà phân phối'])) ?>"><?= icon('store', 'ico sm') ?>Thêm nhà phân phối</a>
                         <a href="<?= e(url('ql', ['e' => 'deals', 'new' => 1])) ?>"><?= icon('file', 'ico sm') ?>Thêm cơ hội / báo giá</a>
                         <a href="<?= e(url('ql', ['e' => 'orders', 'new' => 1])) ?>"><?= icon('package', 'ico sm') ?>Tạo đơn hàng</a>

@@ -18,7 +18,7 @@ $priority = ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp'];
 $tones = [
     'Hoàn thành' => 'ok', 'Đã duyệt' => 'ok', 'Đang hoạt động' => 'ok', 'Đã giao' => 'ok', 'Đã thanh toán' => 'ok', 'Đạt' => 'ok', 'Đúng tiến độ' => 'ok', 'Chính thức' => 'ok', 'Đã xử lý' => 'ok', 'Đang chạy' => 'ok', 'Chốt hợp đồng' => 'ok', 'Thu' => 'ok', 'Nhập' => 'ok', 'Đã ghi sổ' => 'ok',
     'Đã đăng' => 'ok', 'Đang bán' => 'ok', 'Đang phát triển' => 'info', 'Chuẩn bị ra mắt' => 'warn', 'Đang hợp tác' => 'ok', 'Tốt' => 'ok', 'Cần theo dõi' => 'warn', 'Đã lên lịch' => 'info', 'Ý tưởng' => 'info', 'Đã lập kế hoạch' => 'info', 'Cần chỉnh sửa' => 'warn', 'Chờ CEO duyệt' => 'warn', 'Đang triển khai' => 'ok',
-    'Đang làm' => 'info', 'Đang xử lý' => 'info', 'Đang giao' => 'info', 'Mới' => 'info', 'Thử việc' => 'info', 'Gửi báo giá' => 'info', 'Lên kế hoạch' => 'info', 'Đã xác nhận' => 'info', 'Cần làm' => 'info', 'Mở' => 'info',
+    'Đang làm' => 'info', 'Đang xử lý' => 'info', 'Đang giao' => 'info', 'Mới' => 'info', 'Thử việc' => 'info', 'Gửi báo giá' => 'info', 'Lên kế hoạch' => 'info', 'Đã xác nhận' => 'info', 'Cần làm' => 'info', 'Mở' => 'info', 'Chờ khách phản hồi' => 'warn', 'Đã giải quyết' => 'ok', 'Đóng' => 'ok', 'Khiếu nại' => 'bad', 'Đổi trả / hoàn tiền' => 'warn', 'Đánh giá xấu' => 'bad',
     'Chờ duyệt' => 'warn', 'Đàm phán' => 'warn', 'Chậm tiến độ' => 'warn', 'Thanh toán một phần' => 'warn', 'Tạm dừng' => 'warn', 'Cao' => 'warn', 'Chưa thanh toán' => 'warn', 'Chờ xử lý' => 'warn', 'Tiếp cận' => 'warn', 'Điều chỉnh' => 'warn',
     'Từ chối' => 'bad', 'Huỷ' => 'bad', 'Thất bại' => 'bad', 'Khẩn cấp' => 'bad', 'Nghỉ việc' => 'bad', 'Không đạt' => 'bad', 'Chi' => 'bad', 'Xuất' => 'bad', 'Ngừng' => 'bad', 'Đã huỷ' => 'bad',
 ];
@@ -506,6 +506,31 @@ return [
         'list' => ['code', 'platform', 'period_to', 'expected', 'received', 'diff', 'status'], 'order' => 'period_to DESC, id DESC',
         'filters' => ['platform', 'status'], 'search' => ['code', 'note'],
         'virtual' => ['diff' => ['label' => 'Chênh lệch', 'type' => 'money', 'sql' => '(COALESCE(t.received,0) - (COALESCE(t.expected,0) - COALESCE(t.fees,0)))']],
+    ],
+
+    // ---------------- Chăm sóc khách hàng ----------------
+    'cskh_cases' => [
+        'title' => 'Phiếu chăm sóc khách hàng', 'one' => 'phiếu CSKH', 'icon' => 'headset', 'module' => 'kinh-doanh', 'page' => 'cskh', 'label' => 'code',
+        'fields' => [
+            'code' => $f('Mã phiếu', 'text', ['auto' => 'CS', 'readonly' => true]),
+            'title' => $f('Nội dung khách phản ánh / hỏi', 'text', ['required' => true]),
+            'kind' => $f('Loại', 'select', ['options' => ['Tư vấn / hỏi đáp', 'Khiếu nại', 'Đổi trả / hoàn tiền', 'Đánh giá xấu', 'Giao hàng', 'Bảo hành', 'Khác'], 'default' => 'Tư vấn / hỏi đáp', 'required' => true]),
+            'channel' => $f('Kênh', 'select', ['options' => ['TikTok Shop', 'Shopee', 'Facebook / Zalo', 'Hotline', 'Website', 'NPP / Đại lý', 'Khác'], 'default' => 'TikTok Shop']),
+            'customer_name' => $f('Tên khách', 'text'),
+            'phone' => $f('Điện thoại', 'phone'),
+            'customer_id' => $f('Khách hàng / đại lý (nếu có)', 'ref', ['ref' => 'customers']),
+            'order_ref' => $f('Mã đơn liên quan', 'text'),
+            'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
+            'priority' => $f('Mức ưu tiên', 'select', ['options' => $priority, 'default' => 'Bình thường']),
+            'assignee' => $f('Người xử lý', 'user', ['default' => '@me']),
+            'due_date' => $f('Hạn xử lý', 'date'),
+            'status' => $f('Trạng thái', 'select', ['options' => ['Mới', 'Đang xử lý', 'Chờ khách phản hồi', 'Đã giải quyết', 'Đóng'], 'default' => 'Mới']),
+            'result' => $f('Cách xử lý / kết quả', 'textarea'),
+        ],
+        'list' => ['code', 'title', 'kind', 'channel', 'assignee', 'due_date', 'status'],
+        'order' => "FIELD(status,'Mới','Đang xử lý','Chờ khách phản hồi','Đã giải quyết','Đóng'), FIELD(priority,'Khẩn cấp','Cao','Bình thường','Thấp'), created_at DESC",
+        'filters' => ['status', 'kind', 'channel', 'assignee'], 'search' => ['code', 'title', 'customer_name', 'phone', 'order_ref', 'result'],
+        'own' => ['assignee'],
     ],
     ],
 ];

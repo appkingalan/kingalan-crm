@@ -25,7 +25,6 @@ return [
         'Điều hành' => [
             ['page' => 'tong-quan', 'label' => 'Tổng quan', 'icon' => 'home', 'sub' => [
                 ['label' => 'Dashboard CEO', 'page' => 'tong-quan'],
-                ['label' => 'Dashboard CFO', 'page' => 'tai-chinh'],
                 ['label' => 'Báo cáo nhanh', 'page' => 'bao-cao'],
             ]],
             ['page' => 'ka-ai', 'label' => 'Trung tâm KA AI', 'icon' => 'brain', 'sub' => [
@@ -60,11 +59,13 @@ return [
             ]],
         ],
         'Kinh doanh' => [
-            ['page' => 'kinh-doanh', 'label' => 'Kinh doanh', 'icon' => 'trending', 'sub' => [
+            ['page' => 'kinh-doanh', 'label' => 'Kinh doanh Offline', 'icon' => 'trending', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'kinh-doanh'],
-                ['label' => 'Khách hàng & Đại lý', 'page' => 'ql', 'q' => ['e' => 'customers']],
+                ['label' => 'Nhà phân phối (NPP)', 'page' => 'ql', 'q' => ['e' => 'customers', 'kind' => 'Nhà phân phối']],
+                ['label' => 'Chuỗi siêu thị / bán lẻ', 'page' => 'ql', 'q' => ['e' => 'customers', 'kind' => 'Siêu thị / Chuỗi']],
+                ['label' => 'Tất cả khách hàng & đại lý', 'page' => 'ql', 'q' => ['e' => 'customers']],
                 ['label' => 'Cơ hội bán hàng', 'page' => 'ql', 'q' => ['e' => 'deals']],
-                ['label' => 'Đơn hàng', 'page' => 'ql', 'q' => ['e' => 'orders']],
+                ['label' => 'Đơn hàng sỉ', 'page' => 'ql', 'q' => ['e' => 'orders']],
             ]],
             ['page' => 'tmdt', 'label' => 'Thương mại điện tử', 'icon' => 'cart', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'tmdt'],
@@ -72,6 +73,8 @@ return [
                 ['label' => 'Quảng cáo TikTok (GMV Max)', 'page' => 'tiktok-ads'],
                 ['label' => 'Shopee', 'page' => 'shopee'],
                 ['label' => 'Quảng cáo Shopee', 'page' => 'shopee-ads'],
+                ['label' => 'Chiến dịch quảng cáo', 'page' => 'ql', 'q' => ['e' => 'campaigns']],
+                ['label' => 'Hiệu quả quảng cáo (ROAS, CPA, CTR)', 'page' => 'bao-cao-quang-cao'],
                 ['label' => 'Đối soát sàn', 'page' => 'ql', 'q' => ['e' => 'ecom_settlements']],
             ]],
             ['page' => 'thuong-hieu', 'label' => 'Thương hiệu & Sản phẩm', 'icon' => 'package', 'sub' => [
@@ -81,13 +84,15 @@ return [
                 ['label' => 'Phát triển sản phẩm', 'page' => 'thuong-hieu', 'q' => ['tab' => 'phat-trien']],
                 ['label' => 'Yêu cầu thiết kế', 'page' => 'ql', 'q' => ['e' => 'design_requests']],
             ]],
-        ],
-        'Marketing' => [
-            ['page' => 'marketing', 'label' => 'Marketing & Quảng cáo', 'icon' => 'megaphone', 'sub' => [
-                ['label' => 'Tổng quan', 'page' => 'marketing'],
-                ['label' => 'Chiến dịch quảng cáo', 'page' => 'ql', 'q' => ['e' => 'campaigns']],
-                ['label' => 'Hiệu quả quảng cáo (ROAS, CPA, CTR)', 'page' => 'bao-cao-quang-cao'],
+            ['page' => 'cskh', 'label' => 'Chăm sóc khách hàng', 'icon' => 'headset', 'sub' => [
+                ['label' => 'Tổng quan', 'page' => 'cskh'],
+                ['label' => 'Phiếu CSKH', 'page' => 'ql', 'q' => ['e' => 'cskh_cases']],
+                ['label' => 'Khiếu nại', 'page' => 'ql', 'q' => ['e' => 'cskh_cases', 'kind' => 'Khiếu nại']],
+                ['label' => 'Đổi trả / hoàn tiền', 'page' => 'ql', 'q' => ['e' => 'cskh_cases', 'kind' => 'Đổi trả / hoàn tiền']],
+                ['label' => 'Đánh giá xấu', 'page' => 'ql', 'q' => ['e' => 'cskh_cases', 'kind' => 'Đánh giá xấu']],
             ]],
+        ],
+        'Marketing & Nội dung' => [
             ['page' => 'kol-koc', 'label' => 'MCN/KOL/KOC & Affiliate', 'icon' => 'users', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'kol-koc'],
                 ['label' => 'Danh sách KOL/KOC', 'page' => 'ql', 'q' => ['e' => 'kols']],
@@ -169,7 +174,7 @@ return [
         ['id' => 'media',     'name' => 'Phòng Media',              'icon' => 'video',     'page' => 'noi-dung',      'desc' => 'Quay dựng video, hình ảnh và lịch đăng nội dung.'],
         ['id' => 'design',    'name' => 'Phòng Design',             'icon' => 'package',   'page' => 'thuong-hieu',   'desc' => 'Thiết kế bao bì, nhận diện thương hiệu và ấn phẩm.'],
         ['id' => 'ketoan',    'name' => 'Phòng Kế toán',            'icon' => 'coins',     'page' => 'tai-chinh',     'desc' => 'Thu chi, chứng từ, công nợ và đối soát.'],
-        ['id' => 'cskh',      'name' => 'Phòng CSKH',               'icon' => 'headset',   'page' => 'tmdt',          'desc' => 'Chăm sóc khách hàng, khiếu nại và đánh giá trên các sàn.'],
+        ['id' => 'cskh',      'name' => 'Phòng CSKH',               'icon' => 'headset',   'page' => 'cskh',          'desc' => 'Chăm sóc khách hàng, khiếu nại và đánh giá trên các sàn.'],
         ['id' => 'khovan',    'name' => 'Khu quản lý kho vận',      'icon' => 'package',   'page' => 'kho',           'desc' => 'Tồn kho, nhập xuất, đóng gói và giao vận.'],
         ['id' => 'chung',     'name' => 'Khu làm việc chung',       'icon' => 'coffee',    'page' => 'cong-viec',     'desc' => 'Không gian làm việc mở cho các nhóm dự án.'],
         ['id' => 'sanco',     'name' => 'Sân chào cờ',              'icon' => 'calendar',  'page' => 'lich-lam-viec', 'desc' => 'Lễ chào cờ đầu tuần và các sự kiện toàn công ty.'],

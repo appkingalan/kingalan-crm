@@ -296,6 +296,33 @@ final class Live
         ];
     }
 
+    // ------------------------------------------------------------------ Chăm sóc khách hàng
+
+    private static function p_cskh(array $info): array
+    {
+        $open = "status NOT IN ('Đã giải quyết','Đóng')";
+        $m = self::month();
+        $today = date('Y-m-d');
+        $byKind = Records::query("SELECT kind, COUNT(*) c FROM ka_cskh_cases WHERE $open GROUP BY kind");
+        usort($byKind, static fn ($a, $b) => $b['c'] <=> $a['c']);
+        $done = self::n("SELECT COUNT(*) FROM ka_cskh_cases WHERE status IN ('Đã giải quyết','Đóng') AND updated_at >= ?", [$m]);
+        $newM = self::n('SELECT COUNT(*) FROM ka_cskh_cases WHERE created_at >= ?', [$m]);
+        return [
+            'stats' => [
+                self::stat('Phiếu đang mở', num(self::n("SELECT COUNT(*) FROM ka_cskh_cases WHERE $open")), num(self::n("SELECT COUNT(*) FROM ka_cskh_cases WHERE status = 'Mới'")) . ' phiếu mới chưa nhận'),
+                self::stat('Quá hạn xử lý', num(self::n("SELECT COUNT(*) FROM ka_cskh_cases WHERE $open AND due_date IS NOT NULL AND due_date < ?", [$today])), 'cần xử lý ngay', 'down-good'),
+                self::stat('Khiếu nại & đổi trả đang mở', num(self::n("SELECT COUNT(*) FROM ka_cskh_cases WHERE $open AND kind IN ('Khiếu nại','Đổi trả / hoàn tiền','Đánh giá xấu')")), 'gồm cả đánh giá xấu'),
+                self::stat('Đã giải quyết tháng này', num($done), num($newM) . ' phiếu mới trong tháng', 'up'),
+            ],
+            'table' => self::table('cskh_cases', 'Phiếu cần xử lý', ['code', 'title', 'kind', 'channel', 'assignee', 'due_date', 'status'], ['where' => "t.$open"]),
+            'side' => self::side('Phiếu đang mở theo loại', array_map(static fn ($r) => [$r['kind'] ?: 'Khác', num((int) $r['c']) . ' phiếu'], $byKind),
+                array_map(static fn ($r) => url('ql', ['e' => 'cskh_cases', 'kind' => (string) $r['kind']]), $byKind),
+                url('ql', ['e' => 'cskh_cases']), 'Không có phiếu nào đang mở.'),
+            'buttons' => [['Tạo phiếu CSKH', self::add('cskh_cases'), 'plus'], ['Khiếu nại', url('ql', ['e' => 'cskh_cases', 'kind' => 'Khiếu nại']), 'headset'],
+                ['Đổi trả / hoàn tiền', url('ql', ['e' => 'cskh_cases', 'kind' => 'Đổi trả / hoàn tiền']), 'package'], ['Tất cả phiếu', url('ql', ['e' => 'cskh_cases']), 'tasks']],
+        ];
+    }
+
     // ------------------------------------------------------------------ Kho
 
     public static function stockNumbers(): array
