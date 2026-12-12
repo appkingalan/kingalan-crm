@@ -18,6 +18,7 @@ TikTokShop::importProducts();
 $p = static fn (string $s) => Records::query('SELECT * FROM ka_products WHERE sku = ?', [$s])[0] ?? [];
 $p1 = $p('IMG-1'); $p2 = $p('IMG-2');
 $ok(!empty($p1['image']) && is_file(Records::uploadDir() . '/' . $p1['image']) && $p1['image'] !== $p2['image'], 'images downloaded to server and set');
+$ok(is_file(Records::uploadDir() . '/' . $p1['image'] . '.nho.jpg') || (ProductImages::apply() && is_file(Records::uploadDir() . '/' . $p1['image'] . '.nho.jpg')), 'TikTok thumbnail saved for list');
 $ok(str_contains(Records::display(Records::def('products'), 'image', $p1), 'xem=1'), 'list shows thumbnail');
 // Ảnh anh tự tải lên được giữ
 Records::pdo()->prepare('UPDATE ka_products SET image = ? WHERE id = ?')->execute(['products/2026-12/abc_tu-tai.jpg', $p2['id']]);

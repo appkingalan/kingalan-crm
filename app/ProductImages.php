@@ -13,21 +13,30 @@ final class ProductImages
         $pdo = Records::pdo();
         $auto = json_decode((string) Settings::get('img_auto', ''), true) ?: [];
         $img = [];
-        foreach ($pdo->query("SELECT seller_sku, sku_id, image_url, product_status FROM tiktok_products WHERE image_url NOT IN ('', '-')
+        $thumbs = [];
+        foreach ($pdo->query("SELECT seller_sku, sku_id, image_url, image_thumb, product_status FROM tiktok_products WHERE image_url NOT IN ('', '-')
             ORDER BY product_status IN ('ACTIVATE','LIVE') DESC, update_time DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $k = mb_strtolower(trim((string) $r['seller_sku']) ?: (string) $r['sku_id']);
             $img[$k] ??= (string) $r['image_url'];
+            $thumbs[$k] ??= (string) $r['image_thumb'];
         }
         $out = ['set' => 0, 'failed' => 0];
         $up = $pdo->prepare('UPDATE ka_products SET image = ? WHERE id = ?');
         foreach ($pdo->query('SELECT id, sku, tiktok_sku, image FROM ka_products')->fetchAll(PDO::FETCH_ASSOC) as $p) {
-            $url = $img[mb_strtolower(trim((string) ($p['tiktok_sku'] ?: $p['sku'])))] ?? null;
+            $key = mb_strtolower(trim((string) ($p['tiktok_sku'] ?: $p['sku'])));
+            $url = $img[$key] ?? null;
             $id = (string) $p['id'];
             $mine = isset($auto[$id]) && $auto[$id] === (string) $p['image'];
             if ($url === null || ((string) $p['image'] !== '' && !$mine)) {
                 continue;
             }
             $rel = 'products/tiktok/' . sha1((string) strtok($url, '?')) . '.jpg';
+            // ảnh nhỏ TikTok cho danh sách (máy chủ không cần thư viện GD)
+            $t = $thumbs[$key] ?? '';
+            if ($t !== '' && $t !== '-' && is_file(Records::uploadDir() . '/' . $rel) && !is_file(Records::uploadDir() . '/' . $rel . '.nho.jpg') && $max > 0) {
+                $max--;
+                self::download($t, Records::uploadDir() . '/' . $rel . '.nho.jpg');
+            }
             if ((string) $p['image'] === $rel) {
                 continue;
             }

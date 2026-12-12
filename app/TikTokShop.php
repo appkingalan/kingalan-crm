@@ -184,6 +184,9 @@ final class TikTokShop
             if (!$pdo->query("SHOW COLUMNS FROM tiktok_products LIKE 'image_url'")->fetch()) {
                 $pdo->exec("ALTER TABLE tiktok_products ADD COLUMN image_url VARCHAR(1000) NOT NULL DEFAULT ''"); // ảnh gốc của SKU (ảnh phân loại, không có thì ảnh chính)
             }
+            if (!$pdo->query("SHOW COLUMNS FROM tiktok_products LIKE 'image_thumb'")->fetch()) {
+                $pdo->exec("ALTER TABLE tiktok_products ADD COLUMN image_thumb VARCHAR(1000) NOT NULL DEFAULT ''"); // ảnh nhỏ TikTok cho danh sách
+            }
             self::$tablesReady = true;
         }
         return $pdo;
@@ -742,10 +745,10 @@ final class TikTokShop
     {
         $db = self::db();
         $shopId = (string) $shop['shop_id'];
-        $st = $db->prepare("SELECT DISTINCT product_id FROM tiktok_products WHERE shop_id = ? AND image_url = '' AND product_status <> 'DELETED' AND product_id <> '' LIMIT " . $max);
+        $st = $db->prepare("SELECT DISTINCT product_id FROM tiktok_products WHERE shop_id = ? AND (image_url = '' OR image_thumb = '') AND product_status <> 'DELETED' AND product_id <> '' LIMIT " . $max);
         $st->execute([$shopId]);
-        $set = $db->prepare('UPDATE tiktok_products SET image_url = ? WHERE shop_id = ? AND sku_id = ?');
-        $setAll = $db->prepare("UPDATE tiktok_products SET image_url = ? WHERE shop_id = ? AND product_id = ? AND image_url = ''");
+        $set = $db->prepare('UPDATE tiktok_products SET image_url = ?, image_thumb = ? WHERE shop_id = ? AND sku_id = ?');
+        $setAll = $db->prepare("UPDATE tiktok_products SET image_url = IF(image_url = '', ?, image_url), image_thumb = IF(image_thumb = '', ?, image_thumb) WHERE shop_id = ? AND product_id = ?");
         $n = 0;
         foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $pid) {
             if (time() >= $deadline) {
@@ -753,16 +756,21 @@ final class TikTokShop
             }
             $p = self::call('GET', '/product/' . self::VERSION . '/products/' . rawurlencode((string) $pid), [], (string) $shop['access_token'], (string) $shop['shop_cipher']);
             $main = (string) ($p['main_images'][0]['urls'][0] ?? '');
+            $mainT = (string) ($p['main_images'][0]['thumb_urls'][0] ?? '') ?: $main;
             foreach ($p['skus'] ?? [] as $sku) {
-                $img = '';
+                $img = $imgT = '';
                 foreach ($sku['sales_attributes'] ?? [] as $a) {
-                    $img = $img ?: (string) ($a['sku_img']['urls'][0] ?? '');
+                    if ($img === '' && !empty($a['sku_img']['urls'][0])) {
+                        $img = (string) $a['sku_img']['urls'][0];
+                        $imgT = (string) ($a['sku_img']['thumb_urls'][0] ?? '') ?: $img;
+                    }
                 }
                 if (!empty($sku['id']) && ($img ?: $main) !== '') {
-                    $set->execute([mb_substr($img ?: $main, 0, 1000), $shopId, (string) $sku['id']]);
+                    $set->execute([mb_substr($img ?: $main, 0, 1000), mb_substr($img !== '' ? $imgT : $mainT, 0, 1000), $shopId, (string) $sku['id']]);
                 }
             }
-            $setAll->execute([$main !== '' ? mb_substr($main, 0, 1000) : '-', $shopId, (string) $pid]); // '-' = TikTok không có ảnh, khỏi hỏi lại
+            // '-' = TikTok không có ảnh, khỏi hỏi lại
+            $setAll->execute([$main !== '' ? mb_substr($main, 0, 1000) : '-', $mainT !== '' ? mb_substr($mainT, 0, 1000) : '-', $shopId, (string) $pid]);
             $n++;
         }
         return $n;
