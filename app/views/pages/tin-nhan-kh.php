@@ -96,6 +96,9 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
         <?php foreach ($st['accounts'] as $a): if ($a['error']): ?>
             <section class="panel" style="border-color:rgba(255,122,89,.5)"><p style="margin:0"><?= icon('bell', 'ico sm') ?> <b><?= e($a['name']) ?>:</b> <?= e($a['error']) ?></p></section>
         <?php endif; endforeach; ?>
+        <?php if ($tab === 'facebook' && $st['accounts'] && Perm::isManager() && ($fbPicErr = Settings::get('fb_profile_error'))): ?>
+            <section class="panel"><p style="margin:0" class="muted"><?= icon('bell', 'ico sm') ?> Ảnh đại diện khách Facebook: <?= e($fbPicErr) ?></p></section>
+        <?php endif; ?>
         <?php if ($tab === 'facebook' && $st['accounts']): ?>
             <section class="panel" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px">
                 <small class="muted">Fanpage đã kết nối:</small>
