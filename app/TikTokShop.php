@@ -1176,6 +1176,8 @@ final class TikTokShop
         return [
             'orders_today' => (int) $q('SELECT COUNT(*) FROM tiktok_orders WHERE create_time >= ?', [$today]),
             'revenue_today' => (float) $q('SELECT COALESCE(SUM(total_amount),0) FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE, [$today]),
+            // GMV như Seller Center: tiền hàng sau mọi giảm giá (chưa gồm ship), tính cả đơn huỷ sau khi đặt
+            'gmv_today' => (float) $q("SELECT COALESCE(SUM(gmv - COALESCE(platform_discount,0)),0) FROM tiktok_orders WHERE create_time >= ? AND order_status <> 'UNPAID'", [$today]),
             'revenue_30d' => (float) $q('SELECT COALESCE(SUM(total_amount),0) FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE, [$today - 29 * 86400]),
             'orders_30d' => (int) $q('SELECT COUNT(*) FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE, [$today - 29 * 86400]),
             'to_ship' => (int) $q("SELECT COUNT(*) FROM tiktok_orders WHERE order_status IN ('AWAITING_SHIPMENT','PARTIALLY_SHIPPING','AWAITING_COLLECTION')"),
