@@ -218,6 +218,9 @@ function cell_html(string $cell): string
     if (preg_match('/^(ok|warn|bad|info|gold)\|(.*)$/u', $cell, $m)) {
         return '<span class="pill ' . $map[$m[1]] . '">' . e($m[2]) . '</span>';
     }
+    if (preg_match('#^img\|(/\?[^\s"<>]+)$#', $cell, $m)) { // ảnh sản phẩm (link nội bộ ?p=tep...)
+        return '<img class="rec-thumb" loading="lazy" alt="" src="' . e($m[1]) . '">';
+    }
     if (preg_match('/^%(\d{1,3})$/', $cell, $m)) {
         $v = min(100, (int) $m[1]);
         return '<span class="pcell">' . bar($v) . '<b>' . $v . '%</b></span>';

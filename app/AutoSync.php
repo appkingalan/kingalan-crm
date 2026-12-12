@@ -66,6 +66,7 @@ final class AutoSync
             if (TikTokShop::configured()) {
                 try {
                     TikTokShop::rebuildSkuStats(); // số bán 30 ngày từng SKU cho Sản phẩm / SKU
+                    ProductImages::apply(); // ảnh mới lấy từ TikTok => gán cho sản phẩm
                 } catch (Throwable $e) {
                     $out[] = 'Thống kê SKU LỖI: ' . $e->getMessage();
                 }

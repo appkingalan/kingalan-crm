@@ -93,7 +93,8 @@ $products = null;
                                 <span class="rec-file"><a class="gold" href="<?= e(url('tep', ['e' => $def['key'], 'id' => $row['id'], 'f' => $name])) ?>"><?= icon('download', 'ico sm') ?> <?= e(preg_replace('/^[0-9a-f]{10}_/', '', basename((string) $row[$name]))) ?></a>
                                 <?php if ($canEdit): ?><label class="rec-check"><input type="checkbox" name="<?= e($name) ?>__remove" value="1"> Gỡ tệp</label><?php endif; ?></span>
                             <?php endif; ?>
-                            <?php if ($canEdit): ?><input type="file" name="<?= e($name) ?>"><?php endif; ?>
+                            <?php if (!empty($f['image']) && $row && !empty($row[$name])): ?><img class="rec-photo" alt="" src="<?= e(url('tep', ['e' => $def['key'], 'id' => $row['id'], 'f' => $name, 'xem' => 1, 'v' => substr(md5((string) $row[$name]), 0, 6)])) ?>"><?php endif; ?>
+                            <?php if ($canEdit): ?><input type="file" name="<?= e($name) ?>"<?= !empty($f['image']) ? ' accept="image/*"' : '' ?>><?php endif; ?>
                         <?php else:
                             $type = match ($f['type']) { 'date' => 'date', 'datetime' => 'datetime-local', 'email' => 'email', 'phone' => 'tel', default => 'text' };
                             $val = match ($f['type']) {

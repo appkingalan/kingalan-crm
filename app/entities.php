@@ -183,6 +183,7 @@ return [
         'fields' => [
             'sku' => $f('Mã SKU', 'text', ['required' => true, 'unique' => true]),
             'name' => $f('Tên sản phẩm', 'text', ['required' => true]),
+            'image' => $f('Ảnh sản phẩm', 'file', ['image' => true, 'hint' => 'Tự lấy ảnh gốc từ TikTok Shop; anh tải ảnh khác lên thì app giữ ảnh của anh']),
             'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
             'category' => $f('Danh mục', 'text'),
             'unit' => $f('Đơn vị tính', 'text', ['default' => 'Hộp']),
@@ -197,7 +198,7 @@ return [
             'launch_date' => $f('Ngày ra mắt (dự kiến)', 'date', ['hint' => 'Dùng cho sản phẩm đang phát triển / chuẩn bị ra mắt']),
             'description' => $f('Mô tả', 'textarea'),
         ],
-        'list' => ['sku', 'name', 'brand', 'price', 'cost', 'sold30', 'rev30', 'stock', 'status'], 'order' => 'brand, name',
+        'list' => ['image', 'sku', 'name', 'brand', 'price', 'cost', 'sold30', 'rev30', 'stock', 'status'], 'order' => 'brand, name',
         'filters' => ['brand', 'status'], 'search' => ['sku', 'name', 'category', 'barcode', 'tiktok_sku', 'shopee_sku'],
         'virtual' => ['stock' => ['label' => 'Tồn kho', 'type' => 'number', 'sql' => '(SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = t.id)'],
             // Bán 30 ngày trên TikTok Shop theo mã SKU TikTok (hoặc Mã SKU), bảng tiktok_sku_stats tự cập nhật sau mỗi lần đồng bộ
