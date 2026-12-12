@@ -116,7 +116,7 @@ TIKTOK_SERVICE_ID=</pre>
                                 <td><?= e($o['order_id']) ?></td>
                                 <td><?= e($o['shop_name'] ?: $o['shop_id']) ?></td>
                                 <td><?= e($o['buyer_name']) ?></td>
-                                <td title="<?= e(implode("\n", array_map(fn($i) => $i['qty'] . ' x ' . $i['name'] . ($i['model'] ? ' (' . $i['model'] . ')' : ''), $items))) ?>"><?= e(mb_strimwidth($first, 0, 40, '…')) ?><?= count($items) > 1 ? ' <small class="muted">+' . (count($items) - 1) . '</small>' : '' ?></td>
+                                <td title="<?= e(implode("\n", array_map(fn($i) => ($i['qty'] ?? 1) . ' x ' . ($i['name'] ?? '') . (!empty($i['model']) ? ' (' . $i['model'] . ')' : ''), $items))) ?>"><?= e(mb_strimwidth($first, 0, 40, '…')) ?><?= count($items) > 1 ? ' <small class="muted">+' . (count($items) - 1) . '</small>' : '' ?></td>
                                 <td style="white-space:nowrap"><?= e($money((float) $o['total_amount'])) ?></td>
                                 <td style="white-space:nowrap"><?= $o['create_time'] ? e(date('H:i d/m', (int) $o['create_time'])) : '' ?></td>
                                 <td><span class="pill <?= e($tone) ?>"><?= e($label) ?></span></td>

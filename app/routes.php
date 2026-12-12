@@ -627,6 +627,9 @@ switch ($page) {
     case 'y-tuong-bao-cao':
     case 'y-tuong-trang-thai':
         $def = Ideas::def();
+        if (!$id && $page === 'y-tuong') {
+            redirect(url('ql', ['e' => 'ideas']));
+        }
         $row = $id ? Records::find('ideas', $id) : null;
         if (!$row || !Perm::can('chien-luoc')) {
             deny($shared, $row ? 'Bạn chưa được cấp quyền Quản trị chiến lược.' : 'Không tìm thấy ý tưởng.');

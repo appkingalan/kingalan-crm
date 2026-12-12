@@ -313,18 +313,19 @@ return [
         'links' => [['Tổng quan tài chính', 'tai-chinh', []], ['Sổ thu chi', 'ql', ['e' => 'transactions']], ['Đối soát TMĐT', 'ql', ['e' => 'ecom_settlements']]],
     ],
     'nhan-su' => [
-        'title' => 'Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)',
+        'title' => 'Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI, Tuyển dụng)',
         'for' => 'CEO, quản lý nhân sự',
         'what' => 'Phòng ban, hồ sơ nhân sự (mã KA), KPI cá nhân, hồ sơ cá nhân có avatar chibi và chỗ ngồi trong văn phòng 3D.',
         'steps' => [
             'Phòng ban: tên, trưởng phòng (để trống nếu chưa bổ nhiệm).',
             'Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.',
             'KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.',
+            'Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.',
             'Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.',
         ],
-        'auto' => ['Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.'],
+        'auto' => ['Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.', 'Trang tổng quan Nhân sự tự vẽ KPI trung bình theo phòng ban (tháng hiện tại), cơ cấu nhân sự theo phòng ban và các vị trí đang tuyển từ dữ liệu thật.'],
         'note' => ['Lương và thông tin riêng chỉ quản lý xem được.'],
-        'links' => [['Tổng quan nhân sự', 'nhan-su', []], ['Hồ sơ nhân sự', 'ql', ['e' => 'employees']], ['KPI', 'ql', ['e' => 'kpis']]],
+        'links' => [['Tổng quan nhân sự', 'nhan-su', []], ['Hồ sơ nhân sự', 'ql', ['e' => 'employees']], ['KPI', 'ql', ['e' => 'kpis']], ['Tuyển dụng', 'ql', ['e' => 'recruitments']]],
     ],
     'kho' => [
         'title' => 'Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)',

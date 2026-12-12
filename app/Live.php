@@ -4,14 +4,16 @@ declare(strict_types=1);
 /**
  * Thay dữ liệu mẫu của từng trang (app/pages.php) bằng số liệu thật từ MySQL.
  * Giữ nguyên cấu trúc 'stats' / 'table' / 'side' / 'chart' nên các giao diện hiện có tự hiện số thật.
- * Chưa nối được DB => trả lại nguyên dữ liệu mẫu.
+ * Chưa nối được DB => khung trống + lời nhắn 'offline' (không còn dữ liệu mẫu).
  */
 final class Live
 {
     public static function apply(string $page, array $info): array
     {
+        // Không có dữ liệu mẫu: chưa nối CSDL / lỗi truy vấn => khung trống kèm lời nhắn thật.
+        $info += ['stats' => [], 'table' => null, 'side' => null, 'buttons' => []];
         if (!Records::ready()) {
-            return $info;
+            return $info + ['offline' => 'Chưa kết nối được cơ sở dữ liệu nên chưa có số liệu. Kiểm tra DB_* trong file .env trên máy chủ.'];
         }
         $fn = 'p_' . str_replace('-', '_', $page);
         if (!method_exists(self::class, $fn)) {
@@ -19,10 +21,10 @@ final class Live
         }
         try {
             $real = self::$fn($info);
-            return array_merge($info, $real, ['real' => true, 'actions' => $real['actions'] ?? []]);
+            return array_merge($info, $real, ['real' => true]);
         } catch (Throwable $e) {
             error_log('Live ' . $page . ': ' . $e->getMessage());
-            return $info;
+            return $info + ['offline' => 'Không tải được số liệu (lỗi đã ghi vào nhật ký máy chủ). Thử tải lại trang.'];
         }
     }
 
@@ -454,8 +456,14 @@ final class Live
             'side' => self::side('Sinh nhật tháng ' . date('n'), array_map(static fn ($r) => [$r['name'], date('d/m', strtotime($r['birthday']))], $bd),
                 array_map(static fn ($r) => self::open('employees', (int) $r['id']), $bd), '', 'Không có sinh nhật trong tháng.'),
             'employees' => self::table('employees', 'Hồ sơ nhân sự', ['name', 'position', 'department_id', 'phone', 'status']),
+            'kpi_dept' => Records::query("SELECT COALESCE(d.name, 'Chưa gán phòng') n, AVG(LEAST(150, 100 * k.actual / NULLIF(k.target,0))) v, COUNT(*) c
+                FROM ka_kpis k LEFT JOIN ka_employees e ON e.id = k.employee_id LEFT JOIN ka_departments d ON d.id = COALESCE(k.department_id, e.department_id)
+                WHERE k.period = ? AND k.target > 0 GROUP BY d.name", [$period]),
+            'structure' => Records::query("SELECT COALESCE(d.name, 'Chưa gán phòng') n, COUNT(*) c FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id
+                WHERE e.status IS NULL OR e.status <> 'Nghỉ việc' GROUP BY d.name"),
+            'recruit' => Records::rows('recruitments', ['where' => "t.status NOT IN ('Đã tuyển đủ','Tạm dừng')", 'limit' => 6]),
             'buttons' => [['Thêm nhân sự', self::add('employees'), 'user-plus'], ['Giao KPI', self::add('kpis'), 'target'], ['Hồ sơ nhân sự', url('ql', ['e' => 'employees']), 'idcard'],
-                ['Phòng ban', url('ql', ['e' => 'departments']), 'users']],
+                ['Phòng ban', url('ql', ['e' => 'departments']), 'users'], ['Tuyển dụng', url('ql', ['e' => 'recruitments']), 'user-plus']],
         ];
     }
 
@@ -480,6 +488,8 @@ final class Live
             'side' => self::side('Lịch nội dung & livestream', array_map(static fn ($r) => [$r['n'], date('d/m H:i', strtotime($r['d']))], $ev),
                 array_map(static fn ($r) => self::open($r['e'], (int) $r['id']), $ev), '', 'Chưa có lịch sắp tới.'),
             'buttons' => [['Tạo chiến dịch', self::add('campaigns'), 'plus'], ['Tất cả chiến dịch', url('ql', ['e' => 'campaigns']), 'megaphone'], ['Báo cáo ROAS, CPA, CTR', url('bao-cao-quang-cao'), 'chart'], ['Yêu cầu thiết kế', url('ql', ['e' => 'design_requests']), 'star']],
+            'by_channel' => Records::query("SELECT COALESCE(channel, 'Khác') ch, COALESCE(SUM(CASE WHEN status = 'Đang chạy' THEN budget END),0) bud,
+                COALESCE(SUM(spend),0) sp, COALESCE(SUM(revenue),0) rv FROM ka_campaigns WHERE COALESCE(end_date, CURDATE()) >= ? GROUP BY channel", [date('Y-m-d', strtotime('-90 day'))]),
         ];
     }
 

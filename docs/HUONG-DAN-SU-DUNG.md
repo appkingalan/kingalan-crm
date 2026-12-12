@@ -20,7 +20,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thương mại điện tử (TikTok Shop, Shopee, Chăm sóc khách hàng)](#tmdt)
 - [Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)](#noi-dung)
 - [Tài chính & Kế toán (Thu chi, Công nợ, Phân cấp duyệt chi, Đối soát TMĐT)](#tai-chinh)
-- [Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)](#nhan-su)
+- [Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI, Tuyển dụng)](#nhan-su)
 - [Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)](#kho)
 - [Thư ký CEO](#thu-ky-ceo)
 - [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
@@ -490,7 +490,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="nhan-su"></a>
 
-## Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)
+## Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI, Tuyển dụng)
 
 **Ai dùng:** CEO, quản lý nhân sự
 
@@ -501,17 +501,19 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Phòng ban: tên, trưởng phòng (để trống nếu chưa bổ nhiệm).
 2. Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.
 3. KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.
-4. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
+4. Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.
+5. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
 
 ### Hệ thống tự làm
 
 - Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.
+- Trang tổng quan Nhân sự tự vẽ KPI trung bình theo phòng ban (tháng hiện tại), cơ cấu nhân sự theo phòng ban và các vị trí đang tuyển từ dữ liệu thật.
 
 ### Lưu ý
 
 - Lương và thông tin riêng chỉ quản lý xem được.
 
-**Mở nhanh:** `/?p=nhan-su` (Tổng quan nhân sự) · `/?p=ql&e=employees` (Hồ sơ nhân sự) · `/?p=ql&e=kpis` (KPI)
+**Mở nhanh:** `/?p=nhan-su` (Tổng quan nhân sự) · `/?p=ql&e=employees` (Hồ sơ nhân sự) · `/?p=ql&e=kpis` (KPI) · `/?p=ql&e=recruitments` (Tuyển dụng)
 
 <a id="kho"></a>
 
