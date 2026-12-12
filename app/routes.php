@@ -218,7 +218,7 @@ switch ($page) {
             $n = (int) Records::scalar('SELECT COUNT(*) FROM tiktok_products');
             flash('rec', $n === 0 ? 'bad|Chưa có SKU TikTok nào trong CRM. Vào Thương mại điện tử > TikTok Shop bấm "Đồng bộ ngay" trước.'
                 : 'ok|Đã lấy SKU TikTok Shop: thêm mới ' . $r['created'] . ' sản phẩm, cập nhật ' . $r['linked'] . ' sản phẩm có sẵn (chỉ điền ô Mã SKU TikTok / Giá bán lẻ còn trống), '
-                . $r['existing'] . ' SKU đã có đủ. Giá vốn để trống, anh nhập dần.');
+                . $r['existing'] . ' SKU đã có đủ' . (!empty($r['status']) ? ', cập nhật trạng thái ' . $r['status'] . ' sản phẩm theo TikTok' : '') . '. Giá vốn để trống, anh nhập dần.');
         } catch (Throwable $ex) {
             flash('rec', 'bad|Không lấy được SKU TikTok: ' . $ex->getMessage());
         }

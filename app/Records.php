@@ -39,6 +39,10 @@ final class Records
         if ($pdo && !self::$migrated) {
             self::$migrated = true;
             self::migrate($pdo);
+            try {
+                TikTokShop::ensureStatsTable($pdo); // cột Bán 30 ngày của Sản phẩm / SKU đọc bảng này
+            } catch (Throwable) {
+            }
             self::staffAccounts($pdo);
         }
         return $pdo;
