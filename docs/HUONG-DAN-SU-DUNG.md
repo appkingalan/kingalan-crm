@@ -298,21 +298,27 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Mở "Tổng quan": tab Creator = bảng xếp hạng creator theo doanh số / đơn / hoa hồng (chọn Hôm nay, 7, 30, 90 ngày; tìm theo creator, mã đơn, SKU; lọc Video / Livestream / Thẻ sản phẩm).
 2. Bấm 1 creator để xem các đơn của họ; nút "Thêm vào danh sách KOL" tạo hồ sơ KOL nội bộ có sẵn tên kênh TikTok.
 3. Tab Đơn affiliate: từng SKU, % hoa hồng, hoa hồng, trạng thái quyết toán (lọc chưa / đã quyết toán, hoàn hàng). Tab Video & Live: nội dung ra đơn, bấm "Xem video" mở TikTok.
-4. Tab Mẫu thử: yêu cầu mẫu của creator (chờ duyệt, chờ gửi, đang giao, chờ đăng nội dung). Duyệt mẫu vẫn làm trên Seller Center.
-5. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
-6. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
-7. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
-8. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
+4. Khung "Các mục cần lưu ý" (giống Seller Center): yêu cầu hàng mẫu chờ duyệt, tin nhắn chưa đọc, creator chưa được trả lời, sản phẩm đang mở affiliate; bấm vào để mở đúng danh sách.
+5. Tab Mẫu thử: yêu cầu mẫu của creator kèm ảnh, follower, GMV 30 ngày; bấm Duyệt hoặc Từ chối (chọn lý do) là gửi thẳng lên TikTok. Gửi hàng mẫu sau khi duyệt vẫn làm trên Seller Center.
+6. Tab Tin nhắn: hộp thư với creator như trên TikTok (ảnh, chưa đọc, chưa trả lời). Bấm 1 hội thoại để đọc toàn bộ tin (chữ, ảnh, thẻ sản phẩm, lời mời, mẫu thử), gõ trả lời và bấm Gửi (gửi qua TikTok Shop), hoặc "Đánh dấu đã đọc".
+7. Bấm tên creator ở bất kỳ đâu để xem hồ sơ: ảnh, follower, GMV 30 ngày, GMV video/live, view trung bình, MCN, cấp độ, cùng các đơn của creator đó với shop.
+8. Tab Sản phẩm affiliate: sản phẩm đang mở hợp tác công khai, % và tiền hoa hồng, đã bán, tồn kho.
+9. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
+10. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
+11. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
+12. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
 
 ### Hệ thống tự làm
 
-- Dữ liệu TikTok Shop Affiliate tự cập nhật mỗi 10 phút (đơn affiliate 3 ngày gần nhất mỗi lần, quét lại 60 ngày mỗi 6 giờ để cập nhật quyết toán / hoàn hàng; mẫu thử mỗi 30 phút; kế hoạch hợp tác mỗi giờ). Lần đầu lấy 89 ngày.
+- Dữ liệu TikTok Shop Affiliate tự cập nhật mỗi 10 phút (đơn affiliate 3 ngày gần nhất mỗi lần, quét lại 60 ngày mỗi 6 giờ để cập nhật quyết toán / hoàn hàng; tin nhắn mỗi 10 phút; mẫu thử mỗi 30 phút; kế hoạch hợp tác và sản phẩm mỗi giờ; hồ sơ creator làm mới sau 3 ngày). Lần đầu lấy 89 ngày.
+- Ảnh đại diện creator được tải về máy chủ CRM (link ảnh TikTok tự hết hạn). Tin nhắn gửi từ CRM ghi rõ người gửi và lưu vào nhật ký thao tác.
 - Doanh số affiliate = giá SKU × số lượng, không tính dòng hoàn hết. Hoa hồng = số TikTok đã quyết toán, chưa quyết toán thì dùng số TikTok ước tính.
 - Hoa hồng phải trả = Doanh thu booking × % hoa hồng của KOL (tự tính). Booking đã huỷ không tính.
 
 ### Lưu ý
 
 - Cần quyền Affiliate trên app CRM của TikTok Shop; thiếu quyền thì trang hiện đúng hướng dẫn cần tích.
+- Mục "Không cung cấp hàng mẫu" và "Sản phẩm được đề xuất" của Seller Center chưa có API của TikTok nên CRM chưa hiện được.
 - KOL có doanh thu booking nhưng chưa đặt % hoa hồng sẽ hiện ở khung cảnh báo trang Hoa hồng.
 
 **Mở nhanh:** `/?p=kol-koc` (Tổng quan KOL) · `/?p=hoa-hong` (Hoa hồng affiliate)

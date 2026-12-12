@@ -137,11 +137,13 @@ final class TikTokAffiliate
     }
 
     /** Lỗi gọn cho trang: thiếu quyền => chỉ đúng ô cần tích. */
-    public static function friendly(string $msg): string
+    public static function friendly(string $msg, string $part = 'orders'): string
     {
         $m = strtolower($msg);
         if (str_contains($m, '105005') || str_contains($m, 'scope') || str_contains($m, 'access denied') || str_contains($m, 'not authorized')) {
-            return 'App CRM trên TikTok Shop chưa có quyền Affiliate. Vào partner.tiktokshop.com > App & Service > app CRM (6m66o6lbpoh0t) > Manage API, tích các quyền nhóm Affiliate (Read Seller Affiliate Collaboration, Affiliate Order / Seller Affiliate Information), lưu, rồi vào trang TikTok Shop của CRM bấm "Kết nối thêm shop" để shop cấp quyền lại. Khoảng 20 phút sau dữ liệu tự về.';
+            $what = ['orders' => 'đơn affiliate', 'samples' => 'mẫu thử', 'targets' => 'kế hoạch hợp tác', 'inbox' => 'tin nhắn với creator',
+                'creators' => 'hồ sơ creator (ảnh, follower, GMV)', 'products' => 'sản phẩm mở affiliate'][$part] ?? 'Affiliate';
+            return 'Chưa lấy được ' . $what . ' vì app CRM trên TikTok Shop chưa có quyền Affiliate. Vào partner.tiktokshop.com > App & Service > app CRM (6m66o6lbpoh0t) > Manage API, tích hết các quyền nhóm Affiliate Seller (Read/Manage Seller Affiliate Collaboration, Read Creator Marketplace, Affiliate Seller Message / IM, Affiliate Order), lưu, rồi vào trang TikTok Shop của CRM bấm "Kết nối thêm shop" để shop cấp quyền lại. Khoảng 20 phút sau dữ liệu tự về.';
         }
         return $msg;
     }
@@ -172,7 +174,7 @@ final class TikTokAffiliate
                 $s['samples_at'] = time();
                 unset($s['errors']['samples']);
             } catch (TikTokShopError $e) {
-                $s['errors']['samples'] = self::friendly($e->getMessage());
+                $s['errors']['samples'] = self::friendly($e->getMessage(), 'samples');
                 $s['samples_at'] = time() - 1200; // thử lại sau ~10 phút
             }
             self::save($shopId, $s);
@@ -183,8 +185,16 @@ final class TikTokAffiliate
                 $s['targets_at'] = time();
                 unset($s['errors']['targets']);
             } catch (TikTokShopError $e) {
-                $s['errors']['targets'] = self::friendly($e->getMessage());
+                $s['errors']['targets'] = self::friendly($e->getMessage(), 'targets');
                 $s['targets_at'] = time() - 3000;
+            }
+            self::save($shopId, $s);
+        }
+        if (time() < $deadline - 8) {
+            try {
+                $out += TikTokCreators::sync($shop, $deadline, $s);
+            } catch (Throwable $e) {
+                error_log('TikTok creators: ' . $e->getMessage());
             }
             self::save($shopId, $s);
         }
@@ -316,6 +326,12 @@ final class TikTokAffiliate
                     is_numeric($r) ? round((float) $r <= 1 ? (float) $r * 100 : (float) $r, 2) : null,
                     (string) ($a['order_id'] ?? ''), (string) ($a['fulfillment_status'] ?? ''), mb_substr((string) ($a['tracking_number'] ?? ''), 0, 80),
                     mb_substr((string) ($a['partner_name'] ?? ''), 0, 190), (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0)]);
+                TikTokCreators::upsertCreator((string) ($c['username'] ?? ''), [
+                    'open_id' => (string) ($c['creator_open_id'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
+                    'avatar_url' => mb_substr((string) ($c['avatar_url'] ?? ''), 0, 1000), 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
+                    'gmv30' => isset($c['gmv']) ? self::money($c['gmv']) : null, 'content_count' => isset($c['content_count']) && is_numeric($c['content_count']) ? (int) $c['content_count'] : null,
+                    'avg_video_views' => isset($c['ec_video_view']) && is_numeric($c['ec_video_view']) ? (int) $c['ec_video_view'] : null,
+                    'fulfillment' => mb_substr((string) ($c['fulfillment_percentage'] ?? ''), 0, 20), 'info_at' => time()]);
                 $n++;
             }
             $token = (string) ($res['next_page_token'] ?? '');

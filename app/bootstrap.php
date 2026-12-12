@@ -33,6 +33,7 @@ require APP_PATH . '/Shopee.php';
 require APP_PATH . '/ShopeeAds.php';
 require APP_PATH . '/TikTokShop.php';
 require APP_PATH . '/TikTokAffiliate.php';
+require APP_PATH . '/TikTokCreators.php';
 require APP_PATH . '/TikTokAds.php';
 require APP_PATH . '/AutoSync.php';
 require APP_PATH . '/CostRules.php';

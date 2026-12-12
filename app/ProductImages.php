@@ -54,7 +54,7 @@ final class ProductImages
         return $out;
     }
 
-    private static function download(string $url, string $to): bool
+    public static function download(string $url, string $to): bool
     {
         if (!preg_match('#^https?://#i', $url)) {
             return false;
