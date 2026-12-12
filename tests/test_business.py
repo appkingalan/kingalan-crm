@@ -122,6 +122,7 @@ h=get('?p=office'); ok('"checkins":{"hoang"' in h,'office shows today check-ins'
 ok('js/office.js' in h and 'art-world' not in h,'office: default view = crisp vector campus')
 ok('data-cer-anthem' in h and 'quoc-ca.mp3' in h and 'data-cer-mute' in h,'office: anthem audio + mute in ceremony')
 import os as _os; ok(_os.path.getsize(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'..','public','assets','audio','quoc-ca.mp3'))>100000,'office: anthem file present')
+ok('sky-ticker' in h and 'ngày nữa' in h,'office: gold sky ticker with countdowns')
 h3=get('?p=office&view=anh'); ok('office-art.js' in h3 and 'art-world' in h3,'office: ?view=anh keeps design-image view')
 # ảnh đại diện: tải lên (multipart) -> hiện ở thanh trên + hồ sơ; ảnh giả bị từ chối; bỏ ảnh
 import zlib, struct, uuid

@@ -29,6 +29,32 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
         <?php else: ?>
         <svg id="office-scene" class="office-scene" role="img" aria-label="Trung tâm điều hành KINGALAN – khuôn viên 3D"></svg>
         <?php endif; ?>
+        <?php $ticker = Office::ticker(class_exists('Perm') ? Perm::me() : $user); if ($ticker): ?>
+        <div class="sky-ticker" id="sky-ticker" aria-live="polite">
+            <?php foreach ($ticker as $i => $t): $tag = !empty($t['url']) ? 'a' : 'div'; ?>
+            <<?= $tag ?> class="sky-item k-<?= e($t['kind']) ?><?= $i === 0 ? ' on' : '' ?>"<?= $tag === 'a' ? ' href="' . e($t['url']) . '"' : '' ?>>
+                <span class="sky-ico" aria-hidden="true"><?= e($t['icon']) ?></span><span class="sky-txt"><?= e($t['text']) ?></span>
+            </<?= $tag ?>>
+            <?php endforeach; ?>
+            <?php if (count($ticker) > 1): ?><div class="sky-dots" aria-hidden="true"><?php foreach ($ticker as $i => $t): ?><i<?= $i === 0 ? ' class="on"' : '' ?>></i><?php endforeach; ?></div><?php endif; ?>
+        </div>
+        <script>
+        (() => { // bảng thông báo chữ vàng: đổi nội dung mỗi 5 giây
+            const box = document.getElementById('sky-ticker');
+            const items = [...box.querySelectorAll('.sky-item')], dots = [...box.querySelectorAll('.sky-dots i')];
+            if (items.length < 2) return;
+            let k = 0, hold = false;
+            box.addEventListener('mouseenter', () => { hold = true; });
+            box.addEventListener('mouseleave', () => { hold = false; });
+            setInterval(() => {
+                if (hold || document.hidden) return;
+                items[k].classList.remove('on'); if (dots[k]) dots[k].classList.remove('on');
+                k = (k + 1) % items.length;
+                items[k].classList.add('on'); if (dots[k]) dots[k].classList.add('on');
+            }, 5000);
+        })();
+        </script>
+        <?php endif; ?>
         <div class="office-labels" id="office-labels"></div>
         <div class="office-loading" id="office-loading">Đang dựng Trung tâm điều hành...</div>
     </div>
