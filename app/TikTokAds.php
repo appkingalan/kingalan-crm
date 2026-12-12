@@ -751,6 +751,7 @@ final class TikTokAds
         $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
         $totalOrders = 0;
         $totalCancelled = 0;
+        $totalUnpaid = 0;
         foreach ($st->fetchAll() as $o) {
             $items = json_decode((string) $o['items_json'], true) ?: [];
             $status = (string) $o['order_status'];
@@ -758,6 +759,7 @@ final class TikTokAds
             $skip = $status === 'UNPAID';
             $totalOrders++;
             $totalCancelled += $isCancel ? 1 : 0;
+            $totalUnpaid += $skip ? 1 : 0;
             $lineRev = [];
             foreach ($items as $it) {
                 $k = $gkey((string) ($it['product_id'] ?? ''));
@@ -880,6 +882,7 @@ final class TikTokAds
             'hourly' => $hourly, 'groups' => $groups, 'settings' => $set, 'rateError' => $rateError,
             'fin' => $finCount, 'avgRatio' => $avgRatio, 'finError' => $finErr, 'finAt' => $finAt,
             'shopOrders' => $totalOrders, 'shopCancelled' => $totalCancelled,
+            'shop' => self::shopTotals($real, $totalOrders, $totalCancelled, $totalUnpaid, $sum['cost'], $vat),
             'missingCost' => array_slice($missingCost, 0, 20, true), 'missingCostCount' => count($missingCost),
         ];
     }
@@ -939,5 +942,29 @@ final class TikTokAds
         return ['profit' => $profit, 'profit_pct' => $real > 0 ? $profit / $real * 100 : null, 'roas_real' => $roasReal, 'breakeven' => $breakeven,
             'roi_tt' => $c['cost'] > 0 ? $c['tt_rev'] / $c['cost'] : null, 'roi_need' => $roiNeed,
             'verdict' => $verdict, 'tip' => $tip, 'suggest' => $suggest];
+    }
+
+    /**
+     * Toàn shop trong khoảng ngày (không chia theo chiến dịch): cùng định nghĩa với từng chiến dịch.
+     * Doanh thu tổng = giá bán × số lượng của đơn không huỷ / đã thanh toán; tiền về ví theo từng đơn;
+     * lãi = tiền về ví − VAT − giá vốn − toàn bộ chi QC.
+     */
+    private static function shopTotals(array $real, int $all, int $cancelled, int $unpaid, float $adCost, float $vat): array
+    {
+        $t = ['rev' => 0.0, 'payout' => 0.0, 'cogs' => 0.0];
+        foreach ($real as $g) {
+            $t['rev'] += $g['rev'];
+            $t['payout'] += $g['payout'];
+            $t['cogs'] += $g['cogs'];
+        }
+        $t['orders'] = $all - $cancelled - $unpaid;
+        $t['cancelled'] = $cancelled;
+        $t['unpaid'] = $unpaid;
+        $t['all'] = $all;
+        $t['fee'] = $t['rev'] - $t['payout'];
+        $t['vat'] = $t['rev'] * $vat;
+        $t['cost'] = $adCost;
+        $t['profit'] = $t['payout'] - $t['vat'] - $t['cogs'] - $adCost;
+        return $t;
     }
 }
