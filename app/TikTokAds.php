@@ -1354,7 +1354,7 @@ final class TikTokAds
             $vid = self::cached($key, $campaignId, 1200, static fn () => self::fetchCreatives($c, $from, $to, $allSpu), $force);
         }
         $videos = [];
-        $vt = ['impr' => 0, 'clicks' => 0, 'conv_w' => 0.0];
+        $vt = ['impr' => 0, 'clicks' => 0, 'orders' => 0];
         foreach ($vid['data'] as $x) {
             $x['cost'] *= $rate;
             $x['rev'] *= $rate;
@@ -1363,6 +1363,7 @@ final class TikTokAds
             $x['ctr'] = $x['impr'] > 0 ? $x['clicks'] / $x['impr'] * 100 : null;
             $vt['impr'] += $x['impr'];
             $vt['clicks'] += $x['clicks'];
+            $vt['orders'] += $x['orders'];
             $videos[] = $x;
         }
 
@@ -1378,7 +1379,7 @@ final class TikTokAds
             ],
             'tot' => $tot + ['roi' => $tot['cost'] > 0 ? $tot['rev'] / $tot['cost'] : null, 'cpo' => $tot['orders'] > 0 ? $tot['cost'] / $tot['orders'] : null,
                 'impr' => $vt['impr'], 'clicks' => $vt['clicks'], 'ctr' => $vt['impr'] > 0 ? $vt['clicks'] / $vt['impr'] * 100 : null,
-                'cvr' => $vt['clicks'] > 0 ? $tot['orders'] / $vt['clicks'] * 100 : null],
+                'cvr' => $vt['clicks'] > 0 ? min(100, $vt['orders'] / $vt['clicks'] * 100) : null],
             'series' => $series, 'hourly' => $oneDay,
             'products' => $products, 'productsError' => $prod['error'], 'productsAt' => $prod['at'],
             'videos' => $videos, 'videosError' => $vid['error'], 'videosAt' => $vid['at'], 'vcount' => self::countVideos($videos),
