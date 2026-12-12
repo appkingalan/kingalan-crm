@@ -20,7 +20,7 @@ final class Perm
         'cong-viec' => 'Công việc, dự án, lịch, phê duyệt, danh bạ',
         'chat' => 'Chat nội bộ',
         'tri-thuc' => 'Kho tri thức',
-        'kinh-doanh' => 'Kinh doanh: khách hàng, đại lý, đơn hàng',
+        'kinh-doanh' => 'Kinh doanh Offline (NPP, chuỗi, đại lý, đơn hàng) & Chăm sóc khách hàng',
         'kho' => 'Sản phẩm & Kho',
         'tmdt' => 'Thương mại điện tử (TikTok Shop, Shopee)',
         'marketing' => 'Marketing, Nội dung, KOL/KOC',
@@ -36,7 +36,7 @@ final class Perm
     /** Trang => phân hệ cần quyền. Trang không có ở đây thì ai đăng nhập cũng vào được. */
     public const PAGES = [
         'tong-quan' => 'bao-cao', 'bao-cao' => 'bao-cao', 'thu-ky-ceo' => 'bao-cao',
-        'kinh-doanh' => 'kinh-doanh',
+        'kinh-doanh' => 'kinh-doanh', 'cskh' => 'kinh-doanh',
         'thuong-hieu' => 'kho', 'kho' => 'kho',
         'marketing' => 'marketing', 'kol-koc' => 'marketing', 'noi-dung' => 'marketing',
         'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'shopee-ads' => 'tmdt', 'shopee-check' => 'tmdt', 'sp-shopee' => 'kho', 'sp-tiktok' => 'kho', 'gia-von-quy-cach' => 'kho', 'ka-ket-noi' => 'tmdt',

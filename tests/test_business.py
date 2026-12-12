@@ -127,7 +127,12 @@ h=get('?p=thung-rac&q=flash'); m=re.search(r'name="id" value="(\d+)"',h); r,u=po
 ok('Chuẩn bị flash sale 12.12' in r and 'Em làm gấp nhé' in r,'task restored with comment')
 h=get('?p=nhat-ky&e=tasks'); ok('Khôi phục' in h,'restore logged')
 h=get('?p=thung-rac'); ok('Thùng rác trống' in h,'trash empty after restores')
-for p in ['ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac']:
+# Chăm sóc khách hàng: tạo phiếu khiếu nại, hiện trên tổng quan CSKH và lối tắt lọc theo loại
+r,u=post('?p=ql-save',{'e':'cskh_cases','id':'0','title':'Khách báo serum bị vỡ khi nhận','kind':'Khiếu nại','channel':'Shopee','customer_name':'Chị Lan','priority':'Cao','status':'Mới','due_date':'2026-12-01'})
+h=get('?p=cskh'); ok('Khách báo serum bị vỡ khi nhận' in h and 'Phiếu đang mở' in h and 'Quá hạn xử lý' in h,'cskh dashboard lists open case')
+h=get('?p=ql&e=cskh_cases&kind='+urllib.parse.quote('Khiếu nại')); ok('Khách báo serum bị vỡ khi nhận' in h and 'class="here"' in h,'cskh complaint filter + menu highlight')
+h=get('?p=kinh-doanh'); ok('Kinh doanh Offline' in h and 'Nhà phân phối đang hoạt động' in h,'offline sales dashboard')
+for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)

@@ -103,9 +103,9 @@ return [
         'links' => [['Dự án', 'du-an', []], ['Công việc', 'cong-viec', []], ['Lịch làm việc', 'lich-lam-viec', []]],
     ],
     'kinh-doanh' => [
-        'title' => 'Kinh doanh (Khách hàng & Đại lý, Cơ hội bán hàng, Đơn hàng)',
-        'for' => 'Phòng Kinh doanh, Ecommerce, CSKH, quản lý',
-        'what' => 'Quản lý khách hàng, đại lý, nhà phân phối, cơ hội bán hàng và đơn hàng sỉ/đại lý (đơn tay).',
+        'title' => 'Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)',
+        'for' => 'Phòng Kinh doanh, quản lý',
+        'what' => 'Kênh bán offline: quản lý nhà phân phối (NPP), chuỗi siêu thị / bán lẻ, đại lý, cơ hội bán hàng và đơn hàng sỉ (đơn tay).',
         'steps' => [
             'Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ.',
             'Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.',
@@ -118,7 +118,24 @@ return [
             'Nhập thêm tiền "Đã thanh toán" → tự ghi phiếu thu vào sổ Tài chính.',
         ],
         'note' => ['Đơn TikTok Shop và Shopee không nhập ở đây; chúng tự đồng bộ ở phân hệ Thương mại điện tử.'],
-        'links' => [['Tổng quan kinh doanh', 'kinh-doanh', []], ['Đơn hàng', 'ql', ['e' => 'orders']], ['Khách hàng', 'ql', ['e' => 'customers']]],
+        'links' => [['Tổng quan Kinh doanh Offline', 'kinh-doanh', []], ['Đơn hàng', 'ql', ['e' => 'orders']], ['Khách hàng', 'ql', ['e' => 'customers']]],
+    ],
+    'cskh' => [
+        'title' => 'Chăm sóc khách hàng (Phiếu CSKH)',
+        'for' => 'Phòng CSKH, Ecommerce, Kinh doanh, quản lý',
+        'what' => 'Tiếp nhận và xử lý mọi phản ánh của khách từ các kênh (TikTok Shop, Shopee, Facebook/Zalo, hotline, NPP/đại lý): tư vấn, khiếu nại, đổi trả, đánh giá xấu, giao hàng, bảo hành.',
+        'steps' => [
+            'Bấm "Tạo phiếu CSKH": ghi nội dung khách phản ánh, chọn loại, kênh, tên và số điện thoại khách, mã đơn liên quan (nếu có).',
+            'Chọn người xử lý, mức ưu tiên và hạn xử lý.',
+            'Khi xử lý: đổi trạng thái Mới → Đang xử lý → Chờ khách phản hồi → Đã giải quyết / Đóng, và ghi cách xử lý vào ô "Cách xử lý / kết quả".',
+            'Menu Chăm sóc khách hàng có lối tắt lọc sẵn Khiếu nại, Đổi trả / hoàn tiền, Đánh giá xấu.',
+        ],
+        'auto' => [
+            'Trang Tổng quan đếm phiếu đang mở, quá hạn, khiếu nại/đổi trả đang mở và số phiếu đã giải quyết trong tháng.',
+            'Danh sách tự xếp phiếu Mới và ưu tiên Khẩn cấp lên đầu.',
+        ],
+        'note' => ['Nhân viên chỉ sửa được phiếu do mình tạo hoặc được giao; quản lý thấy và sửa mọi phiếu. Quyền dùng chung nhóm "Kinh doanh Offline & Chăm sóc khách hàng".'],
+        'links' => [['Tổng quan CSKH', 'cskh', []], ['Phiếu CSKH', 'ql', ['e' => 'cskh_cases']]],
     ],
     'thuong-hieu' => [
         'title' => 'Thương hiệu & Sản phẩm',
