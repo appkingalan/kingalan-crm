@@ -44,6 +44,9 @@ data.update({'e':'products','id':pid,'name':'Bông Tẩy Trang Quốc Dân','cos
 r,u=post('?p=ql-save',data,f)
 r,u=post('?p=gia-von-quy-cach',{'scope':'bông tẩy trang','unit[]':['gói','hộp'],'unit_cost[]':['14.000','23.000']},get('?p=ql&e=products'))
 ok(cost_of('BTT-G1')=='11.000' and cost_of('BTT-C4')=='56.000' and 'giữ nguyên 1 SKU' in r,'manual cost kept, auto ones updated')
+h=get('?p=thuong-hieu&tab=sku'); ok('pchip on' in h and 'SRM-100' in h and 'SRM-200' not in h and not bad(h),'SKU tab shows Đang bán by default')
+h=get('?p=thuong-hieu&tab=sku&tt=Ng%E1%BB%ABng'); ok('SRM-200' in h and 'SRM-100' not in h,'status tag filter')
+h=get('?p=thuong-hieu&tab=sku&tt=all'); ok('SRM-200' in h and 'SRM-100' in h,'all tag')
 # GET không làm gì; nhân viên không có phân hệ kho thì bị chặn
 r=get('?p=sp-tiktok'); ok('Sản phẩm / SKU' in r,'GET just redirects')
 print('FAILS:',len(FAILS))
