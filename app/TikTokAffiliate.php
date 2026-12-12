@@ -495,21 +495,28 @@ final class TikTokAffiliate
         return self::q("SELECT a.content_type t, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.gmv, 0)) gmv FROM tiktok_aff_orders a WHERE $w GROUP BY a.content_type ORDER BY gmv DESC", $p);
     }
 
-    public const SORTS = ['gmv' => 'gmv DESC', 'orders' => 'orders DESC', 'comm' => 'comm DESC', 'contents' => 'contents DESC', 'last' => 'last_at DESC'];
+    /** Cột xếp bảng creator => biểu thức SQL (chiều tăng/giảm thêm khi gọi). */
+    public const SORTS = ['gmv' => 'gmv', 'orders' => 'orders', 'comm' => 'comm', 'contents' => 'contents', 'last' => 'last_at', 'creator' => 'a.creator',
+        'followers' => 'followers', 'qty' => 'qty', 'rate' => 'rate', 'videos' => 'videos', 'lives' => 'lives'];
+    /** Cột xếp bảng mẫu thử. */
+    public const SAMPLE_SORTS = ['creator' => 's.creator', 'followers' => 's.followers', 'gmv' => 's.creator_gmv', 'product' => 's.product_title', 'rate' => 's.rate',
+        'status' => 's.status', 'due' => 'IF(s.approve_by > 0, s.approve_by, s.ship_by)', 'tracking' => 's.tracking', 'sent' => 's.first_seen'];
 
     /** Bảng xếp hạng creator. @return array{rows:list<array>, total:int} */
-    public static function creators(array $f, string $sort, int $page, int $per = 20): array
+    public static function creators(array $f, string $sort, int $page, int $per = 20, string $dir = ''): array
     {
         [$w, $p] = self::where($f);
         $w .= " AND a.creator <> ''";
         $c = self::COMM_SQL;
         $total = (int) (self::q("SELECT COUNT(DISTINCT a.creator) n FROM tiktok_aff_orders a WHERE $w", $p)[0]['n'] ?? 0);
-        $order = self::SORTS[$sort] ?? self::SORTS['gmv'];
-        $rows = self::q("SELECT a.creator, COUNT(DISTINCT a.order_id) orders, SUM(a.quantity) qty, SUM(IF(a.returned = 0, a.gmv, 0)) gmv,
+        $col = self::SORTS[$sort] ?? self::SORTS['gmv'];
+        $dir = $dir === 'asc' || ($dir === '' && $sort === 'creator') ? 'ASC' : 'DESC';
+        $order = ($sort === 'followers' || $sort === 'rate' ? "$col IS NULL, " : '') . "$col $dir";
+        $rows = self::q("SELECT a.creator, MAX(cr.followers) followers, COUNT(DISTINCT a.order_id) orders, SUM(a.quantity) qty, SUM(IF(a.returned = 0, a.gmv, 0)) gmv,
                 SUM(IF(a.returned = 0, $c, 0)) comm, COUNT(DISTINCT NULLIF(a.content_id,'')) contents,
                 COUNT(DISTINCT IF(a.content_type = 'VIDEO', a.content_id, NULL)) videos, COUNT(DISTINCT IF(a.content_type = 'LIVE', a.content_id, NULL)) lives,
                 MAX(a.create_time) last_at, AVG(a.rate) rate
-            FROM tiktok_aff_orders a WHERE $w GROUP BY a.creator ORDER BY $order, a.creator LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+            FROM tiktok_aff_orders a LEFT JOIN tiktok_aff_creators cr ON cr.username = a.creator WHERE $w GROUP BY a.creator ORDER BY $order, a.creator LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
         return ['rows' => $rows, 'total' => $total];
     }
 
@@ -540,7 +547,7 @@ final class TikTokAffiliate
     }
 
     /** @return array{rows:list<array>, total:int, counts:array<string,int>} */
-    public static function samples(string $status, string $q, int $page, int $per = 20): array
+    public static function samples(string $status, string $q, int $page, int $per = 20, string $sort = '', string $dir = ''): array
     {
         $w = ['1=1'];
         $p = [];
@@ -554,7 +561,10 @@ final class TikTokAffiliate
         }
         $ws = implode(' AND ', $w);
         $total = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples s WHERE $ws", $p)[0]['n'] ?? 0);
-        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'CONTENT_PENDING','SHIPPED','AWAITING_SHIPMENT','PENDING') DESC, (s.partner_name = '' AND COALESCE(s.approvable, 1) = 1) DESC, s.approve_by > 0 DESC, s.approve_by ASC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        $order = isset(self::SAMPLE_SORTS[$sort])
+            ? self::SAMPLE_SORTS[$sort] . ' IS NULL, ' . self::SAMPLE_SORTS[$sort] . ($dir === 'asc' ? ' ASC' : ' DESC') . ', s.first_seen DESC'
+            : "FIELD(s.status,'CONTENT_PENDING','SHIPPED','AWAITING_SHIPMENT','PENDING') DESC, (s.partner_name = '' AND COALESCE(s.approvable, 1) = 1) DESC, s.approve_by > 0 DESC, s.approve_by ASC, s.first_seen DESC";
+        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY $order LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
         $counts = array_map('intval', array_column(self::q('SELECT status, COUNT(*) n FROM tiktok_aff_samples GROUP BY status'), 'n', 'status'));
         $counts['_agency'] = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples WHERE status = 'PENDING' AND (partner_name <> '' OR approvable = 0)")[0]['n'] ?? 0);
         return ['rows' => $rows, 'total' => $total, 'counts' => $counts];

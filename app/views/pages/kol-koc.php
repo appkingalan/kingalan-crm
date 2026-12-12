@@ -13,11 +13,14 @@ $q = trim((string) ($_GET['q'] ?? ''));
 $type = array_key_exists($_GET['loai'] ?? '', TikTokAffiliate::TYPES) ? $_GET['loai'] : '';
 $creator = ltrim(trim((string) ($_GET['creator'] ?? '')), '@');
 $pg = max(1, (int) ($_GET['trang'] ?? 1));
-$sort = array_key_exists($_GET['xep'] ?? '', TikTokAffiliate::SORTS) ? $_GET['xep'] : 'gmv';
+$sortKeys = $tab === 'mau' ? TikTokAffiliate::SAMPLE_SORTS : TikTokAffiliate::SORTS;
+$sort = array_key_exists($_GET['xep'] ?? '', $sortKeys) ? $_GET['xep'] : ($tab === 'mau' ? '' : 'gmv');
+$dir = in_array($_GET['chieu'] ?? '', ['tang', 'giam'], true) ? ($_GET['chieu'] === 'tang' ? 'asc' : 'desc') : '';
 $to = time();
 $from = $ky === '0' ? strtotime('today') : strtotime('today') - ((int) $ky - 1) * 86400;
 $f = ['from' => $from, 'to' => $to, 'q' => $q, 'type' => $type, 'creator' => $creator];
-$base = array_filter(['tab' => $tab === 'creator' ? '' : $tab, 'ky' => $ky === '30' ? '' : $ky, 'q' => $q, 'loai' => $type, 'creator' => $creator], static fn ($v) => $v !== '');
+$base = array_filter(['tab' => $tab === 'creator' ? '' : $tab, 'ky' => $ky === '30' ? '' : $ky, 'q' => $q, 'loai' => $type, 'creator' => $creator,
+    'xep' => isset($_GET['xep']) ? $sort : '', 'chieu' => $dir === '' ? '' : ($dir === 'asc' ? 'tang' : 'giam'), 'tt' => (string) ($_GET['tt'] ?? '')], static fn ($v) => $v !== '');
 $link = static fn (array $set = []) => url('kol-koc', array_filter($set + $base, static fn ($v) => $v !== '' && $v !== null));
 
 $ok = false; $err = '';
@@ -44,6 +47,15 @@ $pager = static function (int $total, int $per) use ($pg, $link): string {
         }
     }
     return $out . '</nav>';
+};
+// Tiêu đề cột bấm để xếp: bấm lần 1 giảm dần (chữ: tăng dần), bấm lại đổi chiều
+$th = static function (string $label, string $key, string $cls = '') use ($sort, $dir, $link): string {
+    $on = $sort === $key && isset($_GET['xep']);
+    $text = in_array($key, ['creator', 'product', 'status', 'tracking'], true);
+    $cur = $dir !== '' ? $dir : ($text ? 'asc' : 'desc');
+    $next = $on ? ($cur === 'asc' ? 'giam' : 'tang') : ($text ? 'tang' : 'giam');
+    $arrow = $on ? ($cur === 'asc' ? ' ▲' : ' ▼') : ' <span style="opacity:.35">↕</span>';
+    return '<th' . ($cls !== '' ? ' class="' . $cls . '"' : '') . '><a href="' . e($link(['xep' => $key, 'chieu' => $next, 'trang' => null])) . '" style="color:inherit;white-space:nowrap" title="Bấm để xếp tăng / giảm">' . e($label) . $arrow . '</a></th>';
 };
 $tt = static fn (string $u) => 'https://www.tiktok.com/@' . rawurlencode($u);
 $contentUrl = static fn (array $r) => $r['content_type'] === 'VIDEO' && $r['content_id'] !== '' && $r['creator'] !== '' ? 'https://www.tiktok.com/@' . rawurlencode($r['creator']) . '/video/' . rawurlencode($r['content_id']) : '';
@@ -219,7 +231,7 @@ $btns = '<div class="hero-btns">'
                     </table></div>
                 </section>
             <?php else: ?>
-            <?php $res = TikTokAffiliate::creators($f, $sort, $creator === '' ? $pg : 1); $km = TikTokAffiliate::kolMap(array_column($res['rows'], 'creator')); $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
+            <?php $res = TikTokAffiliate::creators($f, $sort, $creator === '' ? $pg : 1, 20, $dir); $km = TikTokAffiliate::kolMap(array_column($res['rows'], 'creator')); $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
             <form class="panel rec-filter" method="get" action="/">
                 <input type="hidden" name="p" value="kol-koc"><?php if ($ky !== '30'): ?><input type="hidden" name="ky" value="<?= e($ky) ?>"><?php endif; ?>
                 <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="Tìm creator, mã đơn, SKU..."></label>
@@ -233,7 +245,7 @@ $btns = '<div class="hero-btns">'
             <section class="panel">
                 <?= ph('trophy', 'Bảng xếp hạng creator', data_tag(true), num($res['total']) . ' creator') ?>
                 <div class="tbl-wrap"><table class="tbl rec-tbl">
-                    <thead><tr><th>#</th><th>Creator</th><th class="num">Follower</th><th class="num">Đơn</th><th class="num">Sản phẩm</th><th class="num">Doanh số</th><th class="num">Hoa hồng</th><th class="num">% HH</th><th class="num">Video</th><th class="num">Live</th><th>Đơn gần nhất</th><th></th></tr></thead>
+                    <thead><tr><th>#</th><?= $th('Creator', 'creator') . $th('Follower', 'followers', 'num') . $th('Đơn', 'orders', 'num') . $th('Sản phẩm', 'qty', 'num') . $th('Doanh số', 'gmv', 'num') . $th('Hoa hồng', 'comm', 'num') . $th('% HH', 'rate', 'num') . $th('Video', 'videos', 'num') . $th('Live', 'lives', 'num') . $th('Đơn gần nhất', 'last') ?><th></th></tr></thead>
                     <tbody>
                     <?php foreach ($res['rows'] as $i => $r): $u = (string) $r['creator']; $go = $link(['creator' => $u, 'tab' => '', 'trang' => null, 'q' => null]); ?>
                         <tr data-href="<?= e($go) ?>">
@@ -345,7 +357,7 @@ $btns = '<div class="hero-btns">'
             </section>
 
         <?php elseif ($tab === 'mau'): ?>
-            <?php $sst = array_key_exists($_GET['tt'] ?? '', TikTokAffiliate::SAMPLE_STATUS) ? $_GET['tt'] : ''; $res = TikTokAffiliate::samples($sst, $q, $pg); $cnt = $res['counts']; $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
+            <?php $sst = array_key_exists($_GET['tt'] ?? '', TikTokAffiliate::SAMPLE_STATUS) ? $_GET['tt'] : ''; $res = TikTokAffiliate::samples($sst, $q, $pg, 20, $sort, $dir); $cnt = $res['counts']; $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
             <?= kpi_row([
                 ['Chờ duyệt', num($cnt['PENDING'] ?? 0), ($cnt['_agency'] ?? 0) ? num(max(0, ($cnt['PENDING'] ?? 0) - $cnt['_agency'])) . ' duyệt trên CRM · ' . num($cnt['_agency']) . ' qua agency' : 'yêu cầu mẫu mới', 'flat'],
                 ['Chờ gửi mẫu', num($cnt['AWAITING_SHIPMENT'] ?? 0), 'đã duyệt, shop cần gửi', 'flat'],
@@ -362,7 +374,7 @@ $btns = '<div class="hero-btns">'
             <section class="panel">
                 <?= ph('package', 'Yêu cầu mẫu thử từ creator', data_tag(true), num($res['total']) . ' yêu cầu') ?>
                 <div class="tbl-wrap"><table class="tbl">
-                    <thead><tr><th>Creator</th><th class="num">Follower</th><th class="num">GMV 30 ngày</th><th>Sản phẩm</th><th class="num">% HH</th><th>Trạng thái</th><th>Hạn</th><th>Vận đơn</th><th>Xử lý</th></tr></thead>
+                    <thead><tr><?= $th('Creator', 'creator') . $th('Follower', 'followers', 'num') . $th('GMV 30 ngày', 'gmv', 'num') . $th('Sản phẩm', 'product') . $th('% HH', 'rate', 'num') . $th('Trạng thái', 'status') . $th('Hạn', 'due') . $th('Vận đơn', 'tracking') ?><th>Xử lý</th></tr></thead>
                     <tbody>
                     <?php foreach ($res['rows'] as $r): $lab = TikTokAffiliate::SAMPLE_STATUS[$r['status']] ?? $r['status'];
                         $tone = match (true) { $r['status'] === 'PENDING' || $r['status'] === 'AWAITING_SHIPMENT' => 'warn', $r['status'] === 'COMPLETED' => 'ok', str_contains((string) $r['status'], 'CANCEL') => 'bad', default => 'info' };
