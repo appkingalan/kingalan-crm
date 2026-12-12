@@ -745,3 +745,73 @@ html, body { overflow-x: hidden; }
 .rv-sku td small, .mkt-tbl td small { display: block; }
 @media (max-width: 1280px) { .rv-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1100px) { .rv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Tổng quan: bảng bán hàng trực tiếp (app/views/pages/_ban-hang.php) */
+.bh { display: flex; flex-direction: column; gap: 12px; }
+.bh-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bh-top select, .bh-top input[type=date] { height: 34px; min-width: 150px; }
+.bh-upd { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.bh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1.25fr); gap: 12px; align-items: start; }
+.bh-col { min-width: 0; }
+.bh .panel { padding: 12px 14px; }
+.bh-mid { display: flex; flex-direction: column; gap: 12px; }
+.bh-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.bh-head h3, .bh-sub { margin: 0; font-size: 14.5px; display: flex; gap: 6px; align-items: center; color: var(--gold-2); }
+.bh-sub { margin-bottom: 4px; }
+.bh-tabs { display: inline-flex; border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+.bh-tabs button { background: transparent; border: 0; color: #cfd6e6; font: inherit; font-size: 12.5px; padding: 5px 12px; cursor: pointer; }
+.bh-tabs button.on { background: var(--gold-grad); color: #1a1205; font-weight: 700; }
+.bh-tabs.wide { display: flex; width: 100%; margin-bottom: 6px; }
+.bh-tabs.wide button { flex: 1; padding: 7px; }
+.bh-donut { display: flex; justify-content: center; margin: 4px 0 10px; }
+.bh-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.bh-rank li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 8px; align-items: center; font-size: 13px; }
+.bh-rank .no { font-size: 11px; color: var(--gold-2); border: 1px solid rgba(231, 182, 74, .5); border-radius: 4px; padding: 0 4px; }
+.bh-rank .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bh-rank .bar { grid-column: 1 / -1; height: 3px; background: rgba(255, 255, 255, .06); border-radius: 2px; overflow: hidden; }
+.bh-rank .bar i { display: block; height: 100%; }
+.bh-rank li.wait { opacity: .7; }
+.pf { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #b9c2d6; }
+.pf.tiktok { background: #25f4ee; box-shadow: 2px 0 0 #fe2c55; }
+.pf.shopee { background: #ee4d2d; }
+.bh-chg { font-size: 11.5px; font-weight: 700; white-space: nowrap; color: var(--muted); }
+.bh-chg.up { color: var(--ok); }
+.bh-chg.down { color: var(--bad); }
+.bh-kpis { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto auto; gap: 0; padding: 0 !important; overflow: hidden; }
+.bh-kpis > div { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.bh-big { grid-row: span 2; border-right: 1px solid var(--line-soft); justify-content: center; }
+.bh-small + .bh-small { border-top: 1px solid var(--line-soft); }
+.bh-kpis small { color: #aeb8cf; font-weight: 600; font-size: 12.5px; }
+.bh-big strong { font-size: 40px; font-weight: 800; color: var(--gold-2); line-height: 1.1; letter-spacing: .5px; }
+.bh-small strong { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.1; }
+.bh-kpis span { font-size: 12.5px; color: #cfd6e6; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bh-kpis em { font-style: normal; font-size: 12px; }
+.bh-legend { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-bottom: 2px; }
+.bh-legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-left: 8px; }
+.bh-legend i:first-child { margin-left: 0; }
+.bh-legend i.t { background: #f2c351; } .bh-legend i.y { background: #2f80ff; } .bh-legend i.l { height: 2px; background: #6ff0b0; }
+.chart.combo rect.bt { fill: #f2c351; } .chart.combo rect.by { fill: #2f80ff; opacity: .85; }
+.chart.combo .cline { fill: none; stroke: #6ff0b0; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(111, 240, 176, .6)); }
+.bh-sku { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bh-sku li { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) 62px 76px 40px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); font-size: 12.5px; }
+.bh-sku .no { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; font-size: 11.5px; font-weight: 700; background: rgba(255, 255, 255, .06); }
+.bh-sku li:nth-child(-n+3) .no { background: var(--gold-grad); color: #1a1205; }
+.bh-sku img, .bh-sku .noimg { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: rgba(255, 255, 255, .05); display: grid; place-items: center; }
+.bh-sku .nm { min-width: 0; display: flex; flex-direction: column; }
+.bh-sku .nm b { color: #fff; }
+.bh-sku .nm small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bh-sku .v { display: flex; flex-direction: column; text-align: right; }
+.bh-sku .v small { color: var(--muted); font-size: 10.5px; }
+.bh-more { margin-top: 8px; width: 100%; justify-content: center; }
+@media (max-width: 1350px) { .bh-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); } .bh-skus { grid-column: 1 / -1; } }
+@media (max-width: 900px) {
+  .bh-grid { grid-template-columns: minmax(0, 1fr); }
+  .bh-upd { margin-left: 0; width: 100%; }
+  .bh-top select, .bh-top input[type=date] { flex: 1; min-width: 140px; }
+  .bh-kpis { grid-template-columns: 1fr 1fr; }
+  .bh-big { grid-column: 1 / -1; grid-row: auto; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .bh-small + .bh-small { border-top: 0; border-left: 1px solid var(--line-soft); }
+  .bh-big strong { font-size: 32px; }
+  .bh-sku li { grid-template-columns: 22px 36px minmax(0, 1fr) 56px 70px; }
+  .bh-sku li .v:last-child { display: none; }
+}

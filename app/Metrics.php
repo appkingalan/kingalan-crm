@@ -262,6 +262,136 @@ final class Metrics
         return ['rows' => array_slice($agg, 0, $limit), 'count' => count($agg), 'rev' => array_sum(array_column($agg, 'rev'))];
     }
 
+    /**
+     * Bảng bán hàng trực tiếp (Tổng quan): ngày $date so với hôm trước (cùng giờ nếu là hôm nay), theo giờ, 7 ngày,
+     * xếp hạng shop và SKU. Lọc theo sàn ('tiktok'|'shopee'|''), shop ("tiktok:ID") và thương hiệu (ka_products.brand).
+     * Doanh thu = giá bán × số lượng, không tính đơn huỷ / chưa thanh toán (giống mọi trang khác).
+     */
+    public static function live(string $date, string $platform = '', string $shop = '', string $brand = ''): array
+    {
+        $pdo = Users::pdo();
+        $day0 = strtotime($date . ' 00:00:00');
+        $isToday = $date === date('Y-m-d');
+        $cut = $isToday ? time() - $day0 : 86400; // so hôm qua tới cùng giờ
+        $from = $day0 - 6 * 86400;
+        $end = $day0 + 86400;
+        $res = [
+            'date' => $date, 'isToday' => $isToday, 'shops' => [], 'channels' => [],
+            'today' => ['rev' => 0.0, 'orders' => 0, 'units' => 0], 'ysame' => ['rev' => 0.0, 'orders' => 0, 'units' => 0], 'yfull' => ['rev' => 0.0, 'orders' => 0, 'units' => 0],
+            'hourT' => array_fill(0, 24, 0.0), 'hourY' => array_fill(0, 24, 0.0), 'hourTo' => array_fill(0, 24, 0), 'hourYo' => array_fill(0, 24, 0),
+            'days' => [], 'shopRank' => [], 'skuRank' => [], 'updated' => (int) Settings::get('tt_auto_at', '0'),
+        ];
+        for ($i = 0; $i < 7; $i++) { $res['days'][date('Y-m-d', $from + $i * 86400)] = ['rev' => 0.0, 'orders' => 0]; }
+        if (!$pdo) {
+            return $res;
+        }
+        // Thương hiệu theo mã SKU
+        $brandOf = [];
+        try {
+            foreach (Records::query("SELECT sku, tiktok_sku, shopee_sku, brand FROM ka_products WHERE brand IS NOT NULL AND brand <> ''") as $p) {
+                foreach ([(string) $p['tiktok_sku'], (string) $p['shopee_sku'], (string) $p['sku']] as $k) {
+                    if ($k !== '') { $brandOf[$k] ??= (string) $p['brand']; }
+                }
+            }
+        } catch (Throwable) {
+        }
+        $chDefs = [
+            'tiktok' => ['TikTok Shop', 'tiktok_orders', 'tiktok_shops', 'order_id', "('CANCELLED','UNPAID')", 'TikTok'],
+            'shopee' => ['Shopee', 'shopee_orders', 'shopee_shops', 'order_sn', "('CANCELLED','IN_CANCEL','UNPAID')", 'Shopee'],
+        ];
+        $img = [];
+        try {
+            foreach ($pdo->query("SELECT seller_sku, MAX(NULLIF(image_thumb,'')) t, MAX(NULLIF(image_url,'')) u FROM tiktok_products WHERE seller_sku <> '' GROUP BY seller_sku") as $r) {
+                $img[(string) $r['seller_sku']] = (string) ($r['t'] ?: $r['u']);
+            }
+        } catch (Throwable) {
+        }
+        try {
+            foreach ($pdo->query("SELECT seller_sku, MAX(NULLIF(image_url,'')) u FROM shopee_products WHERE seller_sku <> '' GROUP BY seller_sku") as $r) {
+                $img[(string) $r['seller_sku']] ??= (string) $r['u'];
+            }
+        } catch (Throwable) {
+        }
+        $sku = [];
+        foreach ($chDefs as $ch => [$label, $table, $shopTable, $idCol, $excluded, $short]) {
+            $shops = [];
+            try {
+                foreach ($pdo->query("SELECT shop_id, shop_name FROM {$shopTable}") as $r) {
+                    $shops[(string) $r['shop_id']] = (string) $r['shop_name'] ?: $label . ' #' . $r['shop_id'];
+                }
+            } catch (Throwable) {
+            }
+            $res['channels'][$ch] = ['name' => $label, 'connected' => (bool) $shops];
+            foreach ($shops as $id => $n) {
+                $res['shops'][$ch . ':' . $id] = ['name' => $n, 'channel' => $ch, 'label' => $short];
+            }
+            if (($platform !== '' && $platform !== $ch) || !$shops) {
+                continue;
+            }
+            try {
+                $st = $pdo->prepare("SELECT shop_id, create_time, items_json FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}");
+                $st->execute([$from, $end]);
+            } catch (Throwable) {
+                continue;
+            }
+            foreach ($st as $o) {
+                $key = $ch . ':' . $o['shop_id'];
+                if ($shop !== '' && $shop !== $key) {
+                    continue;
+                }
+                $t = (int) $o['create_time'];
+                $v = 0.0; $u = 0; $lines = [];
+                foreach (json_decode((string) $o['items_json'], true) ?: [] as $it) {
+                    $code = (string) ($it['sku'] ?? '');
+                    if ($brand !== '' && ($brandOf[$code] ?? '') !== $brand) {
+                        continue;
+                    }
+                    $q = (int) ($it['qty'] ?? 1);
+                    $lv = (float) ($it['price'] ?? 0) * $q;
+                    $v += $lv; $u += $q;
+                    $lines[] = [$code !== '' ? $code : '#' . ($it['product_id'] ?? ''), (string) ($it['name'] ?? ''), $q, $lv];
+                }
+                if (!$lines) {
+                    continue;
+                }
+                $d = date('Y-m-d', $t);
+                if (isset($res['days'][$d])) { $res['days'][$d]['rev'] += $v; $res['days'][$d]['orders']++; }
+                $res['shopRank'][$key] ??= ['name' => $res['shops'][$key]['name'] ?? $key, 'channel' => $ch, 'label' => $short, 'rev' => 0.0, 'orders' => 0, 'rev_p' => 0.0, 'orders_p' => 0];
+                $off = $t - $day0;
+                $period = $off >= 0 ? 'T' : ($off >= -86400 ? 'Y' : '');
+                if ($period === 'T') {
+                    $h = (int) date('G', $t);
+                    $res['hourT'][$h] += $v; $res['hourTo'][$h]++;
+                    $res['today']['rev'] += $v; $res['today']['orders']++; $res['today']['units'] += $u;
+                    $res['shopRank'][$key]['rev'] += $v; $res['shopRank'][$key]['orders']++;
+                } elseif ($period === 'Y') {
+                    $h = (int) date('G', $t);
+                    $res['hourY'][$h] += $v; $res['hourYo'][$h]++;
+                    $res['yfull']['rev'] += $v; $res['yfull']['orders']++; $res['yfull']['units'] += $u;
+                    if ($off + 86400 <= $cut) {
+                        $res['ysame']['rev'] += $v; $res['ysame']['orders']++; $res['ysame']['units'] += $u;
+                        $res['shopRank'][$key]['rev_p'] += $v; $res['shopRank'][$key]['orders_p']++;
+                    }
+                }
+                if ($period === 'T' || ($period === 'Y' && $off + 86400 <= $cut)) {
+                    foreach ($lines as [$code, $name, $q, $lv]) {
+                        $k = $key . '|' . $code;
+                        $sku[$k] ??= ['sku' => $code, 'name' => $name, 'shop' => $res['shops'][$key]['name'] ?? $key, 'label' => $short, 'img' => $img[$code] ?? '',
+                            'orders' => 0, 'qty' => 0, 'rev' => 0.0, 'orders_p' => 0, 'rev_p' => 0.0];
+                        if ($period === 'T') { $sku[$k]['orders']++; $sku[$k]['qty'] += $q; $sku[$k]['rev'] += $lv; }
+                        else { $sku[$k]['orders_p']++; $sku[$k]['rev_p'] += $lv; }
+                    }
+                }
+            }
+        }
+        uasort($res['shopRank'], static fn ($a, $b) => $b['rev'] <=> $a['rev']);
+        $sku = array_filter($sku, static fn ($r) => $r['rev'] > 0);
+        usort($sku, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
+        $res['skuRank'] = array_slice($sku, 0, 20);
+        $res['skuCount'] = count($sku);
+        return $res;
+    }
+
     /** Số SKU đang có trên các sàn đã kết nối (null nếu chưa có dữ liệu). */
     public static function skuCount(): ?int
     {
