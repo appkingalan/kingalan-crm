@@ -170,8 +170,8 @@ TIKTOK_ADS_SECRET=</pre></li>
         $feeNote = 'phí sàn + affiliate + vận chuyển từng đơn' . ($feeParts ? ': ' . implode(' · ', $feeParts) : '');
         $cards = [
             ['coins', 'Chi phí quảng cáo', $money($s['cost']), $pct($s['cost'], $s['payout']) . ' tiền về ví', ''],
-            ['chart', 'Doanh thu tổng (khách trả)', $money($s['real_rev']), num(round($s['real_orders'])) . ' đơn · huỷ ' . num(round($s['cancelled'])) . ' (' . $pct($s['cancelled'], $s['real_orders'] + $s['cancelled']) . ')', ''],
             ['target', 'Doanh thu TikTok báo', $money($s['tt_rev']), num($s['tt_orders']) . ' đơn · ROI TikTok ' . $r2($roiTt) . ' (số TikTok tự ghi nhận cho quảng cáo)', ''],
+            ['chart', 'Doanh thu tổng (khách trả)', $money($s['real_rev']), num(round($s['real_orders'])) . ' đơn · huỷ ' . num(round($s['cancelled'])) . ' (' . $pct($s['cancelled'], $s['real_orders'] + $s['cancelled']) . ')', ''],
             ['trending', 'Doanh thu thực (tiền về ví)', $money($s['payout']), $pct($s['payout'], $s['real_rev']) . ' doanh thu tổng', ''],
             ['target', 'ROAS thực / ROI TikTok', $r2($roasReal) . ' / ' . $r2($roiTt), 'ROAS thực = tiền về ví ÷ chi QC', ''],
             ['package', 'Giá vốn sản phẩm', $money($s['cogs']), $pct($s['cogs'], $s['payout']) . ' tiền về ví' . ($s['real_orders'] >= 1 ? ' · ' . $money($s['cogs'] / $s['real_orders']) . '/đơn' : ''), ''],
