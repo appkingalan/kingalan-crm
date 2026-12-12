@@ -29,6 +29,18 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
                 <?php endforeach; ?>
                 <button class="btn-gold" type="submit">Lưu &amp; áp dụng</button>
             </form>
+            <?php $pv = CostRules::preview(); if ($pv): ?>
+                <div style="overflow-x:auto;margin-top:10px"><table class="table" style="font-size:13px">
+                    <thead><tr><th>Mã SKU</th><th>Sản phẩm</th><th>Phân loại TikTok</th><th>Tự tính</th><th>Giá vốn đang lưu</th></tr></thead>
+                    <tbody><?php foreach ($pv as $r): ?>
+                        <tr><td><a class="gold" href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><?= e($r['sku']) ?></a></td>
+                            <td><?= e(mb_strimwidth(preg_replace('/ – \S+$/u', '', $r['name']), 0, 60, '…')) ?></td>
+                            <td><?= $r['variant'] !== '' ? e($r['variant']) : '<span class="muted">—</span>' ?></td>
+                            <td><?= $r['auto'] !== null ? num($r['auto']) . 'đ' : '<span class="muted">chưa đọc được</span>' ?></td>
+                            <td><?= $r['cost'] !== null ? num($r['cost']) . 'đ' : '<span class="muted">trống</span>' ?></td></tr>
+                    <?php endforeach; ?></tbody>
+                </table></div>
+            <?php endif; ?>
             <p class="muted" style="margin:8px 0 0">Đọc số gói/hộp từ tên phân loại TikTok (vd "Combo 4 gói" = 4 × giá gói, "1 hộp + 3 gói" = hộp + 3 gói), mã SKU hoặc tên. Chỉ điền ô giá vốn đang trống hoặc do quy tắc này điền; giá anh sửa tay được giữ. Combo lẫn sản phẩm khác (nước tẩy trang, giấy thấm dầu...) để anh nhập tay.</p>
         </details>
     <?php endif; ?>

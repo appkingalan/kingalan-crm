@@ -21,5 +21,6 @@ $t(65000, 'Combo 5 Gói | 750 Miếng Bông Tẩy Trang – QP_COMBO5GOI', '', '
 $t(null, 'Combo Nhanh Gọn Nước Tẩy Trang + Bông Tẩy Trang Q.P', '1 chai + 2 gói', 'QPCB1C2G', true);
 $t(null, 'Nước Tẩy Trang 3in1 Q.P Cosmétique 300ml', '', 'QPRM');
 $t(null, 'Bông Tẩy Trang – 1731184612272276581', '', '1731184612272276581', true);
+$t(62000, 'Combo 5 Gói Bông Tẩy Trang – QP_COMBO1HOPx3GOI', '', 'QP_COMBO1HOPx3GOI', true);
 echo "FAILS: $fails\n";
 exit($fails ? 1 : 0);
