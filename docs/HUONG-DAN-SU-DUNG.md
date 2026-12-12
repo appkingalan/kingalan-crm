@@ -62,7 +62,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 **Ai dùng:** Mọi người dùng
 
-**Dùng để:** Trang chủ là khuôn viên 3D của KINGALAN GROUP: toà KINGALAN (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique, cánh ALAN Farm, các phòng ban, kho vận, khu thư giãn và sân chào cờ. Mỗi nhân sự thật trong danh sách Nhân sự là một nhân vật ngồi ở phòng ban của mình.
+**Dùng để:** Trang chủ là khuôn viên của KINGALAN GROUP, vẽ đúng theo ảnh thiết kế của CEO (ảnh nét cao, phóng to không vỡ hình): toà KINGALAN (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique, cánh ALAN Farm, các phòng ban, kho vận, khu thư giãn và sân chào cờ. Mỗi nhân sự thật trong danh sách Nhân sự là một nhân vật ngồi ở phòng ban của mình. Nút "3D" ở góc trái chuyển sang bản dựng 3D vector (xoay vòng quanh khuôn viên), nút hình con mắt quay lại bản thiết kế.
 
 ### Các bước
 
@@ -79,7 +79,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
-- Chỉ hiện nhân sự thật, không có tên giả. Nhân sự chưa gán phòng ban ngồi ở Khu làm việc chung.
+- Chỉ hiện nhân sự thật, không có tên giả. Đoàn người mặc áo trắng đứng sẵn ở sân là hình vẽ trang trí trong ảnh thiết kế, không phải nhân sự; nhân sự thật là các nhân vật có nhãn tên. Phòng CSKH chưa có trên ảnh nên nhân viên CSKH ngồi ở phòng Kinh doanh TMĐT. Nhân sự chưa gán phòng ban ngồi ở Khu làm việc chung.
 - Danh sách điểm danh chỉ đánh dấu "Đã điểm danh" cho người thật sự đã bấm Chào cờ hôm nay bằng tài khoản của mình; người chưa có tài khoản hiện "Chưa có tài khoản".
 
 **Mở nhanh:** `/?p=lich-lam-viec` (Lịch làm việc) · `/?p=nhat-ky` (Nhật ký thao tác)

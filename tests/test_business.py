@@ -119,6 +119,8 @@ r,u=post('?p=chao-co-api',{'action':'checkin'},h); j=json.loads(r)
 ok(j.get('ok') and j.get('already'),'second check-in same day is not duplicated')
 h=get('?p=nhat-ky'); ok('điểm danh chào cờ' in h,'check-in visible in activity log')
 h=get('?p=office'); ok('"checkins":{"hoang"' in h,'office shows today check-ins')
+ok('art-world' in h and 'office-art.js' in h and 'trung-tam-2x.webp' in h,'office: default view = owner design art + live overlay')
+h3=get('?p=office&view=3d'); ok('office.js' in h3 and 'art-world' not in h3,'office: ?view=3d keeps vector scene')
 # Đăng xuất, đăng nhập lại: dữ liệu vẫn còn
 post('?p=logout',{},h); h=get('?p=login'); ok('name="password"' in h,'logged out')
 post('?p=login',{'username':'hoang','password':'matkhau123'},h)

@@ -30,7 +30,7 @@ return [
     'office' => [
         'title' => 'Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh',
         'for' => 'Mọi người dùng',
-        'what' => 'Trang chủ là khuôn viên 3D của KINGALAN GROUP: toà KINGALAN (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique, cánh ALAN Farm, các phòng ban, kho vận, khu thư giãn và sân chào cờ. Mỗi nhân sự thật trong danh sách Nhân sự là một nhân vật ngồi ở phòng ban của mình.',
+        'what' => 'Trang chủ là khuôn viên của KINGALAN GROUP, vẽ đúng theo ảnh thiết kế của CEO (ảnh nét cao, phóng to không vỡ hình): toà KINGALAN (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique, cánh ALAN Farm, các phòng ban, kho vận, khu thư giãn và sân chào cờ. Mỗi nhân sự thật trong danh sách Nhân sự là một nhân vật ngồi ở phòng ban của mình. Nút "3D" ở góc trái chuyển sang bản dựng 3D vector (xoay vòng quanh khuôn viên), nút hình con mắt quay lại bản thiết kế.',
         'steps' => [
             'Nhấp lên sân hoặc vào một phòng: nhân vật của bạn đi tới đó (tự tìm đường qua cửa). Kéo để di chuyển góc nhìn, cuộn chuột hoặc chụm 2 ngón trên điện thoại để phóng to, nút tròn để về góc nhìn ban đầu.',
             'Nhấp vào nhãn phòng ban: xem số nhân sự, ai đang trực tuyến, rồi "Vào phòng" (mở phân hệ), "Nhắn phòng", "Gọi họp" (tạo lịch họp thật) hoặc "Đi tới đây".',
@@ -43,7 +43,7 @@ return [
             'Điểm danh lưu vào Nhật ký thao tác (mỗi tài khoản 1 lần mỗi ngày), xem lại ở Cài đặt hệ thống > Nhật ký thao tác.',
         ],
         'note' => [
-            'Chỉ hiện nhân sự thật, không có tên giả. Nhân sự chưa gán phòng ban ngồi ở Khu làm việc chung.',
+            'Chỉ hiện nhân sự thật, không có tên giả. Đoàn người mặc áo trắng đứng sẵn ở sân là hình vẽ trang trí trong ảnh thiết kế, không phải nhân sự; nhân sự thật là các nhân vật có nhãn tên. Phòng CSKH chưa có trên ảnh nên nhân viên CSKH ngồi ở phòng Kinh doanh TMĐT. Nhân sự chưa gán phòng ban ngồi ở Khu làm việc chung.',
             'Danh sách điểm danh chỉ đánh dấu "Đã điểm danh" cho người thật sự đã bấm Chào cờ hôm nay bằng tài khoản của mình; người chưa có tài khoản hiện "Chưa có tài khoản".',
         ],
         'links' => [['Lịch làm việc', 'lich-lam-viec', []], ['Nhật ký thao tác', 'nhat-ky', []]],

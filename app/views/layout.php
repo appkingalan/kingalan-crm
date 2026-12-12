@@ -236,8 +236,5 @@ unset($navItem);
 
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>
-<?php if ($active === 'office'): ?>
-<script src="<?= e(asset('js/office.js')) ?>" defer></script>
-<?php endif; ?>
 </body>
 </html>
