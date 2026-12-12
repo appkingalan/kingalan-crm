@@ -743,3 +743,6 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 .art-mode .office-labels { display: none; }
 .art-mode.dragging, .art-mode.dragging .art-spot { cursor: grabbing; }
 .view-toggle { font-weight: 800; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+/* nút chào cờ: bắt đầu / kết thúc */
+.flag-btn.running { background: linear-gradient(180deg, #2a2d35, #14161b); border-color: rgba(231, 182, 74, .9); color: #ffd36b; }
+.ceremony .cer-stop { border-color: rgba(231, 182, 74, .85); color: #ffd36b; font-weight: 700; }

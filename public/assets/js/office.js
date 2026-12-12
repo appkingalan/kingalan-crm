@@ -563,7 +563,7 @@
     el('path', { d: 'M-190,-14 L-190,-160 L0,-278 L190,-160 L190,-14 Z', fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.5, opacity: 0.6 }, sg);
     el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'none', stroke: '#ffcf5a', 'stroke-width': 16, opacity: 0.35, filter: 'url(#f-glow)' }, sg);
     // logo chính thức KING ALAN GROUP (bản cho nền tối)
-    el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: -128, y: -262, width: 256, height: 251, preserveAspectRatio: 'xMidYMid meet' }, sg);
+    el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: -85, y: -208, width: 170, height: 167, preserveAspectRatio: 'xMidYMid meet' }, sg);
   })();
 
   // ---- Biển hiệu hai cánh nhà (gắn trên đỉnh tường ngoài, quay vào sân) ----
@@ -1364,9 +1364,9 @@
     ceremony.on = true; ceremony.t = 0; ceremony.called = 0; ceremony.done = false;
     ceremony.el.hidden = false;
     ceremony.el.classList.remove('finished');
-    ceremony.btn.disabled = true;
+    ceremony.btn.classList.add('running'); ceremony.btn.querySelector('span').textContent = 'Kết thúc chào cờ';
     stage.classList.add('ceremony-on');
-    ceremony.el.querySelector('[data-cer-stop]').textContent = 'Kết thúc';
+    ceremony.el.querySelector('[data-cer-stop]').textContent = 'Kết thúc chào cờ';
     const meLine = ceremony.el.querySelector('[data-cer-me]');
     meLine.textContent = 'Đang ghi nhận điểm danh của bạn...';
     meLine.className = 'cer-me';
@@ -1427,7 +1427,7 @@
   function finishCeremony() {
     if (!ceremony.on) return;
     ceremony.on = false; ceremony.done = true;
-    ceremony.btn.disabled = false;
+    ceremony.btn.classList.remove('running'); ceremony.btn.querySelector('span').textContent = 'Bắt đầu chào cờ';
     stage.classList.remove('ceremony-on');
     ceremony.el.classList.add('finished');
     ceremony.el.querySelector('[data-cer-phase]').textContent = 'Kết thúc lễ chào cờ';
@@ -1443,7 +1443,7 @@
       setTimeout(() => goHome(a), 600 + k * 220);
     });
   }
-  ceremony.btn.addEventListener('click', startCeremony);
+  ceremony.btn.addEventListener('click', () => (ceremony.on ? finishCeremony() : startCeremony()));
   ceremony.el.querySelector('[data-cer-stop]').addEventListener('click', () => {
     if (ceremony.on) finishCeremony();
     else ceremony.el.hidden = true;
