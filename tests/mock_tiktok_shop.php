@@ -19,7 +19,39 @@ $tx = static fn (string $oid, string $p, float $rev, float $fee, float $aff, flo
     $p . 'revenue_amount' => (string) $rev, $p . 'fee_tax_amount' => (string) -$fee, $p . 'shipping_cost_amount' => (string) -$ship,
     $p . 'settlement_amount' => (string) $set, 'fee_tax_breakdown' => ['fee' => ['affiliate_commission_amount' => (string) -$aff]],
 ];
+$body = json_decode((string) file_get_contents('php://input'), true) ?: [];
+$m = static fn (string $a) => ['amount' => $a, 'currency' => 'VND'];
+$sku = static fn (string $id, string $creator, string $type, string $cid, string $price, int $qty, array $x = []) => $x + [
+    'sku_id' => $id, 'creator_username' => $creator, 'content_type' => $type, 'content_id' => $cid, 'product_id' => 'P1', 'seller_sku' => 'SKU-' . $id,
+    'sku_name' => 'Sản phẩm ' . $id, 'quantity' => $qty, 'price' => $m($price), 'commission_rate' => '1550', 'settlement_status' => 'To-SETTLE',
+    'estimated_commission_base' => $m($price), 'estimated_paid_commission' => $m((string) round((float) str_replace(',', '', $price) * $qty * 0.155)),
+];
 switch ($path) {
+    case '/affiliate_seller/202410/orders/search':
+        if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') === 'fin-tok' && ($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
+        if (empty($body['create_time_ge']) || $body['create_time_lt'] - $body['create_time_ge'] > 90 * 86400) { $out([], 36009005, 'time range must be <= 3 months'); }
+        $t = time() - 3600;
+        if (($q['page_token'] ?? '') === '') {
+            $out(['orders' => [
+                ['id' => 'AO1', 'create_time' => $t, 'skus' => [$sku('K1', 'beauty.linh', 'VIDEO', '7400000000000000001', '120,000', 2)]],
+                ['id' => 'AO2', 'create_time' => $t - 60, 'skus' => [$sku('K2', '@beauty.linh', 'LIVE', 'L99', '99000', 1, ['settlement_status' => 'SETTLED', 'actual_paid_commission' => $m('20000')])]],
+            ], 'next_page_token' => 'a2', 'total_count' => 3]);
+        }
+        $out(['orders' => [
+            ['id' => 'AO3', 'create_time' => $t - 120, 'skus' => [$sku('K1', 'meo.review', 'SHOWCASE', '', '120000', 1, ['fully_return' => 'yes'])]],
+        ], 'next_page_token' => '', 'total_count' => 3]);
+    case '/affiliate_seller/202508/sample_applications/search':
+        $out(['sample_applications' => [
+            ['id' => 'SA1', 'status' => 'PENDING', 'commission_rate' => '0.2', 'approve_expiration_time' => time() + 86400,
+                'creator' => ['username' => 'meo.review', 'nickname' => 'Mèo Review', 'follower_count' => 15200, 'gmv' => $m('35000000'), 'content_count' => 12],
+                'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P', 'sku_name' => 'Chai 300ml']],
+            ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang']],
+        ], 'next_page_token' => '', 'total_count' => 2]);
+    case '/affiliate_seller/202508/target_collaborations/search':
+        if (($body['collaboration_status'] ?? '') === '') { $out([], 36009004, 'collaboration_status required'); }
+        $out(['target_collaborations' => [['id' => 'TC1', 'name' => 'Tết 2027 – Q.P', 'start_time' => time() - 86400, 'end_time' => time() + 30 * 86400,
+            'create_time' => time() - 86400, 'creator_inivited_count' => 12, 'showcase_creator_count' => 5, 'content_creator_count' => 2, 'product_count' => 4,
+            'free_sample_rule' => ['has_free_sample' => true]]], 'next_page_token' => '']);
     case '/finance/202507/orders/unsettled':
         if (($q['sort_field'] ?? '') === '') { $out([], 36009004, 'sort_field required'); }
         // 2 trang: F2 (ước tính) ở trang 1, F1 ở trang 2 (F1 sau đó có số quyết toán thật, không bị ghi đè)

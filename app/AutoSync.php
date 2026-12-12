@@ -57,7 +57,7 @@ final class AutoSync
                 foreach (TikTokShop::shops() as $shop) {
                     try {
                         $r = TikTokShop::sync((string) $shop['shop_id'], max(20, min(600, $deadline - time() - 60)));
-                        $out[] = 'Shop ' . $shop['shop_name'] . ': ' . $r['orders'] . ' đơn, ' . $r['products'] . ' SKU, ' . $r['finance'] . ' dòng tiền về ví' . ($r['done'] ? '' : ' (còn tiếp lần sau)');
+                        $out[] = 'Shop ' . $shop['shop_name'] . ': ' . $r['orders'] . ' đơn, ' . $r['products'] . ' SKU, ' . $r['finance'] . ' dòng tiền về ví, ' . ($r['affiliate'] ?? 0) . ' dòng affiliate' . ($r['done'] ? '' : ' (còn tiếp lần sau)');
                     } catch (Throwable $e) {
                         $out[] = 'Shop ' . $shop['shop_id'] . ' LỖI: ' . $e->getMessage();
                     }
