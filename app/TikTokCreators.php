@@ -563,6 +563,9 @@ final class TikTokCreators
         if (time() < $deadline - 10) {
             $out['avatars'] = self::syncAvatars(min($deadline, time() + 25));
         }
+        $run('products', 3600, function () use ($shop, $deadline, &$out) {
+            $out['products'] = self::syncProducts($shop, $deadline);
+        });
         $run('inbox', 0, function () use ($shop, $deadline, &$out) {
             $r = self::syncInbox($shop, $deadline);
             $out['convs'] = $r['convs'];
@@ -580,9 +583,6 @@ final class TikTokCreators
                 self::saveMarket((string) $r['creator'], self::marketLookup($shop, (string) $r['creator']));
                 $out['creators']++;
             }
-        });
-        $run('products', 3600, function () use ($shop, $deadline, &$out) {
-            $out['products'] = self::syncProducts($shop, $deadline);
         });
         return $out;
     }
