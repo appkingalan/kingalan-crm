@@ -76,7 +76,7 @@ return [
         ],
         'auto' => ['Lịch sử trò chuyện được lưu theo từng tài khoản.', 'KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương chỉ quản lý xem được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.', 'Câu hỏi cần thông tin công khai mới (tin tức thương hiệu, đối thủ, xu hướng, chính sách sàn) thì KA AI tự tìm trên web và nêu nguồn.', 'Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.'],
         'note' => [
-            'KA AI dùng mô hình Claude. Khi máy chủ chưa có khoá ANTHROPIC_API_KEY, trang báo "chưa kết nối" và KA AI vẫn trả lời các câu về doanh thu, lịch, việc cần duyệt, tồn kho bằng số liệu thật.',
+            'KA AI dùng mô hình Claude. Khi máy chủ chưa có khoá ANTHROPIC_API_KEY, KA AI vẫn hiểu các câu hỏi thường gặp theo từ khoá và trả lời bằng số liệu thật: doanh thu / lãi / đơn theo kỳ (hôm nay, hôm qua, 7 ngày qua, tuần này, tháng này, tháng trước, tháng 11, quý, năm, từ ngày đến ngày), sản phẩm bán chạy, KOL, tin nhắn khách, tồn kho, việc cần duyệt, lịch, việc của tôi, số lượng khách hàng / dự án / nhân sự..., và trích đoạn phù hợp trong Kho tri thức và thông tin công ty (có ghi nguồn). Câu hỏi tự do cần khoá API.',
             'Chưa có chức năng tự tạo quy tắc tự động mới trên giao diện.',
         ],
         'links' => [['Trợ lý KA AI', 'ka-ai', []], ['Thư viện Prompt', 'ql', ['e' => 'prompts']], ['Tự động hoá', 'tu-dong-hoa', []]],
@@ -344,8 +344,10 @@ return [
         'steps' => [
             'Bấm "Thêm tài liệu", chọn danh mục, viết nội dung hoặc đính kèm tệp / dán link.',
             'Tìm tài liệu bằng ô tìm kiếm ở đầu trang; bấm vào ô danh mục để lọc.',
+            'Nhập cả bộ tri thức (Quản trị / Quản lý): ở khung "Nhập bộ tri thức cho KA AI" chọn tệp .zip (gồm nhiều tệp .md) hoặc từng tệp .md / .txt rồi bấm "Nhập vào Kho tri thức". Mỗi tệp thành một tài liệu; tệp manifest.json trong gói (nếu có) quyết định quyền xem (restricted = Hạn chế) và trạng thái duyệt.',
+            'Trường "Quyền xem": Nội bộ = mọi người có quyền Kho tri thức xem được; Hạn chế (CEO/quản lý) = chỉ Quản trị / Quản lý xem được. Trường "Trạng thái duyệt": đổi sang "Đã duyệt" khi nội dung đã được kiểm tra.',
         ],
-        'auto' => ['Kế hoạch dự án được CEO duyệt tự lưu thành tài liệu "Kế hoạch dự án".'],
+        'auto' => ['Kế hoạch dự án được CEO duyệt tự lưu thành tài liệu "Kế hoạch dự án".', 'KA AI đọc tài liệu trong Kho tri thức để trả lời, đúng quyền người hỏi: nhân viên không bao giờ thấy tài liệu Hạn chế (cả trong danh sách, chi tiết, thống kê và KA AI).', 'Nhập lại cùng gói: tài liệu cùng mã được cập nhật, không tạo trùng; tài liệu đã đổi sang "Đã duyệt" thì giữ nguyên.'],
         'note' => [],
         'links' => [['Kho tri thức', 'tri-thuc', []], ['Tất cả tài liệu', 'ql', ['e' => 'docs']]],
     ],

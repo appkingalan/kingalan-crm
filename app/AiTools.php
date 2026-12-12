@@ -67,8 +67,11 @@ final class AiTools
             ],
             [
                 'name' => 'tim_tai_lieu',
-                'description' => 'Đọc tài liệu trong Kho tri thức (quy trình SOP, chính sách, thông tin sản phẩm, kịch bản bán hàng, thương hiệu...) để trả lời câu hỏi về quy trình, chính sách nội bộ, sản phẩm.',
-                'inputSchema' => ['type' => 'object', 'properties' => ['tu_khoa' => ['type' => 'string']], 'required' => ['tu_khoa']],
+                'description' => 'Đọc tài liệu trong Kho tri thức (bộ tri thức công ty, quy trình SOP, chính sách, giá/chiết khấu nội bộ, sản phẩm, nhân sự, kịch bản bán hàng, thương hiệu...). Dùng cho mọi câu hỏi về thông tin nội bộ King Alan / Q.P / ALAN Farm. Không khớp từ khoá thì trả mục lục để chọn id.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'tu_khoa' => ['type' => 'string', 'description' => 'Từ khoá ngắn (VD: "chiết khấu đại lý", "Q.P", "quy trình chốt đơn")'],
+                    'id' => ['type' => 'integer', 'description' => 'Đọc trọn một tài liệu theo id (lấy từ kết quả tìm hoặc mục lục)'],
+                ]],
             ],
         ];
     }
@@ -77,17 +80,7 @@ final class AiTools
     public static function run(string $name, array $in): array
     {
         try {
-            $out = match ($name) {
-                'doanh_thu_san' => self::revenue($in),
-                'ban_hang_trong_ngay' => self::liveDay($in),
-                'san_pham_ban_chay' => self::topSkus($in),
-                'tra_cuu_du_lieu' => self::lookup($in),
-                'thong_ke_du_lieu' => self::stats($in),
-                'kol_affiliate' => self::affiliate($in),
-                'hop_thu_khach_hang' => self::inbox(),
-                'tim_tai_lieu' => self::docs($in),
-                default => throw new AiToolError('Không có công cụ ' . $name),
-            };
+            $out = self::data($name, $in);
             $json = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
             if (mb_strlen($json) > self::MAX_OUT) {
                 $json = mb_substr($json, 0, self::MAX_OUT) . ' …(cắt bớt, hãy thu hẹp điều kiện)';
@@ -99,6 +92,22 @@ final class AiTools
             error_log('KA AI tool ' . $name . ': ' . $e->getMessage());
             return ['Lỗi khi đọc dữ liệu: ' . mb_substr($e->getMessage(), 0, 200), true];
         }
+    }
+
+    /** Kết quả thô của một công cụ (dùng cho chế độ chưa có khoá AI). Lỗi quyền / đầu vào => AiToolError. */
+    public static function data(string $name, array $in): array
+    {
+        return match ($name) {
+            'doanh_thu_san' => self::revenue($in),
+            'ban_hang_trong_ngay' => self::liveDay($in),
+            'san_pham_ban_chay' => self::topSkus($in),
+            'tra_cuu_du_lieu' => self::lookup($in),
+            'thong_ke_du_lieu' => self::stats($in),
+            'kol_affiliate' => self::affiliate($in),
+            'hop_thu_khach_hang' => self::inbox(),
+            'tim_tai_lieu' => self::docs($in),
+            default => throw new AiToolError('Không có công cụ ' . $name),
+        };
     }
 
     // ------------------------------------------------------------------ Kiểm tra đầu vào
@@ -294,6 +303,9 @@ final class AiTools
             $where[] = 't.created_at >= ? AND t.created_at < ?';
             array_push($params, $from . ' 00:00:00', date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00');
         }
+        if (!empty($d['restrict']) && !Perm::isManager()) {
+            $where[] = $d['restrict'];
+        }
         $sql = 'SELECT ' . ($group !== '' ? $expr($group) . ' g, ' : '') . 'COUNT(*) n' . ($sum !== '' ? ', COALESCE(SUM(' . $expr($sum) . '),0) s' : '')
             . ' FROM ' . $d['table'] . ' t' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ($group !== '' ? ' GROUP BY g' : '');
         $st = $pdo->prepare($sql);
@@ -342,15 +354,36 @@ final class AiTools
     private static function docs(array $in): array
     {
         self::need(Perm::can('tri-thuc'), 'Kho tri thức');
+        $fmt = static fn (array $r, int $len): array => ['id' => (int) $r['id'], 'ten' => $r['title'], 'danh_muc' => $r['category'],
+            'quyen_xem' => $r['access'] ?: 'Nội bộ', 'trang_thai' => $r['review'] ?: 'Đã duyệt', 'nguon' => (string) ($r['source'] ?? ''),
+            'link' => (string) ($r['link'] ?? ''), 'noi_dung' => mb_substr((string) ($r['content'] ?? ''), 0, $len)
+                . (mb_strlen((string) ($r['content'] ?? '')) > $len ? ' …(còn nữa, gọi lại với id để đọc đủ)' : '')];
+        $id = (int) ($in['id'] ?? 0);
+        if ($id > 0) { // đọc trọn 1 tài liệu
+            $r = Records::find('docs', $id);
+            if (!$r) {
+                throw new AiToolError('Không có tài liệu #' . $id . ' (hoặc bạn không có quyền xem).');
+            }
+            return ['tai_lieu' => $fmt($r, 12000), 'link' => url('ql', ['e' => 'docs', 'id' => $id])];
+        }
         $q = trim((string) ($in['tu_khoa'] ?? ''));
         $res = Records::list('docs', ['q' => $q, 'limit' => 6]);
-        if (!$res['rows'] && str_contains($q, ' ')) { // thử từng từ dài nhất
-            $words = preg_split('/\s+/u', $q);
+        if (!$res['rows'] && $q !== '') { // không khớp cả cụm => tìm theo từng từ (từ dài trước)
+            $words = array_values(array_filter(preg_split('/\s+/u', $q), static fn ($w) => mb_strlen($w) >= 3));
             usort($words, static fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
-            $res = Records::list('docs', ['q' => $words[0], 'limit' => 6]);
+            foreach (array_slice($words, 0, 4) as $w) {
+                $res = Records::list('docs', ['q' => $w, 'limit' => 6]);
+                if ($res['rows']) {
+                    break;
+                }
+            }
         }
-        return ['tim' => $q, 'so_tai_lieu' => $res['total'], 'tai_lieu' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'ten' => $r['title'], 'danh_muc' => $r['category'],
-            'link' => (string) ($r['link'] ?? ''), 'noi_dung' => mb_substr((string) ($r['content'] ?? ''), 0, 3000)], $res['rows'])];
+        if (!$res['rows']) { // vẫn không có => đưa mục lục để chọn id
+            $all = Records::list('docs', ['limit' => 60]);
+            return ['tim' => $q, 'so_tai_lieu' => 0, 'ghi_chu' => 'Không tài liệu nào chứa từ khoá. Mục lục Kho tri thức bên dưới: chọn id phù hợp rồi gọi lại với id.',
+                'muc_luc' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'ten' => $r['title'], 'danh_muc' => $r['category'], 'trang_thai' => $r['review'] ?: 'Đã duyệt'], $all['rows'])];
+        }
+        return ['tim' => $q, 'so_tai_lieu' => $res['total'], 'tai_lieu' => array_map(static fn ($r) => $fmt($r, 3000), $res['rows'])];
     }
 }
 

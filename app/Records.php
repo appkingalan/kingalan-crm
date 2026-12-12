@@ -373,6 +373,9 @@ final class Records
             $w[] = '(' . $o['where'] . ')';
             array_push($p, ...($o['params'] ?? []));
         }
+        if (!empty($d['restrict']) && !Perm::isManager()) {
+            $w[] = $d['restrict'];
+        }
         return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
     }
 
@@ -383,7 +386,8 @@ final class Records
         if (!$d || !$pdo) {
             return null;
         }
-        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?');
+        $restrict = !empty($d['restrict']) && !Perm::isManager() ? ' AND ' . $d['restrict'] : '';
+        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?' . $restrict);
         $st->execute([$id]);
         return $st->fetch() ?: null;
     }

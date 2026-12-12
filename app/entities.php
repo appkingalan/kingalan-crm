@@ -404,9 +404,15 @@ return [
             'file' => $f('Tệp đính kèm', 'file'),
             'link' => $f('Hoặc đường link', 'text'),
             'content' => $f('Nội dung', 'textarea', ['rows' => 12]),
+            'access' => $f('Quyền xem', 'select', ['options' => ['Nội bộ', 'Hạn chế (CEO/quản lý)'], 'default' => 'Nội bộ', 'hint' => 'Hạn chế = chỉ Quản trị / Quản lý xem được, KA AI cũng chỉ đọc cho họ']),
+            'review' => $f('Trạng thái duyệt', 'select', ['options' => ['Đã duyệt', 'Chờ duyệt'], 'default' => 'Đã duyệt', 'hint' => 'Chờ duyệt = KA AI vẫn đọc nhưng báo là thông tin chưa được duyệt']),
+            'source' => $f('Nguồn / phiên bản', 'text'),
+            'code' => $f('Mã tài liệu', 'text', ['hint' => 'Dùng khi nhập bộ tri thức: nhập lại cùng mã thì cập nhật, không tạo trùng']),
         ],
-        'list' => ['title', 'category', 'created_by', 'updated_at'], 'order' => 'updated_at DESC',
-        'filters' => ['category', 'project_id'], 'search' => ['title', 'content'],
+        'list' => ['title', 'category', 'access', 'review', 'created_by', 'updated_at'], 'order' => 'updated_at DESC',
+        'filters' => ['category', 'access', 'review', 'project_id'], 'search' => ['title', 'content', 'code'],
+        // Nhân viên không thấy tài liệu Hạn chế (danh sách, chi tiết, CSV, KA AI)
+        'restrict' => "(t.access IS NULL OR t.access <> 'Hạn chế (CEO/quản lý)')",
     ],
     'goals' => [
         'title' => 'Mục tiêu chiến lược', 'one' => 'mục tiêu', 'icon' => 'target', 'module' => 'chien-luoc', 'page' => 'quan-tri-chien-luoc', 'label' => 'name',

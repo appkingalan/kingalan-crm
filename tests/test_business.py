@@ -77,7 +77,7 @@ r,u=post('?p=y-tuong-bao-cao&id='+iid,{}); ok('Tiến độ (số liệu thật'
 h=get('?p=quan-tri-chien-luoc'); ok('Mở kênh livestream ALAN Farm' in h and 'Doanh thu 2027 50 tỷ' in h,'strategy page real data')
 # KA AI chưa có khoá: trả lời bằng số liệu thật, lưu lịch sử
 j=json.loads(get('?p=ai-api&a=history')); ok(j['ready'] is False and 'ANTHROPIC_API_KEY' in (j['problem'] or ''),'ai status honest')
-r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok('chưa được kết nối' in j.get('text',''),'ai offline answer')
+r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok(j.get('offline') is True and 'duyệt' in j.get('text',''),'ai offline answer')
 j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==2,'ai history saved')
 r,u=post('?p=ai-api',{'a':'reset'}); j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==0,'ai reset')
 # Thương hiệu & Sản phẩm, TMĐT: chỉ số thật, không còn số mẫu
