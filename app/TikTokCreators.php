@@ -112,6 +112,24 @@ final class TikTokCreators
     // ------------------------------------------------------------------ Hồ sơ creator
 
     /** Ghi thông tin creator, chỉ đè các ô có giá trị mới (không xoá số cũ khi nguồn không trả). */
+    /** Lấy link ảnh từ trường TikTok: chuỗi, hoặc object {url | url_list | thumb_url_list ...}. */
+    public static function pickUrl($v): string
+    {
+        if (is_string($v)) {
+            $v = trim($v);
+            return preg_match('#^https?://#i', $v) ? mb_substr($v, 0, 1000) : '';
+        }
+        if (is_array($v)) {
+            foreach ($v as $x) {
+                $u = self::pickUrl($x);
+                if ($u !== '') {
+                    return $u;
+                }
+            }
+        }
+        return '';
+    }
+
     public static function upsertCreator(string $username, array $set): void
     {
         $username = mb_strtolower(ltrim(trim($username), '@'));
@@ -179,7 +197,7 @@ final class TikTokCreators
             $ur = $c['units_sold_range'] ?? [];
             $set += [
                 'open_id' => (string) ($c['creator_open_id'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
-                'avatar_url' => mb_substr((string) ($c['avatar']['url'] ?? ''), 0, 1000),
+                'avatar_url' => self::pickUrl($c['avatar'] ?? $c['avatar_url'] ?? ''),
                 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
                 'gmv30' => isset($c['gmv']) ? TikTokAffiliate::money($c['gmv']) : null,
                 'video_gmv' => isset($c['video_gmv']) ? TikTokAffiliate::money($c['video_gmv']) : null,
@@ -323,7 +341,7 @@ final class TikTokCreators
                 $user = mb_strtolower(ltrim((string) ($c['username'] ?? ''), '@'));
                 $unread = (int) ($c['unread_count'] ?? 0);
                 $up->execute([$shopId, $id, $user, (string) ($c['creator_im_id'] ?? ''), $unread, time()]);
-                self::upsertCreator($user, ['avatar_url' => mb_substr((string) ($c['avatar'] ?? ''), 0, 1000), 'im_id' => (string) ($c['creator_im_id'] ?? '')]);
+                self::upsertCreator($user, ['avatar_url' => self::pickUrl($c['avatar'] ?? $c['avatar_url'] ?? $c['creator_avatar'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190), 'im_id' => (string) ($c['creator_im_id'] ?? '')]);
                 $o = $old[$id] ?? null;
                 if (!$o || (int) $o['msgs_at'] === 0 || $unread > 0 || $unread !== (int) $o['unread']) {
                     $todo[] = $id;

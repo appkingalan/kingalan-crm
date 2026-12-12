@@ -499,7 +499,7 @@ final class TikTokShop
         } catch (Throwable) {
             $conv = '';
         }
-        $tries['aff_convs'] = ['/affiliate_seller/202412/conversations', ['page_size' => 2]];
+        $tries['aff_convs'] = ['/affiliate_seller/202412/conversations', ['page_size' => 2, 'only_need_conversation_id' => 'false']];
         if ($conv !== '') {
             $tries['aff_msgs'] = ['/affiliate_seller/202412/conversation/' . rawurlencode($conv) . '/messages', ['page_size' => 3]];
         }
@@ -510,6 +510,17 @@ final class TikTokShop
             } catch (Throwable $e) {
                 $out[$k] = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 300)];
             }
+        }
+        try {
+            $out['aff_creators'] = self::db()->query("SELECT COUNT(*) total, SUM(avatar_url <> '') has_url, SUM(avatar_file <> '') has_file, SUM(market_at > 0) looked_up FROM tiktok_aff_creators")->fetch();
+            $out['aff_avatar_sample'] = self::db()->query("SELECT username, LEFT(avatar_url, 80) url, avatar_file FROM tiktok_aff_creators WHERE avatar_url <> '' LIMIT 3")->fetchAll();
+        } catch (Throwable) {
+        }
+        try {
+            $sb = self::call('POST', '/affiliate_seller/202508/sample_applications/search', ['page_size' => 1], $tk, $c, []);
+            $out['aff_sample'] = ['ok' => true, 'data' => mb_substr(json_encode($sb, JSON_UNESCAPED_UNICODE), 0, 1500)];
+        } catch (Throwable $e) {
+            $out['aff_sample'] = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 300)];
         }
         return $out;
     }

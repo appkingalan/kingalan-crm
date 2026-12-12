@@ -344,7 +344,7 @@ final class TikTokAffiliate
                     mb_substr((string) ($a['partner_name'] ?? ''), 0, 190), (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0)]);
                 TikTokCreators::upsertCreator((string) ($c['username'] ?? ''), [
                     'open_id' => (string) ($c['creator_open_id'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
-                    'avatar_url' => mb_substr((string) ($c['avatar_url'] ?? ''), 0, 1000), 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
+                    'avatar_url' => TikTokCreators::pickUrl($c['avatar_url'] ?? $c['avatar'] ?? ''), 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
                     'gmv30' => isset($c['gmv']) ? self::money($c['gmv']) : null, 'content_count' => isset($c['content_count']) && is_numeric($c['content_count']) ? (int) $c['content_count'] : null,
                     'avg_video_views' => isset($c['ec_video_view']) && is_numeric($c['ec_video_view']) ? (int) $c['ec_video_view'] : null,
                     'fulfillment' => mb_substr((string) ($c['fulfillment_percentage'] ?? ''), 0, 20), 'info_at' => time()]);
@@ -536,7 +536,7 @@ final class TikTokAffiliate
         }
         $ws = implode(' AND ', $w);
         $total = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples s WHERE $ws", $p)[0]['n'] ?? 0);
-        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'PENDING','AWAITING_SHIPMENT','SHIPPED','CONTENT_PENDING') DESC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'CONTENT_PENDING','SHIPPED','AWAITING_SHIPMENT','PENDING') DESC, s.approve_by > 0 DESC, s.approve_by ASC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
         $counts = array_map('intval', array_column(self::q('SELECT status, COUNT(*) n FROM tiktok_aff_samples GROUP BY status'), 'n', 'status'));
         return ['rows' => $rows, 'total' => $total, 'counts' => $counts];
     }
