@@ -21,7 +21,8 @@ final class TikTokCreators
     private const READ = '/affiliate_seller/202412/conversatons/read'; // TikTok viết sai chính tả trong đường dẫn
     private const COUNTS = '/affiliate_seller/202608/conversations/group_counts';
     private const MARKET = '/affiliate_seller/202608/marketplace_creators/search';
-    private const PRODUCTS = '/affiliate_seller/202405/open_collaborations/products/search';
+    /** Hợp tác mở CỦA SHOP (202405 products/search là chợ sản phẩm của mọi shop, không dùng). */
+    private const PRODUCTS = '/affiliate_seller/202412/open_collaborations/search';
     /** Trang duyệt yêu cầu mẫu trên Affiliate Center của TikTok Shop (dùng khi API duyệt không mở cho shop). */
     public const SAMPLE_CENTER = 'https://affiliate.tiktok.com/product/sample-request?shop_region=VN';
     private const REVIEW = '/affiliate_seller/202507/sample_applications/%s/review';
@@ -99,6 +100,12 @@ final class TikTokCreators
                 seen_at INT UNSIGNED NOT NULL DEFAULT 0,
                 PRIMARY KEY (shop_id, product_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Cột thêm cho bảng đã có (chỉ thêm, không xoá)
+            foreach (['showcase' => 'INT UNSIGNED NULL', 'content_creators' => 'INT UNSIGNED NULL', 'inventory' => 'INT NULL', 'collab_status' => "VARCHAR(30) NOT NULL DEFAULT ''"] as $col => $def) {
+                if (!(int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_products' AND COLUMN_NAME = '$col'")->fetchColumn()) {
+                    $pdo->exec("ALTER TABLE tiktok_aff_products ADD COLUMN $col $def");
+                }
+            }
             self::$ready = true;
         }
         return $pdo;
@@ -458,49 +465,73 @@ final class TikTokCreators
     private static function syncProducts(array $shop, int $deadline): int
     {
         $shopId = (string) $shop['shop_id'];
-        $cols = ['title', 'image_url', 'rate', 'comm_amount', 'price_min', 'price_max', 'units_sold', 'has_inventory', 'detail_link', 'seen_at'];
+        $cols = ['title', 'image_url', 'rate', 'comm_amount', 'price_min', 'price_max', 'units_sold', 'has_inventory', 'detail_link', 'showcase', 'content_creators', 'inventory', 'collab_status', 'seen_at'];
         $st = self::db()->prepare('INSERT INTO tiktok_aff_products (shop_id, product_id, ' . implode(', ', $cols) . ') VALUES (?, ?' . str_repeat(', ?', count($cols)) . ')
             ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn ($c) => "$c = VALUES($c)", $cols)));
+        $ok = static fn (?float $v) => $v !== null && $v >= 0 && $v < 1e12 ? $v : null;
+        $price = static function (array $p) use ($ok): array { // tên trường giá có thể khác nhau: lấy cái đầu tiên có
+            foreach (['sale_price', 'sales_price', 'price', 'original_price'] as $k) {
+                $v = $p[$k] ?? null;
+                if (is_array($v)) {
+                    $cur = (string) ($v['currency'] ?? 'VND');
+                    $min = $v['minimum_amount'] ?? $v['min_amount'] ?? $v['amount'] ?? $v['sale_price'] ?? null;
+                    $max = $v['maximum_amount'] ?? $v['max_amount'] ?? $min;
+                    if ($min !== null) {
+                        return [$ok(TikTokAffiliate::money(['amount' => $min, 'currency' => $cur])), $ok(TikTokAffiliate::money(['amount' => $max, 'currency' => $cur]))];
+                    }
+                }
+            }
+            return [null, null];
+        };
         $token = '';
         $n = 0;
         $now = time();
+        $complete = false;
         for ($page = 0; $page < 20 && time() < $deadline - 5; $page++) {
             try {
-                $res = TikTokShop::shopCall($shop, 'POST', self::PRODUCTS, ['page_size' => 20] + ($token !== '' ? ['page_token' => $token] : []), []);
+                $res = TikTokShop::shopCall($shop, 'POST', self::PRODUCTS, ['page_size' => 100] + ($token !== '' ? ['page_token' => $token] : []), []);
             } catch (TikTokShopError $e) {
                 if ($page === 0) {
                     throw $e;
                 }
-                error_log('TikTok affiliate products page ' . ($page + 1) . ': ' . $e->getMessage()); // đã lưu các trang trước
+                error_log('TikTok affiliate open collaborations page ' . ($page + 1) . ': ' . $e->getMessage());
                 break;
             }
-            foreach ($res['products'] ?? [] as $p) {
-                if (empty($p['id'])) {
+            foreach ($res['open_collaborations'] ?? [] as $c) {
+                $p = $c['product'] ?? [];
+                $pid = (string) ($p['id'] ?? '');
+                if ($pid === '') {
                     continue;
                 }
-                $cm = $p['commission'] ?? [];
-                $sp = $p['sales_price'] ?? ($p['original_price'] ?? []);
-                // Số tiền lạ (khoảng giá, đơn vị khác...) vượt cột DECIMAL(15,2) thì bỏ trống thay vì làm hỏng cả lượt
-                $ok = static fn (?float $v) => $v !== null && $v >= 0 && $v < 1e12 ? $v : null;
-                $st->execute([$shopId, (string) $p['id'], mb_substr((string) ($p['title'] ?? ''), 0, 255), mb_substr((string) ($p['main_image_url'] ?? ''), 0, 1000),
-                    isset($cm['rate']) && (int) $cm['rate'] >= 0 && (int) $cm['rate'] < 1000000 ? round((int) $cm['rate'] / 100, 2) : null, $ok(isset($cm['amount']) ? TikTokAffiliate::money($cm) : null),
-                    $ok(isset($sp['minimum_amount']) ? TikTokAffiliate::money(['amount' => $sp['minimum_amount'], 'currency' => $sp['currency'] ?? 'VND']) : null),
-                    $ok(isset($sp['maximum_amount']) ? TikTokAffiliate::money(['amount' => $sp['maximum_amount'], 'currency' => $sp['currency'] ?? 'VND']) : null),
-                    isset($p['units_sold']) ? min(4294967295, max(0, (int) $p['units_sold'])) : null, array_key_exists('has_inventory', $p) ? (int) (bool) $p['has_inventory'] : 1,
-                    mb_substr((string) ($p['detail_link'] ?? ''), 0, 500), $now]);
+                $rate = $c['current_commission']['rate'] ?? ($c['commission_rate'] ?? null);
+                $rate = is_numeric($rate) && (int) $rate >= 0 && (int) $rate < 1000000 ? round((int) $rate / 100, 2) : null; // 3000 = 30%
+                [$pmin, $pmax] = $price($p);
+                $inv = isset($p['inventory']) && is_numeric($p['inventory']) ? (int) $p['inventory'] : null;
+                $st->execute([$shopId, $pid, mb_substr((string) ($p['title'] ?? ''), 0, 255), mb_substr((string) ($p['main_image_url'] ?? ''), 0, 1000),
+                    $rate, $rate !== null && $pmin !== null ? $ok(round($pmin * $rate / 100)) : null, $pmin, $pmax,
+                    isset($p['units_sold']) && is_numeric($p['units_sold']) ? min(4294967295, max(0, (int) $p['units_sold'])) : null,
+                    $inv === null ? 1 : (int) ($inv > 0), mb_substr((string) ($p['detail_link'] ?? ''), 0, 500),
+                    isset($c['showcase_creator_count']) ? max(0, (int) $c['showcase_creator_count']) : null,
+                    isset($c['content_creator_count']) ? max(0, (int) $c['content_creator_count']) : null,
+                    $inv, mb_substr((string) ($c['status'] ?? ''), 0, 30), $now]);
                 $n++;
             }
             $token = (string) ($res['next_page_token'] ?? '');
-            if ($token === '' || !($res['products'] ?? [])) {
+            if ($token === '' || !($res['open_collaborations'] ?? [])) {
+                $complete = true;
                 break;
             }
+        }
+        if ($complete) { // sản phẩm không còn mở hợp tác (hoặc dữ liệu chợ sản phẩm cũ lấy nhầm trước đây): bỏ khỏi danh sách
+            self::db()->prepare('DELETE FROM tiktok_aff_products WHERE shop_id = ? AND seen_at < ?')->execute([$shopId, $now]);
         }
         return $n;
     }
 
     public static function products(): array
     {
-        return self::q('SELECT * FROM tiktok_aff_products WHERE seen_at >= ? ORDER BY units_sold DESC, rate DESC', [time() - 3 * 86400]);
+        return self::q("SELECT * FROM tiktok_aff_products WHERE seen_at >= ? AND collab_status NOT IN ('EXPIRED', 'REMOVED', 'DELETED')
+            ORDER BY content_creators IS NULL, content_creators DESC, showcase DESC, units_sold DESC, rate DESC", [time() - 3 * 86400]);
     }
 
     // ------------------------------------------------------------------ Mẫu thử
@@ -572,6 +603,11 @@ final class TikTokCreators
             } catch (Throwable $e) {
                 $s['errors']['_fail_avatars'] = mb_substr($e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(), 0, 300);
             }
+        }
+        // Dữ liệu cũ lấy nhầm từ chợ sản phẩm (chưa có collab_status): lấy lại ngay, không chờ 1 giờ
+        $stale = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_products WHERE collab_status = ''")[0]['n'] ?? 0) > 0;
+        if ($stale) {
+            unset($s['errors']['_at_products']);
         }
         $run('products', 3600, function () use ($shop, $deadline, &$out) {
             $out['products'] = self::syncProducts($shop, $deadline);

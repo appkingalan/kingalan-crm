@@ -489,9 +489,9 @@ $btns = '<div class="hero-btns">'
         <?php elseif ($tab === 'san-pham'): ?>
             <?php $prods = TikTokCreators::products(); ?>
             <section class="panel">
-                <?= ph('star', 'Sản phẩm đang mở affiliate (Open collaboration)', data_tag(true), num(count($prods)) . ' sản phẩm') ?>
+                <?= ph('star', 'Sản phẩm của shop đang mở affiliate (Open collaboration)', data_tag(true), num(count($prods)) . ' sản phẩm') ?>
                 <div class="tbl-wrap"><table class="tbl">
-                    <thead><tr><th>Sản phẩm</th><th class="num">Giá bán</th><th class="num">% hoa hồng</th><th class="num">Hoa hồng / sản phẩm</th><th class="num">Đã bán</th><th>Tồn kho</th></tr></thead>
+                    <thead><tr><th>Sản phẩm</th><th class="num">Giá bán</th><th class="num">% hoa hồng</th><th class="num">Hoa hồng / sản phẩm</th><th class="num">Creator thêm vào giỏ</th><th class="num">Creator đăng video/live</th><th>Tồn kho</th></tr></thead>
                     <tbody>
                     <?php foreach ($prods as $r): ?>
                         <tr>
@@ -500,11 +500,12 @@ $btns = '<div class="hero-btns">'
                             <td class="num"><?= $r['price_min'] !== null ? vnd((float) $r['price_min']) . ((float) $r['price_max'] > (float) $r['price_min'] ? ' – ' . vnd((float) $r['price_max']) : '') : '—' ?></td>
                             <td class="num"><b><?= $r['rate'] !== null ? num((float) $r['rate'], 1) . '%' : '—' ?></b></td>
                             <td class="num"><?= $r['comm_amount'] !== null ? vnd((float) $r['comm_amount']) : '—' ?></td>
-                            <td class="num"><?= $r['units_sold'] !== null ? num((int) $r['units_sold']) : '—' ?></td>
-                            <td><?= $r['has_inventory'] ? cell_html('ok|Còn hàng') : cell_html('bad|Hết hàng') ?></td>
+                            <td class="num"><?= $r['showcase'] !== null ? num((int) $r['showcase']) : '—' ?></td>
+                            <td class="num"><?= $r['content_creators'] !== null ? num((int) $r['content_creators']) : '—' ?></td>
+                            <td><?= $r['has_inventory'] ? cell_html('ok|' . ($r['inventory'] !== null ? 'Còn ' . num((int) $r['inventory']) : 'Còn hàng')) : cell_html('bad|Hết hàng') ?></td>
                         </tr>
                     <?php endforeach; ?>
-                    <?php if (!$prods): ?><tr><td colspan="6" class="muted" style="text-align:center;padding:18px">Chưa có sản phẩm mở affiliate (hoặc chưa đồng bộ, tự cập nhật mỗi giờ).</td></tr><?php endif; ?>
+                    <?php if (!$prods): ?><tr><td colspan="7" class="muted" style="text-align:center;padding:18px">Chưa có sản phẩm mở affiliate (hoặc chưa đồng bộ, tự cập nhật mỗi giờ).</td></tr><?php endif; ?>
                     </tbody>
                 </table></div>
             </section>

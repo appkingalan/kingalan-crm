@@ -210,7 +210,7 @@ return [
             'Bấm vào 1 creator (ở bảng xếp hạng, mẫu thử hay tin nhắn) để mở hồ sơ đầy đủ: ảnh, follower, GMV/video/live, MCN; doanh số creator mang về cho shop theo ngày; mọi yêu cầu mẫu thử (duyệt ngay tại đây); vài tin nhắn gần nhất và nút mở hội thoại; video/live ra đơn; nút "Thêm vào danh sách KOL" (điền sẵn tên, link kênh, follower).',
             'Tab Tin nhắn: hộp thư với creator như trên TikTok (ảnh, chưa đọc, chưa trả lời). Bấm 1 hội thoại để đọc toàn bộ tin (chữ, ảnh, thẻ sản phẩm, lời mời, mẫu thử), gõ trả lời và bấm Gửi (gửi qua TikTok Shop), hoặc "Đánh dấu đã đọc".',
             'Bấm tên creator ở bất kỳ đâu để xem hồ sơ: ảnh, follower, GMV 30 ngày, GMV video/live, view trung bình, MCN, cấp độ, cùng các đơn của creator đó với shop.',
-            'Tab Sản phẩm affiliate: sản phẩm đang mở hợp tác công khai, % và tiền hoa hồng, đã bán, tồn kho.',
+            'Tab Sản phẩm affiliate: sản phẩm của shop đang mở hợp tác công khai (open collaboration): giá, % và tiền hoa hồng, số creator đã thêm vào giỏ, số creator đã đăng video/live, tồn kho.',
             'Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.',
             'Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.',
             'Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".',
