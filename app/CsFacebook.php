@@ -86,8 +86,11 @@ final class CsFacebook
     {
         try {
             $r = Facebook::call('GET', '/' . rawurlencode($psid), ['fields' => 'name,first_name,last_name,profile_pic'], (string) $page['access_token']);
-            return ['name' => (string) ($r['name'] ?? trim(($r['last_name'] ?? '') . ' ' . ($r['first_name'] ?? ''))), 'pic' => (string) ($r['profile_pic'] ?? '')];
-        } catch (FacebookError) {
+            $pic = (string) ($r['profile_pic'] ?? '');
+            Settings::set('fb_profile_error', $pic !== '' ? null : date('d/m H:i') . ' Facebook không trả ảnh (profile_pic trống)');
+            return ['name' => (string) ($r['name'] ?? trim(($r['last_name'] ?? '') . ' ' . ($r['first_name'] ?? ''))), 'pic' => $pic];
+        } catch (FacebookError $e) {
+            Settings::set('fb_profile_error', date('d/m H:i') . ' ' . mb_substr($e->getMessage(), 0, 300));
             return [];
         }
     }
