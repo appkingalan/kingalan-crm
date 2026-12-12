@@ -22,6 +22,21 @@ $brandPill = static function (array $b): string {
 };
 $prodRow = static fn (array $p, string $right) => '<a class="brand-row" href="' . e(url('ql', ['e' => 'products', 'id' => $p['id']])) . '"><span class="logo">' . icon('package') . '</span><span><b>'
     . e($p['name']) . '</b><small>' . e(trim(($p['sku'] ?? '') . ' · ' . ($p['brand'] ?: 'Chưa gán thương hiệu'), ' ·')) . '</small></span>' . $right . '</a>';
+// Banner thương hiệu dựng bằng ảnh sản phẩm thật (không dùng ảnh minh hoạ AI). $n = số ảnh tối đa.
+$showcase = static function (string $name, int $n, string $cls = '') use ($B, $brandInfo): string {
+    $bi = $brandInfo[$name] ?? ['', null, null];
+    $items = array_slice($B['show'][$name] ?? [], 0, $n);
+    $h = '<div class="bshow ' . e($cls) . '">';
+    $h .= '<div class="bshow-id">' . ($bi[1] ? '<img class="bshow-logo" src="' . e(asset($bi[1])) . '" alt="' . e($name) . '">' : '') . '<b>' . e($name) . '</b><small>' . e($bi[0]) . '</small></div>';
+    $h .= '<div class="bshow-items">';
+    foreach ($items as $it) {
+        $h .= '<a class="bshow-item" href="' . e(url('ql', ['e' => 'products', 'id' => $it['id']])) . '" title="' . e($it['name']) . '"><img loading="lazy" decoding="async" src="' . e($it['src']) . '" alt="' . e($it['name']) . '"></a>';
+    }
+    if (!$items) {
+        $h .= '<span class="bshow-empty">Chưa có ảnh sản phẩm thật. Vào Sản phẩm / SKU tải ảnh lên.</span>';
+    }
+    return $h . '</div></div>';
+};
 $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 'Chuẩn bị ra mắt' => '#f2c351', 'Ngừng' => '#b9c2d6'];
 ?>
 <div class="dash">
@@ -31,7 +46,15 @@ $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 
                 <span class="hero-ico"><?= icon('package') ?></span>
                 <div><h1>Thương hiệu &amp; Sản phẩm</h1><p>Quản lý danh mục thương hiệu · Phát triển sản phẩm · Hiệu quả kinh doanh</p></div>
             </div>
-            <img src="<?= e(asset('img/art/th-hero.jpg')) ?>" alt="Q.P Cosmétique, KINGALAN Group, ALAN Farm" style="width:100%;flex:1;min-height:0;object-fit:cover;display:block">
+            <?php if ($B === null): ?>
+                <img src="<?= e(asset('img/art/th-hero.jpg')) ?>" alt="Q.P Cosmétique, KINGALAN Group, ALAN Farm" style="width:100%;flex:1;min-height:0;object-fit:cover;display:block">
+            <?php else: ?>
+                <div class="th-stage">
+                    <?= $showcase('Q.P Cosmétique', 4, 'qp') ?>
+                    <div class="th-core"><img src="<?= e(asset('img/kingalan-group-light.png')) ?>" alt="KINGALAN Group"><span>CHANGE OR BE REPLACED.</span></div>
+                    <?= $showcase('ALAN Farm', 4, 'farm') ?>
+                </div>
+            <?php endif; ?>
         </section>
         <div class="dash-col">
             <?php if ($B === null): ?>
@@ -79,7 +102,7 @@ $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 
                     <?php foreach ($B['by_brand'] as $name => $b): $bi = $brandInfo[$name] ?? ['', null, null]; ?>
                         <section class="panel">
                             <?= ph('crown', $name, $brandPill($b)) ?>
-                            <?php if ($bi[2]): ?><img class="brand-banner" src="<?= e(asset($bi[2])) ?>" alt="<?= e($name) ?>"><?php endif; ?>
+                            <?php if ($bi[1] || !empty($B['show'][$name])): ?><?= $showcase($name, 6, 'wide ' . ($name === 'ALAN Farm' ? 'farm' : ($name === 'Q.P Cosmétique' ? 'qp' : 'ka'))) ?><?php endif; ?>
                             <p class="muted"><?= e($bi[0]) ?></p>
                             <div class="row c3" style="gap:8px">
                                 <div><small class="muted">Sản phẩm</small><br><b><?= num($b['total']) ?></b></div>

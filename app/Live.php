@@ -681,8 +681,28 @@ final class Live
         usort($top, static fn ($a, $b) => $b['revenue'] <=> $a['revenue']);
         $dev = array_values(array_filter($prod, static fn ($p) => in_array($p['status'], ['Đang phát triển', 'Chuẩn bị ra mắt'], true)));
         usort($dev, static fn ($a, $b) => strcmp((string) ($a['launch_date'] ?: '9999'), (string) ($b['launch_date'] ?: '9999')));
+        // Ảnh thật của sản phẩm cho banner thương hiệu: ưu tiên đang bán, bán chạy 30 ngày (TikTok); mỗi ảnh chỉ lấy 1 lần
+        $show = [];
+        try {
+            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'tiktok_sku_stats'");
+            $rows = Records::query('SELECT p.id, p.name, p.brand, p.image' . ($hasStats ? ', (SELECT COALESCE(MAX(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(p.tiktok_sku,\'\'), p.sku)) q' : ', 0 q')
+                . " FROM ka_products p WHERE p.image IS NOT NULL AND p.image <> '' ORDER BY p.status = 'Đang bán' DESC, q DESC, p.id");
+            $seen = [];
+            foreach ($rows as $r) {
+                $b = (string) $r['brand'];
+                if ($b === '' || isset($seen[$r['image']]) || count($show[$b] ?? []) >= 6) {
+                    continue;
+                }
+                $seen[$r['image']] = true;
+                $show[$b][] = ['id' => (int) $r['id'], 'name' => (string) $r['name'],
+                    'src' => url('tep', ['e' => 'products', 'id' => $r['id'], 'f' => 'image', 'xem' => 1, 'v' => substr(md5((string) $r['image']), 0, 6)])];
+            }
+        } catch (Throwable) {
+            $show = [];
+        }
         return [
             'brand' => [
+                'show' => $show,
                 'count' => count($products), 'by_brand' => $byBrand, 'by_status' => $byStatus,
                 'top' => array_slice($top, 0, 5), 'dev' => $dev, 'stopped' => array_values(array_filter($prod, static fn ($p) => $p['status'] === 'Ngừng')),
                 'chart' => ['labels' => $m['labels'], 'values' => array_map(static fn ($v) => round($v / 1e6, 1), array_values($monthly))],
