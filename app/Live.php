@@ -111,9 +111,10 @@ final class Live
         foreach (Records::query("SELECT DATE_FORMAT(order_date,'%Y-%m') k, SUM(total) v FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ' GROUP BY k", [$from]) as $r) {
             if (isset($vals[$r['k']])) { $vals[$r['k']] += (float) $r['v']; }
         }
-        foreach (['tiktok_orders', 'shopee_orders'] as $t) {
-            foreach (Records::query("SELECT FROM_UNIXTIME(create_time,'%Y-%m') k, SUM(total_amount) v FROM $t WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL') GROUP BY k", [strtotime($from)]) as $r) {
-                if (isset($vals[$r['k']])) { $vals[$r['k']] += (float) $r['v']; }
+        // Sàn TMĐT: doanh thu tổng (khách trả) cùng định nghĩa với trang Quảng cáo (Metrics::orderValue).
+        foreach (Metrics::byMonth(strtotime($from)) as $byMonth) {
+            foreach ($byMonth as $k => $v) {
+                if (isset($vals[$k])) { $vals[$k] += $v; }
             }
         }
         return ['labels' => $m['labels'], 'values' => array_values($vals), 'keys' => $m['keys']];
@@ -715,7 +716,7 @@ final class Live
         foreach (['TikTok Shop' => [TikTokShop::class, 'tiktok_orders', 'tiktok'], 'Shopee' => [Shopee::class, 'shopee_orders', 'shopee']] as $name => [$cls, $table, $page]) {
             $configured = $safe(static fn () => $cls::configured(), false);
             $shops = $safe(static fn () => count($cls::shops()), 0);
-            $o = $safe(static fn () => Records::query("SELECT COUNT(*) c, COALESCE(SUM(total_amount),0) v FROM $table WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL')", [$from])[0], ['c' => 0, 'v' => 0]);
+            $o = Metrics::since($name, $from);
             $shopsTotal += $shops; $orders += (int) $o['c']; $rev += (float) $o['v'];
             $status = $shops > 0 ? 'ok|Đã kết nối' : ($configured ? 'warn|Chưa kết nối shop' : 'info|Chưa cấu hình');
             $rows[] = [$name, num($shops), num((int) $o['c']), money_short((float) $o['v']), $status];
@@ -953,8 +954,8 @@ final class Live
             $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
             $chiPrev = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? AND tx_date < ?", [$prevStart, $m]);
             $channels = ['Đại lý / sỉ (đơn tay)' => self::n("SELECT COALESCE(SUM(total),0) FROM ka_orders WHERE order_date >= ? AND status <> 'Đã huỷ'", [$m])];
-            foreach (['TikTok Shop' => 'tiktok_orders', 'Shopee' => 'shopee_orders'] as $n => $t) {
-                $channels[$n] = self::n("SELECT COALESCE(SUM(total_amount),0) FROM $t WHERE create_time >= ? AND order_status NOT IN ('CANCELLED','CANCEL','UNPAID','IN_CANCEL')", [strtotime($m)]);
+            foreach (Metrics::byMonth(strtotime($m)) as $n => $byMonth) {
+                $channels[$n] = (float) ($byMonth[substr($m, 0, 7)] ?? 0);
             }
             $feed = Records::query("(SELECT 'tasks' e, id, CONCAT('Việc mới: ', title) t, created_at c FROM ka_tasks ORDER BY id DESC LIMIT 5)
                 UNION ALL (SELECT 'orders', id, CONCAT('Đơn hàng ', code, ': ', FORMAT(total, 0, 'de_DE'), ' đ'), created_at FROM ka_orders ORDER BY id DESC LIMIT 5)
