@@ -347,7 +347,7 @@ $btns = '<div class="hero-btns">'
         <?php elseif ($tab === 'mau'): ?>
             <?php $sst = array_key_exists($_GET['tt'] ?? '', TikTokAffiliate::SAMPLE_STATUS) ? $_GET['tt'] : ''; $res = TikTokAffiliate::samples($sst, $q, $pg); $cnt = $res['counts']; $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
             <?= kpi_row([
-                ['Chờ duyệt', num($cnt['PENDING'] ?? 0), 'yêu cầu mẫu mới', 'flat'],
+                ['Chờ duyệt', num($cnt['PENDING'] ?? 0), ($cnt['_agency'] ?? 0) ? num(max(0, ($cnt['PENDING'] ?? 0) - $cnt['_agency'])) . ' duyệt trên CRM · ' . num($cnt['_agency']) . ' qua agency' : 'yêu cầu mẫu mới', 'flat'],
                 ['Chờ gửi mẫu', num($cnt['AWAITING_SHIPMENT'] ?? 0), 'đã duyệt, shop cần gửi', 'flat'],
                 ['Đang giao / chờ nội dung', num(($cnt['SHIPPED'] ?? 0) + ($cnt['CONTENT_PENDING'] ?? 0)), 'creator sắp đăng video', 'flat'],
                 ['Hoàn thành', num($cnt['COMPLETED'] ?? 0), 'đã đăng nội dung', 'flat'],

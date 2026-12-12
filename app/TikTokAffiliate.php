@@ -552,8 +552,9 @@ final class TikTokAffiliate
         }
         $ws = implode(' AND ', $w);
         $total = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples s WHERE $ws", $p)[0]['n'] ?? 0);
-        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'CONTENT_PENDING','SHIPPED','AWAITING_SHIPMENT','PENDING') DESC, s.approve_by > 0 DESC, s.approve_by ASC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'CONTENT_PENDING','SHIPPED','AWAITING_SHIPMENT','PENDING') DESC, (s.partner_name = '' AND COALESCE(s.approvable, 1) = 1) DESC, s.approve_by > 0 DESC, s.approve_by ASC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
         $counts = array_map('intval', array_column(self::q('SELECT status, COUNT(*) n FROM tiktok_aff_samples GROUP BY status'), 'n', 'status'));
+        $counts['_agency'] = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples WHERE status = 'PENDING' AND (partner_name <> '' OR approvable = 0)")[0]['n'] ?? 0);
         return ['rows' => $rows, 'total' => $total, 'counts' => $counts];
     }
 
