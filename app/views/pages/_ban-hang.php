@@ -87,6 +87,19 @@ $rank = array_values($lv['shopRank']);
                 </div>
             <?php endforeach; ?>
             <small class="muted">% so với <?= e(mb_strtolower($prevWord)) ?>.</small>
+            <?php
+            $aov = $T['orders'] > 0 ? $T['rev'] / $T['orders'] : 0.0; $aovY = $Y['orders'] > 0 ? $Y['rev'] / $Y['orders'] : 0.0;
+            $upo = $T['orders'] > 0 ? $T['units'] / $T['orders'] : 0.0; $upoY = $Y['orders'] > 0 ? $Y['units'] / $Y['orders'] : 0.0;
+            $hrs = $nowH + 1; $oph = $T['orders'] / $hrs; $ophY = $Y['orders'] / $hrs;
+            $peak = $T['rev'] > 0 ? array_search(max($lv['hourT']), $lv['hourT'], true) : null;
+            ?>
+            <div class="bh-stats">
+                <h4><?= icon('chart', 'ico sm') ?> Chỉ số đơn hàng</h4>
+                <div><small>Giá trị TB / đơn</small><b><?= $vnd($aov) ?></b><?= $chg($aov, $aovY) ?></div>
+                <div><small>Sản phẩm / đơn</small><b><?= number_format($upo, 1, ',', '.') ?></b><?= $chg($upo, $upoY) ?></div>
+                <div><small>Đơn / giờ</small><b><?= number_format($oph, 1, ',', '.') ?></b><?= $chg($oph, $ophY) ?></div>
+                <div><small>Giờ bán chạy nhất</small><b><?= $peak === null ? '—' : sprintf('%02dh', $peak) ?></b><?php if ($peak !== null): ?><span class="muted"><?= e(money_short($lv['hourT'][$peak])) ?></span><?php endif; ?></div>
+            </div>
         </div>
 
         <!-- Giữa: số lớn + xu hướng -->
@@ -155,7 +168,7 @@ $rank = array_values($lv['shopRank']);
             <header class="bh-head"><h3><?= icon('package', 'ico sm') ?> Xếp hạng SKU theo doanh thu</h3><span class="muted"><?= num($lv['skuCount'] ?? 0) ?> SKU có bán</span></header>
             <ol class="bh-sku">
                 <?php foreach ($lv['skuRank'] as $i => $r): ?>
-                    <li<?= $i >= 10 ? ' class="more" hidden' : '' ?>>
+                    <li>
                         <span class="no"><?= $i + 1 ?></span>
                         <?php if ($r['img'] !== ''): ?><img src="<?= e($r['img']) ?>" alt="" loading="lazy" referrerpolicy="no-referrer"><?php else: ?><span class="noimg"><?= icon('package', 'ico sm') ?></span><?php endif; ?>
                         <span class="nm"><b><?= e($r['sku']) ?></b><small><?= e($r['label'] . ' ' . $r['shop']) ?></small><small class="pn"><?= e(mb_strimwidth($r['name'], 0, 48, '…')) ?></small></span>
@@ -166,7 +179,6 @@ $rank = array_values($lv['shopRank']);
                 <?php endforeach; ?>
                 <?php if (!$lv['skuRank']): ?><li class="muted">Chưa có SKU bán trong ngày.</li><?php endif; ?>
             </ol>
-            <?php if (count($lv['skuRank']) > 10): ?><button type="button" class="btn-ghost sm bh-more" onclick="this.previousElementSibling.querySelectorAll('li.more').forEach(function(l){l.hidden=false});this.remove()">Xem thêm 10 SKU</button><?php endif; ?>
         </div>
     </div>
 </section>
