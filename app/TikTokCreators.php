@@ -10,6 +10,7 @@ declare(strict_types=1);
  *   - Hồ sơ:    POST /affiliate_seller/202608/marketplace_creators/search (keyword = username)  — quyền Read Creator Marketplace
  *   - Sản phẩm: POST /affiliate_seller/202405/open_collaborations/products/search
  *   - Mẫu thử:  POST /affiliate_seller/202507/sample_applications/{id}/review
+ * Quyền app: Read/Manage Seller Affiliate Collaboration, Manage Affiliate Messages, Read Creator Marketplace.
  * Ảnh đại diện TikTok có hạn => tải về storage/uploads/creators, xem qua ?p=kol-anh.
  */
 final class TikTokCreators
