@@ -56,25 +56,71 @@ final class CsTikTok
         return preg_match('/Product name:\s*([^;\n]+)/u', $plain, $mm) ? trim($mm[1]) : '';
     }
 
-    public static function fetchMessages(array $shop, string $convId, int $pages = 1): int
+    /**
+     * Lấy tin của 1 hội thoại, mới nhất trước. $pages = số trang 20 tin (0 = lấy hết lịch sử).
+     * Lấy hết mà xong trước $deadline thì đánh dấu full_at.
+     */
+    public static function fetchMessages(array $shop, string $convId, int $pages = 1, int $deadline = 0): int
     {
         $acc = (string) $shop['shop_id'];
         $n = 0;
         $token = '';
-        for ($i = 0; $i < $pages; $i++) {
+        $done = false;
+        for ($i = 0; $pages === 0 || $i < $pages; $i++) {
+            if ($deadline && time() > $deadline - 3) {
+                break;
+            }
             $res = TikTokShop::shopCall($shop, 'GET', sprintf(self::MSGS, rawurlencode($convId)),
                 ['page_size' => 20, 'locale' => 'vi-VN', 'need_plaintext' => 'true'] + ($token !== '' ? ['page_token' => $token] : []));
             $n += CsInbox::saveMessages('tiktok', $acc, $convId, array_values(array_filter(array_map([self::class, 'normalize'], $res['messages'] ?? []))));
             $token = (string) ($res['next_page_token'] ?? '');
             if ($token === '' || !($res['messages'] ?? [])) {
+                $done = true;
+                break;
+            }
+            if ($i >= 500) { // chặn vòng lặp vô hạn nếu TikTok trả mãi cùng một trang
                 break;
             }
         }
         CsInbox::refreshLast('tiktok', $acc, $convId);
+        if ($done) {
+            CsInbox::exec("UPDATE cs_convs SET full_at = ? WHERE platform = 'tiktok' AND account = ? AND id = ?", [time(), $acc, $convId]);
+        }
         return $n;
     }
 
-    /** @return array{convs:int, msgs:int} */
+    /** Ghi 1 hội thoại từ danh sách TikTok. @return array{0:?array,1:int,2:int} [dòng cũ, last_time, unread] */
+    private static function saveConvRow(string $acc, array $c): array
+    {
+        $id = (string) $c['id'];
+        $buyer = [];
+        foreach ($c['participants'] ?? [] as $p) {
+            if (strtoupper((string) ($p['role'] ?? '')) === 'BUYER') {
+                $buyer = $p;
+            }
+        }
+        $last = self::normalize($c['latest_message'] ?? []);
+        $lastTime = (int) ($c['latest_message']['create_time'] ?? $c['create_time'] ?? 0);
+        $unread = (int) ($c['unread_count'] ?? 0);
+        $old = CsInbox::saveConv('tiktok', $acc, $id, [
+            'buyer_id' => (string) ($buyer['user_id'] ?? $buyer['im_user_id'] ?? ''), 'buyer_name' => (string) ($buyer['nickname'] ?? ''),
+            'avatar_url' => (string) ($buyer['avatar'] ?? ''), 'unread' => $unread, 'can_reply' => (int) (bool) ($c['can_send_message'] ?? true),
+            'last_time' => $lastTime, 'last_text' => $last ? CsInbox::preview($last['type'], $last['content']) : '', 'last_from_buyer' => (int) ($last['from_buyer'] ?? 0),
+        ]);
+        return [$old, $lastTime, $unread];
+    }
+
+    private static function listPage(array $shop, string $token): array
+    {
+        return TikTokShop::shopCall($shop, 'GET', self::CONVS, ['page_size' => 20, 'locale' => 'vi-VN'] + ($token !== '' ? ['page_token' => $token] : []));
+    }
+
+    /**
+     * 1) Hội thoại mới / có tin mới (đầu danh sách) => lấy tin mới.
+     * 2) Lấy dần TOÀN BỘ hội thoại cũ (lưu vị trí trang, lần sau chạy tiếp).
+     * 3) Hội thoại chưa có đủ lịch sử => lấy hết tin, mới nhất trước.
+     * @return array{convs:int, msgs:int}
+     */
     public static function sync(array $shop, int $deadline): array
     {
         $shop = TikTokShop::freshShop((string) $shop['shop_id']);
@@ -83,30 +129,16 @@ final class CsTikTok
         $token = '';
         $nc = 0;
         for ($page = 0; $page < 15 && time() < $deadline - 6; $page++) {
-            $res = TikTokShop::shopCall($shop, 'GET', self::CONVS, ['page_size' => 20, 'locale' => 'vi-VN'] + ($token !== '' ? ['page_token' => $token] : []));
+            $res = self::listPage($shop, $token);
             $stop = false;
             foreach ($res['conversations'] ?? [] as $c) {
-                $id = (string) ($c['id'] ?? '');
-                if ($id === '') {
+                if ((string) ($c['id'] ?? '') === '') {
                     continue;
                 }
-                $buyer = [];
-                foreach ($c['participants'] ?? [] as $p) {
-                    if (strtoupper((string) ($p['role'] ?? '')) === 'BUYER') {
-                        $buyer = $p;
-                    }
-                }
-                $last = self::normalize($c['latest_message'] ?? []) ?? null;
-                $lastTime = (int) ($c['latest_message']['create_time'] ?? $c['create_time'] ?? 0);
-                $unread = (int) ($c['unread_count'] ?? 0);
-                $old = CsInbox::saveConv('tiktok', $acc, $id, [
-                    'buyer_id' => (string) ($buyer['user_id'] ?? $buyer['im_user_id'] ?? ''), 'buyer_name' => (string) ($buyer['nickname'] ?? ''),
-                    'avatar_url' => (string) ($buyer['avatar'] ?? ''), 'unread' => $unread, 'can_reply' => (int) (bool) ($c['can_send_message'] ?? true),
-                    'last_time' => $lastTime, 'last_text' => $last ? CsInbox::preview($last['type'], $last['content']) : '', 'last_from_buyer' => (int) ($last['from_buyer'] ?? 0),
-                ]);
+                [$old, $lastTime, $unread] = self::saveConvRow($acc, $c);
                 if (!$old || (int) $old['msgs_at'] === 0 || $unread > 0 || $lastTime > (int) $old['last_time']) {
-                    $todo[] = $id;
-                } elseif ($old && $lastTime <= (int) $old['last_time'] && (int) $old['msgs_at'] > 0) {
+                    $todo[] = (string) $c['id'];
+                } elseif ((int) $old['msgs_at'] > 0) {
                     $stop = true; // danh sách xếp theo tin mới nhất: từ đây trở đi đã có đủ
                 }
                 $nc++;
@@ -121,7 +153,37 @@ final class CsTikTok
             if (time() > $deadline - 5) {
                 break;
             }
-            $nm += self::fetchMessages($shop, $id);
+            $nm += self::fetchMessages($shop, $id, 2);
+        }
+        // 2) Toàn bộ hội thoại cũ
+        $job = CsInbox::job('tiktok', $acc);
+        if (empty($job['done'])) {
+            $tok = (string) ($job['token'] ?? '');
+            for ($i = 0; $i < 300 && time() < $deadline - 15; $i++) {
+                $res = self::listPage($shop, $tok);
+                foreach ($res['conversations'] ?? [] as $c) {
+                    if ((string) ($c['id'] ?? '') !== '') {
+                        self::saveConvRow($acc, $c);
+                        $nc++;
+                    }
+                }
+                $next = (string) ($res['next_page_token'] ?? '');
+                if ($next === '' || $next === $tok || !($res['conversations'] ?? [])) {
+                    $job = ['done' => true, 'at' => time()];
+                    break;
+                }
+                $tok = $next;
+                $job = ['token' => $tok, 'done' => false];
+                CsInbox::saveJob('tiktok', $acc, $job);
+            }
+            CsInbox::saveJob('tiktok', $acc, $job);
+        }
+        // 3) Lấy hết lịch sử tin của từng hội thoại (mới nhất trước)
+        foreach (CsInbox::q("SELECT id FROM cs_convs WHERE platform = 'tiktok' AND account = ? AND full_at = 0 ORDER BY last_time DESC LIMIT 300", [$acc]) as $r) {
+            if (time() > $deadline - 8) {
+                break;
+            }
+            $nm += self::fetchMessages($shop, (string) $r['id'], 0, $deadline);
         }
         return ['convs' => $nc, 'msgs' => $nm];
     }

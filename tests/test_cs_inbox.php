@@ -42,6 +42,9 @@ $pc = json_decode($m[1]['content'], true);
 $ok($pc['title'] === 'Serum Hana 30ml (CRM)' && $pc['product_id'] === 'P-CS1', 'tiktok product card uses CRM product title');
 $c2 = CsInbox::conversation('tiktok', 'CS', 'TC2');
 $ok($c2 && !(int) $c2['can_reply'] && $c2['avatar_url'] === '', 'tiktok conversation that cannot be replied');
+$ok((int) $c['full_at'] > 0 && (int) $c2['full_at'] > 0 && !empty(CsInbox::job('tiktok', 'CS')['done']), 'tiktok full history: all conversation pages + all message pages');
+$bf = CsInbox::backfill('tiktok');
+$ok($bf['list_done'] && $bf['full'] === $bf['total'], 'backfill progress complete');
 
 // Shopee
 $s = CsInbox::conversation('shopee', '777', '9001');

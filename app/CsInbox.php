@@ -35,6 +35,7 @@ final class CsInbox
                 extra VARCHAR(500) NOT NULL DEFAULT \'\',
                 msgs_at INT UNSIGNED NOT NULL DEFAULT 0,
                 seen_at INT UNSIGNED NOT NULL DEFAULT 0,
+                full_at INT UNSIGNED NOT NULL DEFAULT 0,
                 PRIMARY KEY (platform, account, id),
                 KEY idx_last (platform, last_time)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
@@ -58,8 +59,16 @@ final class CsInbox
                 synced_at INT UNSIGNED NOT NULL DEFAULT 0,
                 tried_at INT UNSIGNED NOT NULL DEFAULT 0,
                 error TEXT NULL,
+                job_json TEXT NULL,
                 PRIMARY KEY (platform, account)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Bản đầu (PR 72) chưa có 2 cột này: thêm cột, không đụng dữ liệu cũ
+            if (!$pdo->query("SHOW COLUMNS FROM cs_convs LIKE 'full_at'")->fetch()) {
+                $pdo->exec('ALTER TABLE cs_convs ADD COLUMN full_at INT UNSIGNED NOT NULL DEFAULT 0'); // 0 = chưa lấy hết lịch sử tin
+            }
+            if (!$pdo->query("SHOW COLUMNS FROM cs_state LIKE 'job_json'")->fetch()) {
+                $pdo->exec('ALTER TABLE cs_state ADD COLUMN job_json TEXT NULL'); // vị trí đang lấy toàn bộ hội thoại cũ
+            }
             self::$ready = true;
         }
         return $pdo;
@@ -148,6 +157,31 @@ final class CsInbox
         self::exec('INSERT INTO cs_state (platform, account, synced_at, tried_at, error) VALUES (?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE synced_at = IF(VALUES(error) IS NULL, VALUES(synced_at), synced_at), tried_at = VALUES(tried_at), error = VALUES(error)',
             [$platform, $account, $ok ? time() : 0, time(), $error]);
+    }
+
+    /** Tiến độ lấy toàn bộ hội thoại cũ của 1 tài khoản: ['token' => vị trí trang, 'done' => đã xong]. */
+    public static function job(string $platform, string $account): array
+    {
+        $r = self::q('SELECT job_json FROM cs_state WHERE platform = ? AND account = ?', [$platform, $account])[0] ?? null;
+        return json_decode((string) ($r['job_json'] ?? ''), true) ?: [];
+    }
+
+    public static function saveJob(string $platform, string $account, array $job): void
+    {
+        self::exec('INSERT INTO cs_state (platform, account, job_json) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE job_json = VALUES(job_json)',
+            [$platform, $account, json_encode($job)]);
+    }
+
+    /** Tiến độ lấy lịch sử (cho trang): số hội thoại đã lấy đủ tin / tổng, danh sách đã quét hết chưa. */
+    public static function backfill(string $platform): array
+    {
+        $r = self::q('SELECT COUNT(*) total, SUM(full_at > 0) full FROM cs_convs WHERE platform = ?', [$platform])[0] ?? [];
+        $listDone = true;
+        foreach (self::q('SELECT job_json FROM cs_state WHERE platform = ? AND job_json IS NOT NULL', [$platform]) as $s) {
+            $j = json_decode((string) $s['job_json'], true) ?: [];
+            $listDone = $listDone && !empty($j['done']);
+        }
+        return ['total' => (int) ($r['total'] ?? 0), 'full' => (int) ($r['full'] ?? 0), 'list_done' => $listDone];
     }
 
     // ------------------------------------------------------------------ Ảnh đại diện (link sàn có hạn => tải về máy chủ)
@@ -315,8 +349,8 @@ final class CsInbox
                 break;
             }
             $st = self::q('SELECT error, tried_at FROM cs_state WHERE platform = ? AND account = ?', [$pf, $id])[0] ?? null;
-            if (!$force && $st && $st['error'] !== null && (int) $st['tried_at'] > time() - 1800) {
-                continue; // vừa lỗi (VD thiếu quyền): thử lại sau 30 phút
+            if (!$force && $st && $st['error'] !== null && (int) $st['tried_at'] > time() - 540) {
+                continue; // vừa lỗi (VD thiếu quyền): thử lại ở lượt 10 phút sau
             }
             try {
                 $r = $fn();
@@ -389,7 +423,7 @@ final class CsInbox
     {
         $c = self::conversation($platform, $account, $convId) ?? throw new RuntimeException('Không tìm thấy hội thoại.');
         return match ($platform) {
-            'tiktok' => CsTikTok::fetchMessages(TikTokShop::freshShop($account), $convId, 5),
+            'tiktok' => CsTikTok::fetchMessages(TikTokShop::freshShop($account), $convId, 0, time() + 90), // lấy hết lịch sử
             'shopee' => CsShopee::fetchMessages(Shopee::freshShop((int) $account), $c, 5),
             'facebook' => CsFacebook::fetchMessages(Facebook::page($account) ?? throw new RuntimeException('Trang Facebook chưa kết nối.'), $c, 5),
         };
