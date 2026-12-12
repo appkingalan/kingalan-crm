@@ -128,6 +128,7 @@ return [
             'Bấm "Thêm sản phẩm": mã SKU (không trùng), tên, thương hiệu, giá bán lẻ, giá sỉ, giá vốn, tồn tối thiểu, mã SKU trên TikTok/Shopee.',
             'Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.',
             'Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).',
+            'Bấm "Lấy SKU từ TikTok Shop" ở danh sách sản phẩm: mọi SKU trên TikTok Shop (trừ SKU đã xoá) được thêm vào, giá vốn để trống để anh nhập dần; sản phẩm đã có chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống, không ghi đè. Mỗi lần đồng bộ TikTok Shop cũng tự thêm SKU mới.',
             'Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.',
         ],
         'auto' => ['Top sản phẩm và doanh thu theo thương hiệu tự tính từ các dòng sản phẩm trong đơn hàng (12 tháng, trừ đơn huỷ).'],
