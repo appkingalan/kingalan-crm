@@ -15,12 +15,13 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau'], tru
     if ($page === 'kol-anh') { // ảnh đại diện creator đã tải về máy chủ
         $p = TikTokCreators::profiles([(string) ($_GET['u'] ?? '')]);
         $p = $p ? reset($p) : null;
-        $path = $p && $p['avatar_file'] !== '' ? Records::uploadDir() . '/' . $p['avatar_file'] : '';
+        $path = $p && str_starts_with((string) $p['avatar_file'], 'creators/') ? Records::uploadDir() . '/' . $p['avatar_file'] : '';
         if ($path === '' || !is_file($path) || !str_starts_with((string) realpath($path), (string) realpath(Records::uploadDir()))) {
             http_response_code(404);
             exit;
         }
-        header('Content-Type: image/jpeg');
+        $info = @getimagesize($path);
+        header('Content-Type: ' . (is_array($info) && str_starts_with((string) ($info['mime'] ?? ''), 'image/') ? $info['mime'] : 'image/jpeg'));
         header('Content-Length: ' . filesize($path));
         header('Cache-Control: private, max-age=604800');
         header('X-Content-Type-Options: nosniff');

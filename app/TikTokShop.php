@@ -512,9 +512,17 @@ final class TikTokShop
             }
         }
         try {
-            $out['aff_creators'] = self::db()->query("SELECT COUNT(*) total, SUM(avatar_url <> '') has_url, SUM(avatar_file <> '') has_file, SUM(market_at > 0) looked_up FROM tiktok_aff_creators")->fetch();
-            $out['aff_avatar_sample'] = self::db()->query("SELECT username, LEFT(avatar_url, 80) url, avatar_file FROM tiktok_aff_creators WHERE avatar_url <> '' LIMIT 3")->fetchAll();
-        } catch (Throwable) {
+            $out['aff_creators'] = self::db()->query("SELECT COUNT(*) total, SUM(avatar_url <> '') has_url, SUM(avatar_file LIKE 'creators/%') has_file, SUM(avatar_file = '!') failed, SUM(market_at > 0) looked_up FROM tiktok_aff_creators")->fetch();
+            $u = (string) (self::db()->query("SELECT avatar_url FROM tiktok_aff_creators WHERE avatar_url <> '' ORDER BY updated_at DESC LIMIT 1")->fetchColumn() ?: '');
+            if ($u !== '') { // thử tải 1 ảnh để biết vì sao chưa có ảnh
+                $ch = curl_init($u);
+                curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 15, CURLOPT_USERAGENT => 'KingAlanCRM/1.0']);
+                $data = curl_exec($ch);
+                $out['aff_avatar_try'] = ['http' => curl_getinfo($ch, CURLINFO_HTTP_CODE), 'type' => curl_getinfo($ch, CURLINFO_CONTENT_TYPE),
+                    'bytes' => is_string($data) ? strlen($data) : 0, 'error' => curl_error($ch), 'dir_ok' => Records::ensureDir(Records::uploadDir() . '/creators')];
+                curl_close($ch);
+            }
+                    } catch (Throwable) {
         }
         try {
             $sb = self::call('POST', '/affiliate_seller/202508/sample_applications/search', ['page_size' => 1], $tk, $c, []);

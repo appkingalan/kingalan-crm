@@ -154,25 +154,34 @@ final class TikTokCreators
         return array_column($rows, null, 'username');
     }
 
-    /** Link ảnh đại diện để hiện trên trang (ảnh đã tải về), rỗng nếu chưa có. */
+    /** Link ảnh đại diện: ảnh đã tải về máy chủ, chưa có thì dùng tạm link TikTok (còn hạn), rỗng nếu không có. */
     public static function avatar(?array $p): string
     {
-        if (!$p || ($p['avatar_file'] ?? '') === '' || !is_file(Records::uploadDir() . '/' . $p['avatar_file'])) {
+        if (!$p) {
             return '';
         }
-        return url('kol-anh', ['u' => $p['username'], 'v' => substr(md5((string) $p['avatar_file']), 0, 6)]);
+        $f = (string) ($p['avatar_file'] ?? '');
+        if (str_starts_with($f, 'creators/') && is_file(Records::uploadDir() . '/' . $f)) {
+            return url('kol-anh', ['u' => $p['username'], 'v' => substr(md5($f), 0, 6)]);
+        }
+        $u = (string) ($p['avatar_url'] ?? '');
+        return str_starts_with($u, 'https://') ? $u : '';
     }
 
-    /** Thẻ ảnh tròn (ảnh thật hoặc chữ cái đầu). */
+    /** Thẻ ảnh tròn (ảnh thật; ảnh lỗi hoặc chưa có thì chữ cái đầu). */
     public static function avatarHtml(?array $p, string $username, int $size = 34): string
     {
         $src = self::avatar($p);
         $st = 'width:' . $size . 'px;height:' . $size . 'px;border-radius:50%;flex:none;object-fit:cover;vertical-align:middle;border:1px solid rgba(242,195,81,.45)';
-        if ($src !== '') {
-            return '<img src="' . e($src) . '" alt="" loading="lazy" style="' . $st . '">';
-        }
         $ch = mb_strtoupper(mb_substr(ltrim($username, '@') ?: '?', 0, 1));
-        return '<span style="' . $st . ';display:inline-flex;align-items:center;justify-content:center;background:rgba(242,195,81,.12);color:#f2c351;font-weight:700;font-size:' . (int) ($size * .42) . 'px">' . e($ch) . '</span>';
+        $span = '<span style="' . $st . ';display:inline-flex;align-items:center;justify-content:center;background:rgba(242,195,81,.12);color:#f2c351;font-weight:700;font-size:' . (int) ($size * .42) . 'px">' . e($ch) . '</span>';
+        if ($src === '') {
+            return $span;
+        }
+        // Ảnh lỗi (link TikTok hết hạn): ẩn ảnh, hiện chữ cái đầu
+        return '<img src="' . e($src) . '" alt="" loading="lazy" referrerpolicy="no-referrer" style="' . $st . '"'
+            . ' onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'">'
+            . str_replace(';display:inline-flex;', ';display:none;', $span);
     }
 
     /** Tìm creator trên Creator Marketplace theo username, lấy đúng người trùng tên. */
@@ -212,22 +221,20 @@ final class TikTokCreators
         self::upsertCreator($username, $set);
     }
 
-    /** Ảnh đại diện: tải ảnh mới về máy chủ (link TikTok hết hạn sau vài ngày). */
+    /** Ảnh đại diện: tải ảnh về máy chủ (link TikTok hết hạn sau vài ngày). Tải lỗi thì đánh dấu '!' và thử lại sau các ảnh mới. */
     private static function syncAvatars(int $deadline, int $max = 25): int
     {
         $n = 0;
-        foreach (self::q("SELECT username, avatar_url, avatar_file FROM tiktok_aff_creators WHERE avatar_url <> '' ORDER BY avatar_file = '' DESC, updated_at DESC LIMIT 200") as $r) {
-            if ($n >= $max || time() > $deadline - 4) {
+        $rows = self::q("SELECT username, avatar_url, avatar_file FROM tiktok_aff_creators WHERE avatar_url <> '' AND avatar_file NOT LIKE 'creators/%'
+            ORDER BY avatar_file = '' DESC, updated_at DESC LIMIT " . (int) $max);
+        foreach ($rows as $r) {
+            if (time() > $deadline - 4) {
                 break;
             }
             $rel = 'creators/' . sha1((string) strtok((string) $r['avatar_url'], '?')) . '.jpg';
-            if ($r['avatar_file'] === $rel && is_file(Records::uploadDir() . '/' . $rel)) {
-                continue;
-            }
-            $n++;
-            if (is_file(Records::uploadDir() . '/' . $rel) || ProductImages::download((string) $r['avatar_url'], Records::uploadDir() . '/' . $rel)) {
-                self::db()->prepare('UPDATE tiktok_aff_creators SET avatar_file = ? WHERE username = ?')->execute([$rel, $r['username']]);
-            }
+            $ok = is_file(Records::uploadDir() . '/' . $rel) || ProductImages::download((string) $r['avatar_url'], Records::uploadDir() . '/' . $rel);
+            self::db()->prepare('UPDATE tiktok_aff_creators SET avatar_file = ? WHERE username = ?')->execute([$ok ? $rel : '!', $r['username']]);
+            $n += $ok ? 1 : 0;
         }
         return $n;
     }
@@ -516,6 +523,9 @@ final class TikTokCreators
                 $s['errors']['_at_' . $key] = time() - max(0, $every - 1800); // lỗi: thử lại sau ~30 phút
             }
         };
+        if (time() < $deadline - 10) {
+            $out['avatars'] = self::syncAvatars(min($deadline, time() + 25));
+        }
         $run('inbox', 0, function () use ($shop, $deadline, &$out) {
             $r = self::syncInbox($shop, $deadline);
             $out['convs'] = $r['convs'];
@@ -537,9 +547,6 @@ final class TikTokCreators
         $run('products', 3600, function () use ($shop, $deadline, &$out) {
             $out['products'] = self::syncProducts($shop, $deadline);
         });
-        if (time() < $deadline - 6) {
-            $out['avatars'] = self::syncAvatars($deadline);
-        }
         return $out;
     }
 }
