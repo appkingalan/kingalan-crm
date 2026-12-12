@@ -289,7 +289,9 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5p
 .room:hover .room-floor, .room.hover .room-floor, .room.selected .room-floor { filter: brightness(1.06) saturate(1.2); }
 .npc.clickable { cursor: pointer; }
 .npc.clickable:hover { filter: drop-shadow(0 0 5px #ffd36b); }
-.npc-body { animation: idle 3.2s ease-in-out infinite; transform-box: fill-box; }
+/* hiệu năng: không chạy hoạt ảnh vô hạn trên mọi nhân vật/cây/đèn (mỗi hoạt ảnh bắt trình duyệt vẽ lại cả cảnh SVG mỗi khung hình) */
+.npc-body { transform-box: fill-box; }
+.npc.me:not(.walking) .npc-body { animation: idle 3.2s ease-in-out infinite; }
 @keyframes idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.9px); } }
 .walker .npc-body, .me.walking .npc-body { animation: none; }
 .walker, .me.walking .me-body { animation: bob .42s ease-in-out infinite; }
@@ -301,10 +303,6 @@ code { background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5p
 @keyframes marker { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .flag { animation: wave 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 50%; }
 @keyframes wave { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(3deg) scaleX(.96); } }
-.leaves { animation: sway 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.2deg); } }
-.lamp-glow { animation: lamp 3s ease-in-out infinite; }
-@keyframes lamp { 0%, 100% { opacity: .55; } 50% { opacity: .85; } }
 
 /* widget nổi trên văn phòng */
 .widget {

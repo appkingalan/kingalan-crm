@@ -179,6 +179,36 @@
   const tint = el('rect', { x: -6000, y: -2500, width: 12000, height: 6000, fill: '#0a1430', opacity: 0, class: 'daylight-tint', 'pointer-events': 'none' }, layerFx);
   const layerLife = el('g', { 'pointer-events': 'none' }, world); // chim bay, cá nhảy
 
+
+  // Hào quang mềm bằng gradient thay cho bộ lọc làm mờ (feGaussianBlur rất nặng khi vẽ lại)
+  const defsEl = svg.querySelector('defs') || el('defs', {}, svg);
+  const glowGrads = {};
+  function glowFill(color, solid) {
+    const id = 'gg-' + color.replace('#', '') + '-' + Math.round(solid * 100);
+    if (!glowGrads[id]) {
+      const g = el('radialGradient', { id, cx: '.5', cy: '.5', r: '.5' }, defsEl);
+      el('stop', { offset: 0, 'stop-color': color }, g);
+      el('stop', { offset: solid.toFixed(3), 'stop-color': color }, g);
+      el('stop', { offset: 1, 'stop-color': color, 'stop-opacity': 0 }, g);
+      glowGrads[id] = 1;
+    }
+    return `url(#${id})`;
+  }
+  /** Hình tròn/elip phát sáng: blur = độ mờ cũ (px). */
+  function softBlob(tag, a, blur, parent) {
+    const grow = blur * 2;
+    const at = { ...a };
+    const r0 = tag === 'circle' ? a.r : Math.min(a.rx, a.ry);
+    if (tag === 'circle') at.r = a.r + grow; else { at.rx = a.rx + grow; at.ry = a.ry + grow; }
+    at.fill = glowFill(a.fill, Math.max(0, (r0 - blur) / (r0 + grow)));
+    return el(tag, at, parent);
+  }
+  /** Nét phát sáng: 3 nét chồng, rộng dần, mờ dần. */
+  function softStroke(tag, a, parent) {
+    const w = +a['stroke-width'], o = +(a.opacity ?? 1);
+    [[1.9, 0.2], [1.4, 0.3], [1, 0.45]].forEach(([k, op]) => el(tag, { ...a, opacity: (o * op).toFixed(3), 'stroke-width': (w * k).toFixed(1) }, parent));
+  }
+
   const C = {
     skin: '#f9dcc4', hair: '#231b17', shirt: '#f7f8fb', pants: '#1b1e27', suit: '#191d29',
     green1: '#2f6f3b', green2: '#3f8a46', green3: '#56a85a', green4: '#7cc66a', pink1: '#ff9ec7', pink2: '#ffc2dc', pink3: '#f27aae',
@@ -201,12 +231,19 @@
     const g = layerBack;
     el('rect', { x: -5200, y: -1800, width: 10400, height: 2400, fill: 'url(#g-sky)' }, g);
     SKY.stars = el('g', {}, g);
-    for (let k = 0; k < 260; k++) el('circle', { cx: -4200 + rnd() * 8400, cy: -1500 + rnd() * 1650, r: 0.8 + rnd() * 2.2, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, SKY.stars);
+    { // 260 ngôi sao gộp thành 4 nét theo độ sáng (nhẹ hơn 260 hình tròn riêng)
+      const buckets = [[], [], [], []];
+      for (let k = 0; k < 260; k++) {
+        const cx = -4200 + rnd() * 8400, cy = -1500 + rnd() * 1650, r = 0.8 + rnd() * 2.2, o = rnd();
+        buckets[Math.min(3, Math.floor(o * 4))].push(`M${(cx - r).toFixed(1)} ${cy.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0Z`);
+      }
+      buckets.forEach((b, i) => b.length && el('path', { d: b.join(''), fill: '#fff', opacity: (0.25 + (i + 0.5) * 0.15).toFixed(3) }, SKY.stars));
+    }
     SKY.moon = el('g', { transform: 'translate(-1050,-150)' }, g);
-    el('circle', { cx: 0, cy: 0, r: 120, fill: '#fff1c4', opacity: 0.12, filter: 'url(#f-soft)' }, SKY.moon);
+    softBlob('circle', { cx: 0, cy: 0, r: 120, fill: '#fff1c4', opacity: 0.12 }, 10, SKY.moon);
     el('circle', { cx: 0, cy: 0, r: 40, fill: '#fff6dc', opacity: 0.95 }, SKY.moon);
     SKY.sun = el('g', { transform: 'translate(900,-200)', opacity: 0 }, g);
-    el('circle', { cx: 0, cy: 0, r: 190, fill: '#ffd36b', opacity: 0.25, filter: 'url(#f-soft)' }, SKY.sun);
+    softBlob('circle', { cx: 0, cy: 0, r: 190, fill: '#ffd36b', opacity: 0.25 }, 10, SKY.sun);
     el('circle', { cx: 0, cy: 0, r: 56, fill: '#fff3c4' }, SKY.sun);
     el('circle', { cx: 0, cy: 0, r: 46, fill: '#ffe08a' }, SKY.sun);
     SKY.clouds = el('g', { opacity: 0 }, g);
@@ -241,7 +278,7 @@
     el('path', { d: 'M1100,90 L1230,10 L1420,40 L1360,80 L1230,60 Z', fill: '#2a3d5e' }, g);
     const fall = el('g', { class: 'waterfall' }, g);
     [[1270, 18], [1318, 14], [1360, 10]].forEach(([x, w]) => el('rect', { x, y: 60, width: w, height: 360, fill: '#cfe9ff', opacity: 0.75 }, fall));
-    el('ellipse', { cx: 1320, cy: 420, rx: 120, ry: 26, fill: '#e6f4ff', opacity: 0.35, filter: 'url(#f-glow)' }, g);
+    softBlob('ellipse', { cx: 1320, cy: 420, rx: 120, ry: 26, fill: '#e6f4ff', opacity: 0.35 }, 3, g);
     // chùa
     const pg = el('g', { transform: 'translate(1470,40)' }, g);
     [[0, 70, 46], [-26, 54, 36], [-48, 40, 26]].forEach(([y, w, h]) => {
@@ -262,7 +299,7 @@
   // =====================================================================
   (function ground() {
     const g = layerBase;
-    el('polygon', { points: pts([[0, 0, -0.9], [W, 0, -0.9], [W, D, -0.9], [0, D, -0.9]]), fill: '#000', opacity: 0.5, filter: 'url(#f-soft)', transform: 'translate(0,30)' }, g);
+    { const sh = pts([[0, 0, -0.9], [W, 0, -0.9], [W, D, -0.9], [0, D, -0.9]]); [[14, 0.2], [24, 0.2], [34, 0.16], [44, 0.1]].forEach(([dy, o]) => el('polygon', { points: sh, fill: '#000', opacity: o, transform: `translate(0,${dy})` }, g)); }
     box(g, 0, 0, -0.7, W, D, 0.7, '#b9a37f', { top: 'url(#g-ground)', left: '#6d5b43', right: '#54452f', solid: false });
     // gạch lát
     const lines = el('g', { stroke: '#a8916c', 'stroke-width': 1.2, opacity: 0.35 }, g);
@@ -283,7 +320,7 @@
 
   function goldLine(parent, list, width = 3) {
     const p = list.map((q) => iso(q[0], q[1], q[2] || 0).map((n) => n.toFixed(1)).join(',')).join(' ');
-    el('polyline', { points: p, fill: 'none', stroke: '#ffcf5a', 'stroke-width': width * 2.6, opacity: 0.42, filter: 'url(#f-glow)', 'stroke-linejoin': 'round' }, parent);
+    softStroke('polyline', { points: p, fill: 'none', stroke: '#ffcf5a', 'stroke-width': width * 2.6, opacity: 0.42, 'stroke-linejoin': 'round' }, parent);
     el('polyline', { points: p, fill: 'none', stroke: '#ffe7a3', 'stroke-width': width * 0.7, 'stroke-linejoin': 'round' }, parent);
   }
 
@@ -345,7 +382,7 @@
     box(g, x - 0.05, y + 0.22, 0.68, 0.1, 0.08, 0.16, '#2a2d35', { solid: false });
     box(g, x - 0.33, y + 0.2, 0.82, 0.66, 0.06, 0.42, '#20232b', { solid: false, top: '#2b2f38' });
     const [gx, gy] = iso(x, y + 0.2, 1.05);
-    el('ellipse', { cx: gx, cy: gy, rx: 16, ry: 8, fill: '#59c3ff', opacity: 0.22, filter: 'url(#f-glow)' }, g);
+    softBlob('ellipse', { cx: gx, cy: gy, rx: 16, ry: 8, fill: '#59c3ff', opacity: 0.22 }, 3, g);
     box(g, x + 0.32, y + 0.45, 0.68, 0.26, 0.16, 0.02, '#cfd3da', { solid: false });
     if (opt.lamp) { const [lx, ly] = iso(x - w / 2 + 0.2, y + 0.3, 0.68); el('rect', { x: lx - 1, y: ly - 14, width: 2, height: 14, fill: '#e7b64a' }, g); el('circle', { cx: lx, cy: ly - 15, r: 4, fill: '#ffe08a' }, g); }
     return g;
@@ -379,7 +416,7 @@
     box(g, x - 0.08, y - 0.08, 0, 0.16, 0.16, h, '#2a2d35');
     box(g, x - 0.17, y - 0.17, h, 0.34, 0.34, 0.34, '#f4c45a', { top: '#3a2a12', left: '#ffe3a0', right: '#f0b54a', solid: false });
     const [cx, cy] = iso(x, y, h + 0.17);
-    el('circle', { cx, cy, r: 16, fill: '#ffd36b', opacity: 0.5, filter: 'url(#f-glow)', class: 'lamp-glow' }, g);
+    el('circle', { cx, cy, r: 22, fill: 'url(#g-lamp)', class: 'lamp-glow' }, g);
     return g;
   }
   function wallScreen(parent, plane, x, y, z, w, h, kind) {
@@ -576,7 +613,7 @@
     const sg = el('g', { class: 'hq-sign', transform: `translate(${sx},${sy})` }, g);
     el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'url(#g-sign)', stroke: '#e7b64a', 'stroke-width': 6, 'stroke-linejoin': 'round' }, sg);
     el('path', { d: 'M-190,-14 L-190,-160 L0,-278 L190,-160 L190,-14 Z', fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.5, opacity: 0.6 }, sg);
-    el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'none', stroke: '#ffcf5a', 'stroke-width': 16, opacity: 0.35, filter: 'url(#f-glow)' }, sg);
+    softStroke('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'none', stroke: '#ffcf5a', 'stroke-width': 16, opacity: 0.35 }, sg);
     // logo chính thức KING ALAN GROUP (bản cho nền tối)
     el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: -85, y: -208, width: 170, height: 167, preserveAspectRatio: 'xMidYMid meet' }, sg);
   })();
@@ -585,12 +622,12 @@
   (() => {
     const g = drawable(2, 'wing-sign');
     const p = planeX(g, 2.001, 23.5, 5.6);
-    el('rect', { x: -6, y: -6, width: 532, height: 242, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35, filter: 'url(#f-glow)' }, p);
+    softStroke('rect', { x: -6, y: -6, width: 532, height: 242, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35 }, p);
     el('rect', { x: 0, y: 0, width: 520, height: 230, rx: 10, fill: '#fbf8f2', stroke: '#e7b64a', 'stroke-width': 8 }, p);
     el('image', { href: DATA.assets.qpLogo, x: 160, y: 14, width: 200, height: 202, preserveAspectRatio: 'xMidYMid meet' }, p);
     const g2 = drawable(2.1, 'wing-sign');
     const p2 = planeY(g2, 26, 2.001, 5.6);
-    el('rect', { x: -6, y: -6, width: 652, height: 212, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35, filter: 'url(#f-glow)' }, p2);
+    softStroke('rect', { x: -6, y: -6, width: 652, height: 212, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35 }, p2);
     el('rect', { x: 0, y: 0, width: 640, height: 200, rx: 10, fill: '#fbf8f2', stroke: '#e7b64a', 'stroke-width': 8 }, p2);
     el('image', { href: DATA.assets.farmLogo, x: 40, y: 58, width: 560, height: 82, preserveAspectRatio: 'xMidYMid meet' }, p2);
     // khung đỡ biển
@@ -676,9 +713,9 @@
       const [rx, ry] = iso(38, 7.5, 0);
       el('line', { x1: rx, y1: ry, x2: rx, y2: ry - 70, stroke: '#222', 'stroke-width': 3 }, g);
       el('circle', { cx: rx, cy: ry - 84, r: 16, fill: 'none', stroke: '#fff4f9', 'stroke-width': 5 }, g);
-      el('circle', { cx: rx, cy: ry - 84, r: 26, fill: '#ff8fe1', opacity: 0.35, filter: 'url(#f-glow)' }, g);
+      softBlob('circle', { cx: rx, cy: ry - 84, r: 26, fill: '#ff8fe1', opacity: 0.35 }, 3, g);
     });
-    item(r, 0, (g) => { const [cx, cy] = iso(36.2, 6, 0.12); el('ellipse', { cx, cy, rx: 150, ry: 75, fill: '#b14bff', opacity: 0.22, filter: 'url(#f-glow)' }, g); });
+    item(r, 0, (g) => { const [cx, cy] = iso(36.2, 6, 0.12); softBlob('ellipse', { cx, cy, rx: 150, ry: 75, fill: '#b14bff', opacity: 0.22 }, 3, g); });
     flushRoom(r);
   })();
   (() => { // Data & AI
@@ -732,10 +769,10 @@
     const base = el('g', {}, layerBase);
     // vòng sáng đồng tâm trên nền sân
     const p = planeZ(base, PLAZA.cx - 6.5, PLAZA.cy - 6.5, 0);
-    el('circle', { cx: 650, cy: 650, r: 700, fill: '#ffd27a', opacity: 0.18, filter: 'url(#f-soft)' }, p);
+    softBlob('circle', { cx: 650, cy: 650, r: 700, fill: '#ffd27a', opacity: 0.18 }, 10, p);
     el('circle', { cx: 650, cy: 650, r: 650, fill: '#f3e7d0', opacity: 0.75 }, p);
     [640, 520, 400, 260].forEach((rr, k) => {
-      el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffb935', 'stroke-width': 34, opacity: 0.45, filter: 'url(#f-glow)' }, p);
+      softStroke('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffb935', 'stroke-width': 34, opacity: 0.45 }, p);
       el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffe7a3', 'stroke-width': k === 0 ? 8 : 5 }, p);
     });
     // bục cột cờ tròn 3 tầng
@@ -943,15 +980,21 @@
 
   // ---- Sắp xếp độ sâu ----
   drawables.sort((a, b) => a.key - b.key).forEach((d) => layerObj.appendChild(d.g));
+  const dk = (n) => { if (n._k === undefined) { const v = parseFloat(n.dataset.key); n._k = Number.isNaN(v) ? -Infinity : v; } return n._k; };
   function placeDynamic(a) {
     const key = a.x + a.y + (a.pose === 'sit' ? 0 : 0.02);
     const inRoom = rooms.find((r) => roomContains(r.def, a.x, a.y));
     const container = inRoom ? inRoom.content : layerObj;
     const node = a.g;
-    node.dataset.key = key;
-    let before = null;
-    for (const n of container.children) { if (n !== node && parseFloat(n.dataset.key) > key) { before = n; break; } }
-    if (node.parentNode !== container || (node.nextSibling !== before && node !== before)) container.insertBefore(node, before);
+    node._k = key;
+    // chỉ di chuyển nút trong DOM khi thứ tự độ sâu thật sự đổi (tránh dựng lại cây mỗi khung hình)
+    const prev = node.previousElementSibling, next = node.nextElementSibling;
+    const inOrder = node.parentNode === container && (!prev || dk(prev) <= key) && (!next || dk(next) >= key);
+    if (!inOrder) {
+      let before = null;
+      for (const n of container.children) { if (n !== node && dk(n) > key) { before = n; break; } }
+      container.insertBefore(node, before);
+    }
     const [sx, sy] = iso(a.x, a.y, a.pose === 'sit' ? 0.42 : a.inWater ? -0.7 : 0);
     node.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
   }
@@ -1705,6 +1748,100 @@
     if (popAgent) positionPop();
     requestAnimationFrame(tick);
   }
+
+  // =====================================================================
+  // HIỆU NĂNG: gộp các hình tĩnh liền kề cùng màu thành 1 <path>
+  // (hình ảnh y hệt, nhưng trình duyệt có ít mục phải vẽ lại mỗi khung hình hơn nhiều)
+  // =====================================================================
+  (function mergeStatic() {
+    const GEO = { line: ['x1', 'y1', 'x2', 'y2'], circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'], rect: ['x', 'y', 'width', 'height'], polygon: ['points'], polyline: ['points'], path: ['d'] };
+    const SKIP_IN = /\b(npc|waterfall|flag|bird|fish|rod|swim|koi|lamp-glow|move-marker)\b/;
+    const n2 = (v) => +(+v).toFixed(2);
+    function toD(n) {
+      const a = (k) => n2(n.getAttribute(k) || 0);
+      switch (n.tagName) {
+        case 'line': return `M${a('x1')} ${a('y1')}L${a('x2')} ${a('y2')}`;
+        case 'circle': { const r = a('r'); return r > 0 ? `M${n2(a('cx') - r)} ${a('cy')}a${r} ${r} 0 1 0 ${n2(2 * r)} 0a${r} ${r} 0 1 0 ${n2(-2 * r)} 0Z` : ''; }
+        case 'ellipse': { const rx = a('rx'), ry = a('ry'); return rx > 0 && ry > 0 ? `M${n2(a('cx') - rx)} ${a('cy')}a${rx} ${ry} 0 1 0 ${n2(2 * rx)} 0a${rx} ${ry} 0 1 0 ${n2(-2 * rx)} 0Z` : ''; }
+        case 'rect': { if (n.hasAttribute('rx') || n.hasAttribute('ry')) return null; const w = a('width'), h = a('height'); return `M${a('x')} ${a('y')}h${w}v${h}h${n2(-w)}Z`; }
+        case 'polygon': case 'polyline': { const p = (n.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number); if (p.length < 4 || p.length % 2) return null; let d = `M${n2(p[0])} ${n2(p[1])}`; for (let i = 2; i < p.length; i += 2) d += `L${n2(p[i])} ${n2(p[i + 1])}`; return n.tagName === 'polygon' ? d + 'Z' : d; }
+        case 'path': { const d = (n.getAttribute('d') || '').trim(); return /^M/.test(d) ? d : null; }
+      }
+      return null;
+    }
+    function sig(n) {
+      const geo = GEO[n.tagName];
+      if (!geo || n.firstElementChild || n.id || n.hasAttribute('class') || n.hasAttribute('transform') || n.hasAttribute('filter') || n.hasAttribute('style') || n.hasAttribute('clip-path') || n.hasAttribute('mask')) return null;
+      const at = [];
+      for (const x of n.attributes) { if (!geo.includes(x.name)) at.push(x.name + '=' + x.value); }
+      const str = at.sort().join(';');
+      if (/url\(|data-|marker/.test(str)) return null;
+      // hình trong suốt chồng lên nhau sẽ đổi màu khi gộp → chỉ gộp đường kẻ
+      const translucent = /(^|;)(opacity|fill-opacity|stroke-opacity)=(0?\.\d|0;)|rgba\(/.test(str + ';');
+      if (translucent && n.tagName !== 'line') return null;
+      return (n.tagName === 'line' ? 'L|' : 'S|') + str;
+    }
+    function walk(parent) {
+      if (parent.getAttribute && SKIP_IN.test(parent.getAttribute('class') || '')) return;
+      let run = [], runSig = null;
+      const flush = () => {
+        if (run.length > 1) {
+          const ds = run.map(toD);
+          if (ds.every((d) => d !== null)) {
+            const p = document.createElementNS(NS, 'path');
+            for (const x of run[0].attributes) if (!GEO[run[0].tagName].includes(x.name)) p.setAttribute(x.name, x.value);
+            p.setAttribute('d', ds.join(''));
+            parent.insertBefore(p, run[0]);
+            run.forEach((n) => n.remove());
+          }
+        }
+        run = []; runSig = null;
+      };
+      for (const c of [...parent.children]) {
+        const sg = sig(c);
+        if (sg && sg === runSig) run.push(c);
+        else { flush(); if (sg) { run = [c]; runSig = sg; } else if (c.tagName === 'g' || c.tagName === 'svg') walk(c); }
+      }
+      flush();
+    }
+    [layerBack, layerBase, layerObj].forEach(walk);
+  })();
+
+  // =====================================================================
+  // HIỆU NĂNG: mỗi món nội thất / cây / đèn tĩnh → 1 ảnh vector (SVG) duy nhất.
+  // Vẫn là vector (nét ở mọi mức zoom) nhưng trình duyệt chỉ phải xử lý ~130 ảnh thay vì ~3.000 hình mỗi khung hình.
+  // Nhân vật vẫn chen đúng thứ tự trước/sau đồ vật vì ảnh giữ nguyên khoá độ sâu.
+  // =====================================================================
+  (function bakeStatic() {
+    if (!window.Blob || !window.URL || !URL.createObjectURL || !window.XMLSerializer) return;
+    const SKIP = /\b(npc|flag|flag-area|waterfall|koi|hq-sign|wing-sign|tower|room)\b/;
+    const defs = new XMLSerializer().serializeToString(defsEl);
+    const ser = new XMLSerializer();
+    const list = [];
+    rooms.forEach((r) => { for (const c of r.content.children) list.push(c); });
+    for (const c of layerObj.children) list.push(c);
+    list.forEach((g) => {
+      if (g.tagName !== 'g' || g.hasAttribute('transform') || SKIP.test(g.getAttribute('class') || '')) return;
+      if (g.querySelector('text,image,use,foreignObject,[class~="npc"],[class~="flag"],[class~="waterfall"]')) return;
+      if (g.querySelectorAll('*').length < 6) return; // món quá nhỏ: giữ nguyên
+      let bb; try { bb = g.getBBox(); } catch (e) { return; }
+      if (!bb.width || !bb.height) return;
+      const pad = 18, x = Math.floor(bb.x - pad), y = Math.floor(bb.y - pad), w = Math.ceil(bb.width + pad * 2), h = Math.ceil(bb.height + pad * 2);
+      const src = `<svg xmlns="${NS}" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}" shape-rendering="geometricPrecision">${defs}${ser.serializeToString(g)}</svg>`;
+      const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+      const im = document.createElementNS(NS, 'image');
+      im.setAttribute('x', x); im.setAttribute('y', y); im.setAttribute('width', w); im.setAttribute('height', h);
+      im.setAttribute('preserveAspectRatio', 'none');
+      im.setAttribute('pointer-events', 'none');
+      im.setAttribute('class', 'baked');
+      if (g.dataset.key !== undefined) im.dataset.key = g.dataset.key;
+      im.setAttribute('href', url);
+      // chỉ thay khi ảnh đã sẵn sàng → không nháy hình
+      const pre = new Image();
+      pre.src = url;
+      (pre.decode ? pre.decode() : Promise.resolve()).then(() => { if (g.parentNode) g.parentNode.replaceChild(im, g); }).catch(() => URL.revokeObjectURL(url));
+    });
+  })();
 
   fit();
   // ?u=<username>: đưa camera tới nhân sự đó (dùng từ trang hồ sơ)
