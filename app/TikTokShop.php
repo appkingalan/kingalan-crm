@@ -624,7 +624,8 @@ final class TikTokShop
         }
         try { // sản phẩm mở affiliate: trang 1 và trang 2
             $pg = self::call('POST', '/affiliate_seller/202405/open_collaborations/products/search', ['page_size' => 20], $tk, $c, []);
-            $out['aff_products'] = ['n' => count($pg['products'] ?? []), 'next' => (string) ($pg['next_page_token'] ?? '')];
+            $out['aff_products'] = ['n' => count($pg['products'] ?? []), 'next' => (string) ($pg['next_page_token'] ?? ''),
+                'commission' => array_slice(array_map(static fn ($x) => $x['commission'] ?? null, $pg['products'] ?? []), 0, 20)];
             if (($pg['next_page_token'] ?? '') !== '') {
                 $pg2 = self::call('POST', '/affiliate_seller/202405/open_collaborations/products/search', ['page_size' => 20, 'page_token' => $pg['next_page_token']], $tk, $c, []);
                 $out['aff_products']['page2'] = count($pg2['products'] ?? []);
