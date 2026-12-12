@@ -181,7 +181,9 @@ final class TikTokAffiliate
         $s = self::state($shopId);
         $out = ['orders' => 0, 'samples' => 0, 'targets' => 0, 'done' => true];
         try {
-            [$out['orders'], $out['done']] = self::syncOrders($shop, $s, $deadline);
+            // Đơn affiliate (backfill / quét lại 60 ngày) chỉ dùng ~40% thời gian, phần còn lại cho mẫu thử, tin nhắn, sản phẩm
+            $oDeadline = min($deadline, time() + max(20, (int) (($deadline - time()) * 0.4)));
+            [$out['orders'], $out['done']] = self::syncOrders($shop, $s, $oDeadline);
             unset($s['errors']['orders']);
         } catch (TikTokShopError $e) {
             if (self::transient($e->getMessage())) {
