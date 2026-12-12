@@ -187,6 +187,10 @@ final class TikTokShop
             if (!$pdo->query("SHOW COLUMNS FROM tiktok_products LIKE 'image_thumb'")->fetch()) {
                 $pdo->exec("ALTER TABLE tiktok_products ADD COLUMN image_thumb VARCHAR(1000) NOT NULL DEFAULT ''"); // ảnh nhỏ TikTok cho danh sách
             }
+            if (!$pdo->query("SHOW COLUMNS FROM tiktok_orders LIKE 'gmv'")->fetch()) {
+                // GMV như Seller Center = giá gốc sản phẩm - giảm giá của shop (chưa trừ giảm giá sàn, không gồm phí ship)
+                $pdo->exec('ALTER TABLE tiktok_orders ADD COLUMN gmv DECIMAL(15,2) NULL, ADD COLUMN platform_discount DECIMAL(15,2) NULL');
+            }
             self::$tablesReady = true;
         }
         return $pdo;
@@ -449,6 +453,13 @@ final class TikTokShop
                 error_log('TikTok images: ' . $e->getMessage());
             }
         }
+        if (time() < $deadline - 12) {
+            try {
+                $trace['gmv_backfill'] = self::backfillGmv($shop, min($deadline - 8, $share(0.25)));
+            } catch (Throwable $e) {
+                error_log('TikTok gmv backfill: ' . $e->getMessage());
+            }
+        }
         // Tiền về ví (Finance API): lỗi (VD chưa có quyền Finance) không làm hỏng đồng bộ đơn, chỉ ghi lại để trang báo.
         $fin = 0;
         if ($done && time() < $deadline - 8) {
@@ -491,11 +502,11 @@ final class TikTokShop
     {
         $db = self::db();
         $out = ['tz' => date_default_timezone_get(), 'days' => []];
-        $st = $db->prepare('SELECT order_status, total_amount, items_json, paid_time FROM tiktok_orders WHERE shop_id = ? AND create_time >= ? AND create_time < ?');
+        $st = $db->prepare('SELECT order_status, total_amount, items_json, paid_time, gmv, platform_discount FROM tiktok_orders WHERE shop_id = ? AND create_time >= ? AND create_time < ?');
         for ($i = 0; $i < $days; $i++) {
             $d0 = strtotime('today') - $i * 86400;
             $st->execute([$shopId, $d0, $d0 + 86400]);
-            $r = ['all' => 0, 'paid' => 0, 'not_cancel' => 0, 'cancel' => 0, 'unpaid' => 0, 'paid_amount' => 0, 'paid_items' => 0, 'nc_amount' => 0, 'qty_paid' => 0];
+            $r = ['all' => 0, 'paid' => 0, 'not_cancel' => 0, 'cancel' => 0, 'unpaid' => 0, 'paid_amount' => 0, 'paid_items' => 0, 'nc_amount' => 0, 'qty_paid' => 0, 'zero' => 0, 'gmv_null' => 0, 'gmv_all' => 0, 'gmv_nc' => 0, 'gmv_no_unpaid' => 0, 'plat_disc' => 0, 'n_gmv_pos' => 0, 'n_no_unpaid_pos' => 0];
             foreach ($st->fetchAll() as $o) {
                 $r['all']++;
                 $items = 0;
@@ -503,6 +514,22 @@ final class TikTokShop
                 foreach (json_decode((string) $o['items_json'], true) ?: [] as $it) {
                     $items += (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 1);
                     $qty += (int) ($it['qty'] ?? 1);
+                }
+                $g = $o['gmv'] === null ? null : (float) $o['gmv'];
+                (float) $o['total_amount'] == 0.0 ? $r['zero']++ : null;
+                if ($g === null) {
+                    $r['gmv_null']++;
+                } else {
+                    $r['gmv_all'] += $g;
+                    $r['plat_disc'] += (float) $o['platform_discount'];
+                    $g > 0 ? $r['n_gmv_pos']++ : null;
+                    if ($o['order_status'] !== 'UNPAID') {
+                        $r['gmv_no_unpaid'] += $g;
+                        $g > 0 ? $r['n_no_unpaid_pos']++ : null;
+                    }
+                    if (!in_array($o['order_status'], ['CANCELLED', 'UNPAID'], true)) {
+                        $r['gmv_nc'] += $g;
+                    }
                 }
                 $o['order_status'] === 'CANCELLED' ? $r['cancel']++ : null;
                 $o['order_status'] === 'UNPAID' ? $r['unpaid']++ : null;
@@ -520,7 +547,7 @@ final class TikTokShop
             $out['days'][date('Y-m-d', $d0)] = $r;
         }
         $shop = self::shop($shopId);
-        $ids = $db->query('SELECT order_id FROM tiktok_orders WHERE shop_id = ' . $db->quote($shopId) . " AND paid_time > 0 ORDER BY create_time DESC LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $db->query('SELECT order_id FROM tiktok_orders WHERE shop_id = ' . $db->quote($shopId) . " AND total_amount > 0 ORDER BY create_time DESC LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
         try {
             $d = self::call('GET', '/order/' . self::VERSION . '/orders', ['ids' => implode(',', $ids)], (string) $shop['access_token'], (string) $shop['shop_cipher']);
             foreach ($d['orders'] ?? [] as $o) {
@@ -773,12 +800,54 @@ final class TikTokShop
         return [$count, true];
     }
 
+    /** [gmv, giảm giá sàn] của 1 đơn; null nếu TikTok không trả các trường giá. */
+    private static function gmvOf(array $o): array
+    {
+        $p = $o['payment'] ?? [];
+        if (!isset($p['original_total_product_price'])) {
+            return [null, null];
+        }
+        return [(float) $p['original_total_product_price'] - (float) ($p['seller_discount'] ?? 0), (float) ($p['platform_discount'] ?? 0)];
+    }
+
+    /** Đơn cũ (lưu trước khi có cột gmv): lấy lại chi tiết 50 đơn/lần, mới nhất trước, trong 35 ngày. */
+    public static function backfillGmv(array $shop, int $deadline): int
+    {
+        $db = self::db();
+        $shopId = (string) $shop['shop_id'];
+        $sel = $db->prepare('SELECT order_id FROM tiktok_orders WHERE shop_id = ? AND gmv IS NULL AND create_time >= ? ORDER BY create_time DESC LIMIT 50');
+        $up = $db->prepare('UPDATE tiktok_orders SET gmv = ?, platform_discount = ? WHERE shop_id = ? AND order_id = ?');
+        $n = 0;
+        while (time() < $deadline) {
+            $sel->execute([$shopId, strtotime('today') - 35 * 86400]);
+            $ids = $sel->fetchAll(PDO::FETCH_COLUMN);
+            if (!$ids) {
+                break;
+            }
+            $d = self::call('GET', '/order/' . self::VERSION . '/orders', ['ids' => implode(',', $ids)], (string) $shop['access_token'], (string) $shop['shop_cipher']);
+            $seen = [];
+            foreach ($d['orders'] ?? [] as $o) {
+                [$g, $pd] = self::gmvOf($o);
+                $seen[(string) ($o['id'] ?? '')] = true;
+                $up->execute([$g ?? 0, $pd ?? 0, $shopId, (string) ($o['id'] ?? '')]);
+                $n++;
+            }
+            foreach ($ids as $id) { // TikTok không trả đơn này: đánh dấu 0 để không hỏi lại mãi
+                if (!isset($seen[$id])) {
+                    $up->execute([0, 0, $shopId, $id]);
+                }
+            }
+        }
+        return $n;
+    }
+
     private static function saveOrders(string $shopId, array $orders): int
     {
         $st = self::db()->prepare('INSERT INTO tiktok_orders
-                (shop_id, order_id, order_status, total_amount, currency, buyer_name, buyer_phone, shipping_provider, item_count, items_json, create_time, update_time, paid_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (shop_id, order_id, order_status, total_amount, currency, buyer_name, buyer_phone, shipping_provider, item_count, items_json, create_time, update_time, paid_time, gmv, platform_discount)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE order_status = VALUES(order_status), total_amount = VALUES(total_amount),
+                    gmv = COALESCE(VALUES(gmv), gmv), platform_discount = COALESCE(VALUES(platform_discount), platform_discount),
                     currency = VALUES(currency), buyer_name = VALUES(buyer_name), buyer_phone = VALUES(buyer_phone),
                     shipping_provider = VALUES(shipping_provider), item_count = VALUES(item_count), items_json = VALUES(items_json),
                     update_time = VALUES(update_time), paid_time = VALUES(paid_time)');
@@ -813,6 +882,7 @@ final class TikTokShop
                 mb_substr((string) ($o['shipping_provider'] ?? ''), 0, 120),
                 array_sum(array_column($items, 'qty')), json_encode($items, JSON_UNESCAPED_UNICODE),
                 (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['paid_time'] ?? 0),
+                ...self::gmvOf($o),
             ]);
             $n++;
         }

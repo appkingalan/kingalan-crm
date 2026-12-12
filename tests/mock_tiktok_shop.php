@@ -147,6 +147,9 @@ switch ($path) {
             ['id' => 'IK1', 'seller_sku' => 'IMG-1', 'sales_attributes' => [['name' => 'Loại', 'value_name' => 'Gói', 'sku_img' => $img('goi')]]],
             ['id' => 'IK2', 'seller_sku' => 'IMG-2', 'sales_attributes' => [['name' => 'Loại', 'value_name' => 'Hộp']]],
         ]]);
+    case '/order/202309/orders': // chi tiết đơn (lấy GMV): G3 coi như TikTok không trả
+        $out(['orders' => array_values(array_map(static fn ($id) => ['id' => $id, 'status' => 'COMPLETED', 'payment' => ['original_total_product_price' => '100000', 'seller_discount' => '10000', 'platform_discount' => '5000', 'total_amount' => '85000']],
+            array_filter(explode(',', (string) ($q['ids'] ?? '')), static fn ($id) => $id !== 'G3')))]);
     case '/finance/202309/statements':
         $out(['statements' => [['id' => 'ST1', 'statement_time' => time() - 3600]], 'next_page_token' => '']);
     case '/finance/202501/statements/ST1/statement_transactions':
