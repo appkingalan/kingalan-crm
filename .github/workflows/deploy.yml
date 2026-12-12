@@ -115,6 +115,10 @@ jobs:
             { crontab -l 2>/dev/null | grep -v 'bin/tiktok-sync.php'; echo "*/10 * * * * $PHPCLI $APP_DIR/bin/tiktok-sync.php >> $APP_DIR/storage/tiktok-sync.log 2>&1"; } | crontab - \
               && echo "Cron tự đồng bộ TikTok: đã cài ($PHPCLI, mỗi 10 phút)." || echo "::warning::Không cài được crontab tự đồng bộ TikTok."
           fi
+          # Kho tri thức: nhập gói tri thức đã mã hoá (data/kb/*.enc.json), khoá giải mã chỉ có ở storage/ trên server.
+          if [ -n "$PHPCLI" ] && [ -f bin/kb-import.php ]; then
+            $PHPCLI bin/kb-import.php 2>&1 | tail -n 20 || echo "::warning::Nhập gói tri thức lỗi."
+          fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
           rc=$?

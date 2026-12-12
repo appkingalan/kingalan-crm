@@ -335,7 +335,7 @@ final class Records
         $offset = max(0, (int) ($o['offset'] ?? 0));
         $st = $pdo->prepare(self::selectSql($d) . $where . ' ORDER BY ' . $order . ", t.id DESC LIMIT $limit OFFSET $offset");
         $st->execute($params);
-        $rows = $st->fetchAll();
+        $rows = array_map(static fn ($r) => self::redactRow($d, $r), $st->fetchAll());
         $total = count($rows) + $offset;
         if (count($rows) === $limit || $offset > 0) {
             $c = $pdo->prepare('SELECT COUNT(*) FROM ' . $d['table'] . ' t' . $where);
@@ -389,7 +389,22 @@ final class Records
         $restrict = !empty($d['restrict']) && !Perm::isManager() ? ' AND ' . $d['restrict'] : '';
         $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?' . $restrict);
         $st->execute([$id]);
-        return $st->fetch() ?: null;
+        $row = $st->fetch();
+        return $row ? self::redactRow($d, $row) : null;
+    }
+
+    /** Ẩn dòng số liệu nhạy cảm (doanh thu, quảng cáo, giá vốn) với nhân viên, trừ bản ghi do chính họ tạo (để sửa không mất dữ liệu). */
+    private static function redactRow(array $d, array $row): array
+    {
+        if (empty($d['redact']) || Perm::isManager() || ($row['created_by'] ?? null) === Perm::me()['username']) {
+            return $row;
+        }
+        foreach ($d['redact'] as $c) {
+            if (isset($row[$c]) && is_string($row[$c])) {
+                $row[$c] = Knowledge::redact($row[$c]);
+            }
+        }
+        return $row;
     }
 
     /** Giá trị đơn: SUM/COUNT... trên một thực thể. */

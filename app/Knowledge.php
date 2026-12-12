@@ -152,7 +152,9 @@ final class Knowledge
                 continue;
             }
             $m = $manifest[$name] ?? [];
-            $restricted = in_array(strtolower((string) ($m['access'] ?? '')), ['restricted', 'confidential', 'secret', 'han che', 'hạn chế'], true);
+            // Quy định CEO 12/12: mọi người xem hết tri thức (dòng doanh thu / quảng cáo / giá vốn tự ẩn với nhân viên, xem redact()).
+            // Chỉ tài liệu đánh dấu bí mật hẳn (secret) mới để Hạn chế.
+            $restricted = in_array(strtolower((string) ($m['access'] ?? '')), ['secret', 'top_secret'], true);
             $pending = ($m['status'] ?? 'pending_review') !== 'approved';
             $code = $prefix . ':' . $name;
             $title = self::title($name, $text);
@@ -177,6 +179,33 @@ final class Knowledge
         }
         Records::log('tao', 'docs', 0, 'Nhập bộ tri thức "' . $pack . '": ' . $res['tao'] . ' mới, ' . $res['cap_nhat'] . ' cập nhật, ' . $res['giu_nguyen'] . ' giữ nguyên');
         return $res;
+    }
+
+    /** Từ khoá số liệu chỉ CEO / quản lý được xem: doanh số, doanh thu, quảng cáo, giá vốn / cost, lợi nhuận. (so khớp trên chữ đã bỏ dấu) */
+    private const SENSITIVE = '/doanh thu|doanh so|\bgmv\b|quang cao|\bads?\b|\broas\b|\bcpa\b|\bcpm\b|\bcpc\b|ngan sach (qc|ads|marketing)|chi phi (qc|mkt|marketing)|\bqc\b|gia von|\bvon \d|\d+k? von\b|\bcost\b|\bcogs\b|loi nhuan|\blai (gop|rong|thuan|\d)|\bp&l\b|tien ve vi|bien lai|\d[\d.,]*\s*(don|luot ban)\b|\bdon\/(ngay|thang)|trieu\/ngay|ty\/thang/u';
+
+    /**
+     * Ẩn với nhân viên các dòng / câu có số liệu doanh số, doanh thu, quảng cáo, giá vốn (dòng phải có chữ số mới ẩn; câu chữ thường vẫn xem được).
+     */
+    public static function redact(string $text): string
+    {
+        $out = [];
+        $hidden = 0;
+        foreach (preg_split('/\R/u', $text) as $line) {
+            if (!preg_match('/^\s*#/u', $line) && preg_match('/\d/', $line) && preg_match(self::SENSITIVE, AiOffline::plain($line))) {
+                // Dòng dài nhiều câu: chỉ bỏ câu nhạy cảm
+                $parts = preg_split('/(?<=[.;])\s+/u', $line);
+                $keep = array_filter($parts, static fn ($s) => !(preg_match('/\d/', $s) && preg_match(self::SENSITIVE, AiOffline::plain($s))));
+                $hidden++;
+                $prefix = preg_match('/^(\s*(?:[-*•]|\d+[.)])\s+)/u', $line, $m) ? $m[1] : '';
+                $kept = trim(implode(' ', $keep));
+                $out[] = ($kept !== '' && count($keep) < count($parts) ? ($prefix !== '' && !str_starts_with($kept, trim($prefix)) ? $prefix : '') . $kept . ' ' : $prefix)
+                    . '[Ẩn: số liệu doanh thu / quảng cáo / giá vốn, chỉ CEO và quản lý xem]';
+                continue;
+            }
+            $out[] = $line;
+        }
+        return implode("\n", $out);
     }
 
     private static function utf8(string $s): string
