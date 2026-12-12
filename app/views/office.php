@@ -62,7 +62,7 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
     </div>
 
     <!-- Lễ chào cờ + điểm danh (30 giây) -->
-    <button class="flag-btn" type="button" id="flag-btn"><?= icon('flag', 'ico sm') ?><span>Chào cờ · điểm danh</span></button>
+    <button class="flag-btn" type="button" id="flag-btn"><?= icon('flag', 'ico sm') ?><span>Bắt đầu chào cờ</span></button>
     <div class="ceremony" id="ceremony" hidden>
         <header>
             <span class="cer-ico"><?= icon('flag') ?></span>
@@ -74,7 +74,7 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
         <ul class="cer-list" data-cer-list></ul>
         <footer>
             <span data-cer-sum></span>
-            <button type="button" class="btn-ghost sm" data-cer-stop>Kết thúc</button>
+            <button type="button" class="btn-ghost sm cer-stop" data-cer-stop>Kết thúc chào cờ</button>
         </footer>
     </div>
 

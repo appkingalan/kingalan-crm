@@ -69,8 +69,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Nhấp lên sân hoặc vào một phòng: nhân vật của bạn đi tới đó (tự tìm đường qua cửa). Kéo để di chuyển góc nhìn, cuộn chuột hoặc chụm 2 ngón trên điện thoại để phóng to, nút tròn để về góc nhìn ban đầu.
 2. Nhấp vào nhãn phòng ban: xem số nhân sự, ai đang trực tuyến, rồi "Vào phòng" (mở phân hệ), "Nhắn phòng", "Gọi họp" (tạo lịch họp thật) hoặc "Đi tới đây".
 3. Nhấp vào một nhân viên: xem chức vụ, phòng ban, trạng thái trực tuyến, rồi "Hồ sơ", "Nhắn tin" (mở tin nhắn riêng), "Giao việc" (mở biểu mẫu công việc đã điền sẵn người nhận) hoặc "Gọi lại đây" (nhân viên đi tới chỗ bạn).
-4. Bấm "Chào cờ · điểm danh": mọi người tập trung ở sân chào cờ, CEO đứng bục, cờ được kéo lên, lễ kéo dài 30 giây. Hệ thống điểm danh cho tài khoản của bạn và hiện danh sách ai đã điểm danh hôm nay.
-5. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
+4. Bấm nút đỏ "Bắt đầu chào cờ" (góc dưới bên trái): mọi người tập trung ở sân chào cờ, CEO đứng bục, cờ được kéo lên, lễ kéo dài 30 giây. Hệ thống điểm danh cho tài khoản của bạn và hiện danh sách ai đã điểm danh hôm nay.
+5. Muốn dừng sớm: bấm lại nút đó (lúc này hiện "Kết thúc chào cờ") hoặc nút "Kết thúc chào cờ" trong bảng điểm danh. Hết 30 giây lễ tự kết thúc; mọi người tự đi về phòng.
+6. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
 
 ### Hệ thống tự làm
 

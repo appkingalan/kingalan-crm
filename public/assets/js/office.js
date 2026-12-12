@@ -1364,9 +1364,9 @@
     ceremony.on = true; ceremony.t = 0; ceremony.called = 0; ceremony.done = false;
     ceremony.el.hidden = false;
     ceremony.el.classList.remove('finished');
-    ceremony.btn.disabled = true;
+    ceremony.btn.classList.add('running'); ceremony.btn.querySelector('span').textContent = 'Kết thúc chào cờ';
     stage.classList.add('ceremony-on');
-    ceremony.el.querySelector('[data-cer-stop]').textContent = 'Kết thúc';
+    ceremony.el.querySelector('[data-cer-stop]').textContent = 'Kết thúc chào cờ';
     const meLine = ceremony.el.querySelector('[data-cer-me]');
     meLine.textContent = 'Đang ghi nhận điểm danh của bạn...';
     meLine.className = 'cer-me';
@@ -1427,7 +1427,7 @@
   function finishCeremony() {
     if (!ceremony.on) return;
     ceremony.on = false; ceremony.done = true;
-    ceremony.btn.disabled = false;
+    ceremony.btn.classList.remove('running'); ceremony.btn.querySelector('span').textContent = 'Bắt đầu chào cờ';
     stage.classList.remove('ceremony-on');
     ceremony.el.classList.add('finished');
     ceremony.el.querySelector('[data-cer-phase]').textContent = 'Kết thúc lễ chào cờ';
@@ -1443,7 +1443,7 @@
       setTimeout(() => goHome(a), 600 + k * 220);
     });
   }
-  ceremony.btn.addEventListener('click', startCeremony);
+  ceremony.btn.addEventListener('click', () => (ceremony.on ? finishCeremony() : startCeremony()));
   ceremony.el.querySelector('[data-cer-stop]').addEventListener('click', () => {
     if (ceremony.on) finishCeremony();
     else ceremony.el.hidden = true;
