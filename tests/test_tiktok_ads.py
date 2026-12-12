@@ -81,6 +81,11 @@ ok(dc and adsCost and ('Chi phí quảng cáo</small>\n                <strong>'
 mq=get('?p=ql&e=products&thieu_gia_von=1')
 ok('Đang bán, thiếu giá vốn' in mq and 'checked' in mq and not bad(mq),'missing-cost filter on products list')
 ok('thieu_gia_von=1' in dq,'dashboard warning links to missing-cost filter')
+# Bảng bán hàng trực tiếp trên Tổng quan
+ok('Xếp hạng cửa hàng' in dq and 'Xu hướng bán hàng 7 ngày qua' in dq and 'Xếp hạng SKU theo doanh thu' in dq,'live sales board renders')
+ok('<strong>1.880.000</strong>' in dq and '<strong>8</strong>' in dq,'live board today revenue + orders (cancelled/unpaid excluded)')
+ok('<b>SKU-A</b>' in dq,'SKU ranking lists SKU-A')
+bq=get('?p=tong-quan&bh_pf=shopee'); ok('<strong>0</strong>' in bq and not bad(bq),'platform filter (Shopee not connected) shows 0')
 h=get('?p=tiktok-ads-check'); ok('"store_list"' in h and '"ok": true' in h and 'tok-123' not in h,'admin API check page, token hidden')
 C1='1880085452773394'
 r,u=post('?p=tiktok-ads-edit',{'campaign_id':C1,'field':'budget','value':'20.000.000'},r)

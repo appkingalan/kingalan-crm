@@ -28,6 +28,7 @@ $ratio = static fn (?float $a, ?float $b): string => ($b ?? 0) > 0 && $a !== nul
 $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
 ?>
 <div class="dash">
+    <?php if ($canMk) { require __DIR__ . '/_ban-hang.php'; } ?>
     <div class="row top-goal">
         <section class="hero welcome">
             <div class="hero-text">

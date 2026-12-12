@@ -334,3 +334,58 @@ function donut_panel(string $icon, string $title, array $items, string $big, str
     return '<section class="panel">' . ph('pie', $title, data_tag($real)) . '<div class="donut-wrap">' . chart_donut($seg, $big, $small, $size)
         . '<ul class="legend" style="min-width:140px;gap:8px">' . $legend . '</ul></div></section>';
 }
+
+/**
+ * Biểu đồ cột + đường, 2 trục: cột theo trục trái, đường theo trục phải.
+ * $bars = [[values, 'class'], ...] (cột cạnh nhau), $line = values|null (null-giá trị = không vẽ điểm đó).
+ */
+function chart_combo(array $labels, array $bars, ?array $line, array $opt = []): string
+{
+    $w = 660; $h = $opt['height'] ?? 230; $pl = 50; $pr = $line !== null ? 54 : 14; $pt = 14; $pb = 28;
+    $fl = $opt['fmtL'] ?? static fn ($v) => num($v);
+    $fr = $opt['fmtR'] ?? $fl;
+    $all = [];
+    foreach ($bars as [$vals]) { $all = array_merge($all, $vals); }
+    $maxL = nice_max(max(1, ...($all ?: [0])) * 1.08);
+    $lv = $line !== null ? array_filter($line, static fn ($v) => $v !== null) : [];
+    $maxR = nice_max(max(1, ...($lv ?: [0])) * 1.08);
+    $n = max(1, count($labels));
+    $slot = ($w - $pl - $pr) / $n;
+    $nb = max(1, count($bars));
+    $bw = min(16, $slot * 0.7 / $nb);
+    $yL = static fn (float $v) => $pt + ($h - $pt - $pb) * (1 - $v / $maxL);
+    $yR = static fn (float $v) => $pt + ($h - $pt - $pb) * (1 - $v / $maxR);
+    $out = '<svg class="chart combo" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="xMidYMid meet" role="img">';
+    for ($k = 0; $k <= 4; $k++) {
+        $yy = $yL($maxL * $k / 4);
+        $out .= '<line x1="' . $pl . '" x2="' . ($w - $pr) . '" y1="' . $yy . '" y2="' . $yy . '" class="grid"/>';
+        $out .= '<text x="' . ($pl - 6) . '" y="' . ($yy + 4) . '" class="axis" text-anchor="end">' . e($fl($maxL * $k / 4)) . '</text>';
+        if ($line !== null) {
+            $out .= '<text x="' . ($w - $pr + 6) . '" y="' . ($yy + 4) . '" class="axis">' . e($fr($maxR * $k / 4)) . '</text>';
+        }
+    }
+    $step = max(1, (int) ceil($n / ($opt['ticks'] ?? 8)));
+    foreach ($labels as $i => $l) {
+        if ($i % $step === 0 || $i === $n - 1) {
+            $out .= '<text x="' . round($pl + $slot * ($i + 0.5), 1) . '" y="' . ($h - 8) . '" class="axis" text-anchor="middle">' . e($l) . '</text>';
+        }
+    }
+    foreach ($bars as $b => [$vals, $cls]) {
+        foreach ($vals as $i => $v) {
+            if ((float) $v <= 0) { continue; }
+            $x = $pl + $slot * ($i + 0.5) - $nb * $bw / 2 + $b * $bw;
+            $y = $yL((float) $v);
+            $out .= '<rect class="' . e($cls) . '" x="' . round($x, 1) . '" y="' . round($y, 1) . '" width="' . round($bw - 1, 1) . '" height="' . round(max(1, $h - $pb - $y), 1) . '" rx="2"><title>' . e(($labels[$i] ?? '') . ': ' . $fl((float) $v)) . '</title></rect>';
+        }
+    }
+    if ($line !== null) {
+        $pts = [];
+        foreach ($line as $i => $v) {
+            if ($v !== null) { $pts[] = round($pl + $slot * ($i + 0.5), 1) . ',' . round($yR((float) $v), 1); }
+        }
+        if ($pts) {
+            $out .= '<polyline points="' . implode(' ', $pts) . '" class="cline"/>';
+        }
+    }
+    return $out . '</svg>';
+}
