@@ -36,5 +36,11 @@ $t(50000, 'Kem Body Q.P Cosmétique 180g Dưỡng Trắng Nâng Tông Tức Thì
 $t(65000, 'Combo Chăm Da Q.P | Nước Tẩy Trang + 2 Gói Bông Tẩy Trang + Hộp Giấy Thấm Dầu', '', 'X1', false);
 $t(null, 'Combo Bông Tẩy Trang + Nước Tẩy Trang + Hộp Giấy Thấm Dầu Q.P Cosmétique | Làm Sạch Dịu Nhẹ – CBCP12', '', 'CBCP12', true);
 $t(null, 'Sữa rửa mặt 100ml', '', 'SRM-100');
+$t(46000, '[Đặc Biệt] Nước Tẩy Trang 3in1 Q.P Cosmétique 300ml – QPRM02', 'Combo 2 Nước Tẩy Trang', 'QPRM02', true);
+$t(49000, 'Combo Nhanh Gọn Nước Tẩy Trang + Bông Tẩy Trang Q.P Cosmétique | Làm Sạch – QPCB1C2G', 'ComBo 1 NTT+2 Gói BTT', 'QPCB1C2G', true);
+$t(32000, 'Giấy Thấm Dầu Q.P Cosmétique 150 Tờ – QPBP02', 'Combo 2 Hộp GTD', 'QPBP02', true);
+$t(9000, 'Giấy Thấm Dầu Q.P Cosmétique 150 Tờ – QPGTD', 'Tép Giấy Thấm Dầu', 'QPGTD', true);
+$t(69000, 'Hộp 1000 Miếng Bông Dưỡng Da Siêu Mỏng – CBLM03', 'Combo 3 hộp', 'CBLM03', true);
+$t(23000, 'Nước Tẩy Trang 3in1 Q.P Cosmétique 300ml', 'Mặc định', 'QPRM');
 echo "FAILS: $fails\n";
 exit($fails ? 1 : 0);

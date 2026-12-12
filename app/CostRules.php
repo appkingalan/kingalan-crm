@@ -17,10 +17,10 @@ final class CostRules
     public const DEFAULT = ['components' => [
         ['key' => 'hộp 2in1', 'match' => ['2in1', '2 in 1'], 'units' => ['hộp' => 23000]],
         ['key' => 'bông dưỡng 1000 miếng', 'match' => ['bong duong'], 'units' => ['hộp' => 23000]],
-        ['key' => 'nước tẩy trang', 'match' => ['nuoc tay trang'], 'units' => ['chai' => 23000]],
-        ['key' => 'giấy thấm dầu', 'match' => ['giay tham dau'], 'units' => ['hộp' => 16000, 'tép' => 9000]],
+        ['key' => 'nước tẩy trang', 'match' => ['nuoc tay trang', ' ntt '], 'units' => ['chai' => 23000]],
+        ['key' => 'giấy thấm dầu', 'match' => ['giay tham dau', ' gtd '], 'units' => ['hộp' => 16000, 'tép' => 9000]],
         ['key' => 'kem body', 'match' => ['kem body'], 'units' => ['hũ' => 50000]],
-        ['key' => 'bông tẩy trang', 'match' => ['bong tay trang'], 'units' => ['gói' => 13000, 'hộp' => 23000]],
+        ['key' => 'bông tẩy trang', 'match' => ['bong tay trang', ' btt '], 'units' => ['gói' => 13000, 'hộp' => 23000]],
     ]];
     /** Có những thứ này mà không thuộc loại nào ở trên (chưa biết giá vốn) thì không tự tính. */
     private const OTHER = ['sua rua', 'kem chong', 'kem duong', 'dau tay', 'tay te bao', 'den ', 'serum', 'mat na'];
@@ -108,6 +108,7 @@ final class CostRules
     /** Loại sản phẩm đầu tiên (theo thứ tự ưu tiên) có từ khoá trong đoạn chữ. */
     private static function compOf(string $ascii, array $comps): ?array
     {
+        $ascii = ' ' . preg_replace('/[^a-z0-9.]+/u', ' ', $ascii) . ' '; // " ntt " / " btt " là chữ viết tắt
         foreach ($comps as $c) {
             foreach ($c['match'] as $m) {
                 if (str_contains($ascii, $m)) {
@@ -176,8 +177,32 @@ final class CostRules
                 return $sum;
             }
         }
-        // Loại chỉ có 1 đơn vị (chai nước tẩy trang, hộp 2in1...): không ghi số => 1 đơn vị.
-        return count($c['units']) === 1 ? (int) reset($c['units']) : null;
+        // Loại chỉ có 1 đơn vị (chai nước tẩy trang, hộp 2in1...): "Combo 2 Nước Tẩy Trang" / "Combo 2" => 2, không ghi số => 1.
+        if (count($c['units']) !== 1) {
+            return null;
+        }
+        $unit = (string) array_key_first($c['units']);
+        $seg = ' ' . self::ascii($variant !== '' ? $variant : (string) $base) . ' ';
+        $q = self::qty($seg, $unit, $c);
+        if ($q === 1 && preg_match('/combo\s*(\d+)\b/u', $seg, $m)) {
+            $q = (int) $m[1];
+        }
+        return $q * (int) $c['units'][$unit];
+    }
+
+    /** Số lượng trong 1 đoạn: số đứng trước đơn vị ("2 gói"), trước tên loại ("2 nước tẩy trang", "1 ntt"), hoặc đầu đoạn; không có => 1. */
+    private static function qty(string $seg, string $unit, array $c): int
+    {
+        $t = ' ' . preg_replace('/[^a-z0-9.]+/u', ' ', self::ascii($seg)) . ' ';
+        if (preg_match('/(\d+)\s*' . preg_quote(self::ascii($unit), '/') . '\b/u', $t, $m)) {
+            return (int) $m[1];
+        }
+        foreach ($c['match'] as $k) {
+            if (preg_match('/(\d+)\s*' . preg_quote(trim($k), '/') . '\b/u', $t, $m)) {
+                return (int) $m[1];
+            }
+        }
+        return preg_match('/^\s*(\d+)\s/u', $t, $m) ? (int) $m[1] : 1;
     }
 
     /**
@@ -215,8 +240,7 @@ final class CostRules
                     if (count($c['units']) !== 1) { $ok = false; break; }
                     $unit = (string) array_key_first($c['units']);
                 }
-                $a = preg_quote(self::ascii($unit), '/');
-                $q = preg_match('/(\d+)\s*' . $a . '\b/u', $seg, $m) ? (int) $m[1] : (preg_match('/^\s*(\d+)\s/u', $seg, $m) ? (int) $m[1] : 1);
+                $q = self::qty($seg, $unit, $c);
                 $sum += $q * (int) $c['units'][$unit];
             }
             if ($ok && $sum > 0) {
