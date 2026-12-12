@@ -143,7 +143,7 @@ final class TikTokAffiliate
         if (str_contains($m, '105005') || str_contains($m, 'scope') || str_contains($m, 'access denied') || str_contains($m, 'not authorized')) {
             $what = ['orders' => 'đơn affiliate', 'samples' => 'mẫu thử', 'targets' => 'kế hoạch hợp tác', 'inbox' => 'tin nhắn với creator',
                 'creators' => 'hồ sơ creator (ảnh, follower, GMV)', 'products' => 'sản phẩm mở affiliate'][$part] ?? 'Affiliate';
-            return 'Chưa lấy được ' . $what . ' vì app CRM trên TikTok Shop chưa có quyền Affiliate. Vào partner.tiktokshop.com > App & Service > app CRM (6m66o6lbpoh0t) > Manage API, tích hết các quyền nhóm Affiliate Seller (Read/Manage Seller Affiliate Collaboration, Read Creator Marketplace, Affiliate Seller Message / IM, Affiliate Order), lưu, rồi vào trang TikTok Shop của CRM bấm "Kết nối thêm shop" để shop cấp quyền lại. Khoảng 20 phút sau dữ liệu tự về.';
+            return 'Chưa lấy được ' . $what . ' vì app CRM trên TikTok Shop chưa có quyền Affiliate. Vào partner.tiktokshop.com > App & Service > app CRM (6m66o6lbpoh0t) > Manage API, tích 4 quyền: Read Seller Affiliate Collaboration, Manage Seller Affiliate Collaboration, Manage Affiliate Messages, Read Creator Marketplace, lưu, rồi vào trang TikTok Shop của CRM bấm "Kết nối thêm shop" để shop cấp quyền lại. Khoảng 20 phút sau dữ liệu tự về.';
         }
         return $msg;
     }
