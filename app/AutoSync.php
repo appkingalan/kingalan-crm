@@ -63,6 +63,13 @@ final class AutoSync
                     }
                 }
             }
+            if (TikTokShop::configured()) {
+                try {
+                    TikTokShop::rebuildSkuStats(); // số bán 30 ngày từng SKU cho Sản phẩm / SKU
+                } catch (Throwable $e) {
+                    $out[] = 'Thống kê SKU LỖI: ' . $e->getMessage();
+                }
+            }
             if (TikTokAds::configured()) {
                 foreach (TikTokAds::accounts() as $acc) {
                     if (time() > $deadline - 20) {

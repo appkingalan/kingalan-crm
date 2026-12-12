@@ -758,7 +758,7 @@ final class TikTokShop
         $d = Records::def('products');
         $table = $d['table'];
         $map = [];
-        foreach ($pdo->query("SELECT id, sku, tiktok_sku, price FROM $table")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        foreach ($pdo->query("SELECT id, sku, tiktok_sku, price, name, status, description FROM $table")->fetchAll(PDO::FETCH_ASSOC) as $r) {
             foreach ([$r['tiktok_sku'], $r['sku']] as $k) {
                 $k = mb_strtolower(trim((string) $k));
                 if ($k !== '' && !isset($map[$k])) {
@@ -766,8 +766,11 @@ final class TikTokShop
                 }
             }
         }
+        // Một mã SKU có thể nằm ở nhiều tin đăng (vd bản [BKLIVE] đã tắt + bản đang trên kệ): tin đang bán, mới cập nhật đi trước.
         $rows = $pdo->query("SELECT sku_id, product_id, title, seller_sku, product_status, price FROM tiktok_products
-            WHERE product_status <> 'DELETED' ORDER BY title, seller_sku")->fetchAll(PDO::FETCH_ASSOC);
+            WHERE product_status <> 'DELETED' ORDER BY product_status IN ('ACTIVATE','LIVE') DESC, update_time DESC, title, seller_sku")->fetchAll(PDO::FETCH_ASSOC);
+        $live = [];
+        $seen = [];
         $perProduct = [];
         foreach ($rows as $r) {
             $perProduct[$r['product_id']] = ($perProduct[$r['product_id']] ?? 0) + 1;
@@ -780,6 +783,12 @@ final class TikTokShop
             $key = trim((string) $r['seller_sku']) !== '' ? trim((string) $r['seller_sku']) : (string) $r['sku_id'];
             $lk = mb_strtolower($key);
             $price = $r['price'] !== null ? (int) round((float) $r['price']) : null;
+            $sell = in_array($r['product_status'], ['ACTIVATE', 'LIVE'], true);
+            $live[$lk] = ($live[$lk] ?? false) || $sell;
+            $first = !isset($seen[$lk]);
+            $seen[$lk] = true;
+            $title = trim((string) $r['title']) !== '' ? trim((string) $r['title']) : $key;
+            $name = ($perProduct[$r['product_id']] ?? 1) > 1 ? $title . ' – ' . $key : $title; // đuôi " – mã" dùng để nhận SKU nhiều phân loại
             if (isset($map[$lk])) {
                 $ex = $map[$lk];
                 $sets = [];
@@ -792,6 +801,14 @@ final class TikTokShop
                     $sets[] = 'price = ?';
                     $args[] = $price;
                 }
+                // Sản phẩm do app tự tạo: tên theo tin đăng đang bán (trước đây có thể lấy nhầm tin đã tắt)
+                if ($first && str_starts_with((string) ($ex['description'] ?? ''), 'Đồng bộ từ TikTok Shop') && (string) $ex['name'] !== mb_substr($name, 0, 255)) {
+                    $sets[] = 'name = ?';
+                    $args[] = mb_substr($name, 0, 255);
+                    $sets[] = 'description = ?';
+                    $args[] = 'Đồng bộ từ TikTok Shop (sản phẩm ' . $r['product_id'] . ', SKU ' . $r['sku_id'] . ').';
+                    $map[$lk]['name'] = mb_substr($name, 0, 255);
+                }
                 if ($sets) {
                     $pdo->prepare("UPDATE $table SET " . implode(', ', $sets) . ' WHERE id = ?')->execute([...$args, $ex['id']]);
                     $map[$lk]['tiktok_sku'] = $ex['tiktok_sku'] ?: $key;
@@ -803,15 +820,33 @@ final class TikTokShop
                 }
                 continue;
             }
-            $title = trim((string) $r['title']) !== '' ? trim((string) $r['title']) : $key;
-            $name = ($perProduct[$r['product_id']] ?? 1) > 1 ? $title . ' – ' . $key : $title; // đuôi " – mã" dùng để nhận SKU nhiều phân loại
-            $sell = in_array($r['product_status'], ['ACTIVATE', 'LIVE'], true);
             $ins->execute([mb_substr($key, 0, 255), mb_substr($name, 0, 255), self::guessBrand($title), 'Hộp', $price, 10, mb_substr($key, 0, 255),
                 $sell ? 'Đang bán' : 'Ngừng', 'Đồng bộ từ TikTok Shop (sản phẩm ' . $r['product_id'] . ', SKU ' . $r['sku_id'] . ').', $by]);
             $id = (int) $pdo->lastInsertId();
-            $map[$lk] = ['id' => $id, 'sku' => $key, 'tiktok_sku' => $key, 'price' => $price];
+            $map[$lk] = ['id' => $id, 'sku' => $key, 'tiktok_sku' => $key, 'price' => $price, 'name' => $name, 'status' => $sell ? 'Đang bán' : 'Ngừng', 'description' => 'Đồng bộ từ TikTok Shop'];
             Records::log('tao', 'products', $id, 'Tạo sản phẩm "' . $name . '" từ TikTok Shop');
             $out['created']++;
+        }
+        // Trạng thái theo TikTok: còn ít nhất 1 tin đăng trên kệ => Đang bán, hết => Ngừng (không đụng Đang phát triển / Chuẩn bị ra mắt)
+        $out['status'] = 0;
+        $done = [];
+        foreach ($live as $lk => $on) {
+            $ex = $map[$lk] ?? null;
+            if (!$ex || isset($done[$ex['id']]) || !in_array($ex['status'] ?? '', ['Đang bán', 'Ngừng'], true)) {
+                continue;
+            }
+            $done[$ex['id']] = true;
+            $want = $on ? 'Đang bán' : 'Ngừng';
+            if ($ex['status'] !== $want) {
+                $pdo->prepare("UPDATE $table SET status = ? WHERE id = ?")->execute([$want, $ex['id']]);
+                Records::log('sua', 'products', (int) $ex['id'], 'Trạng thái "' . $ex['sku'] . '" theo TikTok Shop: ' . $want);
+                $out['status']++;
+            }
+        }
+        try {
+            self::rebuildSkuStats();
+        } catch (Throwable $e) {
+            error_log('SkuStats: ' . $e->getMessage());
         }
         try {
             CostRules::apply(); // SKU bông mới => tự có giá vốn theo quy cách
@@ -819,6 +854,52 @@ final class TikTokShop
             error_log('CostRules: ' . $e->getMessage());
         }
         return $out;
+    }
+
+    /** Bảng tiktok_sku_stats: số món bán / doanh thu 30 ngày theo mã SKU (bỏ đơn huỷ, chưa thanh toán). Sản phẩm / SKU đọc bảng này. */
+    public static function ensureStatsTable(PDO $pdo): void
+    {
+        $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_sku_stats (
+            sku VARCHAR(120) NOT NULL PRIMARY KEY,
+            qty30 INT NOT NULL DEFAULT 0,
+            rev30 BIGINT NOT NULL DEFAULT 0,
+            orders30 INT NOT NULL DEFAULT 0,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    }
+
+    public static function rebuildSkuStats(): int
+    {
+        $pdo = self::db();
+        self::ensureStatsTable($pdo);
+        $agg = [];
+        $st = $pdo->prepare('SELECT items_json FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE);
+        $st->execute([strtotime('today') - 29 * 86400]);
+        while (($j = $st->fetchColumn()) !== false) {
+            $once = [];
+            foreach (json_decode((string) $j, true) ?: [] as $it) {
+                $k = trim((string) ($it['sku'] ?? '')) ?: (string) ($it['sku_id'] ?? '');
+                if ($k === '') {
+                    continue;
+                }
+                $k = mb_substr($k, 0, 120);
+                $agg[$k] ??= [0, 0.0, 0];
+                $agg[$k][0] += (int) ($it['qty'] ?? 0);
+                $agg[$k][1] += (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 0);
+                if (!isset($once[$k])) {
+                    $agg[$k][2]++;
+                    $once[$k] = true;
+                }
+            }
+        }
+        $pdo->beginTransaction();
+        $pdo->exec('DELETE FROM tiktok_sku_stats');
+        $ins = $pdo->prepare('INSERT INTO tiktok_sku_stats (sku, qty30, rev30, orders30) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE qty30 = qty30 + VALUES(qty30), rev30 = rev30 + VALUES(rev30), orders30 = orders30 + VALUES(orders30)');
+        foreach ($agg as $k => [$q, $r, $o]) {
+            $ins->execute([$k, $q, (int) round($r), $o]);
+        }
+        $pdo->commit();
+        return count($agg);
     }
 
     // ------------------------------------------------------------------ Báo cáo cho trang CRM
