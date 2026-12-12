@@ -22,6 +22,7 @@ require APP_PATH . '/Notify.php';
 require APP_PATH . '/Chat.php';
 require APP_PATH . '/Live.php';
 require APP_PATH . '/Ai.php';
+require APP_PATH . '/AiTools.php';
 require APP_PATH . '/Ideas.php';
 require APP_PATH . '/Settings.php';
 require APP_PATH . '/ui.php';
