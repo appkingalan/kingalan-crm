@@ -387,7 +387,7 @@ final class Metrics
         uasort($res['shopRank'], static fn ($a, $b) => $b['rev'] <=> $a['rev']);
         $sku = array_filter($sku, static fn ($r) => $r['rev'] > 0);
         usort($sku, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
-        $res['skuRank'] = array_slice($sku, 0, 20);
+        $res['skuRank'] = array_slice($sku, 0, 30);
         $res['skuCount'] = count($sku);
         return $res;
     }
