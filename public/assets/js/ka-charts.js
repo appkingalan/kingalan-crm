@@ -48,6 +48,7 @@
         t.boxPadding = 4;
         d.elements.bar.borderRadius = 4;
         d.elements.line.tension = 0.35;
+        d.elements.line.cubicInterpolationMode = 'monotone'; // đường cong không vọt xuống dưới 0 / quá đỉnh
         d.elements.point.radius = 0;
         d.elements.point.hoverRadius = 5;
     }
