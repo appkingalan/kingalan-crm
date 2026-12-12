@@ -189,7 +189,7 @@ return [
             'unit' => $f('Đơn vị tính', 'text', ['default' => 'Hộp']),
             'price' => $f('Giá bán lẻ', 'money'),
             'wholesale_price' => $f('Giá sỉ / đại lý', 'money'),
-            'cost' => $f('Giá vốn', 'money'),
+            'cost' => $f('Giá vốn', 'money', ['private' => true, 'hint' => 'Chỉ CEO / quản lý xem được']),
             'min_stock' => $f('Tồn tối thiểu (cảnh báo)', 'number', ['default' => 10]),
             'tiktok_sku' => $f('Mã SKU trên TikTok Shop', 'text'),
             'shopee_sku' => $f('Mã SKU trên Shopee', 'text'),
@@ -413,6 +413,8 @@ return [
         'filters' => ['category', 'access', 'review', 'project_id'], 'search' => ['title', 'content', 'code'],
         // Nhân viên không thấy tài liệu Hạn chế (danh sách, chi tiết, CSV, KA AI)
         'restrict' => "(t.access IS NULL OR t.access <> 'Hạn chế (CEO/quản lý)')",
+        // Quy định CEO 12/12: nhân viên xem hết tri thức, trừ số liệu doanh số/doanh thu, quảng cáo, giá vốn => ẩn các dòng đó
+        'redact' => ['content'],
     ],
     'goals' => [
         'title' => 'Mục tiêu chiến lược', 'one' => 'mục tiêu', 'icon' => 'target', 'module' => 'chien-luoc', 'page' => 'quan-tri-chien-luoc', 'label' => 'name',

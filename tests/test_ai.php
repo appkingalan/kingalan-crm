@@ -85,17 +85,19 @@ $ok($r['text'] === null && str_contains((string) $r['error'], 'không hợp lệ
 $asUser($admin);
 $pack = [
     'README.md' => "# Mục lục\n",
-    'manifest.json' => json_encode([['path' => '01_Ho_So/README.md', 'access' => 'internal', 'status' => 'pending_review'], ['path' => '02_Mat/README.md', 'access' => 'restricted', 'status' => 'pending_review']]),
+    'manifest.json' => json_encode([['path' => '01_Ho_So/README.md', 'access' => 'internal', 'status' => 'pending_review'], ['path' => '02_Mat/README.md', 'access' => 'secret', 'status' => 'pending_review'], ['path' => '03_Gia/README.md', 'access' => 'restricted', 'status' => 'pending_review']]),
     '01_Ho_So/README.md' => "# 01 — HO SO\nHồ sơ thử nghiệm\n\nChiết khấu đại lý thử nghiệm là 7 phần trăm cho đơn từ 50 thùng.",
     '02_Mat/README.md' => "# 02 — MAT\nTài liệu mật thử nghiệm\n\nMã bí mật thử nghiệm XYZ-SECRET-42.",
+    '03_Gia/README.md' => "# 03 — GIA\nGiá thử nghiệm\n\n- Giá bán lẻ gói thử 30.000đ.\n- Giá vốn gói thử 11.000đ, doanh thu thử 99 triệu/ngày.\n- Người phụ trách thử nghiệm: Chị Lan.",
 ];
 $r1 = Knowledge::import($pack, 'GOI_THU');
-$ok($r1['tao'] === 2 && count($r1['bo_qua']) === 2, 'knowledge pack imported (2 docs, README + manifest skipped)');
+$ok($r1['tao'] === 3 && count($r1['bo_qua']) === 2, 'knowledge pack imported (3 docs, README + manifest skipped)');
 $r2 = Knowledge::import($pack, 'GOI_THU');
-$ok($r2['tao'] === 0 && $r2['giu_nguyen'] === 2, 'reimport same pack does not duplicate');
+$ok($r2['tao'] === 0 && $r2['giu_nguyen'] === 3, 'reimport same pack does not duplicate');
 $pack['01_Ho_So/README.md'] .= "\nCập nhật thêm.";
 $r3 = Knowledge::import($pack, 'GOI_THU');
-$ok($r3['cap_nhat'] === 1 && $r3['giu_nguyen'] === 1, 'changed file updated in place');
+$ok($r3['cap_nhat'] === 1 && $r3['giu_nguyen'] === 2, 'changed file updated in place');
+$ok((Records::query("SELECT access FROM ka_docs WHERE code = 'GOITHU:03_Gia/README.md'")[0]['access'] ?? '') === 'Nội bộ', 'restricted in manifest => visible to all (CEO rule), lines redacted instead');
 $sec = Records::query("SELECT access, review, code FROM ka_docs WHERE code = 'GOITHU:02_Mat/README.md'")[0] ?? [];
 $ok(($sec['access'] ?? '') === 'Hạn chế (CEO/quản lý)' && ($sec['review'] ?? '') === 'Chờ duyệt', 'manifest access/status applied');
 if (class_exists(ZipArchive::class)) {
@@ -127,8 +129,46 @@ $ok($err && !str_contains($j, 'XYZ-SECRET-42'), 'staff cannot open restricted do
 $ok(Records::find('docs', $secId) === null && Records::list('docs', ['q' => 'XYZ-SECRET'])['total'] === 0, 'restricted doc hidden in list/find for staff');
 [$j] = AiTools::run('thong_ke_du_lieu', ['loai' => 'docs', 'nhom_theo' => 'title']);
 $ok(!str_contains($j, 'MAT') && !str_contains($j, 'mật'), 'restricted doc hidden in stats for staff');
+$giaId = (int) Records::scalar("SELECT id FROM ka_docs WHERE code = 'GOITHU:03_Gia/README.md'");
+$g = Records::find('docs', $giaId)['content'] ?? '';
+$ok(str_contains($g, '30.000đ') && str_contains($g, 'Chị Lan') && !str_contains($g, '11.000đ') && !str_contains($g, '99 triệu') && str_contains($g, '[Ẩn:'), 'staff sees doc but cost/revenue lines hidden');
+[$j] = AiTools::run('tim_tai_lieu', ['id' => $giaId]);
+$ok(str_contains($j, '30.000đ') && !str_contains($j, '11.000đ'), 'AI tool gives staff redacted doc');
+$asUser(['level' => 'staff', 'modules' => array_merge(Perm::BASE, ['kho', 'tmdt', 'kinh-doanh'])]);
+[$j] = AiTools::run('tra_cuu_du_lieu', ['loai' => 'products', 'tu_khoa' => 'KA-AI-TEST']);
+$ok(str_contains($j, '55000') && !str_contains($j, 'Giá vốn') && !str_contains($j, '20000'), 'staff product lookup hides cost price');
+[$j, $err] = AiTools::run('doanh_thu_san', ['tu_ngay' => '2026-12-01', 'den_ngay' => '2026-12-12']);
+$ok($err && str_contains($j, 'chỉ CEO'), 'staff with TMĐT module cannot get revenue via KA AI');
+[$j, $err] = AiTools::run('tra_cuu_du_lieu', ['loai' => 'orders']);
+$ok(!$err && !str_contains($j, 'Tổng tiền'), 'staff order lookup hides money columns');
+$asUser(['level' => 'manager', 'modules' => array_keys(Perm::MODULES)]);
+$ok(str_contains(Records::find('docs', $giaId)['content'] ?? '', '11.000đ'), 'manager sees full doc');
+$asUser(['level' => 'staff', 'modules' => Perm::BASE]);
 [$j] = AiTools::run('tim_tai_lieu', ['tu_khoa' => 'zzzkhongco']);
 $ok(str_contains($j, 'muc_luc') && str_contains($j, 'thử nghiệm'), 'no match returns doc index');
+
+// 10b. Gói mã hoá nhập qua deploy (bin/kb-import.php): khoá riêng chỉ ở storage/ của server
+$root = dirname(__DIR__);
+$o1 = (string) shell_exec('php ' . escapeshellarg($root . '/bin/kb-import.php') . ' 2>&1');
+$pubB64 = preg_match('/KB_PUBLIC_KEY_BEGIN\n(.+)\nKB_PUBLIC_KEY_END/', $o1, $mm) ? $mm[1] : '';
+$ok($pubB64 !== '' && is_file($root . '/storage/kb-private.pem'), 'server key created, public key printed for deploy log');
+$zt = sys_get_temp_dir() . '/ka_kb_enc.zip';
+@unlink($zt);
+if (class_exists(ZipArchive::class) && $pubB64 !== '') {
+    $z = new ZipArchive();
+    $z->open($zt, ZipArchive::CREATE);
+    $z->addFromString('GOI2/README.md', '# Mục lục');
+    $z->addFromString('GOI2/01_A/README.md', "# 01 — A\nTài liệu mã hoá thử\n\nNội dung mã hoá thử ENC-OK-77.");
+    $z->close();
+    @mkdir($root . '/data/kb', 0775, true);
+    $enc = $root . '/data/kb/zz-test.enc.json';
+    shell_exec('php ' . escapeshellarg($root . '/bin/kb-encrypt.php') . ' ' . escapeshellarg($pubB64) . ' ' . escapeshellarg($zt) . ' ' . escapeshellarg($enc) . ' GOI_MA_HOA');
+    $ok(is_file($enc) && !str_contains((string) file_get_contents($enc), 'ENC-OK-77'), 'pack encrypted (no plain text in file)');
+    $o2 = (string) shell_exec('php ' . escapeshellarg($root . '/bin/kb-import.php') . ' 2>&1');
+    $o3 = (string) shell_exec('php ' . escapeshellarg($root . '/bin/kb-import.php') . ' 2>&1');
+    @unlink($enc);
+    $ok(str_contains($o2, '1 mới') && str_contains($o3, 'đã nhập trước đó') && (int) Records::scalar("SELECT COUNT(*) FROM ka_docs WHERE content LIKE '%ENC-OK-77%'") === 1, 'server decrypts + imports once');
+}
 
 // 11. Chưa có khoá: trả lời từ CRM + Kho tri thức
 $_ENV['ANTHROPIC_API_KEY'] = '';

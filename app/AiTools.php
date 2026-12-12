@@ -155,7 +155,7 @@ final class AiTools
 
     private static function revenue(array $in): array
     {
-        self::need(Perm::can('bao-cao') || Perm::can('tmdt'), 'doanh thu TMĐT');
+        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt')), 'doanh thu TMĐT (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $m = Metrics::marketplace($from, $to);
         $ch = [];
@@ -190,7 +190,7 @@ final class AiTools
 
     private static function liveDay(array $in): array
     {
-        self::need(Perm::can('bao-cao') || Perm::can('tmdt'), 'bán hàng trên sàn');
+        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt')), 'doanh số bán hàng trên sàn (chỉ CEO / quản lý)');
         $d = self::day($in, 'ngay', date('Y-m-d'));
         $l = Metrics::live($d);
         $hours = [];
@@ -213,7 +213,7 @@ final class AiTools
 
     private static function topSkus(array $in): array
     {
-        self::need(Perm::can('bao-cao') || Perm::can('tmdt') || Perm::can('kho'), 'sản phẩm bán chạy');
+        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt') || Perm::can('kho')), 'doanh số sản phẩm bán chạy (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $n = max(1, min(50, (int) ($in['so_luong'] ?? 15)));
         $r = Metrics::topSkus($from, $to, $n);
@@ -234,17 +234,45 @@ final class AiTools
         return $d;
     }
 
-    /** Cột được phép đọc (bỏ cột riêng tư như lương với người không phải quản lý, bỏ tệp). */
+    /**
+     * Số liệu chỉ CEO / quản lý xem (quy định 12/12: doanh số, doanh thu, quảng cáo, giá vốn).
+     * '*' = mọi cột tiền / % / số liệu tính sẵn của phân hệ đó.
+     */
+    private const SENSITIVE = [
+        'orders' => '*', 'deals' => '*', 'campaigns' => '*', 'kol_bookings' => '*', 'ecom_settlements' => '*',
+        'products' => ['cost', 'sold30', 'rev30'], 'customers' => ['revenue'], 'kols' => ['orders', 'revenue', 'gmv'],
+        'contents' => ['revenue', 'orders'], 'warehouses' => ['value'],
+    ];
+
+    private static function sensitive(array $d, string $c): bool
+    {
+        if (Perm::isManager() || !isset(self::SENSITIVE[$d['key']])) {
+            return false;
+        }
+        $s = self::SENSITIVE[$d['key']];
+        if ($s === '*') {
+            return isset($d['virtual'][$c]) || in_array(Records::colType($d, $c), ['money', 'percent', 'number1'], true)
+                || (bool) preg_match('/revenue|spend|budget|orders|clicks|impressions|gmv|roas|cpa|ctr|cost|total|amount|commission/', $c);
+        }
+        return in_array($c, $s, true);
+    }
+
+    /** Cột được phép đọc (bỏ cột riêng tư như lương, số liệu doanh thu / quảng cáo / giá vốn với người không phải quản lý, bỏ tệp). */
     private static function cols(array $d): array
     {
         $cols = [];
         foreach ($d['fields'] as $c => $f) {
-            if ((!empty($f['private']) && !Perm::isManager()) || ($f['type'] ?? '') === 'file') {
+            if ((!empty($f['private']) && !Perm::isManager()) || ($f['type'] ?? '') === 'file' || self::sensitive($d, $c)) {
                 continue;
             }
             $cols[] = $c;
         }
-        return array_merge($cols, array_keys($d['virtual'] ?? []));
+        foreach (array_keys($d['virtual'] ?? []) as $c) {
+            if (!self::sensitive($d, $c)) {
+                $cols[] = $c;
+            }
+        }
+        return $cols;
     }
 
     private static function lookup(array $in): array
@@ -256,7 +284,7 @@ final class AiTools
         $n = max(1, min(100, (int) ($in['so_dong'] ?? 20)));
         $filters = [];
         foreach ((array) ($in['loc'] ?? []) as $c => $v) {
-            if (isset($d['fields'][$c]) && (empty($d['fields'][$c]['private']) || Perm::isManager())) {
+            if (isset($d['fields'][$c]) && (empty($d['fields'][$c]['private']) || Perm::isManager()) && !self::sensitive($d, (string) $c)) {
                 $filters[$c] = (string) $v;
             }
         }
@@ -322,7 +350,7 @@ final class AiTools
 
     private static function affiliate(array $in): array
     {
-        self::need(Perm::can('marketing') || Perm::can('tmdt'), 'KOL/KOC & Affiliate');
+        self::need(Perm::isManager() && (Perm::can('marketing') || Perm::can('tmdt')), 'doanh số KOL/KOC & Affiliate (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $f = ['from' => strtotime($from), 'to' => strtotime($to . ' +1 day'), 'type' => '', 'q' => '', 'creator' => ''];
         $n = max(1, min(30, (int) ($in['so_luong'] ?? 10)));
