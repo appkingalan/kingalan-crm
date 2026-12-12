@@ -70,6 +70,16 @@ final class AutoSync
                     $out[] = 'Thống kê SKU LỖI: ' . $e->getMessage();
                 }
             }
+            if (Settings::get('cost_rules_v', '') !== '2') {
+                try {
+                    // Bảng giá vốn nhiều loại (12/12): điền 1 lần cho SKU đang trống, giá nhập tay giữ nguyên.
+                    $r = CostRules::apply();
+                    Settings::set('cost_rules_v', '2');
+                    $out[] = 'Giá vốn tự tính: điền ' . $r['updated'] . ' SKU';
+                } catch (Throwable $e) {
+                    $out[] = 'Giá vốn LỖI: ' . $e->getMessage();
+                }
+            }
             if (TikTokAds::configured()) {
                 foreach (TikTokAds::accounts() as $acc) {
                     if (time() > $deadline - 20) {

@@ -19,17 +19,25 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
         . '<a class="btn-ghost" href="' . e(url('huong-dan', ['m' => $def['page'] ?? $def['module']])) . '">' . icon('help', 'ico sm') . 'Hướng dẫn</a>' . data_tag(true) . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
     <?php require __DIR__ . '/_tabs.php'; ?>
-    <?php if ($def['key'] === 'products' && Perm::isManager()): $cr = CostRules::get(); $rows = $cr['units'] + ['' => '']; ?>
+    <?php if ($def['key'] === 'products' && Perm::isManager()):
+        $cr = CostRules::get();
+        $crRows = [];
+        foreach ($cr['components'] as $c) { foreach ($c['units'] as $u => $v) { $crRows[] = [$c['key'], $u, $v]; } }
+        $crRows[] = ['', '', '']; $crRows[] = ['', '', ''];
+        $crSum = implode(', ', array_map(static fn ($r) => $r[0] . ' ' . num((int) $r[2]) . 'đ/' . $r[1], array_filter($crRows, static fn ($r) => $r[0] !== ''))); ?>
         <details class="panel" style="padding:10px 14px">
-            <summary><b>Giá vốn tự tính theo quy cách</b> <span class="muted">(<?= e(implode(', ', array_map(static fn ($u, $c) => num((int) $c) . 'đ/' . $u, array_keys($cr['units']), $cr['units']))) ?> · combo tự nhân theo số gói/hộp)</span></summary>
-            <form method="post" action="<?= e(url('gia-von-quy-cach')) ?>" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px">
+            <summary><b>Giá vốn tự tính theo quy cách</b> <span class="muted">(<?= e($crSum) ?> · combo tự cộng theo số lượng từng loại)</span></summary>
+            <form method="post" action="<?= e(url('gia-von-quy-cach')) ?>" style="margin-top:10px">
                 <?= csrf_field() ?>
-                <label>Áp dụng cho sản phẩm có chữ<br><input name="scope" value="<?= e($cr['scope']) ?>" placeholder="vd: bông tẩy trang"></label>
-                <?php foreach ($rows as $u => $c): ?>
-                    <label>Đơn vị<br><input name="unit[]" value="<?= e((string) $u) ?>" size="6" placeholder="vd: túi"></label>
-                    <label>Giá vốn / đơn vị<br><input name="unit_cost[]" value="<?= $c !== '' ? e(num((int) $c)) : '' ?>" size="9" inputmode="numeric"></label>
-                <?php endforeach; ?>
-                <button class="btn-gold" type="submit">Lưu &amp; áp dụng</button>
+                <div style="overflow-x:auto"><table class="table" style="font-size:13px;max-width:640px">
+                    <thead><tr><th>Loại sản phẩm (từ khoá trong tên)</th><th>Đơn vị</th><th>Giá vốn / đơn vị</th></tr></thead>
+                    <tbody><?php foreach ($crRows as [$k, $u, $c]): ?>
+                        <tr><td><input name="ckey[]" value="<?= e((string) $k) ?>" placeholder="vd: sữa rửa mặt" style="width:100%"></td>
+                            <td><input name="unit[]" value="<?= e((string) $u) ?>" size="6" placeholder="vd: chai"></td>
+                            <td><input name="unit_cost[]" value="<?= $c !== '' ? e(num((int) $c)) : '' ?>" size="9" inputmode="numeric"></td></tr>
+                    <?php endforeach; ?></tbody>
+                </table></div>
+                <button class="btn-gold" type="submit" style="margin-top:8px">Lưu &amp; áp dụng</button>
             </form>
             <?php $pv = CostRules::preview(); if ($pv): ?>
                 <div style="overflow-x:auto;margin-top:10px"><table class="table" style="font-size:13px">
@@ -43,7 +51,7 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
                     <?php endforeach; ?></tbody>
                 </table></div>
             <?php endif; ?>
-            <p class="muted" style="margin:8px 0 0">Đọc số gói/hộp từ tên phân loại TikTok (vd "Combo 4 gói" = 4 × giá gói, "1 hộp + 3 gói" = hộp + 3 gói), mã SKU hoặc tên. Chỉ điền ô giá vốn đang trống hoặc do quy tắc này điền; giá anh sửa tay được giữ. Combo lẫn sản phẩm khác (nước tẩy trang, giấy thấm dầu...) để anh nhập tay.</p>
+            <p class="muted" style="margin:8px 0 0">Đọc số lượng từ tên phân loại TikTok (vd "Combo 4 gói" = 4 × giá gói, "1 chai + 2 gói" = 1 chai nước tẩy trang + 2 gói bông), mã SKU hoặc tên. Loại chỉ có 1 đơn vị (chai, hộp 2in1...) không ghi số thì tính 1. Chỉ điền ô giá vốn đang trống hoặc do quy tắc này điền; giá anh sửa tay được giữ. Combo không rõ số lượng từng loại (cột Tự tính "chưa đọc được") thì anh nhập tay.</p>
         </details>
     <?php endif; ?>
 

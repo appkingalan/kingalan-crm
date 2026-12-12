@@ -44,6 +44,10 @@ data.update({'e':'products','id':pid,'name':'Bông Tẩy Trang Quốc Dân','cos
 r,u=post('?p=ql-save',data,f)
 r,u=post('?p=gia-von-quy-cach',{'scope':'bông tẩy trang','unit[]':['gói','hộp'],'unit_cost[]':['14.000','23.000']},get('?p=ql&e=products'))
 ok(cost_of('BTT-G1')=='11.000' and cost_of('BTT-C4')=='56.000' and 'giữ nguyên 1 SKU' in r,'manual cost kept, auto ones updated')
+ok(cost_of('DUP-1')=='23.000','2in1 box auto cost 23k (multi-product cost table)')
+h=get('?p=ql&e=products'); ok('name="ckey[]"' in h and 'nước tẩy trang' in h and 'giấy thấm dầu' in h,'cost table lists product types')
+r,u=post('?p=gia-von-quy-cach',{'ckey[]':['bông tẩy trang','bông tẩy trang','hộp 2in1','sữa rửa mặt'],'unit[]':['gói','hộp','hộp','chai'],'unit_cost[]':['14.000','23.000','23.000','40.000']},h)
+ok(cost_of('SRM-100')=='40.000' and cost_of('BTT-C4')=='56.000' and cost_of('BTT-G1')=='11.000','new product type added from the table, manual cost kept')
 h=get('?p=ql&e=products&q=DUP-1'); ok('HỘP 510 MIẾNG 2IN1' in h and 'BKLIVE' not in h and 'Đang bán' in h,'same SKU in 2 listings: active listing wins (name + status)')
 # Tin đang bán bị tắt trên TikTok => Ngừng; bật lại => Đang bán
 php=lambda code: subprocess.run(['php','-r',"require 'app/bootstrap.php'; "+code],capture_output=True,text=True)
