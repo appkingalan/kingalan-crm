@@ -24,7 +24,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)](#kho)
 - [Thư ký CEO](#thu-ky-ceo)
 - [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
-- [Khu thư giãn (KA Game Center)](#khu-thu-gian)
+- [Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)](#khu-thu-gian)
 - [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)](#cai-dat)
 
 <a id="chung"></a>
@@ -582,21 +582,31 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="khu-thu-gian"></a>
 
-## Khu thư giãn (KA Game Center)
+## Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)
 
-**Ai dùng:** Mọi người dùng
+**Ai dùng:** Mọi người dùng; Nhân sự/quản lý quản lý quà và trao quà
 
-**Dùng để:** Không gian giải trí nội bộ.
+**Dùng để:** Chơi trò chơi nhỏ để nhận KA COIN, thi đấu giải nội bộ và đổi KA COIN lấy quà thật.
 
 ### Các bước
 
-1. Mở "Khu thư giãn" để xem khu vực trò chơi.
+1. Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.
+2. Chơi ngay: chọn trò, thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.
+3. Giải đấu: bấm "Tạo giải đấu", chọn trò chơi, ngày bắt đầu/kết thúc và giải nhất (KA COIN). Mọi người bấm "Tham gia" rồi chơi trò đó trong thời gian giải: thắng 3 điểm, hoà 1 điểm.
+4. Hết giải, quản lý hoặc người tạo giải bấm "Trao giải": người nhất được cộng KA COIN và nhận thông báo.
+5. Cửa hàng vật phẩm: Nhân sự bấm "Quản lý quà" để thêm quà, giá KA COIN và số lượng. Nhân viên bấm "Đổi" để đổi quà.
+6. Phiếu đổi quà: người quản lý nhận thông báo, trao quà rồi đổi trạng thái thành "Đã trao". Chọn "Đã huỷ (hoàn coin)" để trả lại KA COIN và số lượng quà.
+
+### Hệ thống tự làm
+
+- Đổi quà tự trừ KA COIN, giảm số lượng và báo cho quản trị/quản lý.
+- Bảng xếp hạng tháng tính theo KA COIN kiếm được (cá nhân và phòng ban).
 
 ### Lưu ý
 
-- Đang phát triển: các trò chơi, giải đấu và KA COIN hiện chỉ là giao diện minh hoạ, chưa lưu dữ liệu.
+- Không ai tự cộng KA COIN tay được: KA COIN chỉ đến từ nhận hằng ngày, chơi game, trao giải và hoàn phiếu huỷ.
 
-**Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn)
+**Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn) · `/?p=ql&e=tournaments` (Giải đấu) · `/?p=ql&e=game_rewards` (Quà đổi KA COIN) · `/?p=ql&e=game_redemptions` (Phiếu đổi quà)
 
 <a id="cai-dat"></a>
 

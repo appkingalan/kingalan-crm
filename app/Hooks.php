@@ -20,6 +20,19 @@ final class Hooks
             }
         }
         switch ($key) {
+            case 'game_redemptions':
+                if (!$old) {
+                    return 'Phiếu đổi quà được tạo khi nhân viên bấm "Đổi" ở Khu thư giãn › Cửa hàng vật phẩm.';
+                }
+                if (($old['status'] ?? '') === 'Đã huỷ (hoàn coin)' && ($data['status'] ?? '') !== 'Đã huỷ (hoàn coin)') {
+                    return 'Phiếu đã huỷ và hoàn KA COIN, không mở lại được.';
+                }
+                break;
+            case 'tournaments':
+                if (!empty($data['end_date']) && !empty($data['start_date']) && $data['end_date'] < $data['start_date']) {
+                    return 'Ngày kết thúc phải sau ngày bắt đầu.';
+                }
+                break;
             case 'orders':
                 $sum = 0;
                 foreach (json_decode((string) ($data['items'] ?? ''), true) ?: [] as $i) {
@@ -83,6 +96,16 @@ final class Hooks
         $me = Perm::me();
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
+            case 'game_redemptions':
+                if ($old && $old['status'] !== $new['status']) {
+                    if ($new['status'] === 'Đã huỷ (hoàn coin)') {
+                        Game::refund((string) $new['username'], (int) $new['cost'], 'Hoàn KA COIN: huỷ đổi "' . $new['reward_name'] . '"', (int) $new['reward_id']);
+                    }
+                    if ($new['username'] && $new['username'] !== $me['username']) {
+                        Notify::send((string) $new['username'], 'gift', 'Phiếu đổi "' . $new['reward_name'] . '": ' . $new['status'], url('khu-thu-gian') . '#cua-hang');
+                    }
+                }
+                break;
             case 'tasks':
                 if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
                     Notify::send($new['assignee'], 'assign', $me['name'] . ' giao việc cho bạn: "' . $new['title'] . '"'

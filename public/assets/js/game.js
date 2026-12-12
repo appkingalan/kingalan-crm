@@ -47,6 +47,23 @@
     daily.querySelector('span').textContent = 'Đã nhận hôm nay';
   });
 
+  // ---------- Cửa hàng vật phẩm, giải đấu ----------
+  document.querySelectorAll('[data-redeem]').forEach((b) => b.addEventListener('click', async () => {
+    if (!window.confirm(`Đổi "${b.dataset.name}" với ${(+b.dataset.cost).toLocaleString('vi-VN')} KA COIN?`)) return;
+    b.disabled = true;
+    const res = await api({ action: 'redeem', id: b.dataset.redeem });
+    toast(res.msg);
+    setBalance(res.balance);
+    if (res.ok) setTimeout(() => window.location.reload(), 900); else b.disabled = false;
+  }));
+  document.querySelectorAll('[data-tour-join],[data-tour-award]').forEach((b) => b.addEventListener('click', async () => {
+    const join = b.hasAttribute('data-tour-join');
+    b.disabled = true;
+    const res = await api({ action: join ? 'join' : 'award', id: join ? b.dataset.tourJoin : b.dataset.tourAward });
+    toast(res.msg);
+    if (res.ok) setTimeout(() => window.location.reload(), 900); else b.disabled = false;
+  }));
+
   // ---------- Cờ caro 15x15, 5 quân liên tiếp ----------
   const N = 15, DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
   function caro() {
