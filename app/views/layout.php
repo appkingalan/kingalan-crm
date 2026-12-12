@@ -109,15 +109,40 @@ unset($navItem);
             return false;
         };
         $curQuery = $_GET;
+        $curP = (string) ($curQuery['p'] ?? '');
         unset($curQuery['p']);
+        // Menu con đang xem: chọn đúng một mục khớp nhất (trang + tham số), để chỉ một nhóm sáng/mở dù trang được dùng ở nhiều nhóm.
+        $hereKey = null;
+        $best = -1;
+        foreach ($nav['sidebar'] as $gi => $item) {
+            foreach ($item['sub'] ?? [] as $si => $s) {
+                if (!empty($s['soon']) || ($s['page'] !== $curP && $s['page'] !== $active)) { continue; }
+                $q = $s['q'] ?? [];
+                if ($q != array_intersect_key($curQuery, $q)) { continue; }
+                if (!$q && array_intersect_key($curQuery, ['tab' => 1, 'bxh' => 1, 'e' => 1])) { continue; }
+                $score = count($q) + ($s['page'] === $curP ? 10 : 0) + ($item['page'] === $active ? 1 : 0);
+                if ($score > $best) { $best = $score; $hereKey = $gi . '.' . $si; }
+            }
+        }
+        $activeGroup = $hereKey !== null ? (int) explode('.', $hereKey)[0] : null;
+        if ($activeGroup === null) {
+            foreach ($nav['sidebar'] as $gi => $item) {
+                if ($inGroup($item)) { $activeGroup = $gi; break; }
+            }
+        }
+        $lastSection = null;
         ?>
         <nav class="sidenav" aria-label="Phân hệ" data-nav>
-            <?php foreach ($nav['sidebar'] as $item):
-                $open = !empty($item['sub']) && (in_array($item['page'], $navOpen, true) || $inGroup($item));
+            <?php foreach ($nav['sidebar'] as $gi => $item):
+                $open = !empty($item['sub']) && (in_array($item['page'], $navOpen, true) || $gi === $activeGroup);
+                $section = $item['section'] ?? null;
             ?>
+                <?php if ($section !== null && $section !== $lastSection): $lastSection = $section; ?>
+                    <div class="nav-section"><?= e($section) ?></div>
+                <?php endif; ?>
                 <div class="nav-group<?= $open ? ' open' : '' ?><?= !empty($item['feature']) ? ' feature' : '' ?>" data-group="<?= e($item['page']) ?>">
                     <div class="nav-row">
-                        <a href="<?= e(url($item['page'])) ?>" class="<?= $isActive($item['page']) ? 'active' : '' ?>">
+                        <a href="<?= e(url($item['page'])) ?>" class="<?= $gi === $activeGroup && $item['page'] === $active ? 'active' : '' ?>">
                             <?= icon($item['icon']) ?><span><?= e($item['label']) ?></span>
                         </a>
                         <?php if (!empty($item['sub'])): ?>
@@ -126,12 +151,12 @@ unset($navItem);
                     </div>
                     <?php if (!empty($item['sub'])): ?>
                         <div class="nav-sub">
-                            <?php foreach ($item['sub'] as $sub): ?>
+                            <?php foreach ($item['sub'] as $si => $sub): ?>
                                 <?php if (!empty($sub['soon'])): ?>
                                     <span class="soon" title="Phân hệ đang được xây dựng"><?= e($sub['label']) ?><em>Sắp có</em></span>
                                 <?php else:
                                     $q = $sub['q'] ?? [];
-                                    $here = $sub['page'] === $active && $q == array_intersect_key($curQuery, $q) && ($q || !array_intersect_key($curQuery, ['tab' => 1, 'bxh' => 1]));
+                                    $here = $hereKey === $gi . '.' . $si;
                                 ?>
                                     <a href="<?= e(url($sub['page'], $q)) ?>" class="<?= $here ? 'here' : '' ?>"><?= e($sub['label']) ?></a>
                                 <?php endif; ?>

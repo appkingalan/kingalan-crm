@@ -704,3 +704,8 @@ html, body { overflow-x: hidden; }
   .tta-add { width: 100%; }
   .tta-add input { flex: 1; }
 }
+
+/* Menu trái: tiêu đề khu vực (Điều hành, Cộng tác, Kinh doanh...) */
+.nav-section { margin: 12px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(231, 182, 74, .72); display: flex; align-items: center; gap: 8px; }
+.nav-section::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(231, 182, 74, .28), transparent); }
+.sidenav > .nav-section:first-child { margin-top: 2px; }

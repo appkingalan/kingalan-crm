@@ -438,7 +438,7 @@ return [
                 ['Di chuyển trong văn phòng ảo thế nào?', 'Nhấp vào sàn để nhân vật của bạn đi tới. Kéo chuột để xoay góc nhìn, cuộn chuột để phóng to/thu nhỏ.'],
                 ['Vào một phòng ban?', 'Nhấp vào phòng hoặc nhãn tên phòng, sau đó bấm "Vào phòng".'],
                 ['Trò chuyện với đồng nghiệp?', 'Nhấp vào nhân vật trong văn phòng hoặc mở Chat nội bộ ở thanh dưới.'],
-                ['Đổi mật khẩu?', 'Bản đầu tiên: đổi trong file .env trên server. Bản sau sẽ có trang Tài khoản.'],
+                ['Đổi mật khẩu?', 'Bấm tên của bạn ở góc phải trên cùng, chọn "Đổi mật khẩu" (hoặc Cài đặt hệ thống → Đổi mật khẩu).'],
             ],
         ],
     ],
