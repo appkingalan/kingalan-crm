@@ -410,7 +410,7 @@ switch ($page) {
         }
         $edit = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null) : null;
         $content = view('records/accounts', $shared + ['users' => Users::all(), 'edit' => $edit, 'isNew' => isset($_GET['new']), 'flash' => flash('rec')]);
-        render_page($shared, 'Tài khoản & phân quyền', 'cai-dat', $content);
+        render_page($shared, 'Tài khoản & phân quyền', 'nhan-su', $content);
 
     case 'tai-khoan-luu':
         if (!Perm::isAdmin() || $method !== 'POST') {

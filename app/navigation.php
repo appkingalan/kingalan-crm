@@ -125,6 +125,7 @@ return [
                 ['label' => 'Tổng quan', 'page' => 'nhan-su'],
                 ['label' => 'Phòng ban', 'page' => 'ql', 'q' => ['e' => 'departments']],
                 ['label' => 'Hồ sơ nhân sự', 'page' => 'ql', 'q' => ['e' => 'employees']],
+                ['label' => 'Tài khoản đăng nhập', 'page' => 'tai-khoan'],
                 ['label' => 'Danh bạ nhân sự', 'page' => 'danh-ba'],
                 ['label' => 'KPI', 'page' => 'ql', 'q' => ['e' => 'kpis']],
             ]],
