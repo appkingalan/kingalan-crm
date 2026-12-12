@@ -73,7 +73,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 5. Muốn dừng sớm: bấm lại nút đó (lúc này hiện "Kết thúc chào cờ") hoặc nút "Kết thúc chào cờ" trong bảng điểm danh. Hết lễ tự kết thúc, nhạc dừng; mọi người tự đi về phòng.
 6. Trời, biển và núi đổi theo giờ thật Việt Nam: bình minh, ban ngày (mặt trời, mây), hoàng hôn, ban đêm (trăng, sao). Chim bay qua và cá nhảy khỏi mặt nước mỗi 2–3 giây.
 7. Sân chào cờ tự trang trí theo ngày (giờ Việt Nam): tháng 12 là Giáng sinh (cây thông, quà, người tuyết, tuyết rơi); khoảng 2 tuần trước đến mùng 10 Tết Nguyên Đán là Tết (mai vàng, đào, đèn lồng đỏ); các ngày đôi của sàn (1.1, 2.2 … 11.11) có bảng SALE và bóng bay. Ngày thường sân để nguyên.
-8. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
+8. Góc trời bên trái có bảng chữ vàng tự đổi mỗi 5 giây: đề xuất chờ duyệt, thông báo chưa đọc, công việc/dự án sắp đến hạn hoặc quá hạn, lịch 3 ngày tới, đếm ngược Tết, siêu sale ngày đôi và ngày lễ. Nhân viên chỉ thấy việc của mình; quản lý thấy toàn công ty. Bấm vào dòng chữ để mở đúng việc. Rê chuột lên để dừng đổi.
+9. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
 
 ### Hệ thống tự làm
 

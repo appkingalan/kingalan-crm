@@ -811,3 +811,23 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
   background-size: 360px 300px; opacity: .85; }
 .season-snow i + i { animation-duration: 34s; background-size: 520px 420px; opacity: .6; transform: translateX(90px); }
 @keyframes snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-40px, 50%, 0); } }
+
+/* ---------- Bảng thông báo chữ vàng trên bầu trời (trang chủ) ---------- */
+.sky-ticker { position: absolute; left: 28px; top: 20px; z-index: 6; width: min(50%, 860px); height: 96px; pointer-events: none; }
+.sky-item { position: absolute; left: 0; top: 0; right: 0; display: flex; align-items: flex-start; gap: 12px; opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; pointer-events: none; text-decoration: none; }
+.sky-item.on { opacity: 1; transform: none; pointer-events: auto; }
+.sky-ico { font-size: 26px; line-height: 1; filter: drop-shadow(0 0 8px rgba(255, 210, 110, .55)); flex: none; }
+.sky-txt { font-family: "Brush Script MT", "Segoe Script", "Be Vietnam Pro", cursive; font-style: italic; font-weight: 700; font-size: 28px; line-height: 1.25; letter-spacing: .4px;
+  background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  overflow: hidden; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding: 2px 6px 4px 0; text-shadow: none; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+a.sky-item:hover .sky-txt { filter: drop-shadow(0 0 10px rgba(255, 210, 110, .7)); }
+.sky-item.k-late .sky-txt, .sky-item.k-urgent .sky-txt { background: linear-gradient(180deg, #fff1b8 0%, #ffb347 55%, #ff7a3d 100%); -webkit-background-clip: text; background-clip: text; }
+.sky-dots { position: absolute; left: 40px; bottom: 0; display: flex; gap: 6px; }
+.sky-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(231, 182, 74, .35); transition: background .3s, width .3s; }
+.sky-dots i.on { width: 16px; border-radius: 3px; background: #f2c351; }
+@media (max-width: 760px) {
+  .sky-ticker { left: 12px; right: 12px; width: auto; top: 62px; height: 62px; }
+  .sky-ico { font-size: 18px; }
+  .sky-txt { font-size: 17px; }
+  .sky-dots { left: 30px; }
+}
