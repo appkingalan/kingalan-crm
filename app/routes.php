@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -679,6 +679,25 @@ switch ($page) {
         @set_time_limit(180);
         session_write_close();
         json_out(Ai::ask($q));
+    // ------------------------------------------------------------ Nhập bộ tri thức (.zip / .md) vào Kho tri thức
+    case 'tri-thuc-nhap':
+        if ($method !== 'POST' || !Perm::isManager() || !Perm::can('tri-thuc')) {
+            deny($shared, 'Chỉ Quản trị / Quản lý được nhập bộ tri thức.');
+        }
+        try {
+            $files = Knowledge::readUpload($_FILES['goi'] ?? ['name' => [], 'tmp_name' => [], 'error' => []]);
+            if (!$files) {
+                throw new RuntimeException('Chưa chọn tệp .zip / .md / .txt hợp lệ.');
+            }
+            $first = (array) ($_FILES['goi']['name'] ?? []);
+            $pack = trim((string) ($_POST['pack'] ?? '')) ?: pathinfo((string) ($first[0] ?? 'tri-thuc'), PATHINFO_FILENAME);
+            $r = Knowledge::import($files, $pack);
+            flash('rec', 'ok|Đã nhập bộ tri thức "' . $pack . '": ' . $r['tao'] . ' tài liệu mới, ' . $r['cap_nhat'] . ' cập nhật, ' . $r['giu_nguyen'] . ' giữ nguyên'
+                . ($r['bo_qua'] ? '. Bỏ qua: ' . implode('; ', array_slice($r['bo_qua'], 0, 8)) : '') . '. KA AI đọc được ngay (tài liệu Hạn chế chỉ cho CEO/quản lý).');
+        } catch (Throwable $ex) {
+            flash('rec', 'bad|Không nhập được: ' . $ex->getMessage());
+        }
+        redirect(url('tri-thuc'));
     // ------------------------------------------------------------ Tài chính: hạn mức duyệt chi của CFO (CEO / quản trị đặt)
     case 'tc-han-muc':
         if ($method !== 'POST' || !Perm::isAdmin()) {

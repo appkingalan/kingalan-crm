@@ -1,0 +1,470 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * KA AI khi CHƯA có khoá Claude: hiểu câu hỏi bằng từ khoá, lấy số liệu thật từ CRM (cùng công cụ & phân quyền như AiTools)
+ * và tìm đoạn phù hợp trong Kho tri thức + kiến thức công ty. Không bịa: không hiểu thì nói rõ và gợi ý câu hỏi.
+ */
+final class AiOffline
+{
+    /** @var string[] dữ liệu đã dùng cho câu trả lời gần nhất (hiện dòng "Số liệu tra trực tiếp từ CRM") */
+    public static array $used = [];
+
+    private const STOP = ['hoi', 'cho', 'toi', 'minh', 'anh', 'chi', 'em', 'la', 'gi', 'cua', 've', 'nhu', 'the', 'nao', 'co', 'khong', 'bao', 'nhieu',
+        'va', 'voi', 'duoc', 'trong', 'nhung', 'mot', 'cac', 'hay', 'oi', 'nhe', 'nha', 'a', 'o', 'u', 'ha', 'vay', 'thi', 'ma', 'de', 'den', 'tu', 'tai', 'sao',
+        'can', 'biet', 'xem', 'giup', 'ka', 'ai', 'ban', 'cai', 'nay', 'kia', 'do', 'dang', 'da', 'se', 'roi', 'luc', 'khi', 'neu', 'theo', 'ra', 'vao', 'len',
+        'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
+
+    public static function answer(string $q): ?string
+    {
+        self::$used = [];
+        $n = self::plain($q);
+        try {
+            foreach (['approvals', 'calendar', 'myTasks', 'topProducts', 'kol', 'inbox', 'sales', 'stock', 'docs', 'entity', 'knowledge'] as $fn) {
+                $r = self::$fn($n, $q);
+                if ($r !== null) {
+                    return $r;
+                }
+            }
+        } catch (AiToolError $e) {
+            return preg_replace('/\s*Hãy nói rõ.*$/u', '', $e->getMessage()) . '. Tài khoản này chưa được cấp quyền xem phần đó, nhờ quản trị viên cấp quyền nếu cần.';
+        } catch (Throwable $e) {
+            error_log('KA AI offline: ' . $e->getMessage());
+            return 'Em chưa đọc được dữ liệu cho câu này (' . mb_substr($e->getMessage(), 0, 120) . ').';
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ Hiểu câu hỏi
+
+    /** Chữ thường, bỏ dấu tiếng Việt, gọn khoảng trắng. */
+    public static function plain(string $s): string
+    {
+        $s = mb_strtolower($s);
+        if (class_exists(Transliterator::class) && ($t = Transliterator::create('NFD; [:Nonspacing Mark:] Remove; NFC'))) {
+            $s = (string) $t->transliterate($s);
+        } else {
+            $s = (string) preg_replace('/\p{Mn}/u', '', (string) Normalizer::normalize($s, Normalizer::FORM_D));
+        }
+        return trim((string) preg_replace('/\s+/u', ' ', str_replace(['đ', 'q.p', 'q. p'], ['d', 'qp', 'qp'], $s)));
+    }
+
+    /** Kỳ số liệu trong câu hỏi. @return array{0:string,1:string,2:string}|null [từ, đến, nhãn] */
+    public static function period(string $n): ?array
+    {
+        $today = date('Y-m-d');
+        $d = static fn (string $s): string => date('Y-m-d', strtotime($s));
+        $y = (int) date('Y');
+        if (preg_match('/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*(?:-|den|toi|→)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/', $n, $m)) {
+            $a = sprintf('%04d-%02d-%02d', $m[3] ?: $y, $m[2], $m[1]);
+            $b = sprintf('%04d-%02d-%02d', ($m[6] ?? '') ?: ($m[3] ?: $y), $m[5], $m[4]);
+            if (strtotime($a) && strtotime($b)) {
+                return [$a, $b, date('d/m', strtotime($a)) . ' – ' . date('d/m/Y', strtotime($b))];
+            }
+        }
+        if (preg_match('/hom nay/', $n)) {
+            return [$today, $today, 'hôm nay'];
+        }
+        if (preg_match('/hom qua/', $n)) {
+            return [$d('-1 day'), $d('-1 day'), 'hôm qua'];
+        }
+        if (preg_match('/hom kia/', $n)) {
+            return [$d('-2 day'), $d('-2 day'), 'hôm kia'];
+        }
+        if (preg_match('/(\d{1,3})\s*ngay/', $n, $m) && (int) $m[1] > 0) {
+            $k = min(400, (int) $m[1]);
+            return [$d('-' . ($k - 1) . ' day'), $today, $k . ' ngày qua'];
+        }
+        if (preg_match('/(\d{1,2})\s*tuan/', $n, $m) && (int) $m[1] > 0) {
+            $k = min(52, (int) $m[1]);
+            return [$d('-' . ($k * 7 - 1) . ' day'), $today, $k . ' tuần qua'];
+        }
+        if (preg_match('/tuan (truoc|qua|roi)/', $n)) {
+            $mon = $d('monday this week');
+            return [date('Y-m-d', strtotime($mon . ' -7 day')), date('Y-m-d', strtotime($mon . ' -1 day')), 'tuần trước'];
+        }
+        if (preg_match('/tuan nay/', $n)) {
+            return [$d('monday this week'), $today, 'tuần này'];
+        }
+        if (preg_match('/thang (truoc|qua|roi)/', $n)) {
+            return [$d('first day of last month'), $d('last day of last month'), 'tháng trước'];
+        }
+        if (preg_match('/thang nay/', $n)) {
+            return [date('Y-m-01'), $today, 'tháng này'];
+        }
+        if (preg_match('/(\d{1,3})\s*thang/', $n, $m) && (int) $m[1] > 0 && (int) $m[1] <= 13) {
+            return [$d('-' . (int) $m[1] . ' month +1 day'), $today, (int) $m[1] . ' tháng qua'];
+        }
+        if (preg_match('/thang (\d{1,2})(?:\s*(?:\/|nam)\s*(\d{4}))?/', $n, $m) && (int) $m[1] >= 1 && (int) $m[1] <= 12) {
+            $yy = !empty($m[2]) ? (int) $m[2] : ((int) $m[1] > (int) date('n') ? $y - 1 : $y);
+            $a = sprintf('%04d-%02d-01', $yy, $m[1]);
+            $b = min(date('Y-m-t', strtotime($a)), $today);
+            return [$a, $b, 'tháng ' . (int) $m[1] . '/' . $yy];
+        }
+        if (preg_match('/quy (\d)(?:\s*(?:\/|nam)\s*(\d{4}))?/', $n, $m) && (int) $m[1] >= 1 && (int) $m[1] <= 4) {
+            $yy = !empty($m[2]) ? (int) $m[2] : $y;
+            $a = sprintf('%04d-%02d-01', $yy, ((int) $m[1] - 1) * 3 + 1);
+            return [$a, min(date('Y-m-t', strtotime($a . ' +2 month')), $today), 'quý ' . $m[1] . '/' . $yy];
+        }
+        if (preg_match('/nam (truoc|ngoai|qua|roi)/', $n)) {
+            return [($y - 1) . '-01-01', ($y - 1) . '-12-31', 'năm ' . ($y - 1)];
+        }
+        if (preg_match('/nam nay|tu dau nam/', $n)) {
+            return [$y . '-01-01', $today, 'năm nay'];
+        }
+        if (preg_match('/(?:ngay )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/', $n, $m) && checkdate((int) $m[2], (int) $m[1], (int) ($m[3] ?: $y))) {
+            $a = sprintf('%04d-%02d-%02d', $m[3] ?: $y, $m[2], $m[1]);
+            return [$a, $a, 'ngày ' . date('d/m/Y', strtotime($a))];
+        }
+        return null;
+    }
+
+    private static function words(string $n): array
+    {
+        $w = preg_split('/[^a-z0-9]+/', $n, -1, PREG_SPLIT_NO_EMPTY);
+        return array_values(array_unique(array_filter($w, static fn ($x) => !in_array($x, self::STOP, true) && (mb_strlen($x) >= 2 || ctype_digit($x)))));
+    }
+
+    private static function dm(string $ymd): string
+    {
+        return date('d/m', strtotime($ymd));
+    }
+
+    private static function pct(float $cur, float $prev): string
+    {
+        if ($prev <= 0) {
+            return '';
+        }
+        $p = ($cur - $prev) / $prev * 100;
+        return ' (' . ($p >= 0 ? '+' : '') . number_format($p, 1, ',', '.') . '%)';
+    }
+
+    private static function ky(string $from, string $to, string $label): string
+    {
+        return $label . ($from === $to ? ' ' . date('d/m/Y', strtotime($from)) : ' ' . self::dm($from) . ' – ' . date('d/m/Y', strtotime($to)));
+    }
+
+    // ------------------------------------------------------------------ Từng loại câu hỏi
+
+    private static function approvals(string $n): ?string
+    {
+        if (!preg_match('/duyet/', $n) || preg_match('/tai lieu|cho duyet trong kho/', $n)) {
+            return null;
+        }
+        $me = Perm::me();
+        $ap = Perm::isAdmin()
+            ? Records::query("SELECT title, amount FROM ka_approvals WHERE status = 'Chờ duyệt' ORDER BY id DESC LIMIT 10")
+            : Records::query("SELECT title, amount FROM ka_approvals WHERE status = 'Chờ duyệt' AND approver = ? ORDER BY id DESC LIMIT 10", [$me['username']]);
+        self::$used[] = 'approvals';
+        return $ap ? 'Đang chờ duyệt (' . count($ap) . "):\n" . implode("\n", array_map(static fn ($a) => '• ' . $a['title'] . ($a['amount'] ? ' · ' . vnd((float) $a['amount']) : ''), $ap))
+            : 'Không có đề xuất nào đang chờ anh/chị duyệt.';
+    }
+
+    private static function calendar(string $n): ?string
+    {
+        if (!preg_match('/\blich\b/', $n) || preg_match('/lich su/', $n)) {
+            return null;
+        }
+        $p = self::period($n) ?? [date('Y-m-d'), date('Y-m-d'), 'hôm nay'];
+        $ev = Records::query('SELECT title, start_at, location FROM ka_events WHERE DATE(start_at) BETWEEN ? AND ? ORDER BY start_at LIMIT 30', [$p[0], $p[1]]);
+        self::$used[] = 'events';
+        return $ev ? 'Lịch ' . $p[2] . ":\n" . implode("\n", array_map(static fn ($x) => '• ' . date($p[0] === $p[1] ? 'H:i' : 'H:i d/m', strtotime($x['start_at'])) . ' ' . $x['title'] . ($x['location'] ? ' (' . $x['location'] . ')' : ''), $ev))
+            : 'Không có lịch nào ' . $p[2] . ' trong hệ thống.';
+    }
+
+    private static function myTasks(string $n): ?string
+    {
+        if (!preg_match('/viec cua (toi|em|minh|anh|chi)|viec can lam|cong viec cua|task cua|viec dang mo|viec qua han/', $n)) {
+            return null;
+        }
+        $me = Perm::me();
+        $t = Records::query("SELECT title, deadline FROM ka_tasks WHERE assignee = ? AND status NOT IN ('Hoàn thành','Tạm dừng') ORDER BY deadline IS NULL, deadline LIMIT 15", [$me['username']]);
+        self::$used[] = 'tasks';
+        return $t ? 'Việc của anh/chị đang mở (' . count($t) . "):\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['title'] . ($x['deadline'] ? ' · hạn ' . date('H:i d/m', strtotime($x['deadline'])) : ''), $t))
+            : 'Anh/chị không có việc nào đang mở.';
+    }
+
+    private static function topProducts(string $n): ?string
+    {
+        if (!preg_match('/ban chay|ban nhieu nhat|ban tot|top \d*\s*(san pham|sp|sku|mat hang)|(san pham|sp|sku|mat hang) (nao )?(ban|doanh thu) (chay|nhieu|cao)|xep hang (san pham|sku)/', $n)) {
+            return null;
+        }
+        $k = preg_match('/top\s*(\d{1,2})|(\d{1,2})\s*(san pham|sp|sku|mat hang)/', $n, $m) ? (int) ($m[1] ?: $m[2]) : 10;
+        $p = self::period($n) ?? [date('Y-m-d', strtotime('-6 day')), date('Y-m-d'), '7 ngày qua'];
+        $r = AiTools::data('san_pham_ban_chay', ['tu_ngay' => $p[0], 'den_ngay' => $p[1], 'so_luong' => max(1, min(50, $k))]);
+        self::$used[] = 'san_pham_ban_chay';
+        if (!$r['sku']) {
+            return 'Chưa có đơn bán nào trên sàn trong ' . self::ky($p[0], $p[1], $p[2]) . '.';
+        }
+        $lines = [];
+        foreach ($r['sku'] as $i => $s) {
+            $lines[] = ($i + 1) . '. ' . $s['ten'] . ($s['phan_loai'] ? ' (' . $s['phan_loai'] . ')' : '') . ': ' . num($s['so_luong']) . ' sp · ' . vnd($s['doanh_thu']) . ($s['kenh'] ? ' · ' . $s['kenh'] : '');
+        }
+        return 'Top ' . count($r['sku']) . ' sản phẩm bán chạy ' . self::ky($p[0], $p[1], $p[2]) . " (theo doanh thu khách trả, không tính đơn huỷ):\n" . implode("\n", $lines)
+            . "\nTổng " . num($r['so_sku_co_ban']) . ' SKU có bán, doanh thu ' . vnd($r['tong_doanh_thu']) . '.';
+    }
+
+    private static function kol(string $n): ?string
+    {
+        if (!preg_match('/\bkol\b|\bkoc\b|affiliate|creator|nha sang tao|tiep thi lien ket|hoa hong/', $n)) {
+            return null;
+        }
+        $p = self::period($n) ?? [date('Y-m-d', strtotime('-29 day')), date('Y-m-d'), '30 ngày qua'];
+        $r = AiTools::data('kol_affiliate', ['tu_ngay' => $p[0], 'den_ngay' => $p[1], 'so_luong' => 10]);
+        self::$used[] = 'kol_affiliate';
+        $t = $r['tong'];
+        $out = 'KOL/KOC Affiliate TikTok ' . self::ky($p[0], $p[1], $p[2]) . ":\n• " . num($t['creator']) . ' creator ra đơn, ' . num($t['don']) . ' đơn, GMV ' . vnd($t['gmv'])
+            . "\n• Hoa hồng ước tính " . vnd($t['hoa_hong_uoc_tinh']) . ', đã trả ' . vnd($t['hoa_hong_da_tra']) . "\n• " . num($t['video']) . ' video, ' . num($t['live']) . ' live, ' . num($t['don_hoan']) . ' đơn hoàn';
+        if ($r['top_creator']) {
+            $out .= "\nTop creator theo GMV:\n" . implode("\n", array_map(static fn ($c, $i) => ($i + 1) . '. ' . $c['creator'] . ': ' . vnd($c['gmv']) . ' · ' . num($c['don']) . ' đơn', $r['top_creator'], array_keys($r['top_creator'])));
+        }
+        return $out;
+    }
+
+    private static function inbox(string $n): ?string
+    {
+        if (!preg_match('/tin nhan|hop thu|inbox|chua tra loi|khach nhan|chat khach/', $n)) {
+            return null;
+        }
+        $r = AiTools::data('hop_thu_khach_hang', []);
+        self::$used[] = 'hop_thu_khach_hang';
+        $lines = [];
+        foreach ($r['hop_thu'] as $pf => $c) {
+            $lines[] = '• ' . $pf . ': ' . ($c['da_cau_hinh'] ? num($c['hoi_thoai']) . ' hội thoại, ' . num($c['chua_doc']) . ' chưa đọc, ' . num($c['chua_tra_loi']) . ' chưa trả lời, ' . num($c['co_tin_hom_nay']) . ' có tin hôm nay' : 'chưa kết nối');
+        }
+        return "Hộp thư khách hàng:\n" . implode("\n", $lines);
+    }
+
+    private static function sales(string $n): ?string
+    {
+        $isProfit = (bool) preg_match('/loi nhuan|\blai (thang|tuan|hom|nam|quy|bao|gop|rong|lo|\d)|\blai$|tien lai|lai lo|\blo lai/', $n);
+        if (!$isProfit && !preg_match('/doanh thu|doanh so|ban duoc|\bgmv\b|don hang|bao nhieu don|so don|tien ve|ve vi|chi phi quang cao|tien quang cao|\bads\b|\broas\b|ket qua ban|ban hang/', $n)) {
+            return null;
+        }
+        $p = self::period($n);
+        if (($p === null && !$isProfit) || ($p !== null && $p[0] === $p[1] && $p[0] === date('Y-m-d') && !$isProfit)) {
+            $l = AiTools::data('ban_hang_trong_ngay', ['ngay' => date('Y-m-d')]);
+            self::$used[] = 'ban_hang_trong_ngay';
+            $out = 'Bán hàng trên sàn hôm nay ' . date('d/m') . ' (đến ' . date('H:i') . '): ' . vnd($l['tong']['doanh_thu']) . ', ' . num($l['tong']['don']) . ' đơn, ' . num($l['tong']['san_pham_ban']) . ' sản phẩm'
+                . "\n• Hôm qua cùng giờ: " . vnd($l['hom_truoc_cung_gio']['doanh_thu']) . ', ' . num($l['hom_truoc_cung_gio']['don']) . ' đơn' . self::pct($l['tong']['doanh_thu'], $l['hom_truoc_cung_gio']['doanh_thu'])
+                . "\n• Cả ngày hôm qua: " . vnd($l['hom_truoc_ca_ngay']['doanh_thu']) . ', ' . num($l['hom_truoc_ca_ngay']['don']) . ' đơn';
+            if ($l['xep_hang_shop']) {
+                $out .= "\nTheo shop:\n" . implode("\n", array_map(static fn ($s) => '• ' . $s['shop'] . ': ' . vnd($s['doanh_thu']) . ' · ' . num($s['don']) . ' đơn', array_slice($l['xep_hang_shop'], 0, 6)));
+            }
+            if ($l['top_sku']) {
+                $out .= "\nBán chạy nhất hôm nay:\n" . implode("\n", array_map(static fn ($s, $i) => ($i + 1) . '. ' . $s['name'] . ': ' . num($s['qty']) . ' sp · ' . vnd($s['rev']), array_slice($l['top_sku'], 0, 5), array_keys(array_slice($l['top_sku'], 0, 5))));
+            }
+            return $out . "\n(Hỏi \"doanh thu tháng này\", \"lãi tháng trước\", \"doanh thu 7 ngày qua\"... để xem kỳ khác.)";
+        }
+        $p ??= [date('Y-m-01'), date('Y-m-d'), 'tháng này'];
+        $r = AiTools::data('doanh_thu_san', ['tu_ngay' => $p[0], 'den_ngay' => $p[1]]);
+        self::$used[] = 'doanh_thu_san';
+        $out = ($isProfit ? 'Lãi & doanh thu ' : 'Doanh thu ') . self::ky($p[0], $p[1], $p[2]) . ':';
+        if (!empty($r['tong_cac_san'])) {
+            $t = $r['tong_cac_san'];
+            $prev = $r['ky_truoc_de_so_sanh'] ?? null;
+            $out .= "\n• Tổng các sàn: " . vnd($t['doanh_thu_khach_tra']) . ' khách trả, ' . num($t['don']) . ' đơn' . ($prev ? self::pct($t['doanh_thu_khach_tra'], $prev['doanh_thu_khach_tra']) : '')
+                . "\n• Tiền về ví " . vnd($t['tien_ve_vi']) . ', quảng cáo ' . vnd($t['chi_phi_quang_cao']) . ', giá vốn ' . vnd($t['gia_von']) . "\n• Lãi: " . vnd($t['lai'])
+                . ($prev ? ' (kỳ trước ' . self::dm(explode(' → ', $prev['ky'])[0]) . ' – ' . self::dm(explode(' → ', $prev['ky'])[1]) . ': ' . vnd($prev['doanh_thu_khach_tra']) . ', lãi ' . vnd($prev['lai']) . ')' : '');
+        }
+        foreach ($r['cac_san'] as $c) {
+            $out .= "\n• " . $c['kenh'] . ': ' . (isset($c['doanh_thu_khach_tra'])
+                ? vnd($c['doanh_thu_khach_tra']) . ', ' . num($c['don_hop_le']) . ' đơn (huỷ ' . num($c['don_huy']) . '), về ví ' . vnd($c['tien_ve_vi']) . ', QC ' . vnd($c['chi_phi_quang_cao']) . ', lãi ' . vnd($c['lai'])
+                    . ($c['sku_thieu_gia_von'] ? ' (' . num($c['sku_thieu_gia_von']) . ' SKU chưa có giá vốn)' : '')
+                : $c['trang_thai']);
+        }
+        $o = $r['don_tay_dai_ly_si'];
+        $out .= "\n• Đơn tay đại lý/sỉ: " . vnd($o['doanh_thu']) . ', ' . num($o['don']) . ' đơn, đã thu ' . vnd($o['da_thu']);
+        return $out . "\nLãi = tiền về ví − VAT − giá vốn − quảng cáo.";
+    }
+
+    private static function stock(string $n): ?string
+    {
+        if (!preg_match('/ton kho|het hang|sap het|\bton\b|nhap kho|xuat kho/', $n)) {
+            return null;
+        }
+        if (!Perm::can('kho')) {
+            throw new AiToolError('Người hỏi không có quyền xem Kho');
+        }
+        $low = Records::query("SELECT p.name, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock, p.min_stock FROM ka_products p
+            WHERE (p.status IS NULL OR p.status = 'Đang bán') HAVING stock <= COALESCE(p.min_stock,0) ORDER BY stock LIMIT 15");
+        self::$used[] = 'stock';
+        return $low ? "Sản phẩm dưới mức tồn tối thiểu:\n" . implode("\n", array_map(static fn ($r) => '• ' . $r['name'] . ': còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')', $low))
+            : 'Không có sản phẩm nào dưới mức tồn tối thiểu.';
+    }
+
+    /** Câu hỏi về quy trình, chính sách, tài liệu nội bộ => Kho tri thức (đúng quyền người hỏi). */
+    private static function docs(string $n): ?string
+    {
+        if (!preg_match('/tai lieu|quy trinh|\bsop\b|chinh sach|huong dan|quy dinh|quy tac|chiet khau|bang gia|gia si|gia dai ly|kich ban|mau ho so/', $n) || !Perm::can('tri-thuc')) {
+            return null;
+        }
+        return self::searchKnowledge($n, true);
+    }
+
+    /** "bao nhiêu khách hàng / nhân sự / dự án..." hoặc "danh sách ..." => thống kê / liệt kê phân hệ tương ứng. */
+    private static function entity(string $n, string $q): ?string
+    {
+        $best = null;
+        $len = 0;
+        foreach (Records::defs() as $key => $d) {
+            foreach ([$d['title'], $d['one']] as $name) {
+                $p = self::plain($name);
+                if (mb_strlen($p) > $len && preg_match('/\b' . preg_quote($p, '/') . '\b/', $n) && Perm::can($d['module'])) {
+                    [$best, $len] = [$key, mb_strlen($p)];
+                }
+            }
+        }
+        if ($best === null || !preg_match('/bao nhieu|so luong|tong so|may |danh sach|liet ke|nhung |gan day|moi nhat|cac /', $n)) {
+            return null;
+        }
+        $d = Records::def($best);
+        // từ khoá còn lại (VD "ALAN Farm" trong "ALAN Farm có những sản phẩm gì") => lọc theo từ khoá nếu có kết quả
+        $skip = array_merge(self::words(self::plain($d['title'] . ' ' . $d['one'])), ['san', 'pham', 'nhung', 'so', 'luong', 'tong', 'may', 'gan', 'day', 'moi', 'nhat', 'hien', 'he', 'thong', 'crm']);
+        $rest = array_values(array_diff(self::words($n), $skip));
+        $r = null;
+        $kw = '';
+        if ($rest) {
+            $orig = preg_split('/\s+/u', $q);
+            $plainOrig = array_map([self::class, 'plain'], $orig);
+            $tokens = array_values(array_filter($orig, static fn ($w, $i) => in_array(preg_replace('/[^a-z0-9]/', '', $plainOrig[$i]), $rest, true), ARRAY_FILTER_USE_BOTH));
+            foreach ([implode(' ', $tokens), ...$tokens] as $try) {
+                if (mb_strlen($try) < 2) {
+                    continue;
+                }
+                $t = AiTools::data('tra_cuu_du_lieu', ['loai' => $best, 'tu_khoa' => $try, 'so_dong' => 15]);
+                if ($t['tong_so_ban_ghi_khop'] > 0) {
+                    [$r, $kw] = [$t, $try];
+                    break;
+                }
+            }
+        }
+        $r ??= AiTools::data('tra_cuu_du_lieu', ['loai' => $best, 'tu_khoa' => '', 'so_dong' => 10]);
+        self::$used[] = 'tra_cuu_du_lieu';
+        $out = $d['title'] . ($kw !== '' ? ' khớp "' . $kw . '"' : '') . ': ' . num($r['tong_so_ban_ghi_khop']) . ' bản ghi.';
+        if ($kw === '' && isset($d['fields']['status'])) {
+            $s = AiTools::data('thong_ke_du_lieu', ['loai' => $best, 'nhom_theo' => 'status']);
+            $out .= "\nTheo trạng thái: " . implode(', ', array_map(static fn ($x) => $x['nhom'] . ' ' . num($x['so_ban_ghi']), $s['ket_qua']));
+        }
+        if ($r['dong']) {
+            $out .= "\n" . ($kw !== "" ? "Danh sách" : "Mới nhất") . ":\n" . implode("\n", array_map(static function ($row) use ($d) {
+                $label = $row[Records::colLabel($d, $d['label'])] ?? ('#' . $row['id']);
+                return '• ' . $label;
+            }, $r['dong']));
+        }
+        return $out;
+    }
+
+    /** Câu hỏi về công ty / thương hiệu / sản phẩm / liên hệ => kiến thức công ty + Kho tri thức. */
+    private static function knowledge(string $n): ?string
+    {
+        return self::searchKnowledge($n, false);
+    }
+
+    /**
+     * Tìm đoạn văn liên quan nhất trong Kho tri thức (theo quyền) và kiến thức công ty công khai.
+     * @param bool $force true = câu hỏi rõ là về tài liệu: không thấy cũng trả lời "không thấy"
+     */
+    private static function searchKnowledge(string $n, bool $force): ?string
+    {
+        $words = self::words($n);
+        if (!$words) {
+            return null;
+        }
+        $chunks = [];
+        if (Perm::can('tri-thuc') && Records::ready()) {
+            foreach (Records::list('docs', ['limit' => 400])['rows'] as $doc) {
+                foreach (self::split((string) ($doc['content'] ?? '')) as $c) {
+                    $chunks[] = ['src' => $doc['title'] . (($doc['review'] ?? '') === 'Chờ duyệt' ? ' (chưa duyệt)' : ''), 'text' => $c['text'], 'head' => $c['head'], 'title' => self::plain((string) $doc['title'])];
+                }
+            }
+        }
+        foreach (self::split(Ai::knowledge()) as $c) {
+            $chunks[] = ['src' => 'Thông tin công ty', 'text' => $c['text'], 'head' => $c['head'], 'title' => ''];
+        }
+        $scored = [];
+        foreach ($chunks as $c) {
+            $body = self::plain($c['text']);
+            $p = $body . ' ' . self::plain($c['head']) . ' ' . $c['title'];
+            $hit = 0;
+            $score = 0.0;
+            foreach ($words as $w) {
+                $re = '/\b' . preg_quote($w, '/') . '\b/';
+                if (preg_match($re, $p)) {
+                    $hit++;
+                    $score += min(3, mb_strlen($w)) * (preg_match($re, $body) ? 1 : 0.5);
+                }
+            }
+            if (count($words) >= 2 && preg_match('/' . preg_quote(implode(' ', array_slice($words, 0, 2)), '/') . '/', $p)) {
+                $score += 4; // cụm từ liền nhau
+            }
+            $need = count($words) >= 3 ? 2 : 1;
+            if ($hit >= $need) {
+                $scored[] = $c + ['score' => $score * ($hit / count($words)) / (1 + log(1 + mb_strlen($c['text']) / 400))];
+            }
+        }
+        if (!$scored) {
+            return $force ? 'Em chưa thấy tài liệu nào trong Kho tri thức khớp câu hỏi này. Anh/chị thử từ khoá khác hoặc xem mục Kho tri thức.' : null;
+        }
+        usort($scored, static fn ($a, $b) => $b['score'] <=> $a['score']);
+        self::$used[] = 'tim_tai_lieu';
+        $top = $scored[0]['score'];
+        $groups = [];
+        $seen = [];
+        $k = 0;
+        foreach ($scored as $c) {
+            if ($k >= 5 || $c['score'] < $top * 0.45 || isset($seen[$c['text']])) {
+                continue;
+            }
+            $seen[$c['text']] = true;
+            $t = trim((string) preg_replace('/\*\*|__|`/', '', $c['text']));
+            $groups[$c['src']][] = '• ' . (mb_strlen($t) > 600 ? mb_substr($t, 0, 600) . '…' : $t);
+            $k++;
+        }
+        $out = [];
+        foreach ($groups as $src => $lines) {
+            $out[] = implode("\n", $lines) . "\n(Nguồn: " . $src . ')';
+        }
+        return "Theo thông tin trong hệ thống:\n\n" . implode("\n\n", $out);
+    }
+
+    /**
+     * Cắt văn bản thành mẩu nhỏ: mỗi gạch đầu dòng / đoạn văn là một mẩu, kèm tiêu đề mục làm ngữ cảnh.
+     * @return list<array{head:string,text:string}>
+     */
+    private static function split(string $text): array
+    {
+        $out = [];
+        $head = '';
+        foreach (preg_split('/\R{2,}|\R(?=#{1,4}\s)/u', $text) as $para) {
+            $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', trim($para))), static fn ($l) => $l !== ''));
+            if (!$lines) {
+                continue;
+            }
+            if (preg_match('/^#{1,4}\s+(.+)$/u', $lines[0], $m)) {
+                $head = trim($m[1]);
+                array_shift($lines);
+            }
+            $ctx = $head;
+            $buf = '';
+            foreach ($lines as $l) {
+                if (preg_match('/^(?:[-*•]|\d+[.)])\s+(.+)$/u', $l, $m)) { // gạch đầu dòng => mẩu riêng
+                    if ($buf !== '') {
+                        $out[] = ['head' => $head, 'text' => $buf];
+                        $ctx = mb_strlen($buf) <= 80 ? $buf : $head;
+                        $buf = '';
+                    }
+                    $out[] = ['head' => $ctx, 'text' => trim($m[1])];
+                } else {
+                    $buf .= ($buf !== '' ? ' ' : '') . $l;
+                }
+            }
+            if ($buf !== '') {
+                $out[] = ['head' => $head, 'text' => $buf];
+            }
+        }
+        // bỏ dòng phiên bản / quá ngắn
+        return array_values(array_filter($out, static fn ($c) => mb_strlen($c['text']) >= 25 && !preg_match('/^Phiên bản\s/u', $c['text'])
+            && substr_count($c['text'], '|') < 3 && !str_ends_with($c['text'], ':')));
+    }
+}

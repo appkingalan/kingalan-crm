@@ -843,3 +843,6 @@ html, body { overflow-x: hidden; }
   .th-core img { width: 64px; }
   .bshow-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.kb-import { display: flex; align-items: center; gap: 14px; padding: 12px 16px; flex-wrap: wrap; }
+.kb-import > div { flex: 1 1 280px; }
+.kb-import input[type=file] { flex: 1 1 220px; min-width: 0; font-size: 13px; }

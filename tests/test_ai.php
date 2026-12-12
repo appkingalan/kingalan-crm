@@ -81,5 +81,85 @@ $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_activity WHERE action = 'ai' 
 $_ENV['ANTHROPIC_API_KEY'] = 'wrong';
 $r = $ask('xin chào');
 $ok($r['text'] === null && str_contains((string) $r['error'], 'không hợp lệ'), 'invalid key explained');
+// 10. Nhập bộ tri thức (gói tự tạo trong test, không dùng tài liệu thật)
+$asUser($admin);
+$pack = [
+    'README.md' => "# Mục lục\n",
+    'manifest.json' => json_encode([['path' => '01_Ho_So/README.md', 'access' => 'internal', 'status' => 'pending_review'], ['path' => '02_Mat/README.md', 'access' => 'restricted', 'status' => 'pending_review']]),
+    '01_Ho_So/README.md' => "# 01 — HO SO\nHồ sơ thử nghiệm\n\nChiết khấu đại lý thử nghiệm là 7 phần trăm cho đơn từ 50 thùng.",
+    '02_Mat/README.md' => "# 02 — MAT\nTài liệu mật thử nghiệm\n\nMã bí mật thử nghiệm XYZ-SECRET-42.",
+];
+$r1 = Knowledge::import($pack, 'GOI_THU');
+$ok($r1['tao'] === 2 && count($r1['bo_qua']) === 2, 'knowledge pack imported (2 docs, README + manifest skipped)');
+$r2 = Knowledge::import($pack, 'GOI_THU');
+$ok($r2['tao'] === 0 && $r2['giu_nguyen'] === 2, 'reimport same pack does not duplicate');
+$pack['01_Ho_So/README.md'] .= "\nCập nhật thêm.";
+$r3 = Knowledge::import($pack, 'GOI_THU');
+$ok($r3['cap_nhat'] === 1 && $r3['giu_nguyen'] === 1, 'changed file updated in place');
+$sec = Records::query("SELECT access, review, code FROM ka_docs WHERE code = 'GOITHU:02_Mat/README.md'")[0] ?? [];
+$ok(($sec['access'] ?? '') === 'Hạn chế (CEO/quản lý)' && ($sec['review'] ?? '') === 'Chờ duyệt', 'manifest access/status applied');
+if (class_exists(ZipArchive::class)) {
+    $zp = sys_get_temp_dir() . '/ka_kb_test.zip';
+    @unlink($zp);
+    $z = new ZipArchive();
+    $z->open($zp, ZipArchive::CREATE);
+    $z->addFromString('GOI/a/README.md', '# A');
+    $z->addFromString('GOI/../evil.md', 'x');
+    $z->addFromString('GOI/.hidden.md', 'x');
+    $z->addFromString('GOI/b.php', '<?php');
+    $z->close();
+    $files = Knowledge::readZip($zp);
+    $ok(array_keys($files) === ['a/README.md'], 'zip reader keeps only safe text files, strips root');
+    $m = new ReflectionMethod(Knowledge::class, 'zipEntries');
+    $ent = $m->invoke(null, $zp);
+    $got = [];
+    foreach ($ent as [$nm, $rd]) { $got[$nm] = $rd(); }
+    $ok(($got['GOI/a/README.md'] ?? '') === '# A', 'pure-PHP zip fallback reads deflated entries');
+}
+$secId = (int) Records::scalar("SELECT id FROM ka_docs WHERE code = 'GOITHU:02_Mat/README.md'");
+[$j] = AiTools::run('tim_tai_lieu', ['tu_khoa' => 'XYZ-SECRET-42']);
+$ok(str_contains($j, 'XYZ-SECRET-42') && str_contains($j, 'Hạn chế'), 'manager reads restricted doc via AI tool');
+$asUser(['level' => 'staff', 'modules' => Perm::BASE]);
+[$j] = AiTools::run('tim_tai_lieu', ['tu_khoa' => 'XYZ-SECRET-42']);
+$ok(!str_contains($j, 'Mã bí mật') && !str_contains($j, 'Tài liệu mật'), 'staff cannot read restricted doc via AI tool');
+[$j, $err] = AiTools::run('tim_tai_lieu', ['id' => $secId]);
+$ok($err && !str_contains($j, 'XYZ-SECRET-42'), 'staff cannot open restricted doc by id');
+$ok(Records::find('docs', $secId) === null && Records::list('docs', ['q' => 'XYZ-SECRET'])['total'] === 0, 'restricted doc hidden in list/find for staff');
+[$j] = AiTools::run('thong_ke_du_lieu', ['loai' => 'docs', 'nhom_theo' => 'title']);
+$ok(!str_contains($j, 'MAT') && !str_contains($j, 'mật'), 'restricted doc hidden in stats for staff');
+[$j] = AiTools::run('tim_tai_lieu', ['tu_khoa' => 'zzzkhongco']);
+$ok(str_contains($j, 'muc_luc') && str_contains($j, 'thử nghiệm'), 'no match returns doc index');
+
+// 11. Chưa có khoá: trả lời từ CRM + Kho tri thức
+$_ENV['ANTHROPIC_API_KEY'] = '';
+$asUser($admin);
+$ok(!Ai::ready(), 'no key => offline mode');
+$p = AiOffline::period('top 10 san pham ban chay 7 ngay qua');
+$ok($p[0] === date('Y-m-d', strtotime('-6 day')) && $p[1] === date('Y-m-d'), 'period: 7 ngày qua');
+$p = AiOffline::period(AiOffline::plain('Lãi tháng trước'));
+$ok($p[0] === date('Y-m-d', strtotime('first day of last month')), 'period: tháng trước (accents removed)');
+$p = AiOffline::period('doanh thu thang 11/2026');
+$ok($p[0] === '2026-11-01' && $p[1] === min('2026-11-30', date('Y-m-d')), 'period: tháng 11/2026');
+$a = Ai::ask('Top 10 sản phẩm bán chạy 7 ngày qua?');
+$ok(($a['tools'] ?? []) === ['san_pham_ban_chay'] && (str_contains($a['text'], 'Top') || str_contains($a['text'], 'Chưa có đơn')), 'offline: top products answered from CRM');
+$a = Ai::ask('Lãi tháng này');
+$ok(($a['tools'] ?? []) === ['doanh_thu_san'] && str_contains($a['text'], 'Đơn tay'), 'offline: profit this month');
+$a = Ai::ask('Doanh thu hôm nay');
+$ok(($a['tools'] ?? []) === ['ban_hang_trong_ngay'] && str_contains($a['text'], 'hôm nay'), 'offline: sales today');
+$a = Ai::ask('KOL ra đơn tháng này');
+$ok(($a['tools'] ?? []) === ['kol_affiliate'], 'offline: KOL stats');
+$a = Ai::ask('chiết khấu đại lý bao nhiêu');
+$ok(str_contains($a['text'], '7 phần trăm') && str_contains($a['text'], 'Nguồn'), 'offline: answers from knowledge docs with source');
+$a = Ai::ask('hotline Q.P Cosmétique');
+$ok(str_contains($a['text'], '0825 180 036'), 'offline: answers from company knowledge');
+$a = Ai::ask('có bao nhiêu khách hàng');
+$ok(($a['tools'] ?? []) === ['tra_cuu_du_lieu'] && str_contains($a['text'], 'Khách hàng'), 'offline: entity count');
+$asUser(['level' => 'staff', 'modules' => Perm::BASE]);
+$a = Ai::ask('Doanh thu tháng này');
+$ok(str_contains($a['text'], 'chưa được cấp quyền') && !str_contains($a['text'], 'đ,'), 'offline: no permission explained');
+$a = Ai::ask('mã bí mật thử nghiệm');
+$ok(!str_contains($a['text'], 'XYZ-SECRET-42'), 'offline: staff never sees restricted doc');
+$a = Ai::ask('qwerty asdfgh');
+$ok(str_contains($a['text'], 'Top 10 sản phẩm'), 'offline: unknown question shows examples');
 echo $fails ? "FAILS: $fails\n" : "KA AI OK\n";
 exit($fails ? 1 : 0);
