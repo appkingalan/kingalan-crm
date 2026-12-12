@@ -139,7 +139,7 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                                 <?= CsInbox::avatarHtml($r, 42) ?>
                                 <span style="flex:1;min-width:0">
                                     <span style="display:flex;justify-content:space-between;gap:6px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= e($r['buyer_name'] !== '' ? $r['buyer_name'] : 'Khách ' . $r['buyer_id']) ?></b><small class="muted" style="flex:none"><?= e($fmtTime((int) $r['last_time'])) ?></small></span>
-                                    <small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $r['last_from_buyer'] ? '' : 'Shop: ' ?><?= e($r['last_text'] !== '' ? $r['last_text'] : '…') ?></small>
+                                    <small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $r['last_from_buyer'] || !(int) ($r['msgs_at'] ?? 0) ? '' : 'Shop: ' ?><?= e($r['last_text'] !== '' ? $r['last_text'] : '…') ?></small>
                                     <?php if (count($st['accounts']) > 1): ?><small class="muted" style="font-size:11px"><?= e($accName[$r['account']] ?? $r['account']) ?></small><?php endif; ?>
                                 </span>
                                 <?php if ((int) $r['unread'] > 0): ?><span class="pill red" style="flex:none"><?= num((int) $r['unread']) ?></span><?php endif; ?>

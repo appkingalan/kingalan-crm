@@ -50,8 +50,8 @@ if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-k
                 flash('cs', 'ok|Đã tải ' . num($n) . ' tin nhắn mới nhất từ ' . CsInbox::PLATFORMS[$pf] . '.');
                 break;
             case 'cs-dong-bo':
-                @set_time_limit(200);
-                $lines = CsInbox::syncAll(time() + 120, true);
+                @set_time_limit(90);
+                $lines = CsInbox::syncAll(time() + 45, true); // máy chủ web cắt yêu cầu dài (503); phần còn lại chạy nền mỗi 10 phút
                 flash('cs', 'ok|' . ($lines ? implode(' · ', $lines) : 'Chưa có tài khoản nào được kết nối.'));
                 $back = url('tin-nhan-kh', ['tab' => $pf]);
                 break;
