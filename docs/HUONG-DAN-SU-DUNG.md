@@ -291,22 +291,29 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 **Ai dùng:** Nhân viên MCN/KOL/KOC, Marketing, Kế toán
 
-**Dùng để:** Danh sách nhà sáng tạo, lịch livestream/booking, doanh thu mang về và hoa hồng phải trả.
+**Dùng để:** Creator bán hàng cho shop trên TikTok Shop (lấy thẳng từ TikTok): đơn, doanh số, hoa hồng, video/live, mẫu thử; cùng danh sách KOL nội bộ, lịch livestream/booking và hoa hồng booking.
 
 ### Các bước
 
-1. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
-2. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
-3. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
-4. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
+1. Mở "Tổng quan": tab Creator = bảng xếp hạng creator theo doanh số / đơn / hoa hồng (chọn Hôm nay, 7, 30, 90 ngày; tìm theo creator, mã đơn, SKU; lọc Video / Livestream / Thẻ sản phẩm).
+2. Bấm 1 creator để xem các đơn của họ; nút "Thêm vào danh sách KOL" tạo hồ sơ KOL nội bộ có sẵn tên kênh TikTok.
+3. Tab Đơn affiliate: từng SKU, % hoa hồng, hoa hồng, trạng thái quyết toán (lọc chưa / đã quyết toán, hoàn hàng). Tab Video & Live: nội dung ra đơn, bấm "Xem video" mở TikTok.
+4. Tab Mẫu thử: yêu cầu mẫu của creator (chờ duyệt, chờ gửi, đang giao, chờ đăng nội dung). Duyệt mẫu vẫn làm trên Seller Center.
+5. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
+6. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
+7. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
+8. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
 
 ### Hệ thống tự làm
 
+- Dữ liệu TikTok Shop Affiliate tự cập nhật mỗi 10 phút (đơn affiliate 3 ngày gần nhất mỗi lần, quét lại 60 ngày mỗi 6 giờ để cập nhật quyết toán / hoàn hàng; mẫu thử mỗi 30 phút; kế hoạch hợp tác mỗi giờ). Lần đầu lấy 89 ngày.
+- Doanh số affiliate = giá SKU × số lượng, không tính dòng hoàn hết. Hoa hồng = số TikTok đã quyết toán, chưa quyết toán thì dùng số TikTok ước tính.
 - Hoa hồng phải trả = Doanh thu booking × % hoa hồng của KOL (tự tính). Booking đã huỷ không tính.
 
 ### Lưu ý
 
-- KOL có doanh thu nhưng chưa đặt % hoa hồng sẽ hiện ở khung cảnh báo bên phải.
+- Cần quyền Affiliate trên app CRM của TikTok Shop; thiếu quyền thì trang hiện đúng hướng dẫn cần tích.
+- KOL có doanh thu booking nhưng chưa đặt % hoa hồng sẽ hiện ở khung cảnh báo trang Hoa hồng.
 
 **Mở nhanh:** `/?p=kol-koc` (Tổng quan KOL) · `/?p=hoa-hong` (Hoa hồng affiliate)
 

@@ -237,6 +237,12 @@ final class TikTokShop
         return self::unwrap($raw);
     }
 
+    /** Gọi API của 1 shop (dùng cho module khác như Affiliate). */
+    public static function shopCall(array $shop, string $method, string $path, array $query = [], ?array $body = null): array
+    {
+        return self::call($method, $path, $query, (string) $shop['access_token'], (string) $shop['shop_cipher'], $body);
+    }
+
     /** Gọi máy chủ cấp token (auth.tiktok-shops.com). */
     private static function authCall(string $path, array $query): array
     {
@@ -441,7 +447,17 @@ final class TikTokShop
                 self::finState($shopId, ['last_error' => $e->getMessage(), 'state_json' => null]);
             }
         }
-        return ['orders' => $orders, 'products' => $products, 'finance' => $fin, 'done' => $done];
+        // Affiliate (creator KOL/KOC, đơn affiliate, mẫu thử): lỗi (VD chưa có quyền Affiliate) ghi riêng, không làm hỏng phần khác.
+        $aff = 0;
+        if (time() < $deadline - 10) {
+            try {
+                $a = TikTokAffiliate::sync($shop, $deadline);
+                $aff = $a['orders'];
+            } catch (Throwable $e) {
+                error_log('TikTok affiliate: ' . $e->getMessage());
+            }
+        }
+        return ['orders' => $orders, 'products' => $products, 'finance' => $fin, 'affiliate' => $aff, 'done' => $done];
     }
 
     /** Chẩn đoán (chỉ quản trị): làm mới token để xem quyền TikTok đang cấp, gọi thử từng API tài chính. Không lộ token. */

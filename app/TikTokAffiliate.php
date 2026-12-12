@@ -1,0 +1,555 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * TikTok Shop Affiliate (nhà sáng tạo KOL/KOC bán hàng cho shop), lấy thẳng từ TikTok Shop Open API:
+ *   - Đơn affiliate từng SKU: POST /affiliate_seller/202410/orders/search (creator, video/live, hoa hồng ước tính/thực trả)
+ *   - Yêu cầu mẫu thử:        POST /affiliate_seller/202508/sample_applications/search
+ *   - Kế hoạch hợp tác riêng:  POST /affiliate_seller/202508/target_collaborations/search
+ * Quyền cần tích trong Partner Center (app CRM): nhóm Affiliate (Read Seller Affiliate Collaboration, đơn affiliate),
+ * rồi bấm "Kết nối thêm shop" để shop cấp quyền lại (TikTok cần ~20 phút để quyền mới có hiệu lực).
+ * Chạy theo cron 10 phút (AutoSync), lưu MySQL; trang ?p=kol-koc chỉ đọc từ MySQL.
+ */
+final class TikTokAffiliate
+{
+    private const ORDERS = '/affiliate_seller/202410/orders/search';
+    private const SAMPLES = '/affiliate_seller/202508/sample_applications/search';
+    private const TARGETS = '/affiliate_seller/202508/target_collaborations/search';
+    /** Lần đầu lấy bao nhiêu ngày (TikTok cho tối đa 3 tháng mỗi lần gọi). */
+    private const BACKFILL_DAYS = 89;
+    /** Quét lại 60 ngày mỗi 6 giờ để cập nhật trạng thái quyết toán / hoàn hàng; giữa các lần chỉ lấy 3 ngày gần nhất. */
+    private const SWEEP_DAYS = 60;
+    private const SWEEP_EVERY = 6 * 3600;
+    private const RECENT_DAYS = 3;
+
+    private static bool $ready = false;
+
+    public static function db(): PDO
+    {
+        $pdo = TikTokShop::db();
+        if (!self::$ready) {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_aff_orders (
+                shop_id VARCHAR(40) NOT NULL,
+                order_id VARCHAR(40) NOT NULL,
+                sku_id VARCHAR(40) NOT NULL,
+                creator VARCHAR(120) NOT NULL DEFAULT \'\',
+                content_type VARCHAR(20) NOT NULL DEFAULT \'\',
+                content_id VARCHAR(64) NOT NULL DEFAULT \'\',
+                product_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                seller_sku VARCHAR(120) NOT NULL DEFAULT \'\',
+                sku_name VARCHAR(255) NOT NULL DEFAULT \'\',
+                quantity INT NOT NULL DEFAULT 0,
+                price DECIMAL(15,2) NOT NULL DEFAULT 0,
+                gmv DECIMAL(15,2) NOT NULL DEFAULT 0,
+                rate DECIMAL(7,2) NULL,
+                partner_rate DECIMAL(7,2) NULL,
+                base_est DECIMAL(15,2) NOT NULL DEFAULT 0,
+                comm_est DECIMAL(15,2) NOT NULL DEFAULT 0,
+                partner_est DECIMAL(15,2) NOT NULL DEFAULT 0,
+                base_act DECIMAL(15,2) NOT NULL DEFAULT 0,
+                comm_act DECIMAL(15,2) NOT NULL DEFAULT 0,
+                partner_act DECIMAL(15,2) NOT NULL DEFAULT 0,
+                ads_act DECIMAL(15,2) NOT NULL DEFAULT 0,
+                settlement VARCHAR(40) NOT NULL DEFAULT \'\',
+                returned TINYINT NOT NULL DEFAULT 0,
+                open_collab_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                target_collab_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                campaign_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                currency VARCHAR(8) NOT NULL DEFAULT \'VND\',
+                create_time INT UNSIGNED NOT NULL DEFAULT 0,
+                delivery_time INT UNSIGNED NOT NULL DEFAULT 0,
+                synced_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (shop_id, order_id, sku_id),
+                KEY idx_ct (create_time),
+                KEY idx_creator (creator, create_time),
+                KEY idx_content (content_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_aff_samples (
+                shop_id VARCHAR(40) NOT NULL,
+                id VARCHAR(40) NOT NULL,
+                status VARCHAR(40) NOT NULL DEFAULT \'\',
+                creator VARCHAR(120) NOT NULL DEFAULT \'\',
+                nickname VARCHAR(190) NOT NULL DEFAULT \'\',
+                followers INT UNSIGNED NULL,
+                creator_gmv DECIMAL(15,2) NULL,
+                content_count INT UNSIGNED NULL,
+                product_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                product_title VARCHAR(255) NOT NULL DEFAULT \'\',
+                sku_name VARCHAR(255) NOT NULL DEFAULT \'\',
+                rate DECIMAL(7,2) NULL,
+                order_id VARCHAR(40) NOT NULL DEFAULT \'\',
+                fulfillment VARCHAR(20) NOT NULL DEFAULT \'\',
+                tracking VARCHAR(80) NOT NULL DEFAULT \'\',
+                partner_name VARCHAR(190) NOT NULL DEFAULT \'\',
+                approve_by INT UNSIGNED NOT NULL DEFAULT 0,
+                ship_by INT UNSIGNED NOT NULL DEFAULT 0,
+                first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                synced_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (shop_id, id),
+                KEY idx_status (status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_aff_targets (
+                shop_id VARCHAR(40) NOT NULL,
+                id VARCHAR(40) NOT NULL,
+                name VARCHAR(255) NOT NULL DEFAULT \'\',
+                start_time INT UNSIGNED NOT NULL DEFAULT 0,
+                end_time INT UNSIGNED NOT NULL DEFAULT 0,
+                create_time INT UNSIGNED NOT NULL DEFAULT 0,
+                invited INT UNSIGNED NOT NULL DEFAULT 0,
+                showcase INT UNSIGNED NOT NULL DEFAULT 0,
+                content_creators INT UNSIGNED NOT NULL DEFAULT 0,
+                products INT UNSIGNED NOT NULL DEFAULT 0,
+                free_sample TINYINT NOT NULL DEFAULT 0,
+                seen_at INT UNSIGNED NOT NULL DEFAULT 0,
+                PRIMARY KEY (shop_id, id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_aff_state (
+                shop_id VARCHAR(40) PRIMARY KEY,
+                state_json TEXT NULL,
+                orders_at INT UNSIGNED NOT NULL DEFAULT 0,
+                samples_at INT UNSIGNED NOT NULL DEFAULT 0,
+                targets_at INT UNSIGNED NOT NULL DEFAULT 0,
+                errors_json TEXT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            self::$ready = true;
+        }
+        return $pdo;
+    }
+
+    // ------------------------------------------------------------------ Trạng thái
+
+    public static function state(string $shopId): array
+    {
+        $st = self::db()->prepare('SELECT * FROM tiktok_aff_state WHERE shop_id = ?');
+        $st->execute([$shopId]);
+        $r = $st->fetch() ?: [];
+        return [
+            'job' => json_decode((string) ($r['state_json'] ?? ''), true) ?: [],
+            'orders_at' => (int) ($r['orders_at'] ?? 0), 'samples_at' => (int) ($r['samples_at'] ?? 0), 'targets_at' => (int) ($r['targets_at'] ?? 0),
+            'errors' => json_decode((string) ($r['errors_json'] ?? ''), true) ?: [],
+        ];
+    }
+
+    private static function save(string $shopId, array $s): void
+    {
+        self::db()->prepare('REPLACE INTO tiktok_aff_state (shop_id, state_json, orders_at, samples_at, targets_at, errors_json) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$shopId, $s['job'] ? json_encode($s['job']) : null, $s['orders_at'], $s['samples_at'], $s['targets_at'], $s['errors'] ? json_encode($s['errors'], JSON_UNESCAPED_UNICODE) : null]);
+    }
+
+    /** Lỗi gọn cho trang: thiếu quyền => chỉ đúng ô cần tích. */
+    public static function friendly(string $msg): string
+    {
+        $m = strtolower($msg);
+        if (str_contains($m, '105005') || str_contains($m, 'scope') || str_contains($m, 'access denied') || str_contains($m, 'not authorized')) {
+            return 'App CRM trên TikTok Shop chưa có quyền Affiliate. Vào partner.tiktokshop.com > App & Service > app CRM (6m66o6lbpoh0t) > Manage API, tích các quyền nhóm Affiliate (Read Seller Affiliate Collaboration, Affiliate Order / Seller Affiliate Information), lưu, rồi vào trang TikTok Shop của CRM bấm "Kết nối thêm shop" để shop cấp quyền lại. Khoảng 20 phút sau dữ liệu tự về.';
+        }
+        return $msg;
+    }
+
+    // ------------------------------------------------------------------ Đồng bộ
+
+    /**
+     * Gọi từ TikTokShop::sync (cron 10 phút). Lỗi từng phần được ghi lại, không làm hỏng đồng bộ khác.
+     * @return array{orders:int, samples:int, targets:int, done:bool}
+     */
+    public static function sync(array $shop, int $deadline): array
+    {
+        $shopId = (string) $shop['shop_id'];
+        $s = self::state($shopId);
+        $out = ['orders' => 0, 'samples' => 0, 'targets' => 0, 'done' => true];
+        try {
+            [$out['orders'], $out['done']] = self::syncOrders($shop, $s, $deadline);
+            unset($s['errors']['orders']);
+        } catch (TikTokShopError $e) {
+            $s['errors']['orders'] = self::friendly($e->getMessage());
+            $s['job'] = [];
+            $out['done'] = false;
+        }
+        self::save($shopId, $s);
+        if (time() < $deadline - 8 && $s['samples_at'] < time() - 1800) {
+            try {
+                $out['samples'] = self::syncSamples($shop, $deadline);
+                $s['samples_at'] = time();
+                unset($s['errors']['samples']);
+            } catch (TikTokShopError $e) {
+                $s['errors']['samples'] = self::friendly($e->getMessage());
+                $s['samples_at'] = time() - 1200; // thử lại sau ~10 phút
+            }
+            self::save($shopId, $s);
+        }
+        if (time() < $deadline - 8 && $s['targets_at'] < time() - 3600) {
+            try {
+                $out['targets'] = self::syncTargets($shop, $deadline);
+                $s['targets_at'] = time();
+                unset($s['errors']['targets']);
+            } catch (TikTokShopError $e) {
+                $s['errors']['targets'] = self::friendly($e->getMessage());
+                $s['targets_at'] = time() - 3000;
+            }
+            self::save($shopId, $s);
+        }
+        return $out;
+    }
+
+    /** @return array{0:int,1:bool} */
+    private static function syncOrders(array $shop, array &$s, int $deadline): array
+    {
+        $now = time();
+        if (!$s['job']) {
+            $kind = $s['orders_at'] === 0 ? 'backfill'
+                : ((int) ($s['errors']['_sweep_at'] ?? 0) < $now - self::SWEEP_EVERY ? 'sweep' : 'recent');
+            $days = ['backfill' => self::BACKFILL_DAYS, 'sweep' => self::SWEEP_DAYS, 'recent' => self::RECENT_DAYS][$kind];
+            $s['job'] = ['kind' => $kind, 'ge' => $now - $days * 86400, 'lt' => $now, 'token' => ''];
+        }
+        $n = 0;
+        while (true) {
+            if (time() > $deadline - 5) {
+                return [$n, false];
+            }
+            $q = ['page_size' => 100];
+            if ($s['job']['token'] !== '') {
+                $q['page_token'] = $s['job']['token'];
+            }
+            $res = TikTokShop::shopCall($shop, 'POST', self::ORDERS, $q, ['create_time_ge' => (int) $s['job']['ge'], 'create_time_lt' => (int) $s['job']['lt']]);
+            $n += self::saveOrders((string) $shop['shop_id'], $res['orders'] ?? []);
+            $s['job']['token'] = (string) ($res['next_page_token'] ?? '');
+            if ($s['job']['token'] === '' || !($res['orders'] ?? [])) {
+                if ($s['job']['kind'] !== 'recent') {
+                    $s['errors']['_sweep_at'] = (int) $s['job']['lt']; // mốc quét đủ gần nhất (lưu chung errors_json cho gọn)
+                }
+                $s['job'] = [];
+                $s['orders_at'] = time();
+                return [$n, true];
+            }
+            self::save((string) $shop['shop_id'], $s);
+        }
+    }
+
+    /** Số tiền TikTok trả dạng chuỗi hiển thị (có thể kèm ký hiệu tiền). */
+    public static function money(mixed $m): float
+    {
+        $v = is_array($m) ? ($m['amount'] ?? '') : $m;
+        if (is_int($v) || is_float($v)) {
+            return (float) $v;
+        }
+        $v = preg_replace('/[^0-9.,\-]/', '', (string) $v) ?? '';
+        if ($v === '' || $v === '-') {
+            return 0.0;
+        }
+        $cur = is_array($m) ? strtoupper((string) ($m['currency'] ?? 'VND')) : 'VND';
+        if ($cur === 'VND' || $cur === '') {
+            // VND không có số lẻ: "120,000" / "120.000" / "120000.00"
+            if (preg_match('/^-?\d+[.,]\d{1,2}$/', $v)) {
+                return (float) str_replace(',', '.', $v);
+            }
+            return (float) preg_replace('/[^0-9\-]/', '', $v);
+        }
+        if (str_contains($v, ',') && str_contains($v, '.')) {
+            $v = strrpos($v, ',') > strrpos($v, '.') ? str_replace(['.', ','], ['', '.'], $v) : str_replace(',', '', $v);
+        } else {
+            $v = str_replace(',', '.', $v);
+        }
+        return (float) $v;
+    }
+
+    private static function saveOrders(string $shopId, array $orders): int
+    {
+        $cols = ['creator', 'content_type', 'content_id', 'product_id', 'seller_sku', 'sku_name', 'quantity', 'price', 'gmv', 'rate', 'partner_rate',
+            'base_est', 'comm_est', 'partner_est', 'base_act', 'comm_act', 'partner_act', 'ads_act', 'settlement', 'returned',
+            'open_collab_id', 'target_collab_id', 'campaign_id', 'currency', 'create_time', 'delivery_time'];
+        $st = self::db()->prepare('INSERT INTO tiktok_aff_orders (shop_id, order_id, sku_id, ' . implode(', ', $cols) . ') VALUES (?, ?, ?' . str_repeat(', ?', count($cols)) . ')
+            ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn ($c) => "$c = VALUES($c)", $cols)));
+        $rate = static fn ($v): ?float => is_numeric($v) ? round((float) $v / 100, 2) : null; // 1550 = 15,50%
+        $n = 0;
+        foreach ($orders as $o) {
+            $oid = (string) ($o['id'] ?? '');
+            if ($oid === '') {
+                continue;
+            }
+            foreach ($o['skus'] ?? [] as $k) {
+                $sku = (string) ($k['sku_id'] ?? '');
+                if ($sku === '') {
+                    continue;
+                }
+                $qty = (int) ($k['quantity'] ?? 0);
+                $price = self::money($k['price'] ?? null);
+                $st->execute([$shopId, $oid, $sku,
+                    mb_substr(ltrim((string) ($k['creator_username'] ?? ''), '@'), 0, 120),
+                    strtoupper((string) ($k['content_type'] ?? '')), (string) ($k['content_id'] ?? ''),
+                    (string) ($k['product_id'] ?? ''), mb_substr((string) ($k['seller_sku'] ?? ''), 0, 120), mb_substr((string) ($k['sku_name'] ?? ''), 0, 255),
+                    $qty, $price, $price * max(1, $qty), $rate($k['commission_rate'] ?? null), $rate($k['partner_commission_rate'] ?? null),
+                    self::money($k['estimated_commission_base'] ?? null), self::money($k['estimated_paid_commission'] ?? null), self::money($k['estimated_paid_partner_commission'] ?? null),
+                    self::money($k['actual_commission_base'] ?? null), self::money($k['actual_paid_commission'] ?? null), self::money($k['actual_paid_partner_commission'] ?? null),
+                    self::money($k['actual_paid_shop_ads_commission'] ?? null),
+                    mb_substr((string) ($k['settlement_status'] ?? ''), 0, 40), strtolower((string) ($k['fully_return'] ?? '')) === 'yes' ? 1 : 0,
+                    (string) ($k['open_collaboration_id'] ?? ''), (string) ($k['target_collaboration_id'] ?? ''), (string) ($k['campaign_id'] ?? ''),
+                    strtoupper((string) ($k['price']['currency'] ?? 'VND')) ?: 'VND', (int) ($o['create_time'] ?? 0), (int) ($o['delivery_time'] ?? 0)]);
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    private static function syncSamples(array $shop, int $deadline): int
+    {
+        $cols = ['status', 'creator', 'nickname', 'followers', 'creator_gmv', 'content_count', 'product_id', 'product_title', 'sku_name', 'rate',
+            'order_id', 'fulfillment', 'tracking', 'partner_name', 'approve_by', 'ship_by'];
+        $st = self::db()->prepare('INSERT INTO tiktok_aff_samples (shop_id, id, ' . implode(', ', $cols) . ') VALUES (?, ?' . str_repeat(', ?', count($cols)) . ')
+            ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn ($c) => "$c = VALUES($c)", $cols)));
+        $n = 0;
+        $token = '';
+        for ($page = 0; $page < 40 && time() < $deadline - 5; $page++) {
+            $q = ['page_size' => 50] + ($token !== '' ? ['page_token' => $token] : []);
+            $res = TikTokShop::shopCall($shop, 'POST', self::SAMPLES, $q, []);
+            foreach ($res['sample_applications'] ?? [] as $a) {
+                if (empty($a['id'])) {
+                    continue;
+                }
+                $c = $a['creator'] ?? [];
+                $p = $a['product'] ?? [];
+                $r = $a['commission_rate'] ?? null; // dạng thập phân: 0.2 = 20%
+                $st->execute([(string) $shop['shop_id'], (string) $a['id'], (string) ($a['status'] ?? ''),
+                    mb_substr(ltrim((string) ($c['username'] ?? ''), '@'), 0, 120), mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
+                    isset($c['follower_count']) ? (int) $c['follower_count'] : null, isset($c['gmv']) ? self::money($c['gmv']) : null,
+                    isset($c['content_count']) && is_numeric($c['content_count']) ? (int) $c['content_count'] : null,
+                    (string) ($p['id'] ?? ''), mb_substr((string) ($p['title'] ?? ''), 0, 255), mb_substr((string) ($p['sku_name'] ?? ''), 0, 255),
+                    is_numeric($r) ? round((float) $r <= 1 ? (float) $r * 100 : (float) $r, 2) : null,
+                    (string) ($a['order_id'] ?? ''), (string) ($a['fulfillment_status'] ?? ''), mb_substr((string) ($a['tracking_number'] ?? ''), 0, 80),
+                    mb_substr((string) ($a['partner_name'] ?? ''), 0, 190), (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0)]);
+                $n++;
+            }
+            $token = (string) ($res['next_page_token'] ?? '');
+            if ($token === '' || !($res['sample_applications'] ?? [])) {
+                break;
+            }
+        }
+        return $n;
+    }
+
+    private static function syncTargets(array $shop, int $deadline): int
+    {
+        $cols = ['name', 'start_time', 'end_time', 'create_time', 'invited', 'showcase', 'content_creators', 'products', 'free_sample', 'seen_at'];
+        $st = self::db()->prepare('INSERT INTO tiktok_aff_targets (shop_id, id, ' . implode(', ', $cols) . ') VALUES (?, ?' . str_repeat(', ?', count($cols)) . ')
+            ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn ($c) => "$c = VALUES($c)", $cols)));
+        $n = 0;
+        $token = '';
+        $now = time();
+        for ($page = 0; $page < 20 && time() < $deadline - 5; $page++) {
+            $q = ['page_size' => 50] + ($token !== '' ? ['page_token' => $token] : []);
+            $res = TikTokShop::shopCall($shop, 'POST', self::TARGETS, $q, ['collaboration_status' => 'VALID']);
+            foreach ($res['target_collaborations'] ?? [] as $t) {
+                if (empty($t['id'])) {
+                    continue;
+                }
+                $st->execute([(string) $shop['shop_id'], (string) $t['id'], mb_substr((string) ($t['name'] ?? ''), 0, 255),
+                    (int) ($t['start_time'] ?? 0), (int) ($t['end_time'] ?? 0), (int) ($t['create_time'] ?? 0),
+                    (int) ($t['creator_inivited_count'] ?? $t['creator_invited_count'] ?? 0), (int) ($t['showcase_creator_count'] ?? 0),
+                    (int) ($t['content_creator_count'] ?? 0), (int) ($t['product_count'] ?? 0),
+                    !empty($t['free_sample_rule']['has_free_sample']) ? 1 : 0, $now]);
+                $n++;
+            }
+            $token = (string) ($res['next_page_token'] ?? '');
+            if ($token === '' || !($res['target_collaborations'] ?? [])) {
+                break;
+            }
+        }
+        return $n;
+    }
+
+    // ------------------------------------------------------------------ Đọc cho trang
+
+    public const TYPES = ['VIDEO' => 'Video', 'LIVE' => 'Livestream', 'SHOWCASE' => 'Giỏ hàng / Showcase', 'SHOP' => 'Thẻ sản phẩm'];
+    public const SAMPLE_STATUS = [
+        'PENDING' => 'Chờ duyệt', 'AWAITING_SHIPMENT' => 'Chờ gửi mẫu', 'SHIPPED' => 'Đang giao mẫu', 'CONTENT_PENDING' => 'Chờ đăng nội dung',
+        'COMPLETED' => 'Hoàn thành', 'REJECT_CANCELLED' => 'Đã từ chối', 'OVERDUE_CANCELLED' => 'Quá hạn', 'WITHDRAW_CANCELLED' => 'Creator rút',
+        'SELLER_NOT_SHIP_CANCELLED' => 'Shop không gửi', 'UNFULFILL_CANCELLED' => 'Không đăng nội dung', 'UNFULFILLABLE_CANCELLED' => 'Không thể thực hiện',
+        'OPS_CANCELLED' => 'TikTok huỷ', 'OPS_COMPLETED' => 'TikTok đóng', 'OPS_FAILED' => 'Lỗi', 'DEL_OPEN_COLLAB' => 'Gói hợp tác đã xoá',
+    ];
+
+    public static function typeLabel(string $t): string
+    {
+        return self::TYPES[$t] ?? ($t !== '' ? ucfirst(strtolower($t)) : 'Khác');
+    }
+
+    public static function settleLabel(string $s): array
+    {
+        $u = strtoupper(str_replace(['-', ' '], '_', $s));
+        return match (true) {
+            $u === 'SETTLED' || $u === 'PAID' => ['ok', 'Đã quyết toán'],
+            str_contains($u, 'TO_SETTLE') || str_contains($u, 'PENDING') => ['warn', 'Chờ quyết toán'],
+            str_contains($u, 'AWAITING') => ['', 'Chờ thanh toán'],
+            str_contains($u, 'INELIGIBLE') || str_contains($u, 'CANCEL') || str_contains($u, 'NO_COMMISSION') => ['bad', 'Không tính hoa hồng'],
+            default => ['', $s !== '' ? $s : '—'],
+        };
+    }
+
+    /** Hoa hồng đã quyết toán dùng số thực trả, còn lại dùng số TikTok ước tính. */
+    public const COMM_SQL = '(CASE WHEN a.comm_act + a.partner_act > 0 THEN a.comm_act + a.partner_act ELSE a.comm_est + a.partner_est END)';
+
+    /** Điều kiện lọc chung: kỳ, tìm kiếm, kiểu nội dung. @return array{0:string,1:array} */
+    public static function where(array $f): array
+    {
+        $w = ['a.create_time >= ?', 'a.create_time < ?'];
+        $p = [(int) $f['from'], (int) $f['to']];
+        if (($f['type'] ?? '') !== '') {
+            $w[] = 'a.content_type = ?';
+            $p[] = $f['type'];
+        }
+        if (($f['q'] ?? '') !== '') {
+            $w[] = '(a.creator LIKE ? OR a.order_id = ? OR a.seller_sku LIKE ? OR a.sku_name LIKE ?)';
+            $like = '%' . $f['q'] . '%';
+            array_push($p, $like, $f['q'], $like, $like);
+        }
+        if (($f['creator'] ?? '') !== '') {
+            $w[] = 'a.creator = ?';
+            $p[] = $f['creator'];
+        }
+        return [implode(' AND ', $w), $p];
+    }
+
+    private static function q(string $sql, array $p = []): array
+    {
+        $st = self::db()->prepare($sql);
+        $st->execute($p);
+        return $st->fetchAll();
+    }
+
+    public static function summary(array $f): array
+    {
+        [$w, $p] = self::where($f);
+        $c = self::COMM_SQL;
+        $r = self::q("SELECT COUNT(DISTINCT NULLIF(a.creator,'')) creators, COUNT(DISTINCT a.order_id) orders, COALESCE(SUM(a.quantity),0) qty,
+                COALESCE(SUM(IF(a.returned = 0, a.gmv, 0)),0) gmv, COALESCE(SUM(IF(a.returned = 0, $c, 0)),0) comm,
+                COALESCE(SUM(a.comm_act + a.partner_act),0) paid, COUNT(DISTINCT IF(a.content_type = 'VIDEO', a.content_id, NULL)) videos,
+                COUNT(DISTINCT IF(a.content_type = 'LIVE', a.content_id, NULL)) lives, COALESCE(SUM(a.returned),0) returned
+            FROM tiktok_aff_orders a WHERE $w", $p)[0] ?? [];
+        return array_map('floatval', $r);
+    }
+
+    /** GMV theo ngày (giờ VN theo múi giờ app). @return array<string,float> */
+    public static function daily(array $f): array
+    {
+        [$w, $p] = self::where($f);
+        $rows = self::q("SELECT DATE(FROM_UNIXTIME(a.create_time)) d, SUM(IF(a.returned = 0, a.gmv, 0)) g FROM tiktok_aff_orders a WHERE $w GROUP BY d", $p);
+        $map = array_column($rows, 'g', 'd');
+        $out = [];
+        for ($t = strtotime(date('Y-m-d', (int) $f['from'])); $t < (int) $f['to']; $t += 86400) {
+            $out[date('Y-m-d', $t)] = (float) ($map[date('Y-m-d', $t)] ?? 0);
+        }
+        return $out;
+    }
+
+    public static function byType(array $f): array
+    {
+        [$w, $p] = self::where(['type' => ''] + $f);
+        return self::q("SELECT a.content_type t, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.gmv, 0)) gmv FROM tiktok_aff_orders a WHERE $w GROUP BY a.content_type ORDER BY gmv DESC", $p);
+    }
+
+    public const SORTS = ['gmv' => 'gmv DESC', 'orders' => 'orders DESC', 'comm' => 'comm DESC', 'contents' => 'contents DESC', 'last' => 'last_at DESC'];
+
+    /** Bảng xếp hạng creator. @return array{rows:list<array>, total:int} */
+    public static function creators(array $f, string $sort, int $page, int $per = 20): array
+    {
+        [$w, $p] = self::where($f);
+        $w .= " AND a.creator <> ''";
+        $c = self::COMM_SQL;
+        $total = (int) (self::q("SELECT COUNT(DISTINCT a.creator) n FROM tiktok_aff_orders a WHERE $w", $p)[0]['n'] ?? 0);
+        $order = self::SORTS[$sort] ?? self::SORTS['gmv'];
+        $rows = self::q("SELECT a.creator, COUNT(DISTINCT a.order_id) orders, SUM(a.quantity) qty, SUM(IF(a.returned = 0, a.gmv, 0)) gmv,
+                SUM(IF(a.returned = 0, $c, 0)) comm, COUNT(DISTINCT NULLIF(a.content_id,'')) contents,
+                COUNT(DISTINCT IF(a.content_type = 'VIDEO', a.content_id, NULL)) videos, COUNT(DISTINCT IF(a.content_type = 'LIVE', a.content_id, NULL)) lives,
+                MAX(a.create_time) last_at, AVG(a.rate) rate
+            FROM tiktok_aff_orders a WHERE $w GROUP BY a.creator ORDER BY $order, a.creator LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** Video / live của creator (hoặc tất cả) có ra đơn. */
+    public static function contents(array $f, int $limit = 50): array
+    {
+        [$w, $p] = self::where($f);
+        $w .= " AND a.content_id <> ''";
+        return self::q("SELECT a.creator, a.content_type, a.content_id, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.gmv, 0)) gmv,
+                MIN(a.create_time) first_at, MAX(a.create_time) last_at, GROUP_CONCAT(DISTINCT NULLIF(a.seller_sku,'') ORDER BY a.seller_sku SEPARATOR ', ') skus
+            FROM tiktok_aff_orders a WHERE $w GROUP BY a.creator, a.content_type, a.content_id ORDER BY gmv DESC LIMIT " . (int) $limit, $p);
+    }
+
+    /** Đơn affiliate (từng SKU). @return array{rows:list<array>, total:int} */
+    public static function orders(array $f, string $settle, int $page, int $per = 30): array
+    {
+        [$w, $p] = self::where($f);
+        if ($settle === 'settled') {
+            $w .= " AND a.settlement = 'SETTLED'";
+        } elseif ($settle === 'pending') {
+            $w .= " AND a.settlement <> 'SETTLED' AND a.returned = 0";
+        } elseif ($settle === 'returned') {
+            $w .= ' AND a.returned = 1';
+        }
+        $total = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_orders a WHERE $w", $p)[0]['n'] ?? 0);
+        $rows = self::q('SELECT a.*, ' . self::COMM_SQL . " comm FROM tiktok_aff_orders a WHERE $w ORDER BY a.create_time DESC, a.order_id LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** @return array{rows:list<array>, total:int, counts:array<string,int>} */
+    public static function samples(string $status, string $q, int $page, int $per = 20): array
+    {
+        $w = ['1=1'];
+        $p = [];
+        if ($status !== '') {
+            $w[] = 's.status = ?';
+            $p[] = $status;
+        }
+        if ($q !== '') {
+            $w[] = '(s.creator LIKE ? OR s.nickname LIKE ? OR s.product_title LIKE ?)';
+            array_push($p, "%$q%", "%$q%", "%$q%");
+        }
+        $ws = implode(' AND ', $w);
+        $total = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples s WHERE $ws", $p)[0]['n'] ?? 0);
+        $rows = self::q("SELECT s.* FROM tiktok_aff_samples s WHERE $ws ORDER BY FIELD(s.status,'PENDING','AWAITING_SHIPMENT','SHIPPED','CONTENT_PENDING') DESC, s.first_seen DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        $counts = array_map('intval', array_column(self::q('SELECT status, COUNT(*) n FROM tiktok_aff_samples GROUP BY status'), 'n', 'status'));
+        return ['rows' => $rows, 'total' => $total, 'counts' => $counts];
+    }
+
+    public static function targets(int $limit = 8): array
+    {
+        return self::q('SELECT * FROM tiktok_aff_targets WHERE seen_at >= ? ORDER BY (end_time < UNIX_TIMESTAMP()) , create_time DESC LIMIT ' . (int) $limit, [time() - 3 * 86400]);
+    }
+
+    /** Creator có trong Danh sách KOL/KOC (ka_kols.handle hoặc tên chứa username) => id. @return array<string,int> */
+    public static function kolMap(array $usernames): array
+    {
+        if (!$usernames || !Records::ready()) {
+            return [];
+        }
+        $out = [];
+        foreach (Records::query("SELECT id, name, handle FROM ka_kols WHERE platform = 'TikTok' OR handle LIKE '%tiktok%'") as $k) {
+            $hay = strtolower((string) $k['handle'] . ' ' . (string) $k['name']);
+            foreach ($usernames as $u) {
+                $u = strtolower((string) $u);
+                if ($u !== '' && preg_match('/(^|[@\/\s])' . preg_quote($u, '/') . '($|[\s\/?])/', $hay)) {
+                    $out[$u] = (int) $k['id'];
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** Tình trạng đồng bộ để trang báo (lần cập nhật gần nhất + lỗi). */
+    public static function status(): array
+    {
+        $shops = TikTokShop::configured() ? TikTokShop::shops() : [];
+        $at = 0;
+        $errors = [];
+        $job = null;
+        foreach ($shops as $s) {
+            $st = self::state((string) $s['shop_id']);
+            $at = max($at, $st['orders_at']);
+            foreach ($st['errors'] as $k => $e) {
+                if ($k[0] !== '_') {
+                    $errors[$e] = $e;
+                }
+            }
+            $job = $job ?? ($st['job'] ?: null);
+        }
+        return ['connected' => (bool) $shops, 'orders_at' => $at, 'errors' => array_values($errors), 'job' => $job];
+    }
+}
