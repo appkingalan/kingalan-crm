@@ -479,6 +479,10 @@ final class TikTokCreators
                 unset($s['errors'][$key]);
                 $s['errors']['_at_' . $key] = time();
             } catch (TikTokShopError $e) {
+                if (TikTokAffiliate::transient($e->getMessage())) {
+                    $s['errors']['_at_' . $key] = time() - max(0, $every - 600); // giới hạn tốc độ / mạng: thử lại lần sau
+                    return;
+                }
                 $s['errors'][$key] = TikTokAffiliate::friendly($e->getMessage(), $key);
                 $s['errors']['_at_' . $key] = time() - max(0, $every - 1800); // lỗi: thử lại sau ~30 phút
             }

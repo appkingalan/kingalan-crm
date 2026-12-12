@@ -137,6 +137,14 @@ final class TikTokAffiliate
     }
 
     /** Lỗi gọn cho trang: thiếu quyền => chỉ đúng ô cần tích. */
+    /** Lỗi tạm thời (TikTok giới hạn tốc độ, mạng chập chờn): không báo lên trang, lần chạy sau tự thử lại. */
+    public static function transient(string $msg): bool
+    {
+        $m = strtolower($msg);
+        return str_contains($m, '36009002') || str_contains($m, 'too many') || str_contains($m, 'timed out') || str_contains($m, 'không kết nối được')
+            || str_contains($m, 'internal error') || str_contains($m, 'system busy');
+    }
+
     public static function friendly(string $msg, string $part = 'orders'): string
     {
         $m = strtolower($msg);
@@ -163,8 +171,12 @@ final class TikTokAffiliate
             [$out['orders'], $out['done']] = self::syncOrders($shop, $s, $deadline);
             unset($s['errors']['orders']);
         } catch (TikTokShopError $e) {
-            $s['errors']['orders'] = self::friendly($e->getMessage());
-            $s['job'] = [];
+            if (self::transient($e->getMessage())) {
+                error_log('TikTok affiliate orders (thử lại sau): ' . $e->getMessage()); // giữ vị trí trang để chạy tiếp
+            } else {
+                $s['errors']['orders'] = self::friendly($e->getMessage());
+                $s['job'] = [];
+            }
             $out['done'] = false;
         }
         self::save($shopId, $s);
@@ -174,7 +186,9 @@ final class TikTokAffiliate
                 $s['samples_at'] = time();
                 unset($s['errors']['samples']);
             } catch (TikTokShopError $e) {
-                $s['errors']['samples'] = self::friendly($e->getMessage(), 'samples');
+                if (!self::transient($e->getMessage())) {
+                    $s['errors']['samples'] = self::friendly($e->getMessage(), 'samples');
+                }
                 $s['samples_at'] = time() - 1200; // thử lại sau ~10 phút
             }
             self::save($shopId, $s);
@@ -185,7 +199,9 @@ final class TikTokAffiliate
                 $s['targets_at'] = time();
                 unset($s['errors']['targets']);
             } catch (TikTokShopError $e) {
-                $s['errors']['targets'] = self::friendly($e->getMessage(), 'targets');
+                if (!self::transient($e->getMessage())) {
+                    $s['errors']['targets'] = self::friendly($e->getMessage(), 'targets');
+                }
                 $s['targets_at'] = time() - 3000;
             }
             self::save($shopId, $s);
@@ -560,7 +576,7 @@ final class TikTokAffiliate
             $st = self::state((string) $s['shop_id']);
             $at = max($at, $st['orders_at']);
             foreach ($st['errors'] as $k => $e) {
-                if ($k[0] !== '_') {
+                if ($k[0] !== '_' && !self::transient((string) $e)) {
                     $errors[$e] = $e;
                 }
             }

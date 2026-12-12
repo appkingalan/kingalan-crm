@@ -240,6 +240,13 @@ final class TikTokShop
     /** Gọi API của 1 shop (dùng cho module khác như Affiliate). */
     public static function shopCall(array $shop, string $method, string $path, array $query = [], ?array $body = null): array
     {
+        // TikTok giới hạn tốc độ chung cho cả app (lỗi 36009002): giãn các lệnh gọi affiliate tối thiểu 0,4 giây
+        static $last = 0.0;
+        $wait = 0.4 - (microtime(true) - $last);
+        if ($wait > 0) {
+            usleep((int) ($wait * 1e6));
+        }
+        $last = microtime(true);
         return self::call($method, $path, $query, (string) $shop['access_token'], (string) $shop['shop_cipher'], $body);
     }
 
@@ -486,6 +493,16 @@ final class TikTokShop
             'order_tx_202309' => ['/finance/202309/orders/' . $oid . '/statement_transactions', []],
             'payments' => ['/finance/202309/payments', ['sort_field' => 'create_time', 'page_size' => 5, 'create_time_ge' => $now - 30 * 86400, 'create_time_lt' => $now]],
         ];
+        // Affiliate: xem nguyên dạng TikTok trả về (hội thoại, tin nhắn) để đọc đúng tên trường
+        try {
+            $conv = (string) (self::db()->query('SELECT id FROM tiktok_aff_convs ORDER BY last_time DESC LIMIT 1')->fetchColumn() ?: '');
+        } catch (Throwable) {
+            $conv = '';
+        }
+        $tries['aff_convs'] = ['/affiliate_seller/202412/conversations', ['page_size' => 2]];
+        if ($conv !== '') {
+            $tries['aff_msgs'] = ['/affiliate_seller/202412/conversation/' . rawurlencode($conv) . '/messages', ['page_size' => 3]];
+        }
         foreach ($tries as $k => [$path, $q]) {
             try {
                 $d = self::call('GET', $path, $q, $tk, $c);
