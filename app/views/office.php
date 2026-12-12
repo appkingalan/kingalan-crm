@@ -11,10 +11,24 @@ if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Per
 }
 $rooms = array_map(static fn (array $r): array => $r + ['url' => url($r['page'], $r['q'] ?? []), 'iconSvg' => icon($r['icon'], 'ico sm')], $nav['rooms']);
 $ceremony = Office::nextCeremony();
+// Mặc định: khuôn viên đúng theo ảnh thiết kế của CEO (ảnh nét cao) + nhân vật thật. ?view=3d: bản dựng 3D vector.
+$artMode = ($_GET['view'] ?? '') !== '3d';
 ?>
 <section class="office" id="office" data-user="<?= e($user['name']) ?>">
     <div class="office-stage" id="office-stage">
+        <?php if ($artMode): ?>
+        <div class="art-world" id="art-world">
+            <picture>
+                <source type="image/webp" srcset="<?= e(asset('img/art/trung-tam-2x.webp')) ?>">
+                <img src="<?= e(asset('img/art/trung-tam-2x.jpg')) ?>" width="1415" height="871" alt="Trung tâm điều hành KINGALAN" draggable="false">
+            </picture>
+            <div class="art-hot" id="art-hot"></div>
+            <svg id="office-scene" class="art-svg" viewBox="0 0 1415 871" role="img" aria-label="Nhân sự trong Trung tâm điều hành"></svg>
+            <div class="art-live" id="art-live"></div>
+        </div>
+        <?php else: ?>
         <svg id="office-scene" class="office-scene" role="img" aria-label="Trung tâm điều hành KINGALAN – khuôn viên 3D"></svg>
+        <?php endif; ?>
         <div class="office-labels" id="office-labels"></div>
         <div class="office-loading" id="office-loading">Đang dựng Trung tâm điều hành...</div>
     </div>
@@ -69,6 +83,7 @@ $ceremony = Office::nextCeremony();
         <button type="button" class="icon-btn" data-zoom="in" aria-label="Phóng to"><?= icon('plus') ?></button>
         <button type="button" class="icon-btn" data-zoom="out" aria-label="Thu nhỏ"><?= icon('minus') ?></button>
         <button type="button" class="icon-btn" data-zoom="reset" aria-label="Về góc nhìn ban đầu"><?= icon('target') ?></button>
+        <a class="icon-btn view-toggle" href="<?= e($artMode ? url('office', ['view' => '3d']) : url('office')) ?>" title="<?= $artMode ? 'Xem bản dựng 3D' : 'Xem bản thiết kế' ?>"><?= $artMode ? '3D' : icon('eye') ?></a>
     </div>
 
     <!-- Bảng thông tin phòng (mở khi nhấp vào phòng) -->
@@ -126,3 +141,4 @@ $ceremony = Office::nextCeremony();
         'logUrl'  => url('nhat-ky'),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </section>
+<script src="<?= e(asset($artMode ? 'js/office-art.js' : 'js/office.js')) ?>" defer></script>

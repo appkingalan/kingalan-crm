@@ -724,3 +724,22 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
   .room-label small { display: none; }
   .npc-pop { width: min(300px, calc(100vw - 24px)); }
 }
+
+/* =================== Trung tâm điều hành – bản thiết kế gốc (ảnh nét cao + nhân vật sống) =================== */
+.office-stage.art-mode { background: #050a18; overflow: hidden; touch-action: none; }
+.art-world { position: absolute; left: 0; top: 0; width: 1415px; height: 871px; transform-origin: 0 0; will-change: transform; }
+.art-world picture, .art-world img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.art-world img { image-rendering: auto; }
+.art-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.art-svg .npc { pointer-events: auto; cursor: pointer; }
+.art-hot, .art-live { position: absolute; inset: 0; pointer-events: none; }
+.art-spot { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; border-radius: 12px; transition: box-shadow .18s, background .18s; }
+.art-spot.area { border-radius: 18px; }
+.art-spot.label:hover, .art-spot.label:focus-visible, .art-spot.label.selected { box-shadow: 0 0 0 2px rgba(255, 211, 107, .95), 0 0 22px rgba(255, 196, 70, .75); background: rgba(255, 211, 107, .08); outline: none; }
+.art-spot.area:hover, .art-spot.area.selected { background: radial-gradient(closest-side, rgba(255, 211, 107, .16), rgba(255, 211, 107, 0)); }
+.art-spot.area:focus-visible { outline: 2px dashed rgba(255, 211, 107, .8); }
+.art-cer-time { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #0b0a08; color: #fff; font-weight: 600; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.art-mode.ceremony-on .art-spot.label { pointer-events: none; }
+.art-mode .office-labels { display: none; }
+.art-mode.dragging, .art-mode.dragging .art-spot { cursor: grabbing; }
+.view-toggle { font-weight: 800; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
