@@ -59,7 +59,7 @@ final class ProductImages
         if (!preg_match('#^https?://#i', $url)) {
             return false;
         }
-        if (!is_dir(dirname($to)) && !@mkdir(dirname($to), 0775, true)) {
+        if (!Records::ensureDir(dirname($to))) {
             return false;
         }
         $ch = curl_init($url);
