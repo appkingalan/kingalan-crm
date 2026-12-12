@@ -563,7 +563,7 @@
     el('path', { d: 'M-190,-14 L-190,-160 L0,-278 L190,-160 L190,-14 Z', fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.5, opacity: 0.6 }, sg);
     el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'none', stroke: '#ffcf5a', 'stroke-width': 16, opacity: 0.35, filter: 'url(#f-glow)' }, sg);
     // logo chính thức KING ALAN GROUP (bản cho nền tối)
-    el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: -128, y: -262, width: 256, height: 251, preserveAspectRatio: 'xMidYMid meet' }, sg);
+    el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: -85, y: -208, width: 170, height: 167, preserveAspectRatio: 'xMidYMid meet' }, sg);
   })();
 
   // ---- Biển hiệu hai cánh nhà (gắn trên đỉnh tường ngoài, quay vào sân) ----
