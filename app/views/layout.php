@@ -47,6 +47,16 @@ unset($navItem);
         </a>
         <span class="slogan">CHANGE OR BE REPLACED.</span>
 
+        <?php if ($active === 'office'): ?>
+        <div class="cmd-title">
+            <strong>Trung Tâm Điều Hành <b>KINGALAN</b></strong>
+            <small>KINGALAN GROUP – AI BUSINESS COMMAND CENTER</small>
+        </div>
+        <div class="top-clock" data-clock data-tz="<?= e(date_default_timezone_get()) ?>">
+            <small data-clock-date><?= e(['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][(int) date('w')] . ', ' . date('d/m/Y')) ?></small>
+            <strong data-clock-time><?= e(date('H:i:s')) ?></strong>
+        </div>
+        <?php else: ?>
         <nav class="topnav" aria-label="Điều hướng chính">
             <?php foreach ($nav['top'] as $item): ?>
                 <a href="<?= e(url($item['page'])) ?>" class="<?= $isActive($item['page']) ? 'active' : '' ?>">
@@ -55,6 +65,7 @@ unset($navItem);
                 </a>
             <?php endforeach; ?>
         </nav>
+        <?php endif; ?>
 
         <div class="top-actions">
             <div class="dropdown">

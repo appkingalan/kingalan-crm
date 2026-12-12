@@ -5,6 +5,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ## Mục lục
 
 - [Thao tác chung (dùng ở mọi phân hệ)](#chung)
+- [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
 - [Trung tâm KA AI (Trợ lý, Thư viện Prompt, Tự động hoá)](#ka-ai)
 - [Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)](#quan-tri-chien-luoc)
@@ -54,6 +55,34 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Dữ liệu lưu trên máy chủ (MySQL), tải lại trang hay đăng nhập lại vẫn còn.
 
 **Mở nhanh:** `/?p=du-lieu` (Dữ liệu các phân hệ)
+
+<a id="office"></a>
+
+## Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Trang chủ là khuôn viên 3D của KINGALAN GROUP: toà KINGALAN (Phòng CEO, CFO, Chiến lược & Dự án), cánh Q.P Cosmétique, cánh ALAN Farm, các phòng ban, kho vận, khu thư giãn và sân chào cờ. Mỗi nhân sự thật trong danh sách Nhân sự là một nhân vật ngồi ở phòng ban của mình.
+
+### Các bước
+
+1. Nhấp lên sân hoặc vào một phòng: nhân vật của bạn đi tới đó (tự tìm đường qua cửa). Kéo để di chuyển góc nhìn, cuộn chuột hoặc chụm 2 ngón trên điện thoại để phóng to, nút tròn để về góc nhìn ban đầu.
+2. Nhấp vào nhãn phòng ban: xem số nhân sự, ai đang trực tuyến, rồi "Vào phòng" (mở phân hệ), "Nhắn phòng", "Gọi họp" (tạo lịch họp thật) hoặc "Đi tới đây".
+3. Nhấp vào một nhân viên: xem chức vụ, phòng ban, trạng thái trực tuyến, rồi "Hồ sơ", "Nhắn tin" (mở tin nhắn riêng), "Giao việc" (mở biểu mẫu công việc đã điền sẵn người nhận) hoặc "Gọi lại đây" (nhân viên đi tới chỗ bạn).
+4. Bấm "Chào cờ · điểm danh": mọi người tập trung ở sân chào cờ, CEO đứng bục, cờ được kéo lên, lễ kéo dài 30 giây. Hệ thống điểm danh cho tài khoản của bạn và hiện danh sách ai đã điểm danh hôm nay.
+5. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
+
+### Hệ thống tự làm
+
+- Nhân viên tự đứng dậy sang phòng khác rồi quay về chỗ ngồi; nhân sự mới thêm vào danh sách Nhân sự tự có nhân vật và chỗ ngồi theo phòng ban.
+- Điểm danh lưu vào Nhật ký thao tác (mỗi tài khoản 1 lần mỗi ngày), xem lại ở Cài đặt hệ thống > Nhật ký thao tác.
+
+### Lưu ý
+
+- Chỉ hiện nhân sự thật, không có tên giả. Nhân sự chưa gán phòng ban ngồi ở Khu làm việc chung.
+- Danh sách điểm danh chỉ đánh dấu "Đã điểm danh" cho người thật sự đã bấm Chào cờ hôm nay bằng tài khoản của mình; người chưa có tài khoản hiện "Chưa có tài khoản".
+
+**Mở nhanh:** `/?p=lich-lam-viec` (Lịch làm việc) · `/?p=nhat-ky` (Nhật ký thao tác)
 
 <a id="tong-quan"></a>
 

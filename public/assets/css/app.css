@@ -601,3 +601,126 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
 .npc .focus-ring { fill: rgba(231, 182, 74, .22); stroke: #ffd36b; stroke-width: 2.6; filter: drop-shadow(0 0 6px #ffcf5a); animation: focus-pulse 1.6s ease-in-out infinite; }
 @keyframes focus-pulse { 50% { stroke-width: 4.5; } }
 @media (prefers-reduced-motion: reduce) { .npc .focus-ring { animation: none; } }
+
+/* =================== Trung tâm điều hành (khuôn viên 3D, 2026-12) =================== */
+.office-stage { background: linear-gradient(180deg, #050a18 0%, #0c1a36 45%, #071426 100%); }
+.office-scene text { user-select: none; -webkit-user-select: none; }
+/* tư thế chibi: đứng / quay lưng / ngồi */
+.npc .pose { display: none; }
+.npc[data-pose="stand"] .pose-stand, .npc[data-pose="back"] .pose-back, .npc[data-pose="sit"] .pose-sit { display: inline; }
+.npc .leg { transform-box: fill-box; transform-origin: 50% 0; }
+.npc.walking .leg-l { animation: legSwing .42s ease-in-out infinite; }
+.npc.walking .leg-r { animation: legSwing .42s ease-in-out infinite reverse; }
+.npc.walking .npc-body { animation: walkBob .21s ease-in-out infinite alternate; }
+@keyframes legSwing { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
+@keyframes walkBob { from { transform: translateY(0); } to { transform: translateY(-1.6px); } }
+.npc .npc-name { opacity: 0; transition: opacity .2s; pointer-events: none; }
+.npc:hover .npc-name, .npc.focused .npc-name, .npc.me .npc-name, .office-stage.zoomed .npc .npc-name, .office-stage.ceremony-on .npc .npc-name { opacity: 1; }
+.office-stage .npc.me .npc-name { opacity: 0; }
+.npc.clickable:hover { filter: drop-shadow(0 0 4px #ffd36b); }
+.waterfall rect { animation: fall 1.2s linear infinite; }
+.waterfall rect:nth-child(2) { animation-delay: -.4s; }
+.waterfall rect:nth-child(3) { animation-delay: -.8s; }
+@keyframes fall { 0%, 100% { opacity: .55; } 50% { opacity: .9; } }
+
+/* nhãn phòng ban kiểu mockup: viên thuốc đen viền vàng, 2 dòng */
+.room-label { padding: 6px 14px 6px 8px; border-radius: 14px; gap: 9px; font-size: 13.5px; line-height: 1.2;
+  background: linear-gradient(180deg, rgba(18, 18, 22, .95), rgba(4, 4, 6, .96)); border: 1.5px solid rgba(231, 182, 74, .9); }
+.room-label .ico { width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: rgba(231, 182, 74, .14); box-sizing: border-box; flex: none; }
+.room-label span { display: flex; flex-direction: column; text-align: left; }
+.room-label b { font-weight: 700; color: #fff; }
+.room-label small { font-size: 11.5px; color: #e9dcc0; font-weight: 500; }
+.room-label::after { background: #050506; }
+.event-label { padding: 12px 20px 12px 14px; border-radius: 18px; border-width: 2px; background: linear-gradient(180deg, rgba(20, 18, 14, .95), rgba(6, 5, 3, .96));
+  box-shadow: 0 0 0 4px rgba(231, 182, 74, .12), 0 0 34px rgba(231, 182, 74, .45), 0 10px 24px rgba(0, 0, 0, .5); }
+.event-label strong { font-size: 19px; letter-spacing: .4px; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.event-label .ev-time { font-size: 14px; color: #fff; font-weight: 600; margin-top: 2px; }
+.event-label .ev-motto { font-size: 12.5px; color: #f1d58d; }
+.event-label .ev-ico { width: 38px; height: 38px; }
+
+/* tiêu đề + đồng hồ trên thanh đầu trang (trang chủ) */
+.cmd-title { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.cmd-title strong { font-family: "Brush Script MT", "Segoe Script", "Be Vietnam Pro", cursive; font-style: italic; font-weight: 700; font-size: 30px; white-space: nowrap;
+  background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: .5px; }
+.cmd-title strong b { font-family: "Be Vietnam Pro", sans-serif; font-style: normal; font-weight: 800; letter-spacing: 1px; }
+.cmd-title small { font-size: 12px; letter-spacing: 1.2px; color: #e9edf5; font-weight: 600; margin-top: 3px; white-space: nowrap; }
+.top-clock { display: flex; flex-direction: column; align-items: center; padding: 0 16px; border-left: 1px solid var(--line-soft); line-height: 1.15; }
+.top-clock small { font-size: 12px; color: #cfd6e6; }
+.top-clock strong { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* nút + bảng lễ chào cờ */
+.flag-btn { position: absolute; left: 70px; bottom: 120px; z-index: 11; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px;
+  border-radius: 14px; border: 1.5px solid var(--gold); background: linear-gradient(180deg, #d4161c, #9b0f14); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+  box-shadow: 0 0 0 4px rgba(231, 182, 74, .14), 0 0 24px rgba(240, 39, 43, .45); }
+.flag-btn .ico { color: #ffde00; }
+.flag-btn:hover { filter: brightness(1.1); }
+.flag-btn:disabled { opacity: .55; cursor: default; }
+.ceremony { position: absolute; top: 18px; right: 18px; z-index: 13; width: min(370px, calc(100% - 24px)); padding: 14px 16px 12px;
+  background: var(--panel-solid); border: 1.5px solid var(--gold); border-radius: 18px; box-shadow: 0 0 30px rgba(231, 182, 74, .3), var(--shadow); }
+.ceremony[hidden] { display: none; }
+.office-stage.ceremony-on .room-label { opacity: 0; pointer-events: none; }
+.room-label { transition: opacity .3s, box-shadow .2s, background .2s; }
+.office-stage.ceremony-on ~ .schedule, .office-stage.ceremony-on ~ .widget-reopen, .office-stage.ceremony-on ~ .hint { display: none; }
+.ceremony header { display: flex; align-items: center; gap: 12px; }
+.ceremony header > div { flex: 1; min-width: 0; }
+.ceremony header strong { display: block; font-size: 16px; color: var(--gold-2); }
+.ceremony header small { display: block; color: #e9edf5; font-size: 13px; }
+.cer-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(180deg, #d4161c, #9b0f14); color: #ffde00; flex: none; }
+.cer-time { min-width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #1a1205; background: var(--gold-grad); font-variant-numeric: tabular-nums; }
+.ceremony.finished .cer-time { background: rgba(255, 255, 255, .1); color: var(--muted); }
+.cer-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .08); margin: 12px 0 8px; overflow: hidden; }
+.cer-bar i { display: block; height: 100%; width: 0; background: var(--gold-grad); transition: width .2s linear; }
+.cer-me { margin: 0 0 8px; font-size: 13px; color: #cfd6e6; }
+.cer-me.ok { color: #7be3a8; }
+.cer-me.err { color: #ff9b9b; }
+.cer-list { list-style: none; margin: 0; padding: 0; max-height: min(430px, calc(100vh - 420px)); min-height: 120px; overflow: auto; }
+.cer-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; font-size: 13px; opacity: .55; transition: opacity .3s, background .3s; }
+.cer-list li.here { opacity: .85; }
+.cer-list li.called { opacity: 1; background: rgba(231, 182, 74, .08); }
+.cer-list li.empty { opacity: 1; color: var(--muted); }
+.cer-list .ava { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #1b2440; color: var(--gold-2); font-weight: 700; flex: none; box-shadow: 0 0 0 1.5px var(--gold); }
+.cer-list .ava.on { box-shadow: 0 0 0 1.5px var(--gold), 0 0 0 3.5px #35d07f; }
+.cer-list .nm { flex: 1; min-width: 0; font-weight: 600; }
+.cer-list .nm small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cer-list .st { font-style: normal; font-size: 11.5px; padding: 3px 8px; border-radius: 20px; white-space: nowrap; background: rgba(255, 255, 255, .06); color: #cfd6e6; }
+.cer-list .st.ok { background: rgba(53, 208, 127, .16); color: #7be3a8; }
+.cer-list .st.on { background: rgba(89, 195, 255, .14); color: #9fdcff; }
+.ceremony footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 13px; color: #e9edf5; }
+.btn-ghost.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+
+/* thẻ nhân viên */
+.npc-pop { width: 300px; padding: 14px; }
+.npc-pop .close { position: absolute; top: 8px; right: 8px; }
+.npc-head { display: flex; align-items: center; gap: 10px; padding-right: 26px; }
+.npc-ava { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #1b2440; color: var(--gold-2); font-weight: 800; font-size: 17px; flex: none; box-shadow: 0 0 0 1.5px var(--gold); }
+.npc-ava.on { box-shadow: 0 0 0 1.5px var(--gold), 0 0 0 4px #35d07f; }
+.npc-pop .npc-meta { margin: 10px 0 12px; font-size: 13px; color: #cfd6e6; }
+.npc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.npc-actions [hidden] { display: none; }
+.npc-actions .btn-gold, .npc-actions .btn-ghost { justify-content: center; }
+.room-actions .wide { grid-column: 1 / -1; }
+.room-actions [hidden] { display: none; }
+.room-avatars button.avatar { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+
+@media (max-width: 1380px) {
+  .cmd-title strong { font-size: 24px; }
+  .cmd-title small { font-size: 11px; }
+}
+@media (max-width: 1180px) {
+  .top-clock { display: none; }
+}
+@media (max-width: 760px) {
+  .cmd-title { display: none; }
+  .flag-btn { left: 62px; bottom: 92px; height: 40px; padding: 0 12px; font-size: 13px; }
+  .ceremony { top: auto; bottom: 84px; right: 12px; padding: 10px 12px; }
+  .ceremony .cer-list { max-height: 15vh; min-height: 0; }
+  .ceremony header strong { font-size: 14px; }
+  .ceremony .cer-time { min-width: 40px; height: 40px; font-size: 18px; }
+  .cer-ico { width: 34px; height: 34px; }
+  .ceremony .cer-me { font-size: 12px; }
+  .event-label { display: inline-flex; padding: 8px 12px; }
+  .event-label strong { font-size: 15px; }
+  .event-label .ev-motto { display: none; }
+  .room-label small { display: none; }
+  .npc-pop { width: min(300px, calc(100vw - 24px)); }
+}

@@ -107,6 +107,18 @@ ok('Lệch cần xử lý' in r,'settlement auto expected from synced orders (no
 h=get('?p=tu-dong-hoa'); ok('Đang bật' in h and 'Tự tạo phiếu xuất kho' in h and 'Dữ liệu mẫu' not in h,'automation page')
 h=get('?p=nhat-ky&e=prompts'); ok('Kịch bản live 60 phút' in h and 'Thư viện Prompt' in h,'activity log per module')
 h=get('?p=office'); ok(h.count('Sắp có')==0,'no more "Sắp có" in sidebar')
+# Trung tâm điều hành: nhân sự thật + phòng ban, điểm danh chào cờ lưu thật, mỗi ngày 1 lần
+m=re.search(r'id="office-data">(.*?)</script>',h,re.S); od=json.loads(m.group(1)) if m else {}
+ok(len(od.get('staff',[]))>=15 and all(s.get('room') for s in od['staff']),'office: every real staff has a room')
+rm={s['code']:s['room'] for s in od.get('staff',[])}
+ok(rm.get('KA000')=='ceo' and rm.get('KA014')=='cfo' and rm.get('KA013')=='cfo' and rm.get('KA002')=='tmdt' and rm.get('KA009')=='media' and rm.get('KA006')=='cskh','office: staff mapped to the right rooms')
+ok('Trung Tâm Điều Hành' in h and 'flag-btn' in h and 'chao-co-api' in h,'office: command center header + flag ceremony button')
+r,u=post('?p=chao-co-api',{'action':'checkin'},h); j=json.loads(r)
+ok(j.get('ok') and not j.get('already') and 'hoang' in j.get('checkins',{}),'flag ceremony check-in saved')
+r,u=post('?p=chao-co-api',{'action':'checkin'},h); j=json.loads(r)
+ok(j.get('ok') and j.get('already'),'second check-in same day is not duplicated')
+h=get('?p=nhat-ky'); ok('điểm danh chào cờ' in h,'check-in visible in activity log')
+h=get('?p=office'); ok('"checkins":{"hoang"' in h,'office shows today check-ins')
 # Đăng xuất, đăng nhập lại: dữ liệu vẫn còn
 post('?p=logout',{},h); h=get('?p=login'); ok('name="password"' in h,'logged out')
 post('?p=login',{'username':'hoang','password':'matkhau123'},h)
