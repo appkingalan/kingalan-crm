@@ -60,13 +60,16 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau'], tru
                 TikTokCreators::review($shopId, $id, $ok, (string) ($_POST['ly_do'] ?? ''));
                 Records::log('update', 'tiktok_mau_thu', 0, ($ok ? 'Duyệt' : 'Từ chối') . ' yêu cầu mẫu thử ' . $id . (!$ok ? ' (' . (TikTokCreators::REJECT_REASONS[$_POST['ly_do']] ?? '') . ')' : ''));
                 flash('kol', 'ok|' . ($ok ? 'Đã duyệt mẫu thử, nhớ gửi hàng mẫu trên Seller Center.' : 'Đã từ chối yêu cầu mẫu thử.'));
-                $back = url('kol-koc', ['tab' => 'mau']);
+                $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'mau']));
                 break;
         }
     } catch (TikTokShopError $e) {
+        if ($page === 'kol-mau' && (str_contains($e->getMessage(), '16022020') || stripos($e->getMessage(), 'agency') !== false)) {
+            TikTokCreators::markAgency($shopId, (string) ($_POST['id'] ?? '')); // yêu cầu do agency gửi: shop không duyệt qua API được
+        }
         flash('kol', 'bad|' . TikTokAffiliate::friendly($e->getMessage(), $page === 'kol-mau' ? 'samples' : 'inbox'));
         if ($page === 'kol-mau') {
-            $back = url('kol-koc', ['tab' => 'mau']);
+            $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'mau']));
         }
     }
     redirect($back);

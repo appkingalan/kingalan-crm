@@ -22,6 +22,8 @@ final class TikTokCreators
     private const COUNTS = '/affiliate_seller/202608/conversations/group_counts';
     private const MARKET = '/affiliate_seller/202608/marketplace_creators/search';
     private const PRODUCTS = '/affiliate_seller/202405/open_collaborations/products/search';
+    /** Trang duyệt yêu cầu mẫu trên Affiliate Center của TikTok Shop (dùng khi API duyệt không mở cho shop). */
+    public const SAMPLE_CENTER = 'https://affiliate.tiktok.com/product/sample-request?shop_region=VN';
     private const REVIEW = '/affiliate_seller/202507/sample_applications/%s/review';
 
     private static bool $ready = false;
@@ -407,6 +409,13 @@ final class TikTokCreators
     }
 
     /** @return array{rows:list<array>, total:int} */
+    /** Hội thoại của đúng 1 creator (khớp chính xác username). */
+    public static function conversationOf(string $username): ?array
+    {
+        return self::q('SELECT c.*, cr.nickname FROM tiktok_aff_convs c LEFT JOIN tiktok_aff_creators cr ON cr.username = c.username WHERE c.username = ? ORDER BY c.last_time DESC LIMIT 1',
+            [mb_strtolower(ltrim($username, '@'))])[0] ?? null;
+    }
+
     public static function conversations(string $filter, string $q, int $page, int $per = 30): array
     {
         $w = ['1=1'];
@@ -456,7 +465,15 @@ final class TikTokCreators
         $n = 0;
         $now = time();
         for ($page = 0; $page < 20 && time() < $deadline - 5; $page++) {
-            $res = TikTokShop::shopCall($shop, 'POST', self::PRODUCTS, ['page_size' => 20] + ($token !== '' ? ['page_token' => $token] : []), []);
+            try {
+                $res = TikTokShop::shopCall($shop, 'POST', self::PRODUCTS, ['page_size' => 20] + ($token !== '' ? ['page_token' => $token] : []), []);
+            } catch (TikTokShopError $e) {
+                if ($page === 0) {
+                    throw $e;
+                }
+                error_log('TikTok affiliate products page ' . ($page + 1) . ': ' . $e->getMessage()); // đã lưu các trang trước
+                break;
+            }
             foreach ($res['products'] ?? [] as $p) {
                 if (empty($p['id'])) {
                     continue;
@@ -487,6 +504,26 @@ final class TikTokCreators
     // ------------------------------------------------------------------ Mẫu thử
 
     public const REJECT_REASONS = ['NOT_MATCH' => 'Creator chưa phù hợp yêu cầu hợp tác', 'OUT_OF_STOCK' => 'Sản phẩm tạm hết hàng', 'OFFLINE' => 'Sản phẩm đã ngừng bán', 'OTHER' => 'Lý do khác'];
+
+    /** Shop tự duyệt được yêu cầu mẫu này qua API không (không do agency gửi, TikTok báo is_approvable). */
+    public static function canReview(array $r): bool
+    {
+        return trim((string) ($r['partner_name'] ?? '')) === '' && ($r['approvable'] ?? null) !== 0 && ($r['approvable'] ?? null) !== '0';
+    }
+
+    public static function reviewNote(array $r): string
+    {
+        if (trim((string) ($r['partner_name'] ?? '')) !== '') {
+            return 'Qua agency ' . $r['partner_name'];
+        }
+        return (string) ($r['why_not'] ?? '') !== '' ? (string) $r['why_not'] : 'TikTok không cho duyệt qua API';
+    }
+
+    /** TikTok báo 16022020: yêu cầu do agency gửi => ghi lại để ẩn nút Duyệt ở dòng này. */
+    public static function markAgency(string $shopId, string $id): void
+    {
+        self::db()->prepare("UPDATE tiktok_aff_samples SET approvable = 0, partner_name = IF(partner_name = '', 'đối tác TAP', partner_name) WHERE shop_id = ? AND id = ?")->execute([$shopId, $id]);
+    }
 
     public static function review(string $shopId, string $applicationId, bool $approve, string $reason = ''): void
     {
