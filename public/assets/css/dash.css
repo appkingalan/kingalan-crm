@@ -582,7 +582,7 @@ html, body { overflow-x: hidden; }
 .tta-warn > .ico { flex: none; margin-top: 2px; color: var(--warn); }
 
 /* KPI */
-.tta-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tta-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tta-kpi { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 13px 14px 12px; border-radius: 14px; min-width: 0;
   background: linear-gradient(180deg, rgba(16, 27, 52, .9), rgba(8, 14, 30, .94)); border: 1px solid rgba(231, 182, 74, .28); }
 .tta-kpi small { color: #aeb8cf; font-size: 12px; font-weight: 600; padding-right: 30px; }
