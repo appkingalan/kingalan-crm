@@ -950,6 +950,9 @@ final class Live
             $vals = $rev['values'];
             $cur = end($vals);
             $prev = $vals[count($vals) - 2] ?? 0;
+            // So cùng kỳ: tháng này tới hôm nay với cùng các ngày đó của tháng trước (không so với cả tháng trước).
+            [$pf, $pt] = Metrics::prevPeriod($m, date('Y-m-d'));
+            $prevSame = array_sum(Metrics::dailyAll($pf, $pt));
             $thu = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
             $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
             $chiPrev = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? AND tx_date < ?", [$prevStart, $m]);
@@ -964,7 +967,7 @@ final class Live
                 ORDER BY c DESC LIMIT 5");
             $goal = Records::query('SELECT name, target, current FROM ka_goals WHERE target > 0 ORDER BY deadline IS NULL, deadline LIMIT 1')[0] ?? null;
             return [
-                'revenue' => $cur, 'revenue_prev' => $prev, 'months' => $rev['labels'], 'series' => $vals,
+                'revenue' => $cur, 'revenue_prev' => $prevSame, 'revenue_prev_month' => $prev, 'prev_label' => date('j', strtotime($pf)) . '–' . date('j/n', strtotime($pt)), 'months' => $rev['labels'], 'series' => $vals,
                 'profit' => $thu - $chi, 'chi' => $chi, 'chi_prev' => $chiPrev,
                 'projects' => self::n("SELECT COUNT(*) FROM ka_projects WHERE status NOT IN ('Hoàn thành','Tạm dừng')"),
                 'projects_late' => self::n("SELECT COUNT(*) FROM ka_projects WHERE status = 'Chậm tiến độ' OR (status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < CURDATE())"),
