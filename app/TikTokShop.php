@@ -712,8 +712,103 @@ final class TikTokShop
         $done = $pageToken === '';
         if ($done) {
             self::db()->prepare('UPDATE tiktok_shops SET products_synced_at = ? WHERE shop_id = ?')->execute([time(), $shopId]);
+            try {
+                self::importProducts(); // SKU mới trên TikTok => tự có trong Sản phẩm / SKU
+            } catch (Throwable $e) {
+                error_log('TikTok importProducts: ' . $e->getMessage());
+            }
         }
         return [$count, $done];
+    }
+
+    // ------------------------------------------------------------------ Đưa SKU TikTok vào danh mục Sản phẩm / SKU
+
+    /** Đoán thương hiệu theo tên sản phẩm (không đoán được => để trống). */
+    private static function guessBrand(string $title): ?string
+    {
+        $t = mb_strtolower($title);
+        foreach (['Q.P Cosmétique' => ['q.p', 'qp cosm', 'q.p.'], 'ALAN Farm' => ['alan farm', 'alanfarm'], 'Vua Mực' => ['vua mực', 'vua muc'],
+            'KINGALAN Home' => ['kingalan home', 'king alan home']] as $brand => $keys) {
+            foreach ($keys as $k) {
+                if (str_contains($t, $k)) {
+                    return $brand;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Thêm mọi SKU TikTok Shop (trừ SKU đã xoá trên TikTok) vào ka_products. Không bao giờ ghi đè dữ liệu anh đã nhập:
+     * SKU đã có (khớp Mã SKU hoặc Mã SKU TikTok) chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống. Giá vốn luôn để trống.
+     * @return array{created: int, linked: int, existing: int}
+     */
+    public static function importProducts(): array
+    {
+        $pdo = Records::pdo();
+        if (!$pdo || !Records::def('products')) {
+            throw new TikTokShopError('Chưa kết nối được cơ sở dữ liệu.');
+        }
+        self::db();
+        $d = Records::def('products');
+        $table = $d['table'];
+        $map = [];
+        foreach ($pdo->query("SELECT id, sku, tiktok_sku, price FROM $table")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            foreach ([$r['tiktok_sku'], $r['sku']] as $k) {
+                $k = mb_strtolower(trim((string) $k));
+                if ($k !== '' && !isset($map[$k])) {
+                    $map[$k] = $r;
+                }
+            }
+        }
+        $rows = $pdo->query("SELECT sku_id, product_id, title, seller_sku, product_status, price FROM tiktok_products
+            WHERE product_status <> 'DELETED' ORDER BY title, seller_sku")->fetchAll(PDO::FETCH_ASSOC);
+        $perProduct = [];
+        foreach ($rows as $r) {
+            $perProduct[$r['product_id']] = ($perProduct[$r['product_id']] ?? 0) + 1;
+        }
+        $ins = $pdo->prepare("INSERT INTO $table (sku, name, brand, unit, price, cost, min_stock, tiktok_sku, status, description, created_by)
+            VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)");
+        $by = Perm::me()['username'] ?: 'tiktok-sync';
+        $out = ['created' => 0, 'linked' => 0, 'existing' => 0];
+        foreach ($rows as $r) {
+            $key = trim((string) $r['seller_sku']) !== '' ? trim((string) $r['seller_sku']) : (string) $r['sku_id'];
+            $lk = mb_strtolower($key);
+            $price = $r['price'] !== null ? (int) round((float) $r['price']) : null;
+            if (isset($map[$lk])) {
+                $ex = $map[$lk];
+                $sets = [];
+                $args = [];
+                if (trim((string) $ex['tiktok_sku']) === '') {
+                    $sets[] = 'tiktok_sku = ?';
+                    $args[] = $key;
+                }
+                if ($ex['price'] === null && $price !== null) {
+                    $sets[] = 'price = ?';
+                    $args[] = $price;
+                }
+                if ($sets) {
+                    $pdo->prepare("UPDATE $table SET " . implode(', ', $sets) . ' WHERE id = ?')->execute([...$args, $ex['id']]);
+                    $map[$lk]['tiktok_sku'] = $ex['tiktok_sku'] ?: $key;
+                    $map[$lk]['price'] = $ex['price'] ?? $price;
+                    Records::log('sua', 'products', (int) $ex['id'], 'Nối sản phẩm "' . $ex['sku'] . '" với SKU TikTok Shop ' . $key);
+                    $out['linked']++;
+                } else {
+                    $out['existing']++;
+                }
+                continue;
+            }
+            $title = trim((string) $r['title']) !== '' ? trim((string) $r['title']) : $key;
+            $name = ($perProduct[$r['product_id']] ?? 1) > 1 ? $title . ' – ' . $key : $title;
+            $sell = in_array($r['product_status'], ['ACTIVATE', 'LIVE'], true);
+            $ins->execute([mb_substr($key, 0, 255), mb_substr($name, 0, 255), self::guessBrand($title), 'Hộp', $price, 10, mb_substr($key, 0, 255),
+                $sell ? 'Đang bán' : 'Ngừng', 'Đồng bộ từ TikTok Shop (sản phẩm ' . $r['product_id'] . ', SKU ' . $r['sku_id'] . ').', $by]);
+            $id = (int) $pdo->lastInsertId();
+            $map[$lk] = ['id' => $id, 'sku' => $key, 'tiktok_sku' => $key, 'price' => $price];
+            Records::log('tao', 'products', $id, 'Tạo sản phẩm "' . $name . '" từ TikTok Shop');
+            $out['created']++;
+        }
+        return $out;
     }
 
     // ------------------------------------------------------------------ Báo cáo cho trang CRM

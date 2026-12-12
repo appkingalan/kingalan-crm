@@ -39,7 +39,7 @@ final class Perm
         'kinh-doanh' => 'kinh-doanh',
         'thuong-hieu' => 'kho', 'kho' => 'kho',
         'marketing' => 'marketing', 'kol-koc' => 'marketing', 'noi-dung' => 'marketing',
-        'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'ka-ket-noi' => 'tmdt',
+        'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'sp-tiktok' => 'kho', 'ka-ket-noi' => 'tmdt',
         'tai-chinh' => 'tai-chinh',
         'nhan-su' => 'nhan-su',
         'quan-tri-chien-luoc' => 'chien-luoc', 'y-tuong' => 'chien-luoc',

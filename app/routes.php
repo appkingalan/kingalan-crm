@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -207,6 +207,22 @@ switch ($page) {
             redirect(url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
         }
         redirect(($_POST['after'] ?? '') === 'back' ? safe_back($_POST['back'] ?? null, url('ql', ['e' => $e])) : url('ql', ['e' => $e, 'id' => $newId]));
+
+    // ------------------------------------------------------------ Lấy toàn bộ SKU TikTok Shop vào Sản phẩm / SKU (giá vốn để trống)
+    case 'sp-tiktok':
+        if ($method !== 'POST') {
+            redirect(url('ql', ['e' => 'products']));
+        }
+        try {
+            $r = TikTokShop::importProducts();
+            $n = (int) Records::scalar('SELECT COUNT(*) FROM tiktok_products');
+            flash('rec', $n === 0 ? 'bad|Chưa có SKU TikTok nào trong CRM. Vào Thương mại điện tử > TikTok Shop bấm "Đồng bộ ngay" trước.'
+                : 'ok|Đã lấy SKU TikTok Shop: thêm mới ' . $r['created'] . ' sản phẩm, cập nhật ' . $r['linked'] . ' sản phẩm có sẵn (chỉ điền ô Mã SKU TikTok / Giá bán lẻ còn trống), '
+                . $r['existing'] . ' SKU đã có đủ. Giá vốn để trống, anh nhập dần.');
+        } catch (Throwable $ex) {
+            flash('rec', 'bad|Không lấy được SKU TikTok: ' . $ex->getMessage());
+        }
+        redirect(url('ql', ['e' => 'products']));
 
     case 'ql-delete':
         $row = $def && $id ? Records::find($e, $id) : null;
