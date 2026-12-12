@@ -337,7 +337,7 @@ return [
         'for' => 'Quản trị (CEO)',
         'what' => 'Tạo tài khoản, cấp quyền, gửi link kích hoạt, khoá tài khoản, xem trạng thái kết nối và nhật ký hoạt động.',
         'steps' => [
-            'Tài khoản & phân quyền: bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) và các phân hệ nhân viên được dùng.',
+            'Tài khoản & phân quyền (menu Nhân sự & KPI › Tài khoản đăng nhập, hoặc Cài đặt hệ thống): bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) và các phân hệ nhân viên được dùng.',
             'Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.',
             'Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá).',
             'Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.',
