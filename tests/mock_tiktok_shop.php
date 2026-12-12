@@ -120,9 +120,11 @@ switch ($path) {
                 'units_sold_range' => ['minimum_amount' => 10000, 'maximum_amount' => 50000], 'creator_open_id' => 'OPEN-LINH',
                 'creator_profile' => ['creator_bind_mcn_name' => 'MCN Sao', 'is_fast_growing' => true, 'creator_level' => 5]],
         ] : [], 'next_page_token' => '']);
-    case '/affiliate_seller/202405/open_collaborations/products/search':
-        $out(['products' => [['id' => 'AFP1', 'title' => 'Nước tẩy trang Q.P 300ml', 'main_image_url' => 'http://127.0.0.1:8092/img/p1.png', 'units_sold' => 1200, 'has_inventory' => true,
-            'commission' => ['rate' => 1500, 'amount' => '18000', 'currency' => 'VND'], 'sales_price' => ['minimum_amount' => '120000', 'maximum_amount' => '120000', 'currency' => 'VND']]],
+    case '/affiliate_seller/202412/open_collaborations/search':
+        if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
+        $out(['open_collaborations' => [['id' => 'OC1', 'status' => 'NORMAL', 'current_commission' => ['rate' => 1500], 'showcase_creator_count' => 15, 'content_creator_count' => 10,
+            'product' => ['id' => 'AFP1', 'title' => 'Nước tẩy trang Q.P 300ml', 'main_image_url' => 'http://127.0.0.1:8092/img/p1.png', 'status' => 'LIVE', 'inventory' => 1274,
+                'sale_price' => ['minimum_amount' => '120000', 'maximum_amount' => '120000', 'currency' => 'VND']]]],
             'next_page_token' => '', 'total_count' => 1]);
     case '/affiliate_seller/202507/sample_applications/SA1/review':
         if (!in_array($body['review_result'] ?? '', ['APPROVE', 'REJECT'], true) || (($body['review_result'] ?? '') === 'REJECT' && empty($body['reject_reason']))) { $out([], 36009004, 'bad review'); }

@@ -58,6 +58,7 @@ $ok(($pl['meo.review']['nickname'] ?? '') === 'Mèo Review' && ($pl['meo.review'
 $ok(($pl['meo.review']['avatar_file'] ?? '') !== '' && is_file(Records::uploadDir() . '/' . $pl['meo.review']['avatar_file']) && TikTokCreators::avatar($pl['meo.review']) !== '', 'avatar downloaded to server');
 $pr = TikTokCreators::products();
 $ok(count($pr) === 1 && (float) $pr[0]['rate'] === 15.0 && (float) $pr[0]['comm_amount'] === 18000.0, 'open collaboration products');
+$ok((int) $pr[0]['showcase'] === 15 && (int) $pr[0]['content_creators'] === 10 && (int) $pr[0]['inventory'] === 1274, 'own open collaborations: showcase, content creators, stock');
 TikTokCreators::send('AF', 'CV1', 'Dạ shop gửi mẫu hôm nay ạ');
 $sent = $db->query("SELECT * FROM tiktok_aff_msgs WHERE shop_id = 'AF' AND id = 'SENT1'")->fetch();
 $ok($sent && !(int) $sent['from_creator'] && str_contains((string) $sent['content'], 'shop gửi mẫu'), 'send message stored');
