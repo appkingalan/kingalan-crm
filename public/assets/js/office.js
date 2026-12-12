@@ -20,7 +20,8 @@
   const labelsEl = document.getElementById('office-labels');
   const NS = 'http://www.w3.org/2000/svg';
   const FONT = 'Be Vietnam Pro, system-ui, sans-serif';
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // CEO muốn khuôn viên luôn sống động (nhân vật đi lại, chim, cá) kể cả khi Windows tắt hiệu ứng chuyển động.
+  const reduceMotion = false;
 
   // ---------- Hình học isometric ----------
   const TW = 72, TH = 36, ZH = 34;      // độ rộng/cao 1 ô trên màn hình, chiều cao 1 đơn vị z
@@ -1046,19 +1047,19 @@
   // Chim bay ngang trời + cá nhảy khỏi mặt nước (mỗi 2–3 giây)
   const life = [];
   function spawnBird() {
-    const fromLeft = Math.random() < 0.5, y = -320 + Math.random() * 460, n = 1 + Math.floor(Math.random() * 3);
+    const fromLeft = Math.random() < 0.5, y = -150 + Math.random() * 330, n = 2 + Math.floor(Math.random() * 3);
     const g = el('g', { class: 'bird-flock' }, layerLife);
     for (let k = 0; k < n; k++) {
-      const b = el('g', { transform: `translate(${k * 34 * (fromLeft ? -1 : 1)},${k * 14 - (k % 2) * 8}) scale(${0.9 + Math.random() * 0.5})` }, g);
+      const b = el('g', { transform: `translate(${k * 60 * (fromLeft ? -1 : 1)},${k * 26 - (k % 2) * 16}) scale(${1.8 + Math.random() * 0.8})` }, g);
       el('path', { d: 'M-16,0 Q-8,-9 0,0 Q8,-9 16,0', fill: 'none', stroke: dayPhase === 'day' ? '#1d2433' : '#e8eef8', 'stroke-width': 2.6, 'stroke-linecap': 'round', class: 'wing', style: `animation-delay:${(-Math.random()).toFixed(2)}s` }, b);
     }
-    life.push({ kind: 'bird', g, x: fromLeft ? -2600 : 2600, y, vx: (fromLeft ? 1 : -1) * (300 + Math.random() * 160), t: 0, ttl: 18 });
+    life.push({ kind: 'bird', g, x: fromLeft ? -1800 : 1800, y, vx: (fromLeft ? 1 : -1) * (380 + Math.random() * 160), t: 0, ttl: 11 });
   }
-  const JUMP_SPOTS = [[-3, 24], [-3.5, 33], [-2.5, 15], [44, 6], [44.5, 12], [43.5, 20], [8, 44], [14, 43.5], [2, 44.5], [24, -3], [33, -3.5]];
+  const JUMP_SPOTS = [[-3, 24], [-3.5, 33], [-2.5, 15], [44, 6], [44.5, 12], [43.5, 20], [43, 30], [8, 43], [14, 42.5], [2, 43.5], [22, 43], [30, 43]];
   function spawnFish() {
     const [wx, wy] = JUMP_SPOTS[Math.floor(Math.random() * JUMP_SPOTS.length)];
     const [x, y] = iso(wx + Math.random() - 0.5, wy + Math.random() - 0.5, -0.7);
-    const g = el('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, layerLife);
+    const g = el('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(2)` }, layerLife);
     const splash = el('g', { class: 'splash' }, g);
     el('ellipse', { cx: 0, cy: 0, rx: 18, ry: 6, fill: 'none', stroke: '#dff1ff', 'stroke-width': 1.6 }, splash);
     el('ellipse', { cx: 0, cy: 0, rx: 30, ry: 10, fill: 'none', stroke: '#dff1ff', 'stroke-width': 1, opacity: 0.6 }, splash);
@@ -1449,6 +1450,7 @@
     if (!free.length) return false;
     const spot = free[Math.floor(Math.random() * free.length)];
     shoreBusy.add(spot);
+    a.speed = 3.6;
     const ok = walk(a, spot.x, spot.y, { stay: 0, then: (b) => {
       turn(b, spot.dx, spot.dy);
       if (kind === 'fish') {
@@ -1477,24 +1479,31 @@
     } else {
       const k = Math.min(1, w.t / 2.6);
       a.x = w.x0 + w.spot.dx * far * (1 - k); a.y = w.y0 + w.spot.dy * far * (1 - k); a.inWater = k < 0.85;
-      if (k >= 1) { a.inWater = false; a.swim = null; setActivity(a, null); shoreBusy.delete(w.spot); goHome(a); return; }
+      if (k >= 1) { a.inWater = false; a.swim = null; setActivity(a, null); shoreBusy.delete(w.spot); a.speed = 2.6; goHome(a); return; }
     }
     placeDynamic(a);
   }
 
   let nextWander = 4;
+  // vừa mở trang: 1 người ra câu cá, 1 người xuống biển tắm để thấy ngay
+  setTimeout(() => {
+    if (ceremony.on || reduceMotion) return;
+    const pool = agents.filter((a) => !a.me && !a.visitor && a.state === 'sit').sort(() => Math.random() - 0.5);
+    if (pool[0]) beachTrip(pool[0], 'fish');
+    if (pool[1]) beachTrip(pool[1], 'swim');
+  }, 1500);
   function wander(dt) {
     nextWander -= dt;
     if (nextWander > 0 || ceremony.on) return;
     nextWander = 4 + Math.random() * 6;
     const walking = agents.filter((a) => !a.me && (a.state === 'walk' || a.state === 'swim' || (a.state === 'idle' && a.wait !== Infinity))).length;
-    if (walking >= Math.max(2, Math.ceil(agents.length / 4))) return;
+    if (walking >= Math.max(3, Math.ceil(agents.length / 3))) return;
     const pool = agents.filter((a) => !a.me && (a.state === 'sit' || (a.state === 'idle' && a.wait === Infinity)));
     if (!pool.length) return;
     const a = pool[Math.floor(Math.random() * pool.length)];
     const roll = Math.random();
-    if (roll < 0.18 && beachTrip(a, 'fish')) return;
-    if (roll < 0.32 && beachTrip(a, 'swim')) return;
+    if (roll < 0.25 && beachTrip(a, 'fish')) return;
+    if (roll < 0.45 && beachTrip(a, 'swim')) return;
     const options = rooms.filter((r) => r.def.id !== a.home && r.def.id !== 'live');
     goToRoom(a, options[Math.floor(Math.random() * options.length)]);
   }
