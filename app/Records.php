@@ -761,6 +761,32 @@ final class Records
         return BASE_PATH . '/storage/uploads';
     }
 
+    /**
+     * Tạo thư mục trong storage/uploads cho cả web (user www) lẫn cron (user deploy) cùng ghi được.
+     * Thư mục do tiến trình này tạo / sở hữu mà người khác chưa ghi được thì mở quyền 0777 (nằm ngoài public/).
+     */
+    public static function ensureDir(string $dir): bool
+    {
+        $base = self::uploadDir();
+        if (!is_dir($base) && !@mkdir($base, 0775, true)) {
+            return false;
+        }
+        $uid = function_exists('posix_geteuid') ? posix_geteuid() : null;
+        $path = $base;
+        foreach (array_filter(explode('/', substr($dir, strlen($base))), 'strlen') as $part) {
+            $path .= '/' . $part;
+            if (!is_dir($path)) {
+                if (!@mkdir($path, 0777) && !is_dir($path)) {
+                    return false;
+                }
+                @chmod($path, 0777);
+            } elseif (!is_writable($path) || ($uid !== null && @fileowner($path) === $uid && (@fileperms($path) & 0777) !== 0777)) {
+                @chmod($path, 0777);
+            }
+        }
+        return is_dir($dir) && is_writable($dir);
+    }
+
     /** Lưu tệp tải lên ngoài thư mục public. Trả về đường dẫn tương đối, hoặc "!lỗi". */
     public static function storeUpload(string $key, array $up): string
     {
@@ -773,7 +799,7 @@ final class Records
             return '!Không cho phép loại tệp này.';
         }
         $dir = self::uploadDir() . '/' . $key . '/' . date('Y-m');
-        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+        if (!self::ensureDir($dir)) {
             return '!Máy chủ không cho ghi thư mục storage/uploads.';
         }
         $rel = $key . '/' . date('Y-m') . '/' . bin2hex(random_bytes(5)) . '_' . mb_substr($name, -120);

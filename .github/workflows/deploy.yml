@@ -90,6 +90,8 @@ jobs:
           git reset --hard "origin/$BRANCH" || fail "git reset lỗi."
           # Thư mục lưu tệp tải lên (ngoài public/), PHP (user www) cần ghi được.
           mkdir -p storage/uploads && { chgrp www storage storage/uploads 2>/dev/null && chmod 2775 storage storage/uploads || chmod 2777 storage storage/uploads; } || true
+          # Thư mục con do cron (user deploy) tạo trước đây có thể là 0755 => web không ghi được (lỗi "không cho ghi storage/uploads"). Mở quyền thư mục của user này.
+          find storage -type d -user "$(id -un)" ! -perm -0777 -exec chmod 0777 {} + 2>/dev/null || true
           # Thư viện PHP (Anthropic SDK cho KA AI). Không có composer thì tự tải composer.phar (không cần sudo).
           if [ -f composer.json ]; then
             PHPBIN=$(command -v php || ls -1 /www/server/php/8*/bin/php 2>/dev/null | tail -n 1)
