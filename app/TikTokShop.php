@@ -800,6 +800,88 @@ final class TikTokShop
         return [$count, true];
     }
 
+    /**
+     * Tự đối chiếu với TikTok (mỗi giờ 1 lần): so số đơn từng ngày (7 ngày qua + hôm nay) trong CRM với số TikTok
+     * trả về; lệch thì tải lại cả ngày đó; vẫn lệch thì báo admin. Kết quả lưu ka_settings tt_check (trang TikTok Shop hiện).
+     */
+    public static function selfCheck(array $shop, int $deadline, bool $force = false): array
+    {
+        $shopId = (string) $shop['shop_id'];
+        $state = json_decode((string) Settings::get('tt_check', ''), true) ?: [];
+        $st = $state[$shopId] ?? [];
+        if (!$force && (int) ($st['at'] ?? 0) > time() - 3600) {
+            return $st;
+        }
+        $db = self::db();
+        $cnt = $db->prepare('SELECT COUNT(*) FROM tiktok_orders WHERE shop_id = ? AND create_time >= ? AND create_time < ?');
+        $tk = (string) $shop['access_token'];
+        $c = (string) $shop['shop_cipher'];
+        $total = static function (int $a, int $b) use ($tk, $c): ?int {
+            $r = self::call('POST', '/order/' . self::VERSION . '/orders/search', ['page_size' => 1], $tk, $c, ['create_time_ge' => $a, 'create_time_lt' => $b]);
+            return isset($r['total_count']) ? (int) $r['total_count'] : null;
+        };
+        $upTo = min(time(), (int) $shop['orders_synced_to']) - 900; // hôm nay: chỉ so tới lúc đã đồng bộ (trừ 15 phút)
+        $days = [];
+        $bad = [];
+        for ($i = 0; $i <= 7 && time() < $deadline - 5; $i++) {
+            $a = strtotime('today') - $i * 86400;
+            $b = min($a + 86400, $upTo);
+            if ($b <= $a) {
+                continue;
+            }
+            $tt = $total($a, $b);
+            if ($tt === null) {
+                break; // TikTok không trả tổng số: bỏ qua đối chiếu
+            }
+            $cnt->execute([$shopId, $a, $b]);
+            $crm = (int) $cnt->fetchColumn();
+            $fixed = 0;
+            if ($crm < $tt && time() < $deadline - 15) {
+                $fixed = self::repullRange($shop, $a, $b, $deadline);
+                $cnt->execute([$shopId, $a, $b]);
+                $crm = (int) $cnt->fetchColumn();
+            }
+            $day = date('Y-m-d', $a);
+            $days[$day] = ['tiktok' => $tt, 'crm' => $crm, 'fixed' => $fixed];
+            if ($crm < $tt) {
+                $bad[] = $day . ' (TikTok ' . $tt . ', CRM ' . $crm . ')';
+            }
+        }
+        $st = ['at' => time(), 'days' => $days, 'bad' => $bad, 'notified' => $st['notified'] ?? ''];
+        if ($bad && ($st['notified'] ?? '') !== date('Y-m-d')) {
+            foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                Notify::send($u['username'], 'bell', 'TikTok Shop: số đơn CRM chưa khớp TikTok ngày ' . implode(', ', $bad) . '. App sẽ tự tải lại lần sau.', url('tiktok'));
+            }
+            $st['notified'] = date('Y-m-d');
+        }
+        $state[$shopId] = $st;
+        Settings::set('tt_check', json_encode($state));
+        return $st;
+    }
+
+    /** Tải lại mọi đơn tạo trong [a, b) (dùng khi đối chiếu thấy thiếu). */
+    private static function repullRange(array $shop, int $a, int $b, int $deadline): int
+    {
+        $n = 0;
+        $token = '';
+        do {
+            $q = ['page_size' => 100];
+            if ($token !== '') {
+                $q['page_token'] = $token;
+            }
+            $r = self::call('POST', '/order/' . self::VERSION . '/orders/search', $q, (string) $shop['access_token'], (string) $shop['shop_cipher'], ['create_time_ge' => $a, 'create_time_lt' => $b]);
+            $n += self::saveOrders((string) $shop['shop_id'], $r['orders'] ?? []);
+            $token = (string) ($r['next_page_token'] ?? '');
+        } while ($token !== '' && time() < $deadline - 5);
+        return $n;
+    }
+
+    /** Kết quả tự đối chiếu gần nhất của các shop. */
+    public static function checkState(): array
+    {
+        return json_decode((string) Settings::get('tt_check', ''), true) ?: [];
+    }
+
     /** [gmv, giảm giá sàn] của 1 đơn; null nếu TikTok không trả các trường giá. */
     private static function gmvOf(array $o): array
     {

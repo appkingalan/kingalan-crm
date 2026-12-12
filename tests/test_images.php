@@ -33,5 +33,11 @@ TikTokShop::backfillGmv(TikTokShop::shop('IS'), time() + 20);
 $gm = $db->query("SELECT order_id, gmv FROM tiktok_orders WHERE shop_id = 'IS' AND order_id LIKE 'G%' ORDER BY order_id")->fetchAll(PDO::FETCH_KEY_PAIR);
 $ok((float) $gm['G1'] === 90000.0 && (float) $gm['G2'] === 90000.0 && (float) $gm['G3'] === 0.0, 'GMV backfilled (original - seller discount), missing order marked');
 $ok(isset(TikTokShop::reconcile('IS')['days'][date('Y-m-d', $t)]), 'reconcile report');
+// Tự đối chiếu: CRM thiếu CK2 hôm qua => tải lại cả ngày
+$db->exec("UPDATE tiktok_shops SET orders_synced_to = " . time() . " WHERE shop_id = 'IS'");
+$db->prepare("REPLACE INTO tiktok_orders (shop_id, order_id, order_status, total_amount, create_time) VALUES ('IS', 'CK1', 'COMPLETED', 50000, ?)")->execute([strtotime('yesterday 10:00')]);
+$c = TikTokShop::selfCheck(TikTokShop::shop('IS'), time() + 30, true);
+$y = date('Y-m-d', strtotime('yesterday'));
+$ok(($c['days'][$y]['tiktok'] ?? 0) === 2 && $c['days'][$y]['crm'] === 2 && !$c['bad'] && (float) $db->query("SELECT gmv FROM tiktok_orders WHERE order_id = 'CK2'")->fetchColumn() === 60000.0, 'self-check finds missing order and re-pulls the day');
 echo $fails ? "FAILS: $fails\n" : "IMAGES OK\n";
 exit($fails ? 1 : 0);
