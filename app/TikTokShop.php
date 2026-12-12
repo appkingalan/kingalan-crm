@@ -499,7 +499,7 @@ final class TikTokShop
         $since = $fs['since_ts'] > 0 ? $fs['since_ts'] : $now - 35 * 86400;
         $n = 0;
         $save = function () use (&$state, $shopId): void {
-            self::finState($shopId, ['state_json' => json_encode($state)]);
+            self::finState($shopId, ['state_json' => json_encode($state), 'last_error' => null]); // gọi được API => xoá lỗi cũ
         };
         while (true) {
             if (time() > $deadline - 5) {
