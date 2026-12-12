@@ -331,20 +331,24 @@ final class CsInbox
         $jobs = [];
         if (TikTokShop::configured()) {
             foreach (TikTokShop::shops() as $s) {
-                $jobs[] = ['tiktok', (string) $s['shop_id'], (string) $s['shop_name'], static fn () => CsTikTok::sync($s, $deadline)];
+                $jobs[] = ['tiktok', (string) $s['shop_id'], (string) $s['shop_name'], static fn (int $d) => CsTikTok::sync($s, $d)];
             }
         }
         if (Shopee::configured()) {
             foreach (Shopee::shops() as $s) {
-                $jobs[] = ['shopee', (string) $s['shop_id'], (string) $s['shop_name'], static fn () => CsShopee::sync($s, $deadline)];
+                $jobs[] = ['shopee', (string) $s['shop_id'], (string) $s['shop_name'], static fn (int $d) => CsShopee::sync($s, $d)];
             }
         }
         if (Facebook::configured()) {
             foreach (Facebook::pages() as $s) {
-                $jobs[] = ['facebook', (string) $s['page_id'], (string) $s['name'], static fn () => CsFacebook::sync($s, $deadline)];
+                $jobs[] = ['facebook', (string) $s['page_id'], (string) $s['name'], static fn (int $d) => CsFacebook::sync($s, $d)];
             }
         }
+        $left = count($jobs);
         foreach ($jobs as [$pf, $id, $name, $fn]) {
+            // Chia đều thời gian: một shop đang lấy lịch sử dài không được chiếm hết lượt của các trang khác
+            $slice = min($deadline, time() + max(15, intdiv(max(0, $deadline - time()), max(1, $left))));
+            $left--;
             if (time() > $deadline - 8) {
                 break;
             }
@@ -353,7 +357,7 @@ final class CsInbox
                 continue; // vừa lỗi (VD thiếu quyền): thử lại ở lượt 10 phút sau
             }
             try {
-                $r = $fn();
+                $r = $fn($slice);
                 self::setState($pf, $id, null);
                 $out[] = 'Tin nhắn ' . self::PLATFORMS[$pf] . ' ' . $name . ': ' . $r['convs'] . ' hội thoại, ' . $r['msgs'] . ' tin';
             } catch (Throwable $e) {

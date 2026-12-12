@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 final class CsFacebook
 {
+    private const CONV_FIELDS = 'id,updated_time,unread_count,snippet,can_reply,participants';
     private const MSG_FIELDS = 'id,created_time,from,to,message,sticker,attachments{mime_type,name,image_data,video_data,file_url},shares{link,name}';
 
     private static function time(string $iso): int
@@ -53,21 +54,30 @@ final class CsFacebook
             'sender_name' => (string) ($m['from']['name'] ?? ''), 'create_time' => self::time((string) ($m['created_time'] ?? ''))];
     }
 
-    public static function fetchMessages(array $page, array $conv, int $pages = 1): int
+    /** $pages = 0: lấy hết lịch sử (tới $deadline), xong thì đánh dấu full_at. */
+    public static function fetchMessages(array $page, array $conv, int $pages = 1, int $deadline = 0): int
     {
         $pid = (string) $page['page_id'];
         $id = (string) $conv['id'];
         $n = 0;
         $next = null;
-        for ($i = 0; $i < $pages; $i++) {
+        $done = false;
+        for ($i = 0; ($pages === 0 || $i < $pages) && $i < 500; $i++) {
+            if ($deadline && time() > $deadline - 3) {
+                break;
+            }
             $res = $next ? Facebook::call('GET', $next) : Facebook::call('GET', '/' . rawurlencode($id) . '/messages', ['fields' => self::MSG_FIELDS, 'limit' => 25], (string) $page['access_token']);
             $n += CsInbox::saveMessages('facebook', $pid, $id, array_values(array_filter(array_map(static fn ($m) => self::normalize((array) $m, $pid), $res['data'] ?? []))));
             $next = $res['paging']['next'] ?? null;
             if (!$next || !($res['data'] ?? [])) {
+                $done = true;
                 break;
             }
         }
         CsInbox::refreshLast('facebook', $pid, $id);
+        if ($done) {
+            CsInbox::exec("UPDATE cs_convs SET full_at = ? WHERE platform = 'facebook' AND account = ? AND id = ?", [time(), $pid, $id]);
+        }
         return $n;
     }
 
@@ -93,32 +103,14 @@ final class CsFacebook
         $profiles = 0;
         for ($i = 0; $i < 10 && time() < $deadline - 6; $i++) {
             $res = $next ? Facebook::call('GET', $next) : Facebook::call('GET', '/' . rawurlencode($pid) . '/conversations',
-                ['platform' => 'messenger', 'fields' => 'id,updated_time,unread_count,snippet,can_reply,participants', 'limit' => 25], $token);
+                ['platform' => 'messenger', 'fields' => self::CONV_FIELDS, 'limit' => 25], $token);
             $stop = false;
             foreach ($res['data'] ?? [] as $c) {
-                $id = (string) ($c['id'] ?? '');
-                if ($id === '') {
+                if ((string) ($c['id'] ?? '') === '') {
                     continue;
                 }
-                $buyer = [];
-                foreach ($c['participants']['data'] ?? [] as $p) {
-                    if ((string) ($p['id'] ?? '') !== $pid) {
-                        $buyer = $p;
-                    }
-                }
-                $psid = (string) ($buyer['id'] ?? '');
-                $t = self::time((string) ($c['updated_time'] ?? ''));
-                $unread = (int) ($c['unread_count'] ?? 0);
-                $set = ['buyer_id' => $psid, 'buyer_name' => (string) ($buyer['name'] ?? ''), 'unread' => $unread, 'last_time' => $t,
-                    'last_text' => (string) ($c['snippet'] ?? ''), 'can_reply' => (int) (bool) ($c['can_reply'] ?? true)];
-                $old = CsInbox::conversation('facebook', $pid, $id);
-                if ($psid !== '' && $profiles < 25 && (!$old || $old['avatar_url'] === '' || (int) $old['msgs_at'] < time() - 3 * 86400) && time() < $deadline - 8) {
-                    $profiles++;
-                    $pf = self::profile($page, $psid);
-                    $set['avatar_url'] = $pf['pic'] ?? '';
-                    $set['buyer_name'] = ($pf['name'] ?? '') ?: $set['buyer_name'];
-                }
-                CsInbox::saveConv('facebook', $pid, $id, $set);
+                [$old, $t, $unread] = self::saveConvRow($page, (array) $c, $profiles, $deadline);
+                $id = (string) $c['id'];
                 if (!$old || (int) $old['msgs_at'] === 0 || $unread > 0 || $t > (int) $old['last_time']) {
                     $todo[] = $id;
                 } elseif ((int) $old['msgs_at'] > 0) {
@@ -141,7 +133,65 @@ final class CsFacebook
                 $nm += self::fetchMessages($page, $conv);
             }
         }
+        // 2) Toàn bộ hội thoại cũ (con trỏ "after" lưu lại, lượt sau quét tiếp)
+        $job = CsInbox::job('facebook', $pid);
+        if (empty($job['done'])) {
+            $after = (string) ($job['after'] ?? '');
+            for ($i = 0; $i < 400 && time() < $deadline - 12; $i++) {
+                $res = Facebook::call('GET', '/' . rawurlencode($pid) . '/conversations',
+                    ['platform' => 'messenger', 'fields' => self::CONV_FIELDS, 'limit' => 50] + ($after !== '' ? ['after' => $after] : []), $token);
+                foreach ($res['data'] ?? [] as $c) {
+                    if ((string) ($c['id'] ?? '') !== '') {
+                        self::saveConvRow($page, (array) $c, $profiles, $deadline);
+                        $nc++;
+                    }
+                }
+                $cur = (string) ($res['paging']['cursors']['after'] ?? '');
+                if (empty($res['paging']['next']) || $cur === '' || $cur === $after || !($res['data'] ?? [])) {
+                    $job = ['done' => true, 'at' => time()];
+                    break;
+                }
+                $after = $cur;
+                $job = ['after' => $after, 'done' => false];
+                CsInbox::saveJob('facebook', $pid, $job);
+            }
+            CsInbox::saveJob('facebook', $pid, $job);
+        }
+        // 3) Toàn bộ tin của từng hội thoại (mới nhất trước)
+        foreach (CsInbox::q("SELECT * FROM cs_convs WHERE platform = 'facebook' AND account = ? AND full_at = 0 ORDER BY last_time DESC LIMIT 300", [$pid]) as $conv) {
+            if (time() > $deadline - 6) {
+                break;
+            }
+            $nm += self::fetchMessages($page, $conv, 0, $deadline);
+        }
         return ['convs' => $nc, 'msgs' => $nm];
+    }
+
+    /** Ghi 1 hội thoại từ danh sách Facebook (kèm tên + ảnh khách). @return array{0:?array,1:int,2:int} [dòng cũ, updated_time, unread] */
+    private static function saveConvRow(array $page, array $c, int &$profiles, int $deadline): array
+    {
+        $pid = (string) $page['page_id'];
+        $id = (string) $c['id'];
+        $buyer = [];
+        foreach ($c['participants']['data'] ?? [] as $p) {
+            if ((string) ($p['id'] ?? '') !== $pid) {
+                $buyer = $p;
+            }
+        }
+        $psid = (string) ($buyer['id'] ?? '');
+        $t = self::time((string) ($c['updated_time'] ?? ''));
+        $unread = (int) ($c['unread_count'] ?? 0);
+        $set = ['buyer_id' => $psid, 'buyer_name' => (string) ($buyer['name'] ?? ''), 'unread' => $unread, 'last_time' => $t,
+            'last_text' => (string) ($c['snippet'] ?? ''), 'can_reply' => (int) (bool) ($c['can_reply'] ?? true)];
+        $old = CsInbox::conversation('facebook', $pid, $id);
+        if ($psid !== '' && $profiles < 25 && (!$old || $old['avatar_url'] === '' || (int) $old['msgs_at'] < time() - 3 * 86400) && time() < $deadline - 8) {
+            $profiles++;
+            $pf = self::profile($page, $psid);
+            $set['avatar_url'] = ($pf['pic'] ?? '') ?: (string) ($old['avatar_url'] ?? '');
+            $set['buyer_name'] = ($pf['name'] ?? '') ?: $set['buyer_name'];
+        }
+        CsInbox::saveConv('facebook', $pid, $id, $set);
+        return [$old, $t, $unread];
     }
 
     public static function send(string $pageId, array $conv, string $text): string
