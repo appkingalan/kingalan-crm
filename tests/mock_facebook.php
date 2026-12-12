@@ -18,8 +18,17 @@ switch ($path) {
     case '/me/accounts':
         $out(['data' => [['id' => 'PG1', 'name' => 'Fanpage Q.P', 'access_token' => 'page-tok', 'tasks' => ['MESSAGING'], 'picture' => ['data' => ['url' => 'http://127.0.0.1:8094/img/pg.png']]]]]);
     case '/PG1/conversations':
+        if (($q['after'] ?? '') === 'OLD') { // trang 2 = hội thoại cũ (lấy toàn bộ lịch sử)
+            $out(['data' => [['id' => 't_050', 'updated_time' => gmdate('Y-m-d\TH:i:sO', time() - 90 * 86400), 'unread_count' => 0, 'snippet' => 'Cảm ơn shop', 'can_reply' => false,
+                'participants' => ['data' => [['id' => 'PSID5', 'name' => 'Khách Cũ'], ['id' => 'PG1', 'name' => 'Fanpage Q.P']]]]], 'paging' => ['cursors' => ['after' => 'END']]]);
+        }
         $out(['data' => [['id' => 't_100', 'updated_time' => gmdate('Y-m-d\TH:i:sO', time() - 120), 'unread_count' => 1, 'snippet' => 'Tư vấn giúp em với', 'can_reply' => true,
-            'participants' => ['data' => [['id' => 'PSID9', 'name' => 'Hà My'], ['id' => 'PG1', 'name' => 'Fanpage Q.P']]]]], 'paging' => []]);
+            'participants' => ['data' => [['id' => 'PSID9', 'name' => 'Hà My'], ['id' => 'PG1', 'name' => 'Fanpage Q.P']]]]],
+            'paging' => ['cursors' => ['after' => 'OLD'], 'next' => 'http://127.0.0.1:8094/v26.0/PG1/conversations?after=OLD&access_token=' . $tok . '&appsecret_proof=' . hash_hmac('sha256', $tok, 'fbsecret')]]);
+    case '/PSID5':
+        $out(['name' => 'Khách Cũ', 'profile_pic' => '', 'id' => 'PSID5']);
+    case '/t_050/messages':
+        $out(['data' => [['id' => 'm_old1', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 90 * 86400), 'from' => ['id' => 'PSID5', 'name' => 'Khách Cũ'], 'message' => 'Cảm ơn shop']], 'paging' => []]);
     case '/PSID9':
         $out(['name' => 'Hà My', 'profile_pic' => 'http://127.0.0.1:8094/img/ha.png?oh=1', 'id' => 'PSID9']);
     case '/t_100/messages':

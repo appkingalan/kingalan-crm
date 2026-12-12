@@ -60,6 +60,8 @@ $ok(str_contains(json_decode($sm[1]['content'], true)['link'] ?? '', 'shopee.vn/
 // Facebook
 $f = CsInbox::conversation('facebook', 'PG1', 't_100');
 $ok($f && $f['buyer_name'] === 'Hà My' && $f['buyer_id'] === 'PSID9' && $f['avatar_file'] !== '' && (int) $f['unread'] === 1, 'facebook conversation: name, PSID, profile picture downloaded');
+$old = CsInbox::conversation('facebook', 'PG1', 't_050');
+$ok($old && $old['buyer_name'] === 'Khách Cũ' && (int) $old['full_at'] > 0 && count(CsInbox::messages('facebook', 'PG1', 't_050')) === 1 && !empty(CsInbox::job('facebook', 'PG1')['done']), 'facebook old conversations + full history fetched');
 $fm = CsInbox::messages('facebook', 'PG1', 't_100');
 $ok(count($fm) === 3 && !(int) $fm[0]['from_buyer'] && $fm[1]['type'] === 'IMAGE' && (int) $fm[2]['from_buyer'] === 1, 'facebook messages with image attachment');
 
@@ -71,7 +73,7 @@ $ok(CsInbox::conversations('tiktok', 'unread', '', 1)['total'] === 1 && CsInbox:
 
 // Chạy lại không nhân đôi
 CsInbox::syncAll(time() + 60);
-$ok((int) $db->query('SELECT COUNT(*) FROM cs_msgs')->fetchColumn() === 11 && (int) $db->query('SELECT COUNT(*) FROM cs_convs')->fetchColumn() === 4, 'resync does not duplicate');
+$ok((int) $db->query('SELECT COUNT(*) FROM cs_msgs')->fetchColumn() === 12 && (int) $db->query('SELECT COUNT(*) FROM cs_convs')->fetchColumn() === 5, 'resync does not duplicate');
 
 // Gửi / đọc
 CsInbox::send('tiktok', 'CS', 'TC1', 'Dạ đơn đang giao chị nhé');
