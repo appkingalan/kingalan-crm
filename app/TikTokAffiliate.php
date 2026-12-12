@@ -224,8 +224,10 @@ final class TikTokAffiliate
         if (time() < $deadline - 8) {
             try {
                 $out += TikTokCreators::sync($shop, $deadline, $s);
+                unset($s['errors']['_creators_fail']);
             } catch (Throwable $e) {
                 error_log('TikTok creators: ' . $e->getMessage());
+                $s['errors']['_creators_fail'] = mb_substr(get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(), 0, 300);
             }
             self::save($shopId, $s);
         }

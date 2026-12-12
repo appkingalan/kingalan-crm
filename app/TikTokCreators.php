@@ -549,7 +549,7 @@ final class TikTokCreators
             }
             try {
                 $fn();
-                unset($s['errors'][$key]);
+                unset($s['errors'][$key], $s['errors']['_fail_' . $key]);
                 $s['errors']['_at_' . $key] = time();
             } catch (TikTokShopError $e) {
                 if (TikTokAffiliate::transient($e->getMessage())) {
@@ -558,10 +558,18 @@ final class TikTokCreators
                 }
                 $s['errors'][$key] = TikTokAffiliate::friendly($e->getMessage(), $key);
                 $s['errors']['_at_' . $key] = time() - max(0, $every - 1800); // lỗi: thử lại sau ~30 phút
+            } catch (Throwable $e) { // lỗi lưu dữ liệu...: ghi lại (xem ở ?p=tiktok-check), không chặn các phần sau
+                error_log('TikTok creators ' . $key . ': ' . $e->getMessage());
+                $s['errors']['_fail_' . $key] = mb_substr(get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(), 0, 300);
+                $s['errors']['_at_' . $key] = time() - max(0, $every - 1800);
             }
         };
         if (time() < $deadline - 10) {
-            $out['avatars'] = self::syncAvatars(min($deadline, time() + 25));
+            try {
+                $out['avatars'] = self::syncAvatars(min($deadline, time() + 25));
+            } catch (Throwable $e) {
+                $s['errors']['_fail_avatars'] = mb_substr($e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(), 0, 300);
+            }
         }
         $run('products', 3600, function () use ($shop, $deadline, &$out) {
             $out['products'] = self::syncProducts($shop, $deadline);
