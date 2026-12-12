@@ -59,6 +59,39 @@ $th = static function (string $label, string $key, string $cls = '') use ($sort,
 };
 $tt = static fn (string $u) => 'https://www.tiktok.com/@' . rawurlencode($u);
 $contentUrl = static fn (array $r) => $r['content_type'] === 'VIDEO' && $r['content_id'] !== '' && $r['creator'] !== '' ? 'https://www.tiktok.com/@' . rawurlencode($r['creator']) . '/video/' . rawurlencode($r['content_id']) : '';
+// Màu cố định cho từng kiểu nội dung (giống nhau ở mọi biểu đồ)
+$typeColor = static fn (string $t): string => ['VIDEO' => '#f2c351', 'LIVE' => '#ff7a59', 'SHOWCASE' => '#4c8dff', 'SHOP' => '#b06bff'][$t] ?? '#9aa6c2';
+/** Biểu đồ xu hướng tương tác (Chart.js): nút đổi "Doanh số & đơn" / "Theo kiểu nội dung", tooltip số đầy đủ, bấm chú thích bật/tắt. */
+$trend = static function (string $id, array $s, int $height, bool $withCreators) use ($typeColor): string {
+    $labels = array_map(static fn ($k) => $s['hourly'] ? sprintf('%02dh', (int) $k) : date('d/m', strtotime($k)), $s['keys']);
+    $n = count($labels);
+    $pt = $n <= 8 ? 3 : 0;
+    $orders = ['type' => 'line', 'label' => 'Số đơn', 'fmt' => 'num', 'yAxisID' => 'y1', 'stack' => 'o', 'data' => $s['orders'], 'borderColor' => '#3ecf8e', 'backgroundColor' => '#3ecf8e', 'borderWidth' => 2.5, 'pointRadius' => $pt, 'order' => 1];
+    $main = ['labels' => $labels, 'datasets' => array_values(array_filter([
+        ['type' => 'bar', 'label' => 'Doanh số (GMV)', 'fmt' => 'vnd', 'yAxisID' => 'y', 'stack' => 'g', 'data' => $s['gmv'], 'backgroundColor' => 'rgba(242,195,81,.85)', 'hoverBackgroundColor' => '#ffd76a', 'maxBarThickness' => 26, 'order' => 3],
+        $orders,
+        ['type' => 'line', 'label' => 'Hoa hồng creator', 'fmt' => 'vnd', 'yAxisID' => 'y', 'stack' => 'c', 'data' => $s['comm'], 'borderColor' => '#4c8dff', 'backgroundColor' => '#4c8dff', 'borderWidth' => 2, 'borderDash' => [5, 4], 'pointRadius' => $pt, 'order' => 2],
+        $withCreators ? ['type' => 'line', 'label' => 'Creator có đơn', 'fmt' => 'num', 'yAxisID' => 'y1', 'stack' => 'k', 'data' => $s['creators'], 'borderColor' => '#35d0c8', 'backgroundColor' => '#35d0c8', 'borderWidth' => 2, 'pointRadius' => $pt, 'hidden' => true, 'order' => 1] : null,
+    ]))];
+    $byType = [];
+    foreach ($s['types'] as $t => $vals) {
+        $byType[] = ['type' => 'bar', 'label' => TikTokAffiliate::typeLabel((string) $t), 'fmt' => 'vnd', 'yAxisID' => 'y', 'stack' => 'types', 'data' => array_values($vals), 'backgroundColor' => $typeColor((string) $t), 'maxBarThickness' => 26, 'order' => 3];
+    }
+    $byType[] = $orders;
+    $sumG = array_sum($s['gmv']); $sumO = array_sum($s['orders']);
+    $best = $sumG > 0 ? array_search(max($s['gmv']), $s['gmv'], true) : false;
+    $note = money_short($sumG) . ' · ' . num($sumO) . ' đơn · hoa hồng ' . money_short(array_sum($s['comm'])) . ($best !== false ? ' · cao nhất ' . $labels[$best] . ' (' . money_short($s['gmv'][$best]) . ')' : '');
+    $main['note'] = $note;
+    $types = ['labels' => $labels, 'datasets' => $byType, 'note' => $note];
+    return '<header class="bh-head" style="margin-top:-4px"><span class="bh-note" style="margin:0"><span data-kc-note="' . e($id) . '">' . e($note) . '</span></span>'
+        . '<nav class="bh-tabs"><button type="button" class="on" data-kc-view="' . e($id) . ':main">Doanh số &amp; đơn</button><button type="button" data-kc-view="' . e($id) . ':types">Theo kiểu nội dung</button></nav></header>'
+        . ka_chart($id, ['type' => 'bar', 'views' => ['main' => $main, 'types' => $types], 'options' => ['scales' => [
+            'x' => ['stacked' => true, 'ticks' => ['autoSkip' => true]],
+            'y' => ['stacked' => true, 'position' => 'left', 'beginAtZero' => true, 'fmt' => 'vnd', 'title' => ['text' => 'Doanh số (đ)']],
+            'y1' => ['position' => 'right', 'beginAtZero' => true, 'fmt' => 'num', 'grid' => ['display' => false], 'title' => ['text' => 'Số đơn'], 'ticks' => ['precision' => 0]],
+        ]]], $height)
+        . '<small class="muted">Rê chuột (hoặc chạm) để xem số từng ' . ($s['hourly'] ? 'giờ' : 'ngày') . ' · bấm chú thích để bật / tắt từng đường.</small>';
+};
 $btns = '<div class="hero-btns">'
     . '<a class="btn-gold" href="' . e(url('ql', ['e' => 'kols'])) . '">' . icon('users', 'ico sm') . 'Danh sách KOL/KOC</a>'
     . '<a class="btn-ghost" href="' . e(url('ql', ['e' => 'kol_bookings'])) . '">' . icon('video', 'ico sm') . 'Booking & Livestream</a>'
@@ -154,18 +187,39 @@ $btns = '<div class="hero-btns">'
         <?php endif; ?>
 
         <?php if ($tab === 'creator'): ?>
-            <?php if ($creator === ''): $daily = TikTokAffiliate::daily($f); $types = TikTokAffiliate::byType($f); ?>
+            <?php if ($creator === ''): $series = TikTokAffiliate::series($f); $types = TikTokAffiliate::byType($f);
+                $tg = array_sum(array_map(static fn ($r) => (float) $r['gmv'], $types)); ?>
                 <div class="row c21">
                     <section class="panel">
-                        <?= ph('chart', 'Doanh số affiliate theo ngày', data_tag(true), '(đồng)') ?>
-                        <?= chart_line(array_map(static fn ($d) => date('d/m', strtotime($d)), array_keys($daily)), array_values($daily), ['height' => 220, 'fmt' => static fn ($v) => $v >= 1e6 ? money_short($v) : ($v > 0 ? num($v / 1000) . 'k' : '0')]) ?>
+                        <?= ph('chart', 'Doanh số affiliate ' . ($series['hourly'] ? 'theo giờ' : 'theo ngày'), data_tag(true), $kyOpts[$ky]) ?>
+                        <?= $trend('kol-trend', $series, 280, true) ?>
                     </section>
-                    <?= donut_panel('pie', 'Doanh số theo kiểu nội dung', array_map(static fn ($r) => [TikTokAffiliate::typeLabel((string) $r['t']), (float) $r['gmv']], $types), money_short($sum['gmv'] ?? 0), $kyOpts[$ky]) ?>
+                    <section class="panel">
+                        <?= ph('pie', 'Doanh số theo kiểu nội dung', data_tag(true), $kyOpts[$ky]) ?>
+                        <header class="bh-head" style="margin-top:-4px"><span></span><nav class="bh-tabs"><button type="button" class="on" data-kc-view="kol-type:gmv">Doanh số</button><button type="button" data-kc-view="kol-type:orders">Số đơn</button></nav></header>
+                        <?php $tl = array_map(static fn ($r) => TikTokAffiliate::typeLabel((string) $r['t']), $types); $tc = array_map(static fn ($r) => $typeColor((string) $r['t']), $types);
+                        $ring = static fn (string $label, string $fm, array $vals) => ['labels' => $types ? $tl : ['Chưa có đơn'], 'datasets' => [['label' => $label, 'fmt' => $fm, 'data' => $types ? $vals : [1], 'backgroundColor' => $types ? $tc : ['#22304d'], 'borderColor' => '#0b1428', 'borderWidth' => 3, 'hoverOffset' => 6]]]; ?>
+                        <?= ka_chart('kol-type', ['type' => 'doughnut', 'views' => [
+                                'gmv' => $ring('Doanh số', 'vnd', array_map(static fn ($r) => round((float) $r['gmv']), $types)) + ['center' => ['big' => money_short($tg), 'small' => 'Doanh số ' . mb_strtolower($kyOpts[$ky])]],
+                                'orders' => $ring('Số đơn', 'num', array_map(static fn ($r) => (int) $r['orders'], $types)) + ['center' => ['big' => num((int) ($sum['orders'] ?? 0)), 'small' => 'Đơn ' . mb_strtolower($kyOpts[$ky])]]],
+                            'center' => ['big' => money_short($tg), 'small' => 'Doanh số ' . mb_strtolower($kyOpts[$ky])],
+                            'options' => ['plugins' => ['legend' => ['position' => 'bottom']]]], 230) ?>
+                        <div class="tbl-wrap" style="margin-top:8px"><table class="tbl">
+                            <thead><tr><th>Kiểu nội dung</th><th class="num">Doanh số</th><th class="num">Tỷ trọng</th><th class="num">Đơn</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($types as $i => $r): ?>
+                                <tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:<?= e($tc[$i]) ?>;margin-right:6px"></i><a href="<?= e($link(['loai' => (string) $r['t'], 'trang' => null])) ?>" style="color:inherit" title="Lọc bảng theo kiểu này"><?= e($tl[$i]) ?></a></td>
+                                    <td class="num"><b><?= money_short((float) $r['gmv']) ?></b></td><td class="num"><?= $tg > 0 ? num(100 * (float) $r['gmv'] / $tg, 1) . '%' : '—' ?></td><td class="num"><?= num((int) $r['orders']) ?></td></tr>
+                            <?php endforeach; ?>
+                            <?php if (!$types): ?><tr><td colspan="4" class="muted" style="text-align:center;padding:12px">Chưa có đơn affiliate trong kỳ.</td></tr><?php endif; ?>
+                            </tbody>
+                        </table></div>
+                    </section>
                 </div>
             <?php endif; ?>
             <?php if ($creator !== ''):
                 $all = TikTokAffiliate::summary(['from' => 0, 'to' => time() + 86400, 'creator' => $creator]);
-                $daily = TikTokAffiliate::daily($f); $cts = TikTokAffiliate::contents($f, 10);
+                $series = TikTokAffiliate::series($f); $cts = TikTokAffiliate::contents($f, 10);
                 $csm = TikTokAffiliate::creatorSamples($creator);
                 $cvm = $cv ? array_slice(TikTokCreators::messages((string) $cv['shop_id'], (string) $cv['id'], 6), -6) : []; ?>
                 <?php if (!($sum['orders'] ?? 0)): ?>
@@ -178,7 +232,7 @@ $btns = '<div class="hero-btns">'
                 <div class="row c21">
                     <section class="panel">
                         <?= ph('chart', 'Doanh số creator mang về cho shop', data_tag(true), $kyOpts[$ky]) ?>
-                        <?= chart_line(array_map(static fn ($d) => date('d/m', strtotime($d)), array_keys($daily)), array_values($daily), ['height' => 200, 'fmt' => static fn ($v) => $v >= 1e6 ? money_short($v) : ($v > 0 ? num($v / 1000) . 'k' : '0')]) ?>
+                        <?= $trend('kol-creator-trend', $series, 240, false) ?>
                         <p style="margin:8px 0 0"><a class="more" href="<?= e($link(['tab' => 'don', 'trang' => null])) ?>">Xem từng đơn của creator <?= icon('arrow-right', 'ico xs') ?></a></p>
                     </section>
                     <section class="panel">

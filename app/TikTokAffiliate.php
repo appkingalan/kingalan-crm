@@ -491,6 +491,48 @@ final class TikTokAffiliate
         return $out;
     }
 
+    /**
+     * Chuỗi số liệu cho biểu đồ tương tác: theo giờ (kỳ 1 ngày) hoặc theo ngày.
+     * @return array{hourly:bool, keys:list<string>, gmv:list<float>, orders:list<int>, comm:list<float>, creators:list<int>, types:array<string,list<float>>}
+     */
+    public static function series(array $f): array
+    {
+        [$w, $p] = self::where($f);
+        $from = (int) $f['from']; $to = (int) $f['to'];
+        $hourly = $to - $from <= 86400 + 60;
+        $bucket = $hourly ? 'HOUR(FROM_UNIXTIME(a.create_time))' : 'DATE(FROM_UNIXTIME(a.create_time))';
+        $c = self::COMM_SQL;
+        $rows = self::q("SELECT $bucket b, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.gmv, 0)) gmv, SUM(IF(a.returned = 0, $c, 0)) comm,
+                COUNT(DISTINCT NULLIF(a.creator,'')) creators FROM tiktok_aff_orders a WHERE $w GROUP BY b", $p);
+        $byT = self::q("SELECT $bucket b, a.content_type t, SUM(IF(a.returned = 0, a.gmv, 0)) gmv FROM tiktok_aff_orders a WHERE $w GROUP BY b, t", $p);
+        $keys = [];
+        if ($hourly) {
+            $last = $to >= strtotime('tomorrow', $from) ? 23 : (int) date('G', $to);
+            for ($h = 0; $h <= $last; $h++) { $keys[] = (string) $h; }
+        } else {
+            for ($t = strtotime(date('Y-m-d', $from)); $t < $to; $t += 86400) { $keys[] = date('Y-m-d', $t); }
+        }
+        $map = [];
+        foreach ($rows as $r) { $map[(string) $r['b']] = $r; }
+        $out = ['hourly' => $hourly, 'keys' => $keys, 'gmv' => [], 'orders' => [], 'comm' => [], 'creators' => [], 'types' => []];
+        foreach ($keys as $k) {
+            $r = $map[$k] ?? null;
+            $out['gmv'][] = round((float) ($r['gmv'] ?? 0));
+            $out['orders'][] = (int) ($r['orders'] ?? 0);
+            $out['comm'][] = round((float) ($r['comm'] ?? 0));
+            $out['creators'][] = (int) ($r['creators'] ?? 0);
+        }
+        $idx = array_flip($keys);
+        foreach ($byT as $r) {
+            $t = (string) $r['t'];
+            if (!isset($idx[(string) $r['b']])) { continue; }
+            $out['types'][$t] ??= array_fill(0, count($keys), 0.0);
+            $out['types'][$t][$idx[(string) $r['b']]] += round((float) $r['gmv']);
+        }
+        uasort($out['types'], static fn ($a, $b) => array_sum($b) <=> array_sum($a));
+        return $out;
+    }
+
     public static function byType(array $f): array
     {
         [$w, $p] = self::where(['type' => ''] + $f);
