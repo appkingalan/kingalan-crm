@@ -530,8 +530,21 @@ final class TikTokCreators
 
     public static function products(): array
     {
-        return self::q("SELECT * FROM tiktok_aff_products WHERE seen_at >= ? AND collab_status NOT IN ('EXPIRED', 'REMOVED', 'DELETED')
-            ORDER BY content_creators IS NULL, content_creators DESC, showcase DESC, units_sold DESC, rate DESC", [time() - 3 * 86400]);
+        // TikTok không trả giá trong hợp tác mở: lấy giá từ sản phẩm TikTok Shop đã đồng bộ (min/max các SKU) để tính tiền hoa hồng
+        $rows = self::q("SELECT p.*, pr.pmin, pr.pmax FROM tiktok_aff_products p
+            LEFT JOIN (SELECT product_id, MIN(price) pmin, MAX(price) pmax FROM tiktok_products WHERE price > 0 GROUP BY product_id) pr ON pr.product_id = p.product_id
+            WHERE p.seen_at >= ? AND p.collab_status NOT IN ('EXPIRED', 'REMOVED', 'DELETED')
+            ORDER BY p.content_creators IS NULL, p.content_creators DESC, p.showcase DESC, p.units_sold DESC, p.rate DESC", [time() - 3 * 86400]);
+        foreach ($rows as &$r) {
+            if ($r['price_min'] === null && $r['pmin'] !== null) {
+                $r['price_min'] = $r['pmin'];
+                $r['price_max'] = $r['pmax'];
+            }
+            if ($r['comm_amount'] === null && $r['price_min'] !== null && $r['rate'] !== null) {
+                $r['comm_amount'] = round((float) $r['price_min'] * (float) $r['rate'] / 100);
+            }
+        }
+        return $rows;
     }
 
     // ------------------------------------------------------------------ Mẫu thử
