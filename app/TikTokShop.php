@@ -400,7 +400,9 @@ final class TikTokShop
         try {
             [$orders, $done] = self::syncOrders($shop, $deadline);
             $products = 0;
-            if (time() < $deadline - 10) {
+            if ((int) $shop['products_synced_at'] > time() - 1800) {
+                // Sản phẩm vừa cập nhật trong 30 phút: bỏ qua để dồn thời gian cho đơn và tiền về ví.
+            } elseif (time() < $deadline - 10) {
                 [$products, $pDone] = self::syncProducts($shop, $deadline);
                 $done = $done && $pDone;
             } else {
@@ -494,7 +496,7 @@ final class TikTokShop
         $fs = self::finance($shopId);
         $now = time();
         $state = json_decode((string) $fs['state_json'], true) ?: ['phase' => 'unsettled', 'token' => '', 'stmts' => [], 'start' => $now];
-        $since = $fs['since_ts'] > 0 ? $fs['since_ts'] : $now - 60 * 86400;
+        $since = $fs['since_ts'] > 0 ? $fs['since_ts'] : $now - 35 * 86400;
         $n = 0;
         $save = function () use (&$state, $shopId): void {
             self::finState($shopId, ['state_json' => json_encode($state)]);
@@ -505,7 +507,7 @@ final class TikTokShop
                 return [$n, false];
             }
             if ($state['phase'] === 'unsettled') {
-                $q = ['sort_field' => 'order_create_time', 'sort_order' => 'DESC', 'page_size' => 100, 'search_time_ge' => $now - 60 * 86400, 'search_time_lt' => $now];
+                $q = ['sort_field' => 'order_create_time', 'sort_order' => 'DESC', 'page_size' => 100, 'search_time_ge' => (int) $state['start'] - 35 * 86400, 'search_time_lt' => (int) $state['start']];
                 if ($state['token'] !== '') {
                     $q['page_token'] = $state['token'];
                 }
@@ -516,7 +518,7 @@ final class TikTokShop
                     $state = ['phase' => 'statements', 'token' => '', 'stmts' => [], 'start' => $state['start']];
                 }
             } elseif ($state['phase'] === 'statements') {
-                $q = ['sort_field' => 'statement_time', 'sort_order' => 'ASC', 'page_size' => 100, 'statement_time_ge' => $since, 'statement_time_lt' => $now];
+                $q = ['sort_field' => 'statement_time', 'sort_order' => 'ASC', 'page_size' => 100, 'statement_time_ge' => $since, 'statement_time_lt' => (int) $state['start']];
                 if ($state['token'] !== '') {
                     $q['page_token'] = $state['token'];
                 }
