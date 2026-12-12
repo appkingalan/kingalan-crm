@@ -35,6 +35,7 @@ require APP_PATH . '/TikTokShop.php';
 require APP_PATH . '/TikTokAds.php';
 require APP_PATH . '/AutoSync.php';
 require APP_PATH . '/CostRules.php';
+require APP_PATH . '/ProductImages.php';
 
 load_env(BASE_PATH . '/.env');
 

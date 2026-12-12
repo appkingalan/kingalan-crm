@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Ảnh sản phẩm từ TikTok Shop: tải ảnh gốc về storage/uploads/products/tiktok (link ảnh TikTok có hạn), gán vào ô "Ảnh sản phẩm".
+ * Chỉ gán khi ô ảnh đang trống hoặc do chính app gán trước đó; ảnh anh tự tải lên được giữ nguyên.
+ */
+final class ProductImages
+{
+    /** @return array{set: int, failed: int} */
+    public static function apply(int $max = 60): array
+    {
+        $pdo = Records::pdo();
+        $auto = json_decode((string) Settings::get('img_auto', ''), true) ?: [];
+        $img = [];
+        foreach ($pdo->query("SELECT seller_sku, sku_id, image_url, product_status FROM tiktok_products WHERE image_url NOT IN ('', '-')
+            ORDER BY product_status IN ('ACTIVATE','LIVE') DESC, update_time DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $k = mb_strtolower(trim((string) $r['seller_sku']) ?: (string) $r['sku_id']);
+            $img[$k] ??= (string) $r['image_url'];
+        }
+        $out = ['set' => 0, 'failed' => 0];
+        $up = $pdo->prepare('UPDATE ka_products SET image = ? WHERE id = ?');
+        foreach ($pdo->query('SELECT id, sku, tiktok_sku, image FROM ka_products')->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            $url = $img[mb_strtolower(trim((string) ($p['tiktok_sku'] ?: $p['sku'])))] ?? null;
+            $id = (string) $p['id'];
+            $mine = isset($auto[$id]) && $auto[$id] === (string) $p['image'];
+            if ($url === null || ((string) $p['image'] !== '' && !$mine)) {
+                continue;
+            }
+            $rel = 'products/tiktok/' . sha1((string) strtok($url, '?')) . '.jpg';
+            if ((string) $p['image'] === $rel) {
+                continue;
+            }
+            if (!is_file(Records::uploadDir() . '/' . $rel)) {
+                if ($max-- <= 0 || !self::download($url, Records::uploadDir() . '/' . $rel)) {
+                    $out['failed']++;
+                    continue;
+                }
+            }
+            $up->execute([$rel, $p['id']]);
+            $auto[$id] = $rel;
+            $out['set']++;
+        }
+        Settings::set('img_auto', json_encode($auto));
+        return $out;
+    }
+
+    private static function download(string $url, string $to): bool
+    {
+        if (!preg_match('#^https?://#i', $url)) {
+            return false;
+        }
+        if (!is_dir(dirname($to)) && !@mkdir(dirname($to), 0775, true)) {
+            return false;
+        }
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_TIMEOUT => 15,
+            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'KingAlanCRM/1.0']);
+        $data = curl_exec($ch);
+        $type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if (!is_string($data) || $code !== 200 || strlen($data) < 100 || strlen($data) > 8 * 1024 * 1024
+            || (!str_starts_with($type, 'image/') && @getimagesizefromstring($data) === false)) {
+            return false;
+        }
+        return @file_put_contents($to, $data) !== false;
+    }
+}

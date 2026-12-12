@@ -489,6 +489,9 @@ final class Records
                 $items = json_decode((string) $v, true) ?: [];
                 return e(count($items) . ' dòng');
             case 'file':
+                if (!empty($d['fields'][$col]['image'])) {
+                    return $v ? '<img class="rec-thumb" loading="lazy" alt="" src="' . e(url('tep', ['e' => $d['key'], 'id' => $row['id'], 'f' => $col, 'xem' => 1, 'v' => substr(md5((string) $v), 0, 6)])) . '">' : '<span class="rec-thumb none"></span>';
+                }
                 return e(basename((string) $v));
             case 'textarea':
                 return e(mb_strimwidth((string) $v, 0, 80, '…'));

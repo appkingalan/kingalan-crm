@@ -51,6 +51,9 @@ final class Live
             return '—';
         }
         $f = $d['fields'][$col] ?? [];
+        if (!empty($f['image'])) {
+            return 'img|' . url('tep', ['e' => $d['key'], 'id' => $row['id'], 'f' => $col, 'xem' => 1, 'v' => substr(md5((string) $v), 0, 6)]);
+        }
         return match (Records::colType($d, $col)) {
             'money' => vnd((float) $v),
             'number' => num((float) $v, fmod((float) $v, 1) ? 2 : 0),
@@ -693,7 +696,7 @@ final class Live
                 if (in_array($tt, $statuses, true)) {
                     $o['filters'] = ['status' => $tt];
                 }
-                $t = self::table('products', 'Danh mục sản phẩm (SKU)' . ($tt !== 'all' && in_array($tt, $statuses, true) ? ' · ' . $tt : ''), ['sku', 'name', 'brand', 'price', 'cost', 'stock', 'status'], $o);
+                $t = self::table('products', 'Danh mục sản phẩm (SKU)' . ($tt !== 'all' && in_array($tt, $statuses, true) ? ' · ' . $tt : ''), ['image', 'sku', 'name', 'brand', 'price', 'cost', 'sold30', 'status'], $o);
                 $t['more'] = url('ql', ['e' => 'products'] + (in_array($tt, $statuses, true) ? ['status' => $tt] : []));
                 return $t;
             })(),

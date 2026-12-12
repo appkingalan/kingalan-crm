@@ -136,3 +136,8 @@
 .pchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
 .pchip i { width: 8px; height: 8px; border-radius: 50%; background: #6b7387; } .pchip.on i { background: #3ecf8e; box-shadow: 0 0 8px #3ecf8e; }
 .profile-btns { margin: 0; flex-wrap: wrap; }
+
+/* Ảnh sản phẩm */
+.rec-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: block; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+.rec-thumb.none { display: inline-block; }
+.rec-photo { display: block; max-width: 220px; max-height: 220px; border-radius: 12px; margin: 6px 0; object-fit: contain; background: #fff; }

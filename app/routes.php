@@ -374,6 +374,15 @@ switch ($page) {
             deny($shared, 'Không tìm thấy tệp.');
         }
         $name = preg_replace('/^[0-9a-f]{10}_/', '', basename($path));
+        $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'][strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+        if (!empty($_GET['xem']) && $mime) { // xem ảnh ngay trong trang (ảnh sản phẩm)
+            header('Content-Type: ' . $mime);
+            header('Content-Length: ' . filesize($path));
+            header('Cache-Control: private, max-age=86400');
+            header('X-Content-Type-Options: nosniff');
+            readfile($path);
+            exit;
+        }
         header('Content-Type: application/octet-stream');
         header('Content-Length: ' . filesize($path));
         header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($name));
