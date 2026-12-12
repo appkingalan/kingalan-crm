@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -587,7 +587,40 @@ switch ($page) {
         }
         redirect(safe_back($n['link'] ?? null, url('thong-bao')));
     // ------------------------------------------------------------ Ý tưởng CEO → KA AI → kế hoạch → duyệt → triển khai
+    case 'y-tuong-nhanh': // CEO nói sơ qua => ý tưởng + bảng kế hoạch theo bộ nhớ dự án + phân công (KA AI lập lại chi tiết nếu đã kết nối)
+        if ($method !== 'POST' || !Perm::can('chien-luoc')) {
+            deny($shared, 'Bạn chưa được cấp quyền Quản trị chiến lược.');
+        }
+        [$newId, $err, $useAi] = Ideas::quick((string) ($_POST['text'] ?? ''), ['brand' => $_POST['brand'] ?? '', 'deadline' => $_POST['deadline'] ?? '',
+            'playbook' => $_POST['playbook'] ?? '', 'priority' => $_POST['priority'] ?? '']);
+        if ($err) {
+            flash('rec', 'bad|' . $err);
+            $_SESSION['_old_input'] = $_POST;
+            redirect(url('quan-tri-chien-luoc'));
+        }
+        $to = url('y-tuong', ['id' => $newId]);
+        if ($useAi && ($_POST['ai'] ?? '1') === '1') {
+            flash('rec', 'ok|Đã lập bảng kế hoạch theo bộ nhớ dự án. KA AI đang lập lại chi tiết hơn (1–3 phút), trang tự cập nhật.');
+            Records::pdo()->prepare("UPDATE ka_ideas SET ai_state = 'plan', ai_at = NOW(), ai_note = NULL WHERE id = ?")->execute([$newId]);
+            redirect_then($to, static fn () => Ideas::runPlan($newId));
+        }
+        flash('rec', 'ok|Đã lập bảng kế hoạch và phân công theo bộ nhớ dự án. Xem lại, sửa nếu cần rồi bấm "Lưu & gửi CEO phê duyệt".');
+        redirect($to);
+    case 'cl-muc-tieu': // cập nhật nhanh "hiện đạt" của mục tiêu chiến lược ngay trên bản đồ
+        $g = $id ? Records::find('goals', $id) : null;
+        if ($method !== 'POST' || !$g || !Perm::canEdit(Records::def('goals'), $g)) {
+            deny($shared, 'Bạn không sửa được mục tiêu này.');
+        }
+        $cur = (string) ($_POST['current'] ?? '');
+        $st = (string) ($_POST['status'] ?? '');
+        $val = $cur !== '' ? Records::parse(['type' => 'number'], $cur) : $g['current'];
+        $st = in_array($st, ['Đúng tiến độ', 'Chậm tiến độ', 'Hoàn thành', 'Tạm dừng'], true) ? $st : $g['status'];
+        Records::pdo()->prepare('UPDATE ka_goals SET current = ?, status = ? WHERE id = ?')->execute([$val, $st, $id]);
+        Records::log('sua', 'goals', $id, 'Cập nhật mục tiêu "' . $g['name'] . '": hiện đạt ' . num((float) $val) . ($g['target'] ? '/' . num((float) $g['target']) : '') . ' · ' . $st);
+        flash('rec', 'ok|Đã cập nhật mục tiêu "' . $g['name'] . '".');
+        redirect(url('quan-tri-chien-luoc'));
     case 'y-tuong':
+    case 'y-tuong-mau':
     case 'y-tuong-luu':
     case 'y-tuong-ai':
     case 'y-tuong-gui':
@@ -619,6 +652,13 @@ switch ($page) {
                 } else {
                     flash('rec', 'ok|Đã lưu kế hoạch.');
                 }
+                redirect($here);
+            case 'y-tuong-mau':
+                if (!Ideas::editable($row)) {
+                    deny($shared, 'Kế hoạch đang chờ duyệt / đã triển khai nên không lập lại được.');
+                }
+                Ideas::applyTemplate($id, (string) ($_POST['playbook'] ?? '') ?: null);
+                flash('rec', 'ok|Đã lập lại bảng kế hoạch theo mẫu trong Bộ nhớ dự án.');
                 redirect($here);
             case 'y-tuong-ai':
                 if (!Ideas::editable($row)) {
@@ -693,11 +733,12 @@ switch ($page) {
             $pack = trim((string) ($_POST['pack'] ?? '')) ?: pathinfo((string) ($first[0] ?? 'tri-thuc'), PATHINFO_FILENAME);
             $r = Knowledge::import($files, $pack);
             flash('rec', 'ok|Đã nhập bộ tri thức "' . $pack . '": ' . $r['tao'] . ' tài liệu mới, ' . $r['cap_nhat'] . ' cập nhật, ' . $r['giu_nguyen'] . ' giữ nguyên'
+                . ($r['ke_hoach'] ? '. Kế hoạch dự án: ' . implode('; ', $r['ke_hoach']) : '')
                 . ($r['bo_qua'] ? '. Bỏ qua: ' . implode('; ', array_slice($r['bo_qua'], 0, 8)) : '') . '. KA AI đọc được ngay (tài liệu Hạn chế chỉ cho CEO/quản lý).');
         } catch (Throwable $ex) {
             flash('rec', 'bad|Không nhập được: ' . $ex->getMessage());
         }
-        redirect(url('tri-thuc'));
+        redirect(safe_back($_POST['back'] ?? null, url('tri-thuc')));
     // ------------------------------------------------------------ Tài chính: hạn mức duyệt chi của CFO (CEO / quản trị đặt)
     case 'bc-muc-tieu': // CEO đặt mục tiêu doanh số tháng (mọi kênh) cho Báo cáo nhanh
         if ($method !== 'POST' || !Perm::isAdmin()) {

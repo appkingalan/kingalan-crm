@@ -75,6 +75,20 @@ h=get('?p=ql&e=docs'); ok('Hồ sơ kế hoạch: Mở kênh livestream ALAN Far
 h=get('?p=ql&e=projects'); ok('Mở kênh livestream ALAN Farm' in h,'project created')
 r,u=post('?p=y-tuong-bao-cao&id='+iid,{}); ok('Tiến độ (số liệu thật' in r and 'hoàn thành 0/2' in r,'progress report')
 h=get('?p=quan-tri-chien-luoc'); ok('Mở kênh livestream ALAN Farm' in h and 'Doanh thu 2027 50 tỷ' in h,'strategy page real data')
+# Quản trị chiến lược: không hiện doanh thu; nói sơ qua => bảng kế hoạch theo bộ nhớ dự án + phân công; cập nhật nhanh mục tiêu
+ok('Doanh thu theo tháng' not in h and 'Doanh thu tháng này' not in h and 'Doanh thu 12 tháng' not in h,'strategy page has no revenue blocks')
+ok('y-tuong-nhanh' in h and 'Bộ nhớ dự án' in h and 'Tăng trưởng brand đối tác' in h,'strategy page quick idea box + playbooks')
+r,u=post('?p=y-tuong-nhanh',{'text':'Nhận brand son môi mới cho đối tác, mở gian hàng TikTok qua link AM, 3 tháng','playbook':'','brand':'','deadline':'','priority':'Cao'})
+ok('y-tuong' in u and 'Bộ nhớ dự án' in r and 'Mở gian hàng qua link AM' in r and 'Chuẩn bị' in r,'quick idea -> playbook plan table')
+ok('Đánh giá Go/No-Go livestream' in r and 'name="t_phase[]"' in r,'plan has phases')
+qid=re.search(r'id=(\d+)',u).group(1)
+r,u=post('?p=y-tuong-mau&id='+qid,{'playbook':'chien-dich-sale'}); ok('Livestream đêm sale' in r,'re-plan with another playbook')
+r,u=post('?p=y-tuong-nhanh',{'text':'ab'}); ok('dài hơn' in r,'too-short idea rejected')
+gid=re.search(r'cl-muc-tieu&amp;id=(\d+)',h)
+if gid:
+    r,u=post('?p=cl-muc-tieu&id='+gid.group(1),{'current':'12','status':'Chậm tiến độ'}); ok('Đã cập nhật mục tiêu' in r and 'value="12"' in r,'goal quick update persists')
+else:
+    ok(False,'goal quick update form present')
 # KA AI chưa có khoá: trả lời bằng số liệu thật, lưu lịch sử
 j=json.loads(get('?p=ai-api&a=history')); ok(j['ready'] is False and 'ANTHROPIC_API_KEY' in (j['problem'] or ''),'ai status honest')
 r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok(j.get('offline') is True and 'duyệt' in j.get('text',''),'ai offline answer')

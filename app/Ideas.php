@@ -99,6 +99,7 @@ final class Ideas
             $due = (string) ($in['t_due'][$i] ?? '');
             $pri = (string) ($in['t_pri'][$i] ?? '');
             $tasks[] = [
+                'phase' => mb_substr(trim((string) ($in['t_phase'][$i] ?? '')), 0, 60),
                 'title' => mb_substr($title, 0, 250),
                 'department_id' => isset($depts[$dept]) ? $dept : null,
                 'assignee' => isset($names[$user]) ? $user : null,
@@ -117,6 +118,113 @@ final class Ideas
         Records::log('sua', 'ideas', $id, 'Cập nhật kế hoạch & phân công cho ý tưởng "' . $idea['title'] . '" (' . count($tasks) . ' việc)');
     }
 
+    // ------------------------------------------------------------------ CEO nói sơ qua => bảng kế hoạch
+
+    /**
+     * Tạo ý tưởng từ một câu nói ngắn, lập ngay bảng kế hoạch theo Bộ nhớ dự án (mẫu + dự án cũ) và phân công.
+     * Có KA AI thì trả về true để route chạy KA AI lập lại chi tiết ở nền.
+     * @return array{0:?int,1:?string,2:bool} [id, lỗi, có chạy KA AI]
+     */
+    public static function quick(string $text, array $opt = []): array
+    {
+        $text = trim(str_replace("\r", '', $text));
+        if (mb_strlen($text) < 4) {
+            return [null, 'Anh/chị ghi ý tưởng dài hơn một chút (vài chữ là đủ).', false];
+        }
+        $timing = Playbooks::timing($text);
+        $brand = (string) ($opt['brand'] ?? '') ?: (string) (Playbooks::brand($text) ?? '');
+        $deadline = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($opt['deadline'] ?? '')) ? (string) $opt['deadline'] : (string) ($timing['deadline'] ?? '');
+        if ($deadline === '' && $timing['days']) {
+            $deadline = date('Y-m-d', strtotime('today +' . $timing['days'] . ' day'));
+        }
+        [$id, $err] = Records::save('ideas', ['title' => Playbooks::title($text), 'description' => $text, 'brand' => $brand, 'deadline' => $deadline,
+            'priority' => (string) ($opt['priority'] ?? '') ?: 'Cao', 'status' => 'Mới']);
+        if ($err || !$id) {
+            return [null, $err ?: 'Không lưu được ý tưởng.', false];
+        }
+        self::applyTemplate((int) $id, (string) ($opt['playbook'] ?? '') ?: null);
+        return [(int) $id, null, Ai::ready()];
+    }
+
+    /** Lập (lại) kế hoạch theo mẫu trong Bộ nhớ dự án, không cần KA AI. */
+    public static function applyTemplate(int $id, ?string $key = null): void
+    {
+        $idea = Records::find('ideas', $id);
+        if (!$idea) {
+            return;
+        }
+        if ($key !== null && !isset(Playbooks::all()[$key])) {
+            $key = null;
+        }
+        $d = Playbooks::draft($idea, $key);
+        $cols = ['analysis' => $d['analysis'], 'plan' => json_encode($d['plan'], JSON_UNESCAPED_UNICODE), 'ai_state' => null, 'ai_note' => null];
+        if (in_array($idea['status'] ?: 'Mới', ['Mới', 'Đã lập kế hoạch', 'Cần chỉnh sửa'], true)) {
+            $cols['status'] = 'Đã lập kế hoạch';
+        }
+        $pb = Playbooks::all()[$d['playbook']];
+        if (!$idea['department_id'] && ($lead = $d['plan']['tasks'][0]['department_id'] ?? null)) {
+            $cols['department_id'] = $lead;
+        }
+        self::set($id, $cols);
+        Records::log('sua', 'ideas', $id, 'Lập kế hoạch theo mẫu "' . $pb['name'] . '" cho ý tưởng "' . $idea['title'] . '" (' . count($d['plan']['tasks']) . ' việc)');
+    }
+
+    /**
+     * Nhập một kế hoạch dự án thật (từ gói tri thức trên server, tệp *.plan.json) thành ý tưởng đã có kế hoạch + gửi CEO duyệt.
+     * Nhập lại cùng mã: chưa duyệt thì cập nhật kế hoạch, đã duyệt/triển khai thì giữ nguyên.
+     * @return string 'tao' | 'cap_nhat' | 'giu_nguyen' | lỗi
+     */
+    public static function importPlan(array $j, string $code): string
+    {
+        if (empty($j['title']) || empty($j['tasks']) || !is_array($j['tasks'])) {
+            return 'thiếu title/tasks';
+        }
+        $old = Records::query('SELECT * FROM ka_ideas WHERE code = ? LIMIT 1', [$code])[0] ?? null;
+        if ($old && !in_array($old['status'] ?: 'Mới', ['Mới', 'Đã lập kế hoạch', 'Cần chỉnh sửa', 'Chờ CEO duyệt'], true)) {
+            return 'giu_nguyen';
+        }
+        $depts = Playbooks::deptMap();
+        $staff = Playbooks::staffByDept();
+        $codes = Records::query("SELECT code, username, name FROM ka_employees WHERE code IS NOT NULL AND code <> ''");
+        $byCode = array_column($codes, null, 'code');
+        $names = Users::names();
+        $load = [];
+        $tasks = [];
+        foreach ($j['tasks'] as $t) {
+            $deptId = $depts[$t['dept'] ?? ''] ?? null;
+            $s = $byCode[$t['staff'] ?? ''] ?? null;
+            if ($s && $s['username'] && isset($names[$s['username']])) {
+                [$user, $sug] = [$s['username'], $s['code'] . ' ' . $s['name']];
+                $load[$user] = ($load[$user] ?? 0) + 1;
+            } else {
+                [$user, $sug] = Playbooks::pick($deptId, ($t['lead'] ?? false) === true, $staff, $load);
+            }
+            $tasks[] = ['phase' => (string) ($t['phase'] ?? ''), 'title' => mb_substr((string) ($t['title'] ?? ''), 0, 250), 'department_id' => $deptId, 'assignee' => $user,
+                'due' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($t['due'] ?? '')) ? $t['due'] : null,
+                'priority' => in_array($t['priority'] ?? '', ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp'], true) ? $t['priority'] : 'Bình thường',
+                'description' => (string) ($t['description'] ?? ''), 'suggest' => $sug];
+        }
+        $plan = ['strategy' => (string) ($j['strategy'] ?? ''), 'objectives' => array_values(array_map('strval', (array) ($j['objectives'] ?? []))),
+            'kpis' => array_values(array_map(static fn ($k) => ['name' => (string) ($k[0] ?? $k['name'] ?? ''), 'target' => (string) ($k[1] ?? $k['target'] ?? '')], (array) ($j['kpis'] ?? []))),
+            'risks' => array_values(array_map('strval', (array) ($j['risks'] ?? []))), 'tasks' => $tasks, 'source' => $code];
+        $brand = in_array($j['brand'] ?? '', Records::def('ideas')['fields']['brand']['options'], true) ? $j['brand'] : '';
+        $row = ['title' => mb_substr((string) $j['title'], 0, 250), 'brand' => $brand, 'description' => (string) ($j['description'] ?? ''),
+            'deadline' => (string) ($j['deadline'] ?? ''), 'priority' => (string) ($j['priority'] ?? 'Cao'), 'department_id' => $depts[$j['dept'] ?? ''] ?? ''];
+        if ($old && $old['status'] === 'Chờ CEO duyệt') {
+            // Rút phiếu cũ, cập nhật rồi gửi lại
+            Records::pdo()->prepare("UPDATE ka_approvals SET status = 'Từ chối', decision_note = 'Cập nhật kế hoạch từ bộ nhớ dự án' WHERE id = ? AND status = 'Chờ duyệt'")->execute([(int) $old['approval_id']]);
+        }
+        [$id, $err] = Records::save('ideas', $row + ['status' => 'Đã lập kế hoạch'], $old ? (int) $old['id'] : null);
+        if ($err || !$id) {
+            return (string) $err;
+        }
+        self::set((int) $id, ['code' => $code, 'plan' => json_encode($plan, JSON_UNESCAPED_UNICODE), 'analysis' => (string) ($j['analysis'] ?? ''), 'status' => 'Đã lập kế hoạch']);
+        if (($j['submit'] ?? true) && ($e = self::submit((int) $id))) {
+            return $e;
+        }
+        return $old ? 'cap_nhat' : 'tao';
+    }
+
     // ------------------------------------------------------------------ KA AI
 
     public static function planSchema(array $deptNames, array $codes): array
@@ -130,9 +238,10 @@ final class Ideas
                 'objectives' => ['type' => 'array', 'items' => $str, 'description' => '3-5 mục tiêu đo được.'],
                 'kpis' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => $str, 'target' => $str], 'required' => ['name', 'target'], 'additionalProperties' => false]],
                 'risks' => ['type' => 'array', 'items' => $str, 'description' => 'Rủi ro kèm cách phòng ngừa.'],
-                'tasks' => ['type' => 'array', 'description' => '5-12 đầu việc cụ thể theo thứ tự thực hiện.', 'items' => [
+                'tasks' => ['type' => 'array', 'description' => '8-16 đầu việc cụ thể theo thứ tự thực hiện, chia theo giai đoạn.', 'items' => [
                     'type' => 'object',
                     'properties' => [
+                        'phase' => ['type' => 'string', 'description' => 'Giai đoạn (VD: Chuẩn bị, Triển khai, Tối ưu, Nhân rộng, Tổng kết).'],
                         'title' => $str,
                         'department' => $deptNames ? ['type' => 'string', 'enum' => $deptNames] : $str,
                         'staff_code' => $codes ? ['type' => 'string', 'enum' => array_merge([''], $codes)] : $str,
@@ -140,7 +249,7 @@ final class Ideas
                         'priority' => ['type' => 'string', 'enum' => ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp']],
                         'description' => ['type' => 'string', 'description' => 'Kết quả cần đạt, tiêu chí hoàn thành.'],
                     ],
-                    'required' => ['title', 'department', 'staff_code', 'due_in_days', 'priority', 'description'],
+                    'required' => ['phase', 'title', 'department', 'staff_code', 'due_in_days', 'priority', 'description'],
                     'additionalProperties' => false,
                 ]],
             ],
@@ -170,7 +279,8 @@ final class Ideas
             . 'Mô tả: ' . ($idea['description'] ?: '(không có)') . "\n\n"
             . "PHÒNG BAN:\n" . implode("\n", array_map(static fn ($d) => '- ' . $d['name'] . ': ' . ($d['note'] ?: '') . ' (trưởng phòng: ' . ($d['head'] ?: 'chưa bổ nhiệm') . ')', $depts)) . "\n\n"
             . "NHÂN SỰ (mã - tên - chức vụ - phòng):\n" . implode("\n", array_map(static fn ($s) => '- ' . $s['code'] . ' - ' . $s['name'] . ' - ' . $s['position'] . ' - ' . ($s['dept'] ?? ''), $staff)) . "\n\n"
-            . "Yêu cầu: phân tích thực tế, lập chiến lược và kế hoạch hành động. Mỗi đầu việc giao cho đúng phòng ban và gợi ý một nhân sự phù hợp (staff_code, để trống nếu không chắc). "
+            . Playbooks::prompt($idea['title'] . "\n" . ($idea['description'] ?? '')) . "\n"
+            . "Yêu cầu: phân tích thực tế, lập chiến lược và kế hoạch hành động dựa trên bộ nhớ dự án ở trên (cách King Alan đã làm thật). Mỗi đầu việc giao cho đúng phòng ban và gợi ý một nhân sự phù hợp (staff_code, để trống nếu không chắc). "
             . 'Hôm nay là ' . date('d/m/Y') . '; due_in_days tính từ hôm nay' . ($idea['deadline'] ? ' và không vượt quá hạn mong muốn' : '') . '. Không bịa số liệu nội bộ; số liệu thị trường nếu nêu phải ghi là ước tính.';
         $r = Ai::call(Ai::persona(), Ai::context(), [['role' => 'user', 'content' => $p]], [
             'effort' => 'medium', 'max_tokens' => 16000, 'timeout' => 240, 'schema' => self::planSchema(array_keys($deptIds), array_keys($byCode)),
@@ -182,15 +292,24 @@ final class Ideas
         }
         $limit = $idea['deadline'] ? strtotime($idea['deadline']) : null;
         $tasks = [];
+        $staffBy = Playbooks::staffByDept();
+        $load = [];
         foreach ((array) $data['tasks'] as $t) {
             $deptId = $deptIds[$t['department'] ?? ''] ?? null;
             $s = $byCode[$t['staff_code'] ?? ''] ?? null;
-            $user = $s && $s['username'] && isset(Users::names()[$s['username']]) ? $s['username'] : self::deptHead($deptId ? (int) $deptId : null);
+            if ($s && $s['username'] && isset(Users::names()[$s['username']])) {
+                $user = $s['username'];
+                $load[$user] = ($load[$user] ?? 0) + 1;
+            } else {
+                // KA AI không chọn được người có tài khoản => chia cho người ít việc nhất trong phòng
+                [$user, $sug] = Playbooks::pick($deptId ? (int) $deptId : null, false, $staffBy, $load);
+                $s = $s ?: ($sug ? ['code' => strtok($sug, ' '), 'name' => trim(strstr($sug, ' ') ?: '')] : null);
+            }
             $due = strtotime('today +' . max(1, min(365, (int) ($t['due_in_days'] ?? 7))) . ' day');
             if ($limit && $due > $limit) {
                 $due = $limit;
             }
-            $tasks[] = ['title' => mb_substr((string) $t['title'], 0, 250), 'department_id' => $deptId ? (int) $deptId : null, 'assignee' => $user, 'due' => date('Y-m-d', $due),
+            $tasks[] = ['phase' => mb_substr((string) ($t['phase'] ?? ''), 0, 60), 'title' => mb_substr((string) $t['title'], 0, 250), 'department_id' => $deptId ? (int) $deptId : null, 'assignee' => $user, 'due' => date('Y-m-d', $due),
                 'priority' => $t['priority'] ?? 'Bình thường', 'description' => (string) ($t['description'] ?? ''), 'suggest' => $s ? $s['code'] . ' ' . $s['name'] : ''];
         }
         $plan = ['strategy' => (string) $data['strategy'], 'objectives' => array_values(array_map('strval', (array) $data['objectives'])),
@@ -342,13 +461,14 @@ final class Ideas
             . ($plan['objectives'] ? "## Mục tiêu\n- " . implode("\n- ", $plan['objectives']) . "\n\n" : '')
             . ($plan['kpis'] ? "## KPI\n" . implode("\n", array_map(static fn ($k) => '- ' . ($k['name'] ?? '') . ': ' . ($k['target'] ?? ''), $plan['kpis'])) . "\n\n" : '')
             . ($plan['risks'] ? "## Rủi ro\n- " . implode("\n- ", $plan['risks']) . "\n\n" : '')
-            . "## Phân công\n" . implode("\n", array_map(static fn ($t) => '- ' . $t['title'] . ' → ' . ($names[$t['assignee']] ?? 'chưa giao') . ($t['due'] ? ' (hạn ' . date('d/m/Y', strtotime($t['due'])) . ')' : ''), $plan['tasks']));
+            . "## Phân công\n" . implode("\n", array_map(static fn ($t) => '- ' . (!empty($t['phase']) ? '[' . $t['phase'] . '] ' : '') . $t['title'] . ' → ' . ($names[$t['assignee']] ?? 'chưa giao') . ($t['due'] ? ' (hạn ' . date('d/m/Y', strtotime($t['due'])) . ')' : ''), $plan['tasks']));
         Records::save('docs', ['title' => 'Hồ sơ kế hoạch: ' . $idea['title'], 'category' => 'Kế hoạch dự án', 'project_id' => $pid, 'content' => $doc]);
         foreach ($plan['tasks'] as $t) {
             Records::save('tasks', [
                 'title' => $t['title'], 'assignee' => $t['assignee'] ?: self::deptHead($t['department_id'] ? (int) $t['department_id'] : null),
                 'department_id' => $t['department_id'], 'project_id' => $pid, 'deadline' => $t['due'] ? $t['due'] . ' 17:00' : '',
-                'priority' => $t['priority'], 'status' => 'Cần làm', 'progress' => '0', 'description' => $t['description'],
+                'priority' => $t['priority'], 'status' => 'Cần làm', 'progress' => '0',
+                'description' => (!empty($t['phase']) ? 'Giai đoạn: ' . $t['phase'] . "\n" : '') . $t['description'],
             ]);
         }
         self::set($id, ['status' => 'Đang triển khai', 'project_id' => $pid]);
