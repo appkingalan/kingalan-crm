@@ -375,6 +375,20 @@ switch ($page) {
         }
         $name = preg_replace('/^[0-9a-f]{10}_/', '', basename($path));
         $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'][strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+        if (!empty($_GET['nho']) && $mime && function_exists('imagecreatefromstring')) { // ảnh nhỏ cho danh sách (ảnh gốc TikTok tới 2500px)
+            $thumb = $path . '.nho.jpg';
+            if (!is_file($thumb) && ($src = @imagecreatefromstring((string) file_get_contents($path)))) {
+                $w = imagesx($src); $h = imagesy($src); $s = 160 / max($w, $h, 1);
+                $dst = imagecreatetruecolor(max(1, (int) round($w * min(1, $s))), max(1, (int) round($h * min(1, $s))));
+                imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+                imagecopyresampled($dst, $src, 0, 0, 0, 0, imagesx($dst), imagesy($dst), $w, $h);
+                @imagejpeg($dst, $thumb, 82);
+            }
+            if (is_file($thumb)) {
+                $path = $thumb;
+                $mime = 'image/jpeg';
+            }
+        }
         if (!empty($_GET['xem']) && $mime) { // xem ảnh ngay trong trang (ảnh sản phẩm)
             header('Content-Type: ' . $mime);
             header('Content-Length: ' . filesize($path));

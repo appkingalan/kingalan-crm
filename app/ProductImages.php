@@ -8,7 +8,7 @@ declare(strict_types=1);
 final class ProductImages
 {
     /** @return array{set: int, failed: int} */
-    public static function apply(int $max = 60): array
+    public static function apply(int $max = 25): array
     {
         $pdo = Records::pdo();
         $auto = json_decode((string) Settings::get('img_auto', ''), true) ?: [];

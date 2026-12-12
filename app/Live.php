@@ -52,7 +52,7 @@ final class Live
         }
         $f = $d['fields'][$col] ?? [];
         if (!empty($f['image'])) {
-            return 'img|' . url('tep', ['e' => $d['key'], 'id' => $row['id'], 'f' => $col, 'xem' => 1, 'v' => substr(md5((string) $v), 0, 6)]);
+            return 'img|' . url('tep', ['e' => $d['key'], 'id' => $row['id'], 'f' => $col, 'xem' => 1, 'nho' => 1, 'v' => substr(md5((string) $v), 0, 6)]);
         }
         return match (Records::colType($d, $col)) {
             'money' => vnd((float) $v),
