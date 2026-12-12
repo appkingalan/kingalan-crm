@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>CRM KINGLAN – demo video</title></head>
+<body style="font-family:Arial;padding:24px">
+<p id="s">Đang chuẩn bị video demo cho Meta App Review…</p>
+<video src="fb-demo.mp4" controls width="720"></video>
+<script>
+// Gửi video demo về trang Meta for Developers đã mở cửa sổ này (để tải lên hồ sơ duyệt app).
+(async () => {
+  const s = document.getElementById('s');
+  if (!window.opener) { s.textContent = 'Video demo CRM KINGLAN cho Meta App Review.'; return; }
+  const blob = await (await fetch('fb-demo.mp4')).blob();
+  window.opener.postMessage({ kaDemoVideo: blob }, 'https://developers.facebook.com');
+  s.textContent = 'Đã gửi video sang trang Meta. Có thể đóng cửa sổ này.';
+})();
+</script>
+</body></html>
