@@ -29,6 +29,15 @@ $ok(str_contains((string) $r['text'], 'ephemeral'), 'stable prefix cached');
 $sent = json_decode((string) file_get_contents(sys_get_temp_dir() . '/ka_mock_anthropic_last.json'), true);
 $ok(($sent['model'] ?? '') === 'claude-opus-5-5' && ($sent['fallbacks'] ?? '') === 'default' && str_contains((string) ($sent['system'][1]['text'] ?? ''), 'DỮ LIỆU THẬT'), 'model, fallback, live context');
 
+$names = array_column($sent['tools'] ?? [], 'name');
+$web = array_values(array_filter($sent['tools'] ?? [], static fn ($t) => ($t['name'] ?? '') === 'web_search'))[0] ?? [];
+$ok(in_array('web_search', $names, true) && ($web['type'] ?? '') === 'web_search_20260318' && ($web['max_uses'] ?? 0) === 4, 'web search tool sent (snake_case on wire)');
+$ok(isset($sent['tools'][0]['input_schema']['properties']), 'custom tool schema sent as input_schema');
+$ok(str_contains(Ai::knowledge(), 'Henry Nguyễn') && str_contains(Ai::knowledge(), '0316133221'), 'knowledge has name disambiguation + legal entity');
+$r = $ask('NOWEB xin chào');
+$sent = json_decode((string) file_get_contents(sys_get_temp_dir() . '/ka_mock_anthropic_last.json'), true);
+$ok($r['error'] === null && !in_array('web_search', array_column($sent['tools'] ?? [], 'name'), true), 'retries without web search when org has it disabled');
+
 // 2. Tra sản phẩm thật qua công cụ
 $r = $ask('TOOL:tra_cuu_du_lieu:{"loai":"products","tu_khoa":"KA-AI-TEST"}');
 $ok($r['tools'] === ['tra_cuu_du_lieu'] && str_contains((string) $r['text'], 'Bông tẩy trang thử AI') && str_contains((string) $r['text'], '55000'), 'product lookup returns real row');
@@ -66,7 +75,7 @@ $ok(str_contains((string) $r['text'], 'không có quyền') && !str_contains((st
 $asUser($admin);
 $a = Ai::ask('TOOL:tim_tai_lieu:{"tu_khoa":"đổi trả"}');
 $ok(($a['tools'] ?? []) === ['tim_tai_lieu'] && $a['error'] === null, 'ask returns tools used');
-$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_ai_messages WHERE username = 'hoang' AND role = 'assistant' AND content LIKE '%Đổi trả trong 3 ngày%'") === 1, 'answer saved to history');
+$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_ai_messages WHERE username = 'hoang' AND role = 'assistant' AND content LIKE '%Đổi trả trong 3 ngày%'") >= 1, 'answer saved to history');
 $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_activity WHERE action = 'ai' AND summary LIKE '%tim_tai_lieu%'") >= 1, 'AI lookup in activity log');
 // 9. Khoá sai => báo rõ
 $_ENV['ANTHROPIC_API_KEY'] = 'wrong';

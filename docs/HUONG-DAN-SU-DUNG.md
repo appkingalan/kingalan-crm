@@ -98,6 +98,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - Lịch sử trò chuyện được lưu theo từng tài khoản.
 - KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương chỉ quản lý xem được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.
+- Câu hỏi cần thông tin công khai mới (tin tức thương hiệu, đối thủ, xu hướng, chính sách sàn) thì KA AI tự tìm trên web và nêu nguồn.
 - Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.
 
 ### Lưu ý

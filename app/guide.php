@@ -50,7 +50,7 @@ return [
             'Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.',
             'Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.',
         ],
-        'auto' => ['Lịch sử trò chuyện được lưu theo từng tài khoản.', 'KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương chỉ quản lý xem được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.', 'Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.'],
+        'auto' => ['Lịch sử trò chuyện được lưu theo từng tài khoản.', 'KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương chỉ quản lý xem được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.', 'Câu hỏi cần thông tin công khai mới (tin tức thương hiệu, đối thủ, xu hướng, chính sách sàn) thì KA AI tự tìm trên web và nêu nguồn.', 'Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.'],
         'note' => [
             'KA AI dùng mô hình Claude. Khi máy chủ chưa có khoá ANTHROPIC_API_KEY, trang báo "chưa kết nối" và KA AI vẫn trả lời các câu về doanh thu, lịch, việc cần duyệt, tồn kho bằng số liệu thật.',
             'Chưa có chức năng tự tạo quy tắc tự động mới trên giao diện.',
