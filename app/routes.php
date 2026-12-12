@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -699,6 +699,16 @@ switch ($page) {
         }
         redirect(url('tri-thuc'));
     // ------------------------------------------------------------ Tài chính: hạn mức duyệt chi của CFO (CEO / quản trị đặt)
+    case 'bc-muc-tieu': // CEO đặt mục tiêu doanh số tháng (mọi kênh) cho Báo cáo nhanh
+        if ($method !== 'POST' || !Perm::isAdmin()) {
+            deny($shared, 'Chỉ CEO / quản trị đặt được mục tiêu doanh số.');
+        }
+        $ym = preg_match('/^\d{4}-\d{2}$/', (string) ($_POST['ym'] ?? '')) ? (string) $_POST['ym'] : date('Y-m');
+        $tg = (int) Records::parse(['type' => 'money'], $_POST['target'] ?? '');
+        Settings::set('rev_target_' . $ym, $tg > 0 ? (string) $tg : null);
+        Records::log('sua', 'settings', 0, 'Đặt mục tiêu doanh số tháng ' . date('m/Y', strtotime($ym . '-01')) . ': ' . ($tg > 0 ? vnd($tg) : 'bỏ mục tiêu'));
+        flash('rec', 'ok|Đã lưu mục tiêu doanh số tháng ' . date('m/Y', strtotime($ym . '-01')) . ': ' . ($tg > 0 ? vnd($tg) : 'chưa đặt') . '.');
+        redirect(url('bao-cao'));
     case 'tc-han-muc':
         if ($method !== 'POST' || !Perm::isAdmin()) {
             deny($shared, 'Chỉ CEO / quản trị đặt được hạn mức duyệt chi.');

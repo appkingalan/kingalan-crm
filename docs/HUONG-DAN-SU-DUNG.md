@@ -100,7 +100,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Mở "Tổng quan" > "Dashboard CEO" để xem doanh thu 6 tháng (đơn tay + TikTok Shop + Shopee), lợi nhuận tháng, dự án đang chạy.
 2. Bấm vào từng thẻ số liệu để đi tới danh sách chi tiết.
-3. "Dashboard CFO" mở trang Tài chính; "Báo cáo nhanh" tổng hợp doanh thu theo kênh.
+3. "Dashboard CFO" mở trang Tài chính.
+4. "Báo cáo nhanh" chia đôi: bên trái là tổng doanh số tháng (mọi kênh) và % mục tiêu đã đạt, dự kiến cả tháng, số cần bán mỗi ngày còn lại; bên phải là việc cần xử lý hôm nay gồm 3 thẻ: Nhân viên báo (báo cáo công việc gửi lên), Báo việc (cập nhật trên công việc hôm nay), Nhắc nhở (việc quá hạn / đến hạn, lịch hôm nay, đề xuất chờ duyệt, phiếu CSKH đến hạn). Bên dưới là báo cáo doanh thu chi tiết theo kỳ.
+5. CEO đặt mục tiêu doanh số tháng ngay trên trang Báo cáo nhanh (ô "Mục tiêu doanh số tháng", bấm Lưu).
 
 ### Hệ thống tự làm
 
@@ -202,17 +204,20 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
 4. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
 5. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
+6. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).
+7. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
 
 ### Hệ thống tự làm
 
 - Giao việc → người nhận có thông báo ngay.
 - Việc đổi trạng thái → người giao việc được báo; % tiến độ dự án tự tính từ các việc.
+- Gửi báo cáo công việc → người nhận (hoặc CEO / quản trị) có thông báo; người nhận cập nhật trạng thái → người gửi được báo.
 
 ### Lưu ý
 
 - Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.
 
-**Mở nhanh:** `/?p=du-an` (Dự án) · `/?p=cong-viec` (Công việc) · `/?p=lich-lam-viec` (Lịch làm việc)
+**Mở nhanh:** `/?p=du-an` (Dự án) · `/?p=cong-viec` (Công việc) · `/?p=lich-lam-viec` (Lịch làm việc) · `/?p=ql&e=work_reports` (Báo cáo công việc)
 
 <a id="kinh-doanh"></a>
 

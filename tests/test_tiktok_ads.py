@@ -74,7 +74,7 @@ ok(dc and dc.group(1)==adsCost.group(1),'dashboard ad spend = ads page ad spend'
 # Báo cáo doanh thu tổng thể (bấm từ ô Doanh thu tháng)
 ok("bao-cao&amp;from=" in dq,'revenue tile links to report with month range')
 rq=get('?p=bao-cao&from='+td+'&to='+td)
-ok('Báo cáo doanh thu tổng thể' in rq and not bad(rq),'revenue report renders')
+ok('Báo cáo doanh thu chi tiết' in rq and not bad(rq),'revenue report renders')
 ok('1.880.000đ' in rq and '1.504.000đ' in rq and '330.000đ' in rq,'report marketplace numbers = dashboard')
 ok('SKU-A' in rq and 'SKU bán chạy' in rq,'top SKUs listed')
 ok('Kết quả kinh doanh sàn TMĐT' in rq and '= Lãi sàn' in rq,'P&L table')

@@ -73,12 +73,16 @@ $plan = array_slice(array_pad($dailyP, count($daily), 0.0), 0, count($daily));
         <div class="tta-title">
             <span class="tta-ico"><?= icon('chart') ?></span>
             <div>
-                <h1>Báo cáo doanh thu tổng thể</h1>
-                <p>Doanh thu mọi kênh, tiền về ví, chi quảng cáo, giá vốn, phí sàn và lãi. Số thật, so với kỳ trước cùng độ dài.</p>
+                <h1>Báo cáo nhanh</h1>
+                <p>Bên trái: doanh số tháng và % mục tiêu. Bên phải: việc cần xử lý hôm nay. Bên dưới: báo cáo doanh thu chi tiết theo kỳ.</p>
             </div>
         </div>
         <?= data_tag(true, 'Dữ liệu thật') ?>
     </header>
+    <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+    <?php require __DIR__ . '/_bao-cao-nhanh.php'; ?>
+
+    <h2 class="qr-section"><?= icon('chart') ?> Báo cáo doanh thu chi tiết</h2>
 
     <section class="panel tta-bar">
         <div class="tta-bar-row">

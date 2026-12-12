@@ -59,7 +59,9 @@ return [
         'steps' => [
             'Mở "Tổng quan" > "Dashboard CEO" để xem doanh thu 6 tháng (đơn tay + TikTok Shop + Shopee), lợi nhuận tháng, dự án đang chạy.',
             'Bấm vào từng thẻ số liệu để đi tới danh sách chi tiết.',
-            '"Dashboard CFO" mở trang Tài chính; "Báo cáo nhanh" tổng hợp doanh thu theo kênh.',
+            '"Dashboard CFO" mở trang Tài chính.',
+            '"Báo cáo nhanh" chia đôi: bên trái là tổng doanh số tháng (mọi kênh) và % mục tiêu đã đạt, dự kiến cả tháng, số cần bán mỗi ngày còn lại; bên phải là việc cần xử lý hôm nay gồm 3 thẻ: Nhân viên báo (báo cáo công việc gửi lên), Báo việc (cập nhật trên công việc hôm nay), Nhắc nhở (việc quá hạn / đến hạn, lịch hôm nay, đề xuất chờ duyệt, phiếu CSKH đến hạn). Bên dưới là báo cáo doanh thu chi tiết theo kỳ.',
+            'CEO đặt mục tiêu doanh số tháng ngay trên trang Báo cáo nhanh (ô "Mục tiêu doanh số tháng", bấm Lưu).',
         ],
         'auto' => ['Số liệu tự tính lại mỗi lần mở trang, lấy từ đơn hàng, sổ thu chi, dự án và các sàn đã kết nối.'],
         'note' => ['Doanh thu chỉ gồm đơn không bị huỷ. Lợi nhuận tháng = Thu - Chi đã ghi sổ trong tháng.'],
@@ -120,13 +122,16 @@ return [
             'Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.',
             'Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.',
             'Bấm "Việc của tôi" để chỉ xem việc mình được giao.',
+            'Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).',
+            'Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.',
         ],
         'auto' => [
             'Giao việc → người nhận có thông báo ngay.',
             'Việc đổi trạng thái → người giao việc được báo; % tiến độ dự án tự tính từ các việc.',
+            'Gửi báo cáo công việc → người nhận (hoặc CEO / quản trị) có thông báo; người nhận cập nhật trạng thái → người gửi được báo.',
         ],
         'note' => ['Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.'],
-        'links' => [['Dự án', 'du-an', []], ['Công việc', 'cong-viec', []], ['Lịch làm việc', 'lich-lam-viec', []]],
+        'links' => [['Dự án', 'du-an', []], ['Công việc', 'cong-viec', []], ['Lịch làm việc', 'lich-lam-viec', []], ['Báo cáo công việc', 'ql', ['e' => 'work_reports']]],
     ],
     'kinh-doanh' => [
         'title' => 'Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)',

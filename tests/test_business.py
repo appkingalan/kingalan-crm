@@ -169,7 +169,17 @@ r,u=post('?p=ql-save',{'e':'cskh_cases','id':'0','title':'Khách báo serum bị
 h=get('?p=cskh'); ok('Khách báo serum bị vỡ khi nhận' in h and 'Phiếu đang mở' in h and 'Quá hạn xử lý' in h,'cskh dashboard lists open case')
 h=get('?p=ql&e=cskh_cases&kind='+urllib.parse.quote('Khiếu nại')); ok('Khách báo serum bị vỡ khi nhận' in h and 'class="here"' in h,'cskh complaint filter + menu highlight')
 h=get('?p=kinh-doanh'); ok('Kinh doanh Offline' in h and 'Nhà phân phối đang hoạt động' in h,'offline sales dashboard')
-for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac']:
+# Báo cáo nhanh: mục tiêu doanh số + việc cần xử lý hôm nay
+import datetime as _dt
+h=get('?p=bao-cao'); ok('Doanh số tháng' in h and 'Việc cần xử lý hôm nay' in h and 'chưa đặt' in h and 'Báo cáo doanh thu chi tiết' in h,'quick report split page')
+r,u=post('?p=bc-muc-tieu',{'ym':_dt.date.today().strftime('%Y-%m'),'target':'100tr'},h); ok('Đã lưu mục tiêu doanh số' in r and 'Mục tiêu: <b>100.000.000đ</b>' in r and 'mục tiêu đã đạt' in r,'monthly revenue target saved + % shown')
+r,u=post('?p=ql-save',{'e':'work_reports','id':'0','report_date':_dt.date.today().isoformat(),'kind':'Vướng mắc cần hỗ trợ','title':'Kho hết hộp quà Tết cần duyệt nhập','priority':'Cao','status':'Mới','issue':'Còn 20 hộp'})
+ok('Đã lưu' in r,'work report saved')
+r,u=post('?p=ql-save',{'e':'tasks','id':'0','title':'Chốt KOL livestream tối nay','assignee':'hoang','priority':'Cao','status':'Đang làm','deadline':_dt.date.today().isoformat()+'T23:59'})
+t2=re.search(r'id=(\d+)',u).group(1)
+post('?p=ql-comment',{'e':'tasks','id':t2,'body':'Đã liên hệ 3 KOL, chờ báo giá'})
+h=get('?p=bao-cao'); ok('Kho hết hộp quà Tết cần duyệt nhập' in h and 'Chốt KOL livestream tối nay' in h and 'Đã liên hệ 3 KOL' in h and 'Hạn hôm nay' in h,'today work: staff report, task update, reminder')
+for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)
