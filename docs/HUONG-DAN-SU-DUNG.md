@@ -72,7 +72,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 4. Bấm nút đỏ "Bắt đầu chào cờ" (góc dưới bên trái): mọi người tập trung ở sân chào cờ, CEO đứng bục, cờ được kéo lên, Quốc ca (Tiến quân ca, bản nhạc không lời) vang lên khi mọi người đã tập trung, cờ kéo lên theo nhạc, sau đó điểm danh; cả lễ khoảng 1 phút. Nút loa trong bảng điểm danh để tắt / bật tiếng. Hệ thống điểm danh cho tài khoản của bạn và hiện danh sách ai đã điểm danh hôm nay.
 5. Muốn dừng sớm: bấm lại nút đó (lúc này hiện "Kết thúc chào cờ") hoặc nút "Kết thúc chào cờ" trong bảng điểm danh. Hết lễ tự kết thúc, nhạc dừng; mọi người tự đi về phòng.
 6. Trời, biển và núi đổi theo giờ thật Việt Nam: bình minh, ban ngày (mặt trời, mây), hoàng hôn, ban đêm (trăng, sao). Chim bay qua và cá nhảy khỏi mặt nước mỗi 2–3 giây.
-7. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
+7. Sân chào cờ tự trang trí theo ngày (giờ Việt Nam): tháng 12 là Giáng sinh (cây thông, quà, người tuyết, tuyết rơi); khoảng 2 tuần trước đến mùng 10 Tết Nguyên Đán là Tết (mai vàng, đào, đèn lồng đỏ); các ngày đôi của sàn (1.1, 2.2 … 11.11) có bảng SALE và bóng bay. Ngày thường sân để nguyên.
+8. Lịch chào cờ trên nhãn "CHÀO CỜ - KHAI TUẦN" lấy từ Lịch làm việc (lịch có chữ "chào cờ" trong tiêu đề). Chưa có thì bấm vào nhãn > "Đặt lịch chào cờ".
 
 ### Hệ thống tự làm
 
