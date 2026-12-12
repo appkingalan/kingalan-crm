@@ -148,13 +148,13 @@
   svg.setAttribute('shape-rendering', 'geometricPrecision');
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
-    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a18"/><stop offset=".6" stop-color="#0e1d3d"/><stop offset="1" stop-color="#1d3358"/></linearGradient>
-    <linearGradient id="g-mtn1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#506a98"/><stop offset=".5" stop-color="#26385a"/><stop offset="1" stop-color="#121c33"/></linearGradient>
-    <linearGradient id="g-mtn2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25344f"/><stop offset="1" stop-color="#0b1222"/></linearGradient>
-    <linearGradient id="g-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a44"/><stop offset="1" stop-color="#061527"/></linearGradient>
-    <radialGradient id="g-water-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
-    <linearGradient id="g-ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d665d"/><stop offset=".5" stop-color="#8b8276"/><stop offset="1" stop-color="#5e5850"/></linearGradient>
-    <radialGradient id="g-shine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040916"/><stop offset=".45" stop-color="#0d1d40"/><stop offset=".8" stop-color="#26386b"/><stop offset="1" stop-color="#4a3f6e"/></linearGradient>
+    <linearGradient id="g-mtn1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d97c6"/><stop offset=".35" stop-color="#3c5583"/><stop offset="1" stop-color="#14203a"/></linearGradient>
+    <linearGradient id="g-mtn2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4166"/><stop offset="1" stop-color="#0d1629"/></linearGradient>
+    <linearGradient id="g-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123c5e"/><stop offset=".5" stop-color="#0a2843"/><stop offset="1" stop-color="#05162a"/></linearGradient>
+    <radialGradient id="g-water-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".5"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a39072"/><stop offset=".5" stop-color="#c9b490"/><stop offset="1" stop-color="#958267"/></linearGradient>
+    <radialGradient id="g-shine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff0c4" stop-opacity=".7"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
     <linearGradient id="g-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7b98c"/><stop offset="1" stop-color="#b8926a"/></linearGradient>
     <linearGradient id="g-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1d26"/><stop offset="1" stop-color="#2a2e3a"/></linearGradient>
     <linearGradient id="g-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset="1" stop-color="#f3b54e"/></linearGradient>
@@ -164,6 +164,8 @@
     <linearGradient id="g-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".26"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".10"/><stop offset="1" stop-color="#ffe9b8" stop-opacity=".22"/></linearGradient>
     <linearGradient id="g-flag" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d4161c"/><stop offset=".5" stop-color="#f0272b"/><stop offset="1" stop-color="#c3121a"/></linearGradient>
     <linearGradient id="g-live" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b14bff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient>
+    <radialGradient id="g-aura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".45"/><stop offset=".5" stop-color="#ff9f43" stop-opacity=".12"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd56b" stop-opacity=".8"/><stop offset="1" stop-color="#ffd56b" stop-opacity="0"/></radialGradient>
     <filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
     <filter id="f-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
     <symbol id="star5" viewBox="-1 -1 2 2"><polygon fill="#ffde00" points="0,-1 .2245,-.309 .951,-.309 .363,.118 .588,.809 0,.382 -.588,.809 -.363,.118 -.951,-.309 -.2245,-.309"/></symbol>
@@ -194,9 +196,9 @@
   (function backdrop() {
     const g = layerBack;
     el('rect', { x: -5200, y: -1800, width: 10400, height: 2400, fill: 'url(#g-sky)' }, g);
-    for (let k = 0; k < 140; k++) el('circle', { cx: -4200 + rnd() * 8400, cy: -1500 + rnd() * 1200, r: 0.8 + rnd() * 2.2, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, g);
-    el('circle', { cx: -1250, cy: -560, r: 46, fill: '#fff6dc', opacity: 0.95 }, g);
-    el('circle', { cx: -1250, cy: -560, r: 110, fill: '#fff1c4', opacity: 0.12, filter: 'url(#f-soft)' }, g);
+    for (let k = 0; k < 260; k++) el('circle', { cx: -4200 + rnd() * 8400, cy: -1500 + rnd() * 1650, r: 0.8 + rnd() * 2.2, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, g);
+    el('circle', { cx: -1050, cy: -150, r: 40, fill: '#fff6dc', opacity: 0.95 }, g);
+    el('circle', { cx: -1050, cy: -150, r: 120, fill: '#fff1c4', opacity: 0.12, filter: 'url(#f-soft)' }, g);
     // hai lớp núi
     const ridge = (y0, amp, step, fill, rim) => {
       let d = `M-5200,${y0 + 700} L-5200,${y0}`;
@@ -211,18 +213,22 @@
       }
       d += ` L5200,${y0 + 700} Z`;
       el('path', { d, fill }, g);
-      if (rim) tops.forEach(([px, py, w, h]) => el('path', { d: `M${px},${py} Q${px - w * 0.12},${py + h * 0.2} ${px - w * 0.2},${py + h * 0.36} Q${px - w * 0.05},${py + h * 0.22} ${px + w * 0.02},${py + h * 0.3} Q${px + w * 0.06},${py + h * 0.12} ${px},${py} Z`, fill: '#8ea7cf', opacity: 0.28 }, g));
+      if (rim) tops.forEach(([px, py, w, h]) => el('path', { d: `M${px},${py} Q${px - w * 0.12},${py + h * 0.2} ${px - w * 0.2},${py + h * 0.36} Q${px - w * 0.05},${py + h * 0.22} ${px + w * 0.02},${py + h * 0.3} Q${px + w * 0.06},${py + h * 0.12} ${px},${py} Z`, fill: '#dfeaff', opacity: 0.55 }, g));
     };
-    ridge(-40, 640, 900, 'url(#g-mtn1)', true);
-    ridge(200, 380, 620, 'url(#g-mtn2)', false);
+    ridge(250, 430, 760, 'url(#g-mtn1)', true);
+    // quầng sáng vàng sau toà KINGALAN
+    el('ellipse', { cx: 0, cy: 120, rx: 1600, ry: 520, fill: 'url(#g-aura)' }, g);
+    ridge(330, 210, 520, 'url(#g-mtn2)', false);
+    // đèn thành phố xa xa dưới chân núi
+    for (let k = 0; k < 90; k++) el('circle', { cx: -3600 + rnd() * 7200, cy: 330 + rnd() * 50, r: 1.2 + rnd() * 1.6, fill: '#ffd98a', opacity: 0.35 + rnd() * 0.5 }, g);
     // vách đá + thác nước + chùa (góc phải phía sau)
-    el('path', { d: 'M1350,420 L1420,40 L1560,-60 L1760,-20 L1900,120 L1980,420 Z', fill: '#16233a' }, g);
-    el('path', { d: 'M1420,40 L1560,-60 L1760,-20 L1700,30 L1560,0 Z', fill: '#2a3d5e' }, g);
+    el('path', { d: 'M1040,420 L1100,90 L1230,10 L1420,40 L1540,160 L1600,420 Z', fill: '#16233a' }, g);
+    el('path', { d: 'M1100,90 L1230,10 L1420,40 L1360,80 L1230,60 Z', fill: '#2a3d5e' }, g);
     const fall = el('g', { class: 'waterfall' }, g);
-    [[1600, 18], [1648, 14], [1690, 10]].forEach(([x, w]) => el('rect', { x, y: 0, width: w, height: 420, fill: '#cfe9ff', opacity: 0.75 }, fall));
-    el('ellipse', { cx: 1650, cy: 420, rx: 120, ry: 26, fill: '#e6f4ff', opacity: 0.35, filter: 'url(#f-glow)' }, g);
+    [[1270, 18], [1318, 14], [1360, 10]].forEach(([x, w]) => el('rect', { x, y: 60, width: w, height: 360, fill: '#cfe9ff', opacity: 0.75 }, fall));
+    el('ellipse', { cx: 1320, cy: 420, rx: 120, ry: 26, fill: '#e6f4ff', opacity: 0.35, filter: 'url(#f-glow)' }, g);
     // chùa
-    const pg = el('g', { transform: 'translate(1820,-60)' }, g);
+    const pg = el('g', { transform: 'translate(1470,40)' }, g);
     [[0, 70, 46], [-26, 54, 36], [-48, 40, 26]].forEach(([y, w, h]) => {
       el('rect', { x: -w * 0.42, y: y - h * 0.55, width: w * 0.84, height: h * 0.55, fill: '#3a1d14' }, pg);
       el('rect', { x: -w * 0.32, y: y - h * 0.5, width: w * 0.64, height: h * 0.35, fill: '#ffcf6a', opacity: 0.85 }, pg);
@@ -242,13 +248,13 @@
   (function ground() {
     const g = layerBase;
     el('polygon', { points: pts([[0, 0, -0.9], [W, 0, -0.9], [W, D, -0.9], [0, D, -0.9]]), fill: '#000', opacity: 0.5, filter: 'url(#f-soft)', transform: 'translate(0,30)' }, g);
-    box(g, 0, 0, -0.7, W, D, 0.7, '#6b645b', { top: 'url(#g-ground)', left: '#3b3833', right: '#2a2825', solid: false });
+    box(g, 0, 0, -0.7, W, D, 0.7, '#b9a37f', { top: 'url(#g-ground)', left: '#6d5b43', right: '#54452f', solid: false });
     // gạch lát
-    const lines = el('g', { stroke: '#d9cdb8', 'stroke-width': 1, opacity: 0.28 }, g);
+    const lines = el('g', { stroke: '#a8916c', 'stroke-width': 1.2, opacity: 0.35 }, g);
     for (let x = 2; x < W; x += 2) { const [a, b] = iso(x, 0), [c, d] = iso(x, D); el('line', { x1: a, y1: b, x2: c, y2: d }, lines); }
     for (let y = 2; y < D; y += 2) { const [a, b] = iso(0, y), [c, d] = iso(W, y); el('line', { x1: a, y1: b, x2: c, y2: d }, lines); }
     // ánh đèn ấm hắt lên sân
-    [[23, 23, 9], [12, 12, 7], [6, 27, 5], [27, 6, 5], [34, 20, 5], [20, 34, 5], [35, 34, 4]].forEach(([x, y, r]) => {
+    [[23, 23, 12], [12, 12, 7], [6, 27, 6], [27, 6, 6], [34, 20, 6], [20, 34, 6], [35, 34, 5], [16, 30, 4], [30, 16, 4]].forEach(([x, y, r]) => {
       const [cx, cy] = iso(x, y);
       el('ellipse', { cx, cy, rx: r * TW / 2, ry: r * TH / 2, fill: 'url(#g-shine)' }, g);
     });
@@ -555,23 +561,23 @@
     const sg = el('g', { class: 'hq-sign', transform: `translate(${sx},${sy})` }, g);
     el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'url(#g-sign)', stroke: '#e7b64a', 'stroke-width': 6, 'stroke-linejoin': 'round' }, sg);
     el('path', { d: 'M-190,-14 L-190,-160 L0,-278 L190,-160 L190,-14 Z', fill: 'none', stroke: '#e7b64a', 'stroke-width': 1.5, opacity: 0.6 }, sg);
-    el('image', { href: DATA.assets.kaMark, x: -46, y: -262, width: 92, height: 97 }, sg);
-    txt(sg, 0, -108, 'KINGALAN', { 'text-anchor': 'middle', 'font-size': 58, 'font-weight': 800, fill: 'url(#g-gold)', 'letter-spacing': 3 });
-    txt(sg, 0, -66, 'GROUP', { 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#f6d27a', 'letter-spacing': 8 });
-    txt(sg, 0, -26, 'CHANGE OR BE REPLACED.', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#ffffff', 'letter-spacing': 1.5 });
+    el('path', { d: 'M-210,0 L-210,-170 L0,-300 L210,-170 L210,0 Z', fill: 'none', stroke: '#ffcf5a', 'stroke-width': 16, opacity: 0.35, filter: 'url(#f-glow)' }, sg);
+    // logo chính thức KING ALAN GROUP (bản cho nền tối)
+    el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: -128, y: -262, width: 256, height: 251, preserveAspectRatio: 'xMidYMid meet' }, sg);
   })();
 
   // ---- Biển hiệu hai cánh nhà (gắn trên đỉnh tường ngoài, quay vào sân) ----
   (() => {
     const g = drawable(2, 'wing-sign');
     const p = planeX(g, 2.001, 23.5, 5.6);
-    el('rect', { x: 0, y: 0, width: 520, height: 230, rx: 10, fill: '#f6f2ea', stroke: '#e7b64a', 'stroke-width': 8 }, p);
-    txt(p, 260, 112, 'Q.P', { 'text-anchor': 'middle', 'font-size': 110, 'font-weight': 800, fill: '#1a1a1a', 'font-family': 'Georgia, serif' });
-    txt(p, 260, 190, 'Cosmétique', { 'text-anchor': 'middle', 'font-size': 62, 'font-style': 'italic', fill: '#1a1a1a', 'font-family': 'Georgia, serif' });
+    el('rect', { x: -6, y: -6, width: 532, height: 242, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35, filter: 'url(#f-glow)' }, p);
+    el('rect', { x: 0, y: 0, width: 520, height: 230, rx: 10, fill: '#fbf8f2', stroke: '#e7b64a', 'stroke-width': 8 }, p);
+    el('image', { href: DATA.assets.qpLogo, x: 160, y: 14, width: 200, height: 202, preserveAspectRatio: 'xMidYMid meet' }, p);
     const g2 = drawable(2.1, 'wing-sign');
     const p2 = planeY(g2, 26, 2.001, 5.6);
-    el('rect', { x: 0, y: 0, width: 640, height: 200, rx: 10, fill: '#f6f2ea', stroke: '#e7b64a', 'stroke-width': 8 }, p2);
-    txt(p2, 320, 135, 'ALAN Farm®', { 'text-anchor': 'middle', 'font-size': 96, 'font-weight': 800, fill: '#1a1a1a', 'font-family': 'Georgia, serif' });
+    el('rect', { x: -6, y: -6, width: 652, height: 212, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35, filter: 'url(#f-glow)' }, p2);
+    el('rect', { x: 0, y: 0, width: 640, height: 200, rx: 10, fill: '#fbf8f2', stroke: '#e7b64a', 'stroke-width': 8 }, p2);
+    el('image', { href: DATA.assets.farmLogo, x: 40, y: 58, width: 560, height: 82, preserveAspectRatio: 'xMidYMid meet' }, p2);
     // khung đỡ biển
     [[2, 23.5], [2, 18.3]].forEach(([px, py]) => box(g, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
     [[26.1, 2], [32.3, 2]].forEach(([px, py]) => box(g2, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
@@ -711,9 +717,10 @@
     const base = el('g', {}, layerBase);
     // vòng sáng đồng tâm trên nền sân
     const p = planeZ(base, PLAZA.cx - 6.5, PLAZA.cy - 6.5, 0);
-    el('circle', { cx: 650, cy: 650, r: 650, fill: '#d9cdb6', opacity: 0.35 }, p);
+    el('circle', { cx: 650, cy: 650, r: 700, fill: '#ffd27a', opacity: 0.18, filter: 'url(#f-soft)' }, p);
+    el('circle', { cx: 650, cy: 650, r: 650, fill: '#f3e7d0', opacity: 0.75 }, p);
     [640, 520, 400, 260].forEach((rr, k) => {
-      el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 26, opacity: 0.25, filter: 'url(#f-glow)' }, p);
+      el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffb935', 'stroke-width': 34, opacity: 0.45, filter: 'url(#f-glow)' }, p);
       el('circle', { cx: 650, cy: 650, r: rr, fill: 'none', stroke: '#ffe7a3', 'stroke-width': k === 0 ? 8 : 5 }, p);
     });
     // bục cột cờ tròn 3 tầng
@@ -747,14 +754,13 @@
   // ---- Cây, hoa anh đào, đèn lồng, cầu, bậc thềm ----
   [[13.2, 1.2, 1.1], [1.2, 13.5, 1], [16, 13.2, 0.9], [13.3, 16, 0.85], [29.4, 12.2, 0.9], [12.4, 29.4, 0.9], [39, 11.5, 1], [11, 39, 1], [29.6, 30.2, 0.8], [39.2, 33.5, 0.9], [19.6, 39.2, 0.8]].forEach(([x, y, s]) => cherry(drawable(x + y), x, y, s));
   [[28.6, 28.6], [29, 17], [17, 29], [20.2, 30.6], [30.6, 24.5], [16.2, 10.4], [10.4, 16.2]].forEach(([x, y]) => plant(drawable(x + y), x, y, 1.05));
-  [[17.6, 17.6], [28.4, 17.6], [17.6, 28.4], [28.4, 28.4], [23, 16.4], [16.4, 23], [29.6, 23], [23, 29.6], [39.4, 24.5], [24.5, 39.4], [39.4, 39.4], [33.6, 38.6], [38.6, 33.6]].forEach(([x, y]) => { lantern(drawable(x + y), x, y); block(x - 0.15, y - 0.15, x + 0.15, y + 0.15); });
+  [[17.6, 17.6], [28.4, 17.6], [17.6, 28.4], [28.4, 28.4], [23, 16.4], [16.4, 23], [29.6, 23], [23, 29.6], [39.4, 24.5], [24.5, 39.4], [39.4, 39.4], [33.6, 38.6], [38.6, 33.6]].forEach(([x, y]) => { const [gx, gy] = iso(x, y); el('ellipse', { cx: gx, cy: gy, rx: 110, ry: 55, fill: 'url(#g-lamp)' }, layerBase); lantern(drawable(x + y), x, y); block(x - 0.15, y - 0.15, x + 0.15, y + 0.15); });
   (() => { // bậc thềm + bảng KINGALAN GROUP ở mũi trước khuôn viên
     const g = drawable(70);
     for (let k = 0; k < 3; k++) box(g, 33 + k * 0.6, 37.4 + k * 0.6 - 0.6, -0.2 - k * 0.2, 4.6 - k * 0.6, 0.6, 0.2, '#b9b1a3', { top: '#d8d2c6', solid: false });
     const p = planeZ(g, 33.6, 34.4, 0.02);
     el('rect', { x: 0, y: 0, width: 300, height: 120, rx: 10, fill: '#0e0f13', stroke: '#e7b64a', 'stroke-width': 6 }, p);
-    txt(p, 150, 62, 'KINGALAN', { 'text-anchor': 'middle', 'font-size': 52, 'font-weight': 800, fill: '#f6d27a' });
-    txt(p, 150, 100, 'GROUP', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#f6d27a', 'letter-spacing': 6 });
+    el('image', { href: DATA.assets.kgLogo || DATA.assets.kaMark, x: 95, y: 6, width: 110, height: 108, preserveAspectRatio: 'xMidYMid meet' }, p);
   })();
   (() => { // cầu gỗ bên trái
     const g = el('g', {}, layerBase);
@@ -980,10 +986,10 @@
       const [cx, cy] = iso(20, 20);
       return { s, tx: r.width / 2 - cx * s, ty: r.height * 0.45 - cy * s, base: s };
     }
-    const reserveB = 100; // khoảng dành cho thanh dock
-    const s = Math.min(r.width / bw, (r.height - reserveB) / bh) * 1.17;
-    const [cx, cy] = iso(20, 20, 2.2);
-    return { s, tx: r.width / 2 - cx * s, ty: (r.height - reserveB) * 0.5 - cy * s + 12, base: s };
+    // phủ kín khung: khuôn viên chiếm hết bề ngang, phần thừa là trời/núi/hồ (không còn khoảng trống)
+    const s = Math.max(r.width / 2880, r.height / 1700);
+    const [cx] = iso(20, 20);
+    return { s, tx: r.width / 2 - cx * s, ty: 14 + 170 * s, base: s };
   }
   function fit() {
     const p = fitParams();
