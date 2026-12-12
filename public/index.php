@@ -106,6 +106,7 @@ if (!Auth::check()) {
 // ---- Trang trong hệ thống ----
 $user = Auth::user();
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
+AutoSync::afterResponse(); // TikTok Shop + QC tự cập nhật nền mỗi 10 phút khi có người dùng CRM
 
 // ---- Lưu trạng thái mở/đóng nhóm menu trái theo tài khoản ----
 if ($page === 'pref-nav') {
@@ -423,6 +424,7 @@ if ($page === 'tiktok-ads') {
     try {
         $data['accounts'] = TikTokAds::accounts();
         $data['shops'] = TikTokShop::shops();
+        AutoSync::ensureAds($from); // ngày chưa có số liệu => tải từ TikTok, lưu DB
         $data['d'] = TikTokAds::dashboard($from, $to);
     } catch (Throwable $e) {
         $data['error'] = $e->getMessage();

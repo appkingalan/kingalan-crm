@@ -106,10 +106,8 @@ TIKTOK_ADS_SECRET=</pre></li>
                 <?php if ($accounts): ?>
                     <form method="post" action="<?= e(url('tiktok-ads-sync')) ?>" class="tta-sync" data-busy="Đang đồng bộ…">
                         <?= $hidden() ?>
-                        <select name="days" title="Lấy lại số liệu bao nhiêu ngày gần nhất">
-                            <?php foreach ([1 => '1 ngày', 3 => '3 ngày', 7 => '7 ngày', 31 => '31 ngày'] as $v => $l): ?><option value="<?= $v ?>" <?= $v === 3 ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?>
-                        </select>
-                        <button class="btn-ghost sm" type="submit"><?= icon('refresh', 'ico sm') ?> Đồng bộ ngay</button>
+                        <input type="hidden" name="days" value="3">
+                        <button class="btn-ghost sm" type="submit"><?= icon('refresh', 'ico sm') ?> Cập nhật ngay</button>
                     </form>
                 <?php endif; ?>
             </div>
@@ -137,7 +135,7 @@ TIKTOK_ADS_SECRET=</pre></li>
                         </ul>
                     </details>
                 <?php endif; ?>
-                <small class="muted">TikTok cập nhật số quảng cáo chậm khoảng 1–3 giờ.</small>
+                <small class="muted">Tự cập nhật mỗi 10 phút, chọn ngày nào tự tải ngày đó. TikTok cập nhật số quảng cáo chậm khoảng 1–3 giờ.</small>
             </div>
         </section>
 
@@ -149,7 +147,7 @@ TIKTOK_ADS_SECRET=</pre></li>
             $warns[] = '<b>Chưa lấy được tiền về ví từ TikTok Shop</b>: ' . e($d['finError']);
         }
         if ($fc['none'] > 0) {
-            $warns[] = num($fc['none']) . ' đơn chưa có số tiền về ví nên đang tính bằng giá trị đơn (chưa trừ phí sàn, affiliate). Bấm <b>Đồng bộ ngay</b> ở <a class="gold" href="' . e(url('tiktok')) . '">TikTok Shop</a> để lấy.';
+            $warns[] = num($fc['none']) . ' đơn chưa có số tiền về ví nên đang tính bằng giá trị đơn (chưa trừ phí sàn, affiliate). Hệ thống đang tự lấy dần từ TikTok Shop (mỗi 10 phút).';
         }
         if ($d['missingCostCount'] > 0) {
             $miss = array_slice($d['missingCost'], 0, 5, true);
@@ -268,7 +266,7 @@ TIKTOK_ADS_SECRET=</pre></li>
                         </tr>
                     <?php endforeach; ?>
                     <?php if (!$d['campaigns']): ?>
-                        <tr><td colspan="8" class="tta-empty"><?= $accounts ? 'Chưa có chiến dịch GMV Max nào. Bấm "Đồng bộ ngay" để lấy từ TikTok.' : 'Kết nối tài khoản quảng cáo để xem chiến dịch.' ?></td></tr>
+                        <tr><td colspan="8" class="tta-empty"><?= $accounts ? 'Chưa có chiến dịch GMV Max nào. Hệ thống tự lấy từ TikTok mỗi 10 phút.' : 'Kết nối tài khoản quảng cáo để xem chiến dịch.' ?></td></tr>
                     <?php endif; ?>
                     <tr class="tta-none" hidden><td colspan="8" class="tta-empty"><?= $d['campaigns'] && !$d['counts']['all'] ? 'Không có chiến dịch nào tiêu tiền trong khoảng ngày này.' : 'Không có chiến dịch nào khớp bộ lọc.' ?></td></tr>
                     </tbody>

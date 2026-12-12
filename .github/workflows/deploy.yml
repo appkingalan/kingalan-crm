@@ -107,6 +107,12 @@ jobs:
               echo "::warning::Không tìm thấy php/composer trên VPS, KA AI sẽ báo chưa cài thư viện."
             fi
           fi
+          # Tự đồng bộ TikTok Shop + Quảng cáo mỗi 10 phút (crontab của user SSH, không cần sudo / aaPanel).
+          PHPCLI=$(ls -1 /www/server/php/8*/bin/php 2>/dev/null | tail -n 1); PHPCLI=${PHPCLI:-$(command -v php || true)}
+          if [ -n "$PHPCLI" ] && command -v crontab >/dev/null; then
+            { crontab -l 2>/dev/null | grep -v 'bin/tiktok-sync.php'; echo "*/10 * * * * $PHPCLI $APP_DIR/bin/tiktok-sync.php >> $APP_DIR/storage/tiktok-sync.log 2>&1"; } | crontab - \
+              && echo "Cron tự đồng bộ TikTok: đã cài ($PHPCLI, mỗi 10 phút)." || echo "::warning::Không cài được crontab tự đồng bộ TikTok."
+          fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
           rc=$?
