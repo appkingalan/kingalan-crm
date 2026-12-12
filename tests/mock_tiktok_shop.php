@@ -88,6 +88,7 @@ switch ($path) {
         ], 'next_page_token' => '', 'total_count' => 2]);
     case '/affiliate_seller/202412/conversations':
         if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
+        if (($q['only_need_conversation_id'] ?? 'true') !== 'false') { $out(['conversations' => [['id' => 'CV1'], ['id' => 'CV2']], 'has_more' => false]); } // giống TikTok thật
         $out(['conversations' => [
             ['id' => 'CV1', 'unread_count' => 2, 'username' => 'meo.review', 'avatar' => 'http://127.0.0.1:8092/img/av1.png?x-expires=1', 'creator_im_id' => 'IM-MEO'],
             ['id' => 'CV2', 'unread_count' => 0, 'username' => 'beauty.linh', 'avatar' => 'http://127.0.0.1:8092/img/av2.png', 'creator_im_id' => 'IM-LINH'],
