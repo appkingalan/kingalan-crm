@@ -403,6 +403,21 @@ if ($page === 'tiktok-check') {
     exit;
 }
 
+if ($page === 'tiktok-doi-chieu') {
+    if (!Perm::isAdmin()) {
+        deny($shared);
+    }
+    header('Content-Type: text/plain; charset=utf-8');
+    try {
+        foreach (TikTokShop::shops() as $sh) {
+            echo '=== ' . $sh['shop_name'] . "\n" . json_encode(TikTokShop::reconcile((string) $sh['shop_id']), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+        }
+    } catch (Throwable $e) {
+        echo 'Lỗi: ' . $e->getMessage();
+    }
+    exit;
+}
+
 if ($page === 'tiktok-ads-check') {
     if (!Perm::isAdmin()) {
         deny($shared);
