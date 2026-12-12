@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'ai-api', 'tc-han-muc', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'gia-von-quy-cach'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -222,6 +222,21 @@ switch ($page) {
         } catch (Throwable $ex) {
             flash('rec', 'bad|Không lấy được SKU TikTok: ' . $ex->getMessage());
         }
+        redirect(url('ql', ['e' => 'products']));
+
+    // ------------------------------------------------------------ Giá vốn tự tính theo quy cách (gói / hộp...)
+    case 'gia-von-quy-cach':
+        if ($method !== 'POST' || !Perm::isManager()) {
+            deny($shared, 'Chỉ Quản trị / Quản lý được đặt giá vốn theo quy cách.');
+        }
+        $units = [];
+        foreach ((array) ($_POST['unit'] ?? []) as $i => $u) {
+            $units[(string) $u] = (string) ($_POST['unit_cost'][$i] ?? '');
+        }
+        CostRules::save((string) ($_POST['scope'] ?? ''), $units);
+        $r = CostRules::apply();
+        flash('rec', 'ok|Đã lưu quy cách. Điền giá vốn cho ' . $r['updated'] . ' SKU' . ($r['kept'] ? ', giữ nguyên ' . $r['kept'] . ' SKU anh đã nhập tay' : '')
+            . ($r['unknown'] ? '. Chưa đọc được quy cách (nhập tay): ' . implode(', ', array_slice($r['unknown'], 0, 15)) . (count($r['unknown']) > 15 ? '…' : '') : '') . '.');
         redirect(url('ql', ['e' => 'products']));
 
     case 'ql-delete':

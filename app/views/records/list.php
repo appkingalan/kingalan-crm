@@ -17,6 +17,21 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
         . '<a class="btn-ghost" href="' . e(url('huong-dan', ['m' => $def['page'] ?? $def['module']])) . '">' . icon('help', 'ico sm') . 'Hướng dẫn</a>' . data_tag(true) . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
     <?php require __DIR__ . '/_tabs.php'; ?>
+    <?php if ($def['key'] === 'products' && Perm::isManager()): $cr = CostRules::get(); $rows = $cr['units'] + ['' => '']; ?>
+        <details class="panel" style="padding:10px 14px">
+            <summary><b>Giá vốn tự tính theo quy cách</b> <span class="muted">(<?= e(implode(', ', array_map(static fn ($u, $c) => num((int) $c) . 'đ/' . $u, array_keys($cr['units']), $cr['units']))) ?> · combo tự nhân theo số gói/hộp)</span></summary>
+            <form method="post" action="<?= e(url('gia-von-quy-cach')) ?>" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px">
+                <?= csrf_field() ?>
+                <label>Áp dụng cho sản phẩm có chữ<br><input name="scope" value="<?= e($cr['scope']) ?>" placeholder="vd: bông tẩy trang"></label>
+                <?php foreach ($rows as $u => $c): ?>
+                    <label>Đơn vị<br><input name="unit[]" value="<?= e((string) $u) ?>" size="6" placeholder="vd: túi"></label>
+                    <label>Giá vốn / đơn vị<br><input name="unit_cost[]" value="<?= $c !== '' ? e(num((int) $c)) : '' ?>" size="9" inputmode="numeric"></label>
+                <?php endforeach; ?>
+                <button class="btn-gold" type="submit">Lưu &amp; áp dụng</button>
+            </form>
+            <p class="muted" style="margin:8px 0 0">Đọc số gói/hộp từ tên phân loại TikTok (vd "Combo 4 gói" = 4 × giá gói, "1 hộp + 3 gói" = hộp + 3 gói), mã SKU hoặc tên. Chỉ điền ô giá vốn đang trống hoặc do quy tắc này điền; giá anh sửa tay được giữ. Combo lẫn sản phẩm khác (nước tẩy trang, giấy thấm dầu...) để anh nhập tay.</p>
+        </details>
+    <?php endif; ?>
 
     <form class="panel rec-filter" method="get" action="/">
         <input type="hidden" name="p" value="ql"><input type="hidden" name="e" value="<?= e($def['key']) ?>">
