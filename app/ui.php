@@ -389,3 +389,23 @@ function chart_combo(array $labels, array $bars, ?array $line, array $opt = []):
     }
     return $out . '</svg>';
 }
+
+/**
+ * Biểu đồ tương tác (Chart.js, public/assets/js/ka-charts.js): rê chuột xem số, bấm chú thích để bật/tắt đường.
+ * $cfg = cấu hình Chart.js dạng mảng (thêm khoá fmt / views / center, xem ka-charts.js). Thư viện chỉ nạp 1 lần mỗi trang.
+ */
+function ka_chart(string $id, array $cfg, int $height = 300): string
+{
+    static $loaded = false;
+    $out = '';
+    if (!$loaded) {
+        $loaded = true;
+        $out .= '<script src="' . e(asset('js/vendor/chart.umd.min.js')) . '" defer></script><script src="' . e(asset('js/ka-charts.js')) . '" defer></script>';
+    }
+    $json = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_PRESERVE_ZERO_FRACTION);
+    return $out . '<div class="kc" style="height:' . $height . 'px"><canvas id="' . e($id) . '" role="img"></canvas></div>'
+        . '<script type="application/json" data-kc="' . e($id) . '">' . $json . '</script>';
+}
+
+/** Màu thương hiệu cho biểu đồ (thứ tự dùng chung mọi trang). */
+const KA_COLORS = ['#f2c351', '#4c8dff', '#3ecf8e', '#b06bff', '#ff7a59', '#35d0c8', '#9aa6c2'];

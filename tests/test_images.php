@@ -25,7 +25,8 @@ Records::pdo()->prepare('UPDATE ka_products SET image = ? WHERE id = ?')->execut
 ProductImages::apply();
 $ok($p('IMG-2')['image'] === 'products/2026-12/abc_tu-tai.jpg' && $p('IMG-1')['image'] === $p1['image'], 'manual image kept');
 // GMV như Seller Center cho đơn cũ: giá gốc - giảm giá shop
-$t = time() - 3600;
+// Giữ trong hôm nay (không rơi sang hôm qua khi chạy lúc 0h–1h), để phần tự đối chiếu ngày hôm qua bên dưới đúng 2 đơn
+$t = min(time() - 30, max(time() - 3600, strtotime('today') + 1));
 foreach (['G1', 'G2', 'G3'] as $g) {
     $db->prepare("REPLACE INTO tiktok_orders (shop_id, order_id, order_status, total_amount, create_time) VALUES ('IS', ?, 'COMPLETED', 85000, ?)")->execute([$g, $t]);
 }

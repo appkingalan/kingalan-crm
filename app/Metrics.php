@@ -273,7 +273,7 @@ final class Metrics
         $day0 = strtotime($date . ' 00:00:00');
         $isToday = $date === date('Y-m-d');
         $cut = $isToday ? time() - $day0 : 86400; // so hôm qua tới cùng giờ
-        $from = $day0 - 6 * 86400;
+        $from = $day0 - 29 * 86400; // 30 ngày cho biểu đồ xu hướng
         $end = $day0 + 86400;
         $res = [
             'date' => $date, 'isToday' => $isToday, 'shops' => [], 'channels' => [],
@@ -281,7 +281,7 @@ final class Metrics
             'hourT' => array_fill(0, 24, 0.0), 'hourY' => array_fill(0, 24, 0.0), 'hourTo' => array_fill(0, 24, 0), 'hourYo' => array_fill(0, 24, 0),
             'days' => [], 'shopRank' => [], 'skuRank' => [], 'updated' => (int) Settings::get('tt_auto_at', '0'),
         ];
-        for ($i = 0; $i < 7; $i++) { $res['days'][date('Y-m-d', $from + $i * 86400)] = ['rev' => 0.0, 'orders' => 0]; }
+        for ($i = 0; $i < 30; $i++) { $res['days'][date('Y-m-d', $from + $i * 86400)] = ['rev' => 0.0, 'orders' => 0, 'units' => 0]; }
         if (!$pdo) {
             return $res;
         }
@@ -355,7 +355,7 @@ final class Metrics
                     continue;
                 }
                 $d = date('Y-m-d', $t);
-                if (isset($res['days'][$d])) { $res['days'][$d]['rev'] += $v; $res['days'][$d]['orders']++; }
+                if (isset($res['days'][$d])) { $res['days'][$d]['rev'] += $v; $res['days'][$d]['orders']++; $res['days'][$d]['units'] += $u; }
                 $res['shopRank'][$key] ??= ['name' => $res['shops'][$key]['name'] ?? $key, 'channel' => $ch, 'label' => $short, 'rev' => 0.0, 'orders' => 0, 'rev_p' => 0.0, 'orders_p' => 0];
                 $off = $t - $day0;
                 $period = $off >= 0 ? 'T' : ($off >= -86400 ? 'Y' : '');

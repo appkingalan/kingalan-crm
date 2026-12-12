@@ -29,10 +29,8 @@ $T = $lv['today']; $Y = $lv['ysame'];
 $nowH = $isToday ? (int) date('G') : 23;
 $cum = []; $run = 0.0;
 foreach ($lv['hourT'] as $h => $v) { $run += $v; $cum[] = $h <= $nowH ? $run : null; }
-$hours = array_map(static fn ($h) => sprintf('%02d:00', $h), range(0, 23));
-$dLabels = array_map(static fn ($d) => date('d/m', strtotime($d)), array_keys($lv['days']));
 $keep = static fn (array $over): string => url('tong-quan', array_filter(['bh_date' => $bhDate !== date('Y-m-d') ? $bhDate : '', 'bh_pf' => $bhPf, 'bh_shop' => $bhShop, 'bh_brand' => $bhBrand] + $over, static fn ($v) => $v !== ''));
-$colors = ['#f2c351', '#2f80ff', '#46d35a', '#b06bff', '#ff7a59', '#35d0c8'];
+$colors = KA_COLORS;
 $rank = array_values($lv['shopRank']);
 ?>
 <section class="bh" id="ban-hang">
@@ -70,7 +68,11 @@ $rank = array_values($lv['shopRank']);
                 foreach ($rank as $i => $r) { if ($r[$k] > 0) { $seg[] = [$r['label'] . ' ' . $r['name'], $r[$k], $colors[$i % count($colors)]]; } }
                 $topName = $rank && $rank[0][$k] > 0 ? $rank[0]['label'] . ' ' . $rank[0]['name'] : ''; ?>
                 <div class="bh-pane" data-pane="<?= $tab ?>"<?= $tab === 'ord' ? ' hidden' : '' ?>>
-                    <div class="bh-donut"><?= chart_donut($seg ?: [['—', 1, '#2a3550']], $tab === 'rev' ? $vnd($tot) : num($tot), $unit, 190) ?></div>
+                    <?= ka_chart('bh-donut-' . $tab, ['type' => 'doughnut',
+                        'data' => ['labels' => $seg ? array_column($seg, 0) : ['Chưa có đơn'], 'datasets' => [['label' => $tab === 'rev' ? 'Doanh thu' : 'Số đơn', 'fmt' => $tab === 'rev' ? 'vnd' : 'num',
+                            'data' => $seg ? array_column($seg, 1) : [1], 'backgroundColor' => $seg ? array_column($seg, 2) : ['#22304d'], 'borderColor' => '#0b1428', 'borderWidth' => 3, 'hoverOffset' => 6]]],
+                        'center' => ['big' => $tab === 'rev' ? money_short($tot) : num($tot), 'small' => $tab === 'rev' ? 'Doanh thu' : 'Đơn hàng'],
+                        'options' => ['plugins' => ['legend' => ['display' => false]]]], 210) ?>
                     <ol class="bh-rank">
                         <?php foreach ($rank as $i => $r): $share = $tot > 0 ? 100 * $r[$k] / $tot : 0; ?>
                             <li><span class="no">No.<?= $i + 1 ?></span><span class="nm"><i class="pf <?= e($r['channel']) ?>"></i><?= e($r['label'] . ' ' . $r['name']) ?></span>
@@ -105,21 +107,46 @@ $rank = array_values($lv['shopRank']);
                     <span><?= e($prevWord) ?> <?= num($Y['units']) ?> <?= $chg((float) $T['units'], (float) $Y['units']) ?></span>
                 </div>
             </div>
-            <div class="panel bh-chart" data-tabs>
-                <nav class="bh-tabs wide"><button type="button" class="on" data-tab="hrev">Xu hướng bán hàng</button><button type="button" data-tab="hord">Xu hướng đơn hàng</button></nav>
-                <div data-pane="hrev">
-                    <div class="bh-legend"><i class="t"></i>Mỗi giờ <?= $isToday ? 'hôm nay' : 'ngày chọn' ?> <i class="y"></i>Mỗi giờ hôm trước <i class="l"></i>Luỹ kế <?= $isToday ? 'hôm nay' : 'ngày chọn' ?> (trục phải)</div>
-                    <?= chart_combo($hours, [[$lv['hourT'], 'bt'], [$lv['hourY'], 'by']], $cum, ['fmtL' => static fn ($v) => money_short($v), 'ticks' => 7]) ?>
-                </div>
-                <div data-pane="hord" hidden>
-                    <div class="bh-legend"><i class="t"></i>Đơn mỗi giờ <?= $isToday ? 'hôm nay' : 'ngày chọn' ?> <i class="y"></i>Đơn mỗi giờ hôm trước</div>
-                    <?= chart_combo($hours, [[$lv['hourTo'], 'bt'], [$lv['hourYo'], 'by']], null, ['ticks' => 7]) ?>
-                </div>
-            </div>
+            <?php
+            $dayKeys = array_keys($lv['days']);
+            $dayView = static function (int $n) use ($lv, $dayKeys): array {
+                $keys = array_slice($dayKeys, -$n);
+                $rows = array_map(static fn ($k) => $lv['days'][$k], $keys);
+                return ['labels' => array_map(static fn ($d) => date('d/m', strtotime($d)), $keys), 'note' => $n . ' ngày đến ' . date('d/m', strtotime(end($keys))) . ': ' . money_short(array_sum(array_column($rows, 'rev'))) . ' · ' . num(array_sum(array_column($rows, 'orders'))) . ' đơn',
+                    'datasets' => [
+                        ['type' => 'bar', 'label' => 'Doanh thu', 'fmt' => 'vnd', 'yAxisID' => 'y', 'data' => array_map(static fn ($r) => round($r['rev']), $rows), 'backgroundColor' => 'rgba(242,195,81,.85)', 'hoverBackgroundColor' => '#ffd76a', 'maxBarThickness' => 26, 'order' => 2],
+                        ['type' => 'line', 'label' => 'Số đơn', 'fmt' => 'num', 'yAxisID' => 'y1', 'data' => array_column($rows, 'orders'), 'borderColor' => '#3ecf8e', 'backgroundColor' => '#3ecf8e', 'borderWidth' => 2.5, 'pointRadius' => $n <= 7 ? 3 : 0, 'order' => 1],
+                        ['type' => 'line', 'label' => 'Sản phẩm bán ra', 'fmt' => 'num', 'yAxisID' => 'y1', 'data' => array_column($rows, 'units'), 'borderColor' => '#b06bff', 'backgroundColor' => '#b06bff', 'borderWidth' => 2, 'borderDash' => [5, 4], 'hidden' => true, 'order' => 1],
+                    ]];
+            };
+            $tToday = static fn (array $a): array => array_map(static fn ($h, $v) => $h <= $nowH ? $v : null, array_keys($a), $a);
+            $hourView = ['labels' => array_map(static fn ($h) => sprintf('%02dh', $h), range(0, 23)),
+                'note' => ($isToday ? 'Hôm nay đến ' . date('H:i') : date('d/m/Y', strtotime($bhDate))) . ': ' . money_short($T['rev']) . ' · ' . num($T['orders']) . ' đơn',
+                'datasets' => [
+                    ['type' => 'bar', 'label' => $isToday ? 'Doanh thu hôm nay' : 'Doanh thu ngày chọn', 'fmt' => 'vnd', 'yAxisID' => 'y', 'data' => $tToday(array_map('round', $lv['hourT'])), 'backgroundColor' => 'rgba(242,195,81,.9)', 'hoverBackgroundColor' => '#ffd76a', 'maxBarThickness' => 14, 'order' => 3],
+                    ['type' => 'bar', 'label' => 'Doanh thu hôm trước', 'fmt' => 'vnd', 'yAxisID' => 'y', 'data' => array_map('round', $lv['hourY']), 'backgroundColor' => 'rgba(76,141,255,.55)', 'hoverBackgroundColor' => 'rgba(76,141,255,.85)', 'maxBarThickness' => 14, 'order' => 4],
+                    ['type' => 'line', 'label' => $isToday ? 'Đơn hôm nay' : 'Đơn ngày chọn', 'fmt' => 'num', 'yAxisID' => 'y1', 'data' => $tToday($lv['hourTo']), 'borderColor' => '#3ecf8e', 'backgroundColor' => '#3ecf8e', 'borderWidth' => 2.5, 'order' => 1],
+                    ['type' => 'line', 'label' => 'Đơn hôm trước', 'fmt' => 'num', 'yAxisID' => 'y1', 'data' => $lv['hourYo'], 'borderColor' => 'rgba(62,207,142,.45)', 'backgroundColor' => 'rgba(62,207,142,.45)', 'borderWidth' => 2, 'borderDash' => [5, 4], 'order' => 2],
+                    ['type' => 'line', 'label' => 'Luỹ kế doanh thu', 'fmt' => 'vnd', 'yAxisID' => 'y2', 'data' => array_map(static fn ($v) => $v === null ? null : round($v), $cum), 'borderColor' => '#ffffff', 'backgroundColor' => '#ffffff', 'borderWidth' => 2, 'hidden' => true, 'order' => 0],
+                ]];
+            ?>
             <div class="panel bh-chart">
-                <h3 class="bh-sub">Xu hướng bán hàng 7 ngày qua</h3>
-                <div class="bh-legend"><i class="t"></i>Tổng số đơn (trục trái) <i class="l"></i>Doanh thu (trục phải)</div>
-                <?= chart_combo($dLabels, [[array_column($lv['days'], 'orders'), 'bt']], array_column($lv['days'], 'rev'), ['fmtR' => static fn ($v) => money_short($v), 'ticks' => 7]) ?>
+                <header class="bh-head">
+                    <h3><?= icon('chart', 'ico sm') ?> Xu hướng bán hàng &amp; đơn hàng</h3>
+                    <nav class="bh-tabs">
+                        <button type="button" class="on" data-kc-view="bh-trend:hour">Theo giờ</button>
+                        <button type="button" data-kc-view="bh-trend:d7">7 ngày</button>
+                        <button type="button" data-kc-view="bh-trend:d30">30 ngày</button>
+                    </nav>
+                </header>
+                <p class="bh-note"><span data-kc-note="bh-trend"><?= e($hourView['note']) ?></span> · <span class="muted">Bấm vào chú thích để bật / tắt từng đường, rê chuột để xem số.</span></p>
+                <?= ka_chart('bh-trend', ['type' => 'bar', 'views' => ['hour' => $hourView, 'd7' => $dayView(7), 'd30' => $dayView(30)],
+                    'options' => ['scales' => [
+                        'x' => ['ticks' => ['autoSkip' => true]],
+                        'y' => ['position' => 'left', 'beginAtZero' => true, 'fmt' => 'vnd', 'title' => ['text' => 'Doanh thu (đ)']],
+                        'y1' => ['position' => 'right', 'beginAtZero' => true, 'fmt' => 'num', 'grid' => ['display' => false], 'title' => ['text' => 'Số đơn'], 'ticks' => ['precision' => 0]],
+                        'y2' => ['position' => 'right', 'beginAtZero' => true, 'fmt' => 'vnd', 'display' => 'auto', 'grid' => ['display' => false], 'title' => ['text' => 'Luỹ kế']],
+                    ]]], 340) ?>
             </div>
         </div>
 

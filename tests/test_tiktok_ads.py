@@ -48,7 +48,9 @@ ok('Đang lỗ' in r and 'Lãi cao — nên tăng' in r and 'Không chạy QC' i
 ok('1 SKU bán ra chưa có' in r and 'SKU-B' in r,'missing COGS warning')
 ok('16.200.000đ' in r,'budget 600 USD -> VND')
 ok('Serum Hana Heal 20ml' in r and 'Bông tẩy trang Dermapad' in r,'SPU table with titles')
-ok('>8h<' in r and '4,00' in r,'hourly table ROI 400/100')
+import datetime as _dt
+# Bảng theo giờ chỉ hiện tới giờ hiện tại của hôm nay: trước 8h sáng thì dòng 8h chưa có
+ok(('>8h<' in r and '4,00' in r) if _dt.datetime.now().hour >= 8 else ('>8h<' not in r),'hourly table ROI 400/100')
 ok('Đang chạy 2' in r and 'Đang lỗ 1' in r and 'Nên tăng 1' in r and 'Không chạy 1' in r,'filter chip counts (idle hidden)')
 ok(re.search(r'<tr data-f="idle"[^>]*hidden>',r) is not None,'idle campaign row hidden by default')
 ok(not bad(r),'no PHP errors')
@@ -82,7 +84,7 @@ mq=get('?p=ql&e=products&thieu_gia_von=1')
 ok('Đang bán, thiếu giá vốn' in mq and 'checked' in mq and not bad(mq),'missing-cost filter on products list')
 ok('thieu_gia_von=1' in dq,'dashboard warning links to missing-cost filter')
 # Bảng bán hàng trực tiếp trên Tổng quan
-ok('Xếp hạng cửa hàng' in dq and 'Xu hướng bán hàng 7 ngày qua' in dq and 'Xếp hạng SKU theo doanh thu' in dq,'live sales board renders')
+ok('Xếp hạng cửa hàng' in dq and 'data-kc="bh-trend"' in dq and 'Xếp hạng SKU theo doanh thu' in dq,'live sales board renders')
 ok('<strong>1.880.000</strong>' in dq and '<strong>8</strong>' in dq,'live board today revenue + orders (cancelled/unpaid excluded)')
 ok('<b>SKU-A</b>' in dq,'SKU ranking lists SKU-A')
 bq=get('?p=tong-quan&bh_pf=shopee'); ok('<strong>0</strong>' in bq and not bad(bq),'platform filter (Shopee not connected) shows 0')

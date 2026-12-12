@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] && { echo "Có file .env thật ở đây; để an toàn hãy chạy test trong bản sao khác."; exit 1; }
+# Mọi tiến trình test (máy chủ giả, python, PHP CLI) dùng cùng múi giờ với ứng dụng, kẻo sau 0h VN (17h UTC) "hôm nay" lệch nhau.
+export TZ=Asia/Ho_Chi_Minh
+PHPTZ=(-d date.timezone=Asia/Ho_Chi_Minh)
 cat > .env <<ENV
 APP_ENV=local
 DB_HOST=${DB_HOST:-127.0.0.1}
@@ -22,29 +25,29 @@ trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 2>/dev/null || tru
 # Trên GitHub Actions: in lỗi thành chú thích để đọc được từ trang PR.
 report() { [ -n "${GITHUB_ACTIONS:-}" ] || return 0; grep -E "PHP |Uncaught|FAIL|ERR|Error" /tmp/ka_php.log /tmp/ka_test.out 2>/dev/null | tail -n 8 | while read -r l; do echo "::error::${l:0:400}"; done; }
 trap 'echo "::error::Lỗi ở dòng $LINENO: $BASH_COMMAND"; report' ERR
-php -S 127.0.0.1:8080 -t public >/tmp/ka_php.log 2>&1 & SRV=$!
-php -S 127.0.0.1:8091 tests/mock_tiktok_ads.php >/tmp/ka_mock.log 2>&1 & MOCK=$!
-php -S 127.0.0.1:8092 tests/mock_tiktok_shop.php >/tmp/ka_mock2.log 2>&1 & MOCK2=$!
-php -S 127.0.0.1:8093 tests/mock_shopee.php >/tmp/ka_mock3.log 2>&1 & MOCK3=$!
-php -S 127.0.0.1:8094 tests/mock_facebook.php >/tmp/ka_mock4.log 2>&1 & MOCK4=$!
-php -S 127.0.0.1:8095 tests/mock_anthropic.php >/tmp/ka_mock5.log 2>&1 & MOCK5=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8080 -t public >/tmp/ka_php.log 2>&1 & SRV=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8091 tests/mock_tiktok_ads.php >/tmp/ka_mock.log 2>&1 & MOCK=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8092 tests/mock_tiktok_shop.php >/tmp/ka_mock2.log 2>&1 & MOCK2=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8093 tests/mock_shopee.php >/tmp/ka_mock3.log 2>&1 & MOCK3=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8094 tests/mock_facebook.php >/tmp/ka_mock4.log 2>&1 & MOCK4=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8095 tests/mock_anthropic.php >/tmp/ka_mock5.log 2>&1 & MOCK5=$!
 sleep 1
 for f in app/*.php app/views/*.php app/views/*/*.php public/*.php; do php -l "$f" >/dev/null; done
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_business.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_staff.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_cost_rules.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_finance.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_affiliate.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/seed_tiktok.php
+php "${PHPTZ[@]}" tests/test_cost_rules.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_finance.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_affiliate.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/seed_tiktok.php
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_tiktok_ads.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_sp_tiktok.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_shopee.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_shopee.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_shopee_pages.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_cs_inbox.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_ai.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_images.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
-php tests/test_migrate.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_cs_inbox.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_ai.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_images.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_migrate.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 # Hướng dẫn sử dụng trong docs/ phải khớp app/guide.php
-php bin/guide-md.php | diff -q - docs/HUONG-DAN-SU-DUNG.md >/dev/null || { echo "FAIL docs/HUONG-DAN-SU-DUNG.md chưa cập nhật: chạy php bin/guide-md.php > docs/HUONG-DAN-SU-DUNG.md"; exit 1; }
+php "${PHPTZ[@]}" bin/guide-md.php | diff -q - docs/HUONG-DAN-SU-DUNG.md >/dev/null || { echo "FAIL docs/HUONG-DAN-SU-DUNG.md chưa cập nhật: chạy php bin/guide-md.php > docs/HUONG-DAN-SU-DUNG.md"; exit 1; }
 if grep -E "PHP (Fatal|Warning|Notice|Deprecated)" /tmp/ka_php.log | grep -v "on line 0"; then echo "Có lỗi PHP trong log"; exit 1; fi
 echo "TẤT CẢ KIỂM THỬ ĐẠT"
