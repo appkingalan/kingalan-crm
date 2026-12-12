@@ -492,7 +492,20 @@ final class TikTokAds
             if ($filtering) {
                 $params['filtering'] = $filtering;
             }
-            $res = self::call('GET', '/gmv_max/report/get/', $params, $token);
+            try {
+                $res = self::call('GET', '/gmv_max/report/get/', $params, $token);
+            } catch (TikTokAdsError $e) {
+                // TikTok từ chối vài chỉ số ở kiểu báo cáo này: bỏ đúng các chỉ số đó rồi hỏi lại
+                if (!preg_match("/Invalid metric\\(s\\): '\\[([^\\]]+)\\]'/", $e->getMessage(), $mm)) {
+                    throw $e;
+                }
+                $bad = preg_split('/[\\s,]+/', trim($mm[1])) ?: [];
+                $keep = array_values(array_diff($extra, $bad));
+                if (count($keep) === count($extra)) {
+                    throw $e;
+                }
+                return self::report($adv, $token, $storeIds, $dims, $from, $to, $keep, $filtering);
+            }
             array_push($rows, ...($res['list'] ?? []));
             $pages = (int) ($res['page_info']['total_page'] ?? 1);
         } while (++$page <= $pages && $page <= 20);
@@ -1100,16 +1113,32 @@ final class TikTokAds
         $cid = (string) $c['campaign_id'];
         $rows = null;
         $err = null;
-        try {
-            $rows = self::report($adv, $tok, $stores, ['item_group_id', 'item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid]]);
-        } catch (TikTokAdsError $e) {
-            $err = $e;
-        }
-        if ($rows === null && $spuIds) {
-            $rows = [];
-            foreach (array_chunk(array_values(array_unique($spuIds)), 100) as $chunk) {
-                $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid], 'item_group_ids' => $chunk]));
+        // Kiểu chính thức của TikTok: theo video, lọc 1 chiến dịch + danh sách SPU (đủ tên video, tài khoản, trạng thái)
+        if ($spuIds) {
+            try {
+                $rows = [];
+                foreach (array_chunk(array_values(array_unique($spuIds)), 100) as $chunk) {
+                    $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid], 'item_group_ids' => $chunk]));
+                }
+            } catch (TikTokAdsError $e) {
+                $rows = null;
+                $err = $e;
             }
+        }
+        // SPU của từng video (cần khi loại / thêm lại video); không có danh sách SPU thì lấy luôn số theo kiểu này
+        $map = [];
+        try {
+            $pairs = self::report($adv, $tok, $stores, ['item_group_id', 'item_id'], $from, $to, $rows === null ? self::CREATIVE_METRICS : [], ['campaign_ids' => [$cid]]);
+            foreach ($pairs as $r) {
+                $iid = (string) ($r['dimensions']['item_id'] ?? '');
+                $gid = (string) ($r['dimensions']['item_group_id'] ?? '');
+                if ($iid !== '' && $gid !== '') {
+                    $map[$iid][$gid] = true;
+                }
+            }
+            $rows ??= $pairs;
+        } catch (TikTokAdsError $e) {
+            $err ??= $e;
         }
         if ($rows === null) {
             throw $err ?? new TikTokAdsError('Không lấy được danh sách video.');
@@ -1155,10 +1184,13 @@ final class TikTokAds
         }
         $out = [];
         foreach ($v as $x) {
+            if (isset($map[$x['id']])) {
+                $x['spu'] = $map[$x['id']] + $x['spu'];
+            }
             foreach ($x['w'] as $k => $sum) {
                 $x[$k] = $x['wsum'] > 0 ? $sum / $x['wsum'] : 0.0;
             }
-            $x['spu'] = array_keys($x['spu']) ?: array_values($spuIds);
+            $x['spu'] = array_keys($x['spu']) ?: array_keys($map[$x['id']] ?? []) ?: array_values($spuIds);
             unset($x['w'], $x['wsum']);
             $out[] = $x;
         }

@@ -52,7 +52,7 @@ switch ($path) {
             foreach (['1880085452773394' => ['Hana_2610', 258], '1865786474782033' => ['Sp lẻ - 2105', 1], '1824004281170946' => ['Hana Auto 1402', 0]] as $id => [$n, $c]) {
                 $list[] = ['dimensions' => ['campaign_id' => $id], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => '0', 'orders' => '0', 'campaign_name' => $n, 'operation_status' => 'ENABLE']];
             }
-        } elseif ($dims === ['item_group_id'] || $dims === ['item_group_id', 'item_id']) {
+        } elseif ($dims === ['item_group_id'] || $dims === ['item_group_id', 'item_id'] || $dims === ['item_id']) {
             // Chi tiết chiến dịch: theo sản phẩm (tên, ảnh) và theo video
             $cids = json_decode($q['filtering'] ?? '{}', true)['campaign_ids'] ?? [];
             if (count($cids) !== 1) { $out([], 40002, 'Item level report must have at least 1 campaign ID'); }
@@ -63,6 +63,9 @@ switch ($path) {
                     $list[] = ['dimensions' => ['item_group_id' => 'P1'], 'metrics' => ['cost' => '200', 'gross_revenue' => '700', 'orders' => '7', 'product_name' => 'Serum Hana Heal 20ml', 'product_image_url' => '', 'product_status' => 'AVAILABLE']];
                     $list[] = ['dimensions' => ['item_group_id' => 'P2'], 'metrics' => ['cost' => '58', 'gross_revenue' => '80', 'orders' => '1', 'product_name' => '-', 'product_image_url' => '-', 'product_status' => 'AVAILABLE']];
                 } else {
+                    // Giống TikTok thật: kiểu SPU + video không nhận các chỉ số thuộc tính video
+                    $attr = array_intersect($metrics, ['title', 'tt_account_name', 'tt_account_profile_image_url', 'tt_account_authorization_type', 'shop_content_type']);
+                    if ($dims !== ['item_id'] && $attr) { $out([], 40002, "Invalid metric(s): '[" . implode(' ', $attr) . "]'. Please remove those metrics and retry."); }
                     $vid = static fn ($p, $id, $t, $acc, $st, $c, $r, $o, $im, $cl) => ['dimensions' => ['item_group_id' => $p, 'item_id' => $id], 'metrics' => [
                         'title' => $t, 'tt_account_name' => $acc, 'tt_account_profile_image_url' => '', 'tt_account_authorization_type' => 'AFFILIATE', 'shop_content_type' => 'VIDEO',
                         'creative_delivery_status' => $st, 'cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o, 'product_impressions' => (string) $im, 'product_clicks' => (string) $cl,
@@ -73,6 +76,22 @@ switch ($path) {
                     $list[] = $vid('P1', '7400000000000000002', 'Unbox bông tẩy trang', 'qp.official', 'NOT_DELIVERING', 50, 100, 1, 3000, 30);
                     $list[] = $vid('P2', '7400000000000000003', 'Video cũ đã loại', 'qp.official', 'EXCLUDED', 0, 0, 0, 0, 0);
                     $list[] = ['dimensions' => ['item_group_id' => 'P1', 'item_id' => '-1'], 'metrics' => ['shop_content_type' => 'PRODUCT_CARD', 'cost' => '1', 'gross_revenue' => '0', 'orders' => '0']];
+                    if ($dims === ['item_id']) { // theo video: gộp các SPU, kèm tên video
+                        $by = [];
+                        foreach ($list as $row) {
+                            $id = $row['dimensions']['item_id'];
+                            $m = $row['metrics'];
+                            if (isset($by[$id])) {
+                                foreach (['cost', 'gross_revenue', 'orders', 'product_impressions', 'product_clicks'] as $k) { $by[$id]['metrics'][$k] = (string) ((float) $by[$id]['metrics'][$k] + (float) $m[$k]); }
+                            } else {
+                                $by[$id] = ['dimensions' => ['item_id' => $id], 'metrics' => $m + ['product_impressions' => '0', 'product_clicks' => '0']];
+                            }
+                        }
+                        $list = array_values($by);
+                    } else {
+                        foreach ($list as &$row) { $row['metrics'] = array_intersect_key($row['metrics'], array_flip(array_merge($metrics, ['cost', 'gross_revenue', 'orders']))); }
+                        unset($row);
+                    }
                 }
             }
         } elseif (in_array('item_group_id', $dims, true)) {
