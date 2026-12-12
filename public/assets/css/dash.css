@@ -919,3 +919,52 @@ html, body { overflow-x: hidden; }
 .qr-section { margin: 6px 0 0; font-size: 16px; color: var(--gold-2); display: flex; gap: 8px; align-items: center; }
 @media (max-width: 1100px) { .qr-split { grid-template-columns: minmax(0, 1fr); } .qr-list { flex: none; max-height: 480px; } }
 @media (max-width: 600px) { .qr-sales-top { grid-template-columns: minmax(0, 1fr); } .qr-mini { grid-template-columns: 1fr 1fr; } .qr-nums strong { font-size: 28px; } .qr-list li a { grid-template-columns: 78px minmax(0, 1fr); } .qr-when { display: none; } }
+
+/* Chi tiết chiến dịch (giống TikTok Ads Manager) */
+.tta-crumb { margin: 0 0 2px !important; font-size: 12px !important; }
+.tta-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px !important; }
+.tta-meta .pill { font-size: 11px; padding: 1px 8px; }
+.tta-meta b { color: #fff; }
+a.tta-ico { text-decoration: none; }
+.tta-kpis.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tta-two.camp { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); }
+.tta-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tta-forms form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .02); }
+.tta-forms label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.tta-forms .btn-gold, .tta-forms .btn-ghost { justify-content: center; }
+.tta-state { display: flex; align-items: center; height: 34px; }
+.tta-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: -2px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.tta-tabs button { height: 34px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  color: #cfd6e6; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .03); }
+.tta-tabs button b { font-size: 11.5px; padding: 0 7px; border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.tta-tabs button.on { background: var(--gold-grad); color: #1a1205; border-color: transparent; }
+.tta-tabs button.on b { background: rgba(0, 0, 0, .18); }
+.tta-vt { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.tta-vt img, .tta-av { flex: none; width: 38px; height: 38px; border-radius: 10px; object-fit: cover; background: rgba(255, 255, 255, .06); border: 1px solid var(--line-soft); display: grid; place-items: center; color: var(--gold); }
+.tta-vt > div { min-width: 0; }
+.tta-vt a.tta-clip { color: #eef1f7; text-decoration: none; }
+.tta-vt a.tta-clip:hover { color: var(--gold-2); text-decoration: underline; }
+.tta-vid .tta-name, .tta-prod .tta-name { min-width: 240px; max-width: 380px; }
+.tta-ck { width: 30px; text-align: center; }
+.tta-ck input { width: 16px; height: 16px; accent-color: var(--gold); }
+.tta-act { white-space: nowrap; }
+.tta-link { text-decoration: none; }
+.tta-link:hover b { color: var(--gold-2); text-decoration: underline; }
+.tta-sub { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.tta-sub span { display: inline-flex; align-items: center; gap: 3px; }
+.tta-sub .ico.xs { width: 12px; height: 12px; }
+@media (max-width: 1400px) {
+  .tta-kpis.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1280px) {
+  .tta-two.camp { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .tta-kpis.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tta-forms { grid-template-columns: minmax(0, 1fr); }
+  .tta-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .tta-tabs button { flex: none; }
+  .tta-tbl td.tta-ck { grid-column: 1 / -1; text-align: left; }
+  .tta-tbl td.tta-act { grid-column: 1 / -1; }
+  .tta-hist tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -33,7 +33,7 @@
         }
         var info = document.createElement('small');
         info.className = 'muted';
-        info.textContent = shown.length + ' sản phẩm';
+        info.textContent = shown.length + ' ' + (panel.getAttribute('data-unit') || 'sản phẩm');
         pager.appendChild(info);
       }
     }
@@ -93,4 +93,50 @@
     var inp = d.querySelector('input[name=value]');
     if (inp) inp.focus();
   }, true);
+  // Hỏi xác nhận trước khi gửi thay đổi lên TikTok ({v} = giá trị mới, {n} = số video đã chọn)
+  document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+    f.addEventListener('submit', function (ev) {
+      if (f._ok) return;
+      var inp = f.querySelector('input[name=value]:not([type=hidden])');
+      var v = inp ? inp.value.trim() : '';
+      if (f.hasAttribute('data-money') && v) v = (parseInt(v.replace(/\D/g, ''), 10) || 0).toLocaleString('vi-VN');
+      if (!window.confirm(f.getAttribute('data-confirm').replace('{v}', v))) ev.preventDefault();
+    });
+  });
+  // Video: chọn nhiều, loại / thêm lại
+  document.querySelectorAll('form[data-video-form]').forEach(function (f) {
+    var all = f.querySelector('[data-check-all]');
+    var boxes = function () { return Array.prototype.slice.call(f.querySelectorAll('input[name="item[]"]')); };
+    if (all) all.addEventListener('change', function () {
+      boxes().forEach(function (b) { if (!b.closest('tr').hidden) b.checked = all.checked; });
+    });
+    f.querySelectorAll('button[data-bulk]').forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        var n = boxes().filter(function (x) { return x.checked; }).length;
+        if (!n) { ev.preventDefault(); window.alert('Chọn ít nhất 1 video (ô vuông đầu dòng).'); return; }
+        if (!window.confirm(b.getAttribute('data-confirm').replace('{n}', n))) { ev.preventDefault(); return; }
+        f._ok = true;
+      });
+    });
+    f.querySelectorAll('button[data-one]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!window.confirm(b.getAttribute('data-confirm'))) return;
+        boxes().forEach(function (x) { x.checked = x.value === b.getAttribute('data-one'); });
+        f.querySelector('input[type=hidden][name=action]').value = b.getAttribute('data-act');
+        f.querySelectorAll('button[data-bulk]').forEach(function (x) { x.disabled = true; });
+        f._ok = true;
+        f.submit();
+      });
+    });
+  });
+  // Thẻ Video / Sản phẩm / Lịch sử
+  document.querySelectorAll('[data-tta-tabs]').forEach(function (nav) {
+    var root = nav.parentElement;
+    nav.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-tab]');
+      if (!b) return;
+      nav.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      root.querySelectorAll('[data-tab-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-tab-pane') !== b.getAttribute('data-tab'); });
+    });
+  });
 })();

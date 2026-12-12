@@ -330,6 +330,10 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 $q[$k] = $v;
             }
         }
+        $c = preg_replace('/\D/', '', (string) ($_POST['c'] ?? ''));
+        if ($c !== '') {
+            $q['c'] = $c; // đang ở trang chi tiết chiến dịch: quay lại đúng trang đó
+        }
         return url('tiktok-ads', $q);
     };
     if ($method !== 'POST' || !csrf_valid()) {
@@ -341,7 +345,7 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
         redirect(url());
     }
     // Đổi cấu hình / sửa chiến dịch: chỉ quản lý trở lên.
-    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add'], true) && !Perm::isManager()) {
+    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add', 'tiktok-ads-video'], true) && !Perm::isManager()) {
         flash('tiktok-ads', 'bad|Chỉ quản lý / quản trị mới được sửa quảng cáo và cài đặt.');
         redirect($back());
     }
@@ -384,6 +388,27 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                     $value = preg_replace('/\D/', '', $value);
                 }
                 flash('tiktok-ads', 'ok|' . TikTokAds::update($cid, $field, $value));
+                break;
+            case 'tiktok-ads-video':
+                $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
+                $items = [];
+                foreach ((array) ($_POST['item'] ?? []) as $it) {
+                    [$id, $spu] = explode('|', (string) $it, 2) + [1 => ''];
+                    $id = preg_replace('/\D/', '', $id);
+                    if ($id !== '') {
+                        $items[$id] = array_values(array_filter(array_map(static fn ($x) => preg_replace('/[^0-9A-Za-z_-]/', '', $x), explode(',', $spu))));
+                    }
+                }
+                flash('tiktok-ads', 'ok|' . TikTokAds::updateVideos($cid, (string) ($_POST['action'] ?? ''), array_slice($items, 0, 2000, true)));
+                break;
+            case 'tiktok-ads-refresh':
+                set_time_limit(120);
+                $cid = preg_replace('/\D/', '', (string) ($_POST['c'] ?? ''));
+                $f = (string) ($_POST['from'] ?? date('Y-m-d'));
+                $t = (string) ($_POST['to'] ?? date('Y-m-d'));
+                $dd = TikTokAds::campaignDetail($cid, $f, $t, true);
+                $e2 = $dd['videosError'] ?? $dd['productsError'];
+                flash('tiktok-ads', $e2 ? 'bad|' . $e2 : 'ok|Đã lấy số mới nhất từ TikTok.');
                 break;
             case 'tiktok-ads-group':
                 if (!Perm::isManager() && !Perm::can('tmdt')) {
@@ -478,6 +503,19 @@ if ($page === 'tiktok-ads') {
         $data['accounts'] = TikTokAds::accounts();
         $data['shops'] = TikTokShop::shops();
         AutoSync::ensureAds($from); // ngày chưa có số liệu => tải từ TikTok, lưu DB
+        $cid = preg_replace('/\D/', '', (string) ($_GET['c'] ?? ''));
+        if ($cid !== '') {
+            // Trang chi tiết 1 chiến dịch (giống TikTok Ads Manager): biểu đồ, sản phẩm, video, sửa quảng cáo
+            try {
+                $data['cd'] = TikTokAds::campaignDetail($cid, $from, $to);
+            } catch (Throwable $e) {
+                $data['error'] = $e->getMessage();
+                $data['cd'] = null;
+            }
+            $content = view('tiktok-ads-camp', $shared + $data);
+            echo view('layout', $shared + ['title' => ($data['cd']['c']['name'] ?? 'Chiến dịch') . ' · Quảng cáo TikTok', 'active' => 'tiktok-ads', 'content' => $content, 'bodyClass' => 'is-module is-dash']);
+            exit;
+        }
         $data['d'] = TikTokAds::dashboard($from, $to);
     } catch (Throwable $e) {
         $data['error'] = $e->getMessage();

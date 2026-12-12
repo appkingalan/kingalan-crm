@@ -126,6 +126,15 @@ final class TikTokAds
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             KEY idx_c (campaign_id, created_at)
         )' . $t);
+        // Báo cáo chi tiết chiến dịch (sản phẩm, video) đọc thẳng từ TikTok, lưu tạm để mở lại nhanh.
+        $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_ads_cache (
+            k VARCHAR(190) PRIMARY KEY,
+            campaign_id VARCHAR(40) NOT NULL DEFAULT \'\',
+            data MEDIUMTEXT NULL,
+            error TEXT NULL,
+            fetched_at INT UNSIGNED NOT NULL DEFAULT 0,
+            KEY idx_c (campaign_id)
+        )' . $t);
         self::$tablesReady = true;
         return $pdo;
     }
@@ -344,6 +353,10 @@ final class TikTokAds
                 ]);
             }
 
+            if ($camps) { // app đã có quyền sửa GMV Max với mã kết nối hiện tại chưa (đọc chi tiết chiến dịch được = có quyền)
+                Settings::set('tt_ads_write_' . $advertiserId, $infoOk ? '1' : '0');
+            }
+
             // 3) Số liệu theo giờ từng chiến dịch, từng ngày (TikTok cập nhật chậm 1–3 giờ nên lấy lại vài ngày gần nhất).
             $hours = 0;
             $spuRows = 0;
@@ -401,6 +414,7 @@ final class TikTokAds
                 $warn = 'Chưa lấy được số liệu theo sản phẩm: ' . $e->getMessage();
             }
             self::db()->prepare('UPDATE tiktok_ads_accounts SET synced_at = ?, last_error = ? WHERE advertiser_id = ?')->execute([time(), $warn, $advertiserId]);
+            self::refreshVideoCounts($advertiserId);
             return ['campaigns' => count($camps), 'hours' => $hours, 'spu' => $spuRows, 'warn' => $warn];
         } catch (TikTokAdsError $e) {
             $err->execute([$e->getMessage(), $advertiserId]);
@@ -472,7 +486,7 @@ final class TikTokAds
         do {
             $params = [
                 'advertiser_id' => $adv, 'store_ids' => $storeIds, 'dimensions' => $dims,
-                'metrics' => array_merge(['cost', 'gross_revenue', 'orders'], $extra),
+                'metrics' => array_values(array_unique(array_merge(['cost', 'gross_revenue', 'orders'], $extra))),
                 'start_date' => $from, 'end_date' => $to, 'page' => $page, 'page_size' => 1000,
             ];
             if ($filtering) {
@@ -496,7 +510,7 @@ final class TikTokAds
 
     public static function editsToday(string $campaignId): int
     {
-        $st = self::db()->prepare('SELECT COUNT(*) FROM tiktok_ads_edits WHERE campaign_id = ? AND created_at >= CURDATE()');
+        $st = self::db()->prepare("SELECT COUNT(*) FROM tiktok_ads_edits WHERE campaign_id = ? AND created_at >= CURDATE() AND field IN ('budget', 'roas_bid', 'status')");
         $st->execute([$campaignId]);
         return (int) $st->fetchColumn();
     }
@@ -508,7 +522,7 @@ final class TikTokAds
     public static function update(string $campaignId, string $field, string $value): string
     {
         $c = self::campaign($campaignId) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch.');
-        if (self::editsToday($campaignId) >= self::MAX_EDITS_PER_DAY) {
+        if ($field !== 'name' && self::editsToday($campaignId) >= self::MAX_EDITS_PER_DAY) {
             throw new TikTokAdsError('Chiến dịch này đã sửa ' . self::MAX_EDITS_PER_DAY . ' lần hôm nay. Sửa liên tục làm TikTok phải học lại, để mai sửa tiếp.');
         }
         $adv = (string) $c['advertiser_id'];
@@ -540,11 +554,29 @@ final class TikTokAds
                 break;
             case 'status':
                 $to = $value === 'ENABLE' ? 'ENABLE' : 'DISABLE';
-                self::call('POST', '/campaign/status/update/', ['advertiser_id' => $adv, 'campaign_ids' => [$campaignId], 'operation_status' => $to], $token);
+                try {
+                    self::call('POST', '/campaign/status/update/', ['advertiser_id' => $adv, 'campaign_ids' => [$campaignId], 'operation_status' => $to], $token);
+                } catch (TikTokAdsError $e) {
+                    if (str_contains($e->getMessage(), 'cấp quyền')) {
+                        throw new TikTokAdsError('Bật / tắt chiến dịch cần quyền "Ads management > Campaign" (API /campaign/status/update/) mà app King Alan Ads Reporting chưa có. Vào business-api.tiktok.com > My Apps > King Alan Ads Reporting > Scope of permission, tích thêm mục Campaign, gửi duyệt, rồi bấm "Kết nối lại" ở trang này.');
+                    }
+                    throw $e;
+                }
                 $old = (string) $c['operation_status'];
                 self::db()->prepare('UPDATE tiktok_ads_campaigns SET operation_status = ? WHERE campaign_id = ?')->execute([$to, $campaignId]);
                 $msg = ($to === 'ENABLE' ? 'Đã bật lại' : 'Đã tạm dừng') . ' chiến dịch "' . $c['campaign_name'] . '".';
                 $new = $to;
+                break;
+            case 'name':
+                $name = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+                if ($name === '' || mb_strlen($name) > 512) {
+                    throw new TikTokAdsError('Tên chiến dịch không hợp lệ.');
+                }
+                self::call('POST', '/campaign/gmv_max/update/', ['advertiser_id' => $adv, 'campaign_id' => $campaignId, 'campaign_name' => $name], $token);
+                $old = mb_substr((string) $c['campaign_name'], 0, 60);
+                self::db()->prepare('UPDATE tiktok_ads_campaigns SET campaign_name = ? WHERE campaign_id = ?')->execute([mb_substr($name, 0, 255), $campaignId]);
+                $msg = 'Đã đổi tên chiến dịch "' . $c['campaign_name'] . '" thành "' . $name . '".';
+                $new = mb_substr($name, 0, 60);
                 break;
             default:
                 throw new TikTokAdsError('Thao tác không hợp lệ.');
@@ -651,7 +683,7 @@ final class TikTokAds
                 'budget' => $c['budget'] !== null ? (float) $c['budget'] * $r : null, 'roas_bid' => $c['roas_bid'] !== null ? (float) $c['roas_bid'] : null,
                 'items' => json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [],
                 'cost' => 0.0, 'tt_rev' => 0.0, 'tt_orders' => 0, 'groups' => [],
-                'real_rev' => 0.0, 'payout' => 0.0, 'real_orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0, 'edits' => 0,
+                'real_rev' => 0.0, 'payout' => 0.0, 'real_orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0, 'edits' => 0, 'videos' => null,
             ];
         }
         $st = $db->prepare('SELECT campaign_id, advertiser_id, SUM(cost) cost, SUM(revenue) rev, SUM(orders) o FROM tiktok_ads_hourly
@@ -667,7 +699,12 @@ final class TikTokAds
             $camps[$h['campaign_id']]['tt_rev'] = (float) $h['rev'] * $r;
             $camps[$h['campaign_id']]['tt_orders'] = (int) $h['o'];
         }
-        foreach ($db->query("SELECT campaign_id, COUNT(*) n FROM tiktok_ads_edits WHERE created_at >= CURDATE() GROUP BY campaign_id")->fetchAll() as $e) {
+        foreach (self::videoCounts() as $cid => $vc) {
+            if (isset($camps[$cid])) {
+                $camps[$cid]['videos'] = $vc;
+            }
+        }
+        foreach ($db->query("SELECT campaign_id, COUNT(*) n FROM tiktok_ads_edits WHERE created_at >= CURDATE() AND field IN ('budget', 'roas_bid', 'status') GROUP BY campaign_id")->fetchAll() as $e) {
             if (isset($camps[$e['campaign_id']])) {
                 $camps[$e['campaign_id']]['edits'] = (int) $e['n'];
             }
@@ -881,6 +918,7 @@ final class TikTokAds
             'campaigns' => array_values($camps), 'counts' => $counts, 'sum' => $sum, 'spu' => $spu, 'hasSpu' => $hasSpu,
             'hourly' => $hourly, 'groups' => $groups, 'settings' => $set, 'rateError' => $rateError,
             'fin' => $finCount, 'avgRatio' => $avgRatio, 'finError' => $finErr, 'finAt' => $finAt,
+            'writeOk' => array_map(static fn ($a) => self::canWrite((string) $a['advertiser_id']), array_filter(self::accounts(), static fn ($a) => json_decode((string) ($a['stores_json'] ?? ''), true))),
             'shopOrders' => $totalOrders, 'shopCancelled' => $totalCancelled,
             'shop' => self::shopTotals($real, $totalOrders, $totalCancelled, $totalUnpaid, $sum['cost'], $vat),
             'missingCost' => array_slice($missingCost, 0, 20, true), 'missingCostCount' => count($missingCost),
@@ -966,5 +1004,392 @@ final class TikTokAds
         $t['cost'] = $adCost;
         $t['profit'] = $t['payout'] - $t['vat'] - $t['cogs'] - $adCost;
         return $t;
+    }
+
+    // ------------------------------------------------------------------ Chi tiết 1 chiến dịch (giống TikTok Ads Manager)
+
+    /** Thuộc tính + số liệu của 1 video trong chiến dịch GMV Max sản phẩm. */
+    private const CREATIVE_METRICS = ['title', 'tt_account_name', 'tt_account_profile_image_url', 'tt_account_authorization_type', 'shop_content_type',
+        'creative_delivery_status', 'cost', 'orders', 'gross_revenue', 'product_impressions', 'product_clicks', 'ad_click_rate', 'ad_conversion_rate',
+        'ad_video_view_rate_2s', 'ad_video_view_rate_6s', 'ad_video_view_rate_p25', 'ad_video_view_rate_p50', 'ad_video_view_rate_p75', 'ad_video_view_rate_p100'];
+
+    /** Trạng thái video GMV Max => [nhãn, màu pill, có đang chạy không]. */
+    public const VIDEO_STATUS = [
+        'DELIVERING' => ['Đang phân phối', 'ok', true], 'LEARNING' => ['Đang học', 'gold', true], 'IN_QUEUE' => ['Chờ thử', 'info', true],
+        'NOT_DELIVERING' => ['Không phân phối', 'warn', false], 'NOT_DELIVERYING' => ['Không phân phối', 'warn', false],
+        'EXCLUDED' => ['Đã loại khỏi chiến dịch', 'bad', false], 'AUTHORIZATION_NEEDED' => ['Cần ủy quyền', 'warn', false],
+        'UNAVAILABLE' => ['Không dùng được', 'bad', false], 'REJECTED' => ['Bị từ chối', 'bad', false], 'NOT_ACTIVE' => ['Ngừng (cũ, 30 ngày không bán)', 'info', false],
+    ];
+
+    /** Lấy dữ liệu từ bộ nhớ tạm; quá $ttl giây thì gọi $fn lấy mới (lỗi thì giữ số cũ + báo lỗi). */
+    private static function cached(string $key, string $campaignId, int $ttl, callable $fn, bool $force = false): array
+    {
+        $st = self::db()->prepare('SELECT data, error, fetched_at FROM tiktok_ads_cache WHERE k = ?');
+        $st->execute([$key]);
+        $row = $st->fetch() ?: null;
+        $old = $row ? (json_decode((string) $row['data'], true) ?: null) : null;
+        if (!$force && $row && (int) $row['fetched_at'] > time() - $ttl && $old !== null) {
+            return ['data' => $old, 'error' => $row['error'], 'at' => (int) $row['fetched_at']];
+        }
+        $save = self::db()->prepare('REPLACE INTO tiktok_ads_cache (k, campaign_id, data, error, fetched_at) VALUES (?, ?, ?, ?, ?)');
+        try {
+            $data = $fn();
+            $save->execute([$key, $campaignId, json_encode($data, JSON_UNESCAPED_UNICODE), null, time()]);
+            return ['data' => $data, 'error' => null, 'at' => time()];
+        } catch (TikTokAdsError $e) {
+            // Lỗi: giữ số cũ (nếu có) và thử lại sau 5 phút thay vì gọi TikTok mỗi lần mở trang.
+            $save->execute([$key, $campaignId, $old !== null ? json_encode($old, JSON_UNESCAPED_UNICODE) : null, $e->getMessage(), time() - max(0, $ttl - 300)]);
+            return ['data' => $old ?? [], 'error' => $e->getMessage(), 'at' => $row ? (int) $row['fetched_at'] : 0];
+        }
+    }
+
+    private static function storeIdsOf(array $c): array
+    {
+        $acc = self::account((string) $c['advertiser_id']);
+        $ids = array_map('strval', array_keys(json_decode((string) ($acc['stores_json'] ?? ''), true) ?: []));
+        if (!$ids && !empty($c['store_id'])) {
+            $ids = [(string) $c['store_id']];
+        }
+        if (!$ids) {
+            throw new TikTokAdsError('Tài khoản quảng cáo này chưa gắn shop TikTok chạy GMV Max.');
+        }
+        return array_slice($ids, 0, 1);
+    }
+
+    /** Sản phẩm (SPU) trong chiến dịch: chi phí, doanh thu, đơn, ROI + tên, ảnh, trạng thái theo TikTok. */
+    private static function fetchProducts(array $c, string $from, string $to): array
+    {
+        $adv = (string) $c['advertiser_id'];
+        $tok = (string) $c['access_token'];
+        $stores = self::storeIdsOf($c);
+        $filter = ['campaign_ids' => [(string) $c['campaign_id']]];
+        try {
+            $rows = self::report($adv, $tok, $stores, ['item_group_id'], $from, $to, ['product_name', 'product_image_url', 'product_status'], $filter);
+        } catch (TikTokAdsError) {
+            $rows = self::report($adv, $tok, $stores, ['item_group_id'], $from, $to, [], $filter);
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $pid = (string) ($r['dimensions']['item_group_id'] ?? '');
+            $m = $r['metrics'] ?? [];
+            if ($pid === '') {
+                continue;
+            }
+            $out[] = ['id' => $pid, 'name' => self::clean($m['product_name'] ?? ''), 'image' => self::clean($m['product_image_url'] ?? ''),
+                'status' => self::clean($m['product_status'] ?? ''), 'cost' => (float) ($m['cost'] ?? 0), 'rev' => (float) ($m['gross_revenue'] ?? 0),
+                'orders' => (int) ($m['orders'] ?? 0)];
+        }
+        return $out;
+    }
+
+    private static function clean(mixed $v): string
+    {
+        $v = trim((string) $v);
+        return in_array($v, ['-', '-1', '0', 'null'], true) ? '' : $v;
+    }
+
+    /**
+     * Video (bài đăng TikTok) trong chiến dịch: gộp theo item_id, kèm danh sách SPU của video (cần để loại / thêm lại video).
+     * TikTok cho xem theo video khi lọc 1 chiến dịch; thử kiểu SPU + video trước, không được thì lọc theo danh sách SPU.
+     */
+    private static function fetchCreatives(array $c, string $from, string $to, array $spuIds): array
+    {
+        $adv = (string) $c['advertiser_id'];
+        $tok = (string) $c['access_token'];
+        $stores = self::storeIdsOf($c);
+        $cid = (string) $c['campaign_id'];
+        $rows = null;
+        $err = null;
+        try {
+            $rows = self::report($adv, $tok, $stores, ['item_group_id', 'item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid]]);
+        } catch (TikTokAdsError $e) {
+            $err = $e;
+        }
+        if ($rows === null && $spuIds) {
+            $rows = [];
+            foreach (array_chunk(array_values(array_unique($spuIds)), 100) as $chunk) {
+                $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid], 'item_group_ids' => $chunk]));
+            }
+        }
+        if ($rows === null) {
+            throw $err ?? new TikTokAdsError('Không lấy được danh sách video.');
+        }
+        $v = [];
+        foreach ($rows as $r) {
+            $d = $r['dimensions'] ?? [];
+            $m = $r['metrics'] ?? [];
+            $id = (string) ($d['item_id'] ?? $m['item_id'] ?? '');
+            if ($id === '' || $id === '-1' || ($m['shop_content_type'] ?? '') === 'PRODUCT_CARD') {
+                continue; // thẻ sản phẩm không phải video
+            }
+            $impr = (int) ($m['product_impressions'] ?? 0);
+            $clicks = (int) ($m['product_clicks'] ?? 0);
+            $x = &$v[$id];
+            $x ??= ['id' => $id, 'title' => '', 'account' => '', 'avatar' => '', 'auth' => '', 'status' => '', 'spu' => [],
+                'cost' => 0.0, 'rev' => 0.0, 'orders' => 0, 'impr' => 0, 'clicks' => 0, 'w' => [], 'wsum' => 0];
+            $x['title'] = $x['title'] ?: self::clean($m['title'] ?? '');
+            $x['account'] = $x['account'] ?: self::clean($m['tt_account_name'] ?? '');
+            $x['avatar'] = $x['avatar'] ?: self::clean($m['tt_account_profile_image_url'] ?? '');
+            $x['auth'] = $x['auth'] ?: self::clean($m['tt_account_authorization_type'] ?? '');
+            $stt = self::clean($m['creative_delivery_status'] ?? '');
+            // Video gắn nhiều SPU: ưu tiên trạng thái "đang chạy" nhất
+            $rank = static fn (string $s): int => ['DELIVERING' => 9, 'LEARNING' => 8, 'IN_QUEUE' => 7][$s] ?? ($s === '' ? 0 : 1);
+            if ($rank($stt) > $rank($x['status'])) {
+                $x['status'] = $stt;
+            }
+            if (!empty($d['item_group_id'])) {
+                $x['spu'][(string) $d['item_group_id']] = true;
+            }
+            $x['cost'] += (float) ($m['cost'] ?? 0);
+            $x['rev'] += (float) ($m['gross_revenue'] ?? 0);
+            $x['orders'] += (int) ($m['orders'] ?? 0);
+            $x['impr'] += $impr;
+            $x['clicks'] += $clicks;
+            // Tỉ lệ xem video: bình quân theo lượt hiển thị
+            $wt = max(1, $impr);
+            foreach (['ad_click_rate', 'ad_conversion_rate', 'ad_video_view_rate_2s', 'ad_video_view_rate_6s', 'ad_video_view_rate_p25', 'ad_video_view_rate_p50', 'ad_video_view_rate_p75', 'ad_video_view_rate_p100'] as $k) {
+                $x['w'][$k] = ($x['w'][$k] ?? 0) + (float) ($m[$k] ?? 0) * $wt;
+            }
+            $x['wsum'] += $wt;
+            unset($x);
+        }
+        $out = [];
+        foreach ($v as $x) {
+            foreach ($x['w'] as $k => $sum) {
+                $x[$k] = $x['wsum'] > 0 ? $sum / $x['wsum'] : 0.0;
+            }
+            $x['spu'] = array_keys($x['spu']) ?: array_values($spuIds);
+            unset($x['w'], $x['wsum']);
+            $out[] = $x;
+        }
+        usort($out, static fn ($a, $b) => [$b['cost'], $b['rev']] <=> [$a['cost'], $a['rev']]);
+        return $out;
+    }
+
+    /** Đếm video theo trạng thái. @return array{total:int, active:int, by:array<string,int>} */
+    public static function countVideos(array $videos): array
+    {
+        $by = [];
+        $active = 0;
+        foreach ($videos as $x) {
+            $s = (string) ($x['status'] ?? '');
+            $by[$s] = ($by[$s] ?? 0) + 1;
+            $active += (self::VIDEO_STATUS[$s][2] ?? false) ? 1 : 0;
+        }
+        return ['total' => count($videos), 'active' => $active, 'by' => $by];
+    }
+
+    /** Số video của các chiến dịch có tiêu tiền 7 ngày qua (cho bảng danh sách), làm mới tối đa mỗi giờ. */
+    public static function refreshVideoCounts(string $adv, int $max = 12): void
+    {
+        try {
+            $st = self::db()->prepare('SELECT h.campaign_id FROM tiktok_ads_hourly h WHERE h.advertiser_id = ? AND h.stat_hour >= ? GROUP BY h.campaign_id HAVING SUM(h.cost) > 0 ORDER BY SUM(h.cost) DESC');
+            $st->execute([$adv, date('Y-m-d', strtotime('-6 day')) . ' 00:00:00']);
+            $n = 0;
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $cid) {
+                if ($n >= $max) {
+                    break;
+                }
+                $chk = self::db()->prepare('SELECT fetched_at FROM tiktok_ads_cache WHERE k = ?');
+                $chk->execute(['v7:' . $cid]);
+                if ((int) $chk->fetchColumn() > time() - 3600) {
+                    continue;
+                }
+                $n++;
+                self::videosFor((string) $cid, date('Y-m-d', strtotime('-6 day')), date('Y-m-d'));
+            }
+        } catch (Throwable) {
+            // không làm hỏng đồng bộ chính
+        }
+    }
+
+    /** Video của chiến dịch trong khoảng ngày (lưu tạm 20 phút). */
+    public static function videosFor(string $campaignId, string $from, string $to, bool $force = false): array
+    {
+        $c = self::campaign($campaignId) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch.');
+        $key = ($from === date('Y-m-d', strtotime('-6 day')) && $to === date('Y-m-d')) ? 'v7:' . $campaignId : 'v:' . $campaignId . ':' . $from . ':' . $to;
+        $spu = json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [];
+        return self::cached($key, $campaignId, 1200, static fn () => self::fetchCreatives($c, $from, $to, array_map('strval', $spu)), $force);
+    }
+
+    /** Số video (7 ngày) đã lưu cho từng chiến dịch. @return array<string,array{total:int,active:int}> */
+    public static function videoCounts(): array
+    {
+        $out = [];
+        foreach (self::db()->query("SELECT campaign_id, data FROM tiktok_ads_cache WHERE k LIKE 'v7:%'")->fetchAll() as $r) {
+            $v = json_decode((string) $r['data'], true);
+            if (is_array($v)) {
+                $out[(string) $r['campaign_id']] = self::countVideos($v);
+            }
+        }
+        return $out;
+    }
+
+    /** App đã được quyền sửa GMV Max với mã kết nối hiện tại? null = chưa biết. */
+    public static function canWrite(string $adv): ?bool
+    {
+        $v = (string) Settings::get('tt_ads_write_' . $adv, '');
+        return $v === '' ? null : $v === '1';
+    }
+
+    /**
+     * Mọi số liệu cho trang chi tiết chiến dịch trong khoảng ngày [from, to] (tiền đã đổi sang đồng).
+     */
+    public static function campaignDetail(string $campaignId, string $from, string $to, bool $force = false): array
+    {
+        $c = self::campaign($campaignId) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch #' . $campaignId . '.');
+        $rate = self::rateFor((string) $c['currency']);
+        $adv = (string) $c['advertiser_id'];
+        $toNext = date('Y-m-d', strtotime($to . ' +1 day'));
+
+        // Theo ngày (hoặc theo giờ nếu xem 1 ngày) từ số liệu đã đồng bộ
+        $oneDay = $from === $to;
+        $st = self::db()->prepare('SELECT ' . ($oneDay ? 'HOUR(stat_hour)' : 'DATE(stat_hour)') . ' k, SUM(cost) cost, SUM(revenue) rev, SUM(orders) o
+            FROM tiktok_ads_hourly WHERE campaign_id = ? AND stat_hour >= ? AND stat_hour < ? GROUP BY k ORDER BY k');
+        $st->execute([$campaignId, $from . ' 00:00:00', $toNext . ' 00:00:00']);
+        $byKey = [];
+        foreach ($st->fetchAll() as $r) {
+            $byKey[(string) $r['k']] = $r;
+        }
+        $series = ['labels' => [], 'cost' => [], 'rev' => [], 'orders' => [], 'roi' => []];
+        $keys = [];
+        if ($oneDay) {
+            $last = $to === date('Y-m-d') ? (int) date('G') : 23;
+            for ($h = 0; $h <= $last; $h++) {
+                $keys[(string) $h] = sprintf('%02dh', $h);
+            }
+        } else {
+            for ($t = strtotime($from); $t <= strtotime($to); $t += 86400) {
+                $keys[date('Y-m-d', $t)] = date('d/m', $t);
+            }
+        }
+        $tot = ['cost' => 0.0, 'rev' => 0.0, 'orders' => 0];
+        foreach ($keys as $k => $label) {
+            $r = $byKey[$k] ?? null;
+            $cost = $r ? (float) $r['cost'] * $rate : 0.0;
+            $rev = $r ? (float) $r['rev'] * $rate : 0.0;
+            $o = $r ? (int) $r['o'] : 0;
+            $series['labels'][] = $label;
+            $series['cost'][] = round($cost);
+            $series['rev'][] = round($rev);
+            $series['orders'][] = $o;
+            $series['roi'][] = $cost > 0 ? round($rev / $cost, 2) : null;
+        }
+        foreach ($byKey as $r) { // tổng lấy mọi dòng (kể cả giờ TikTok ghi trước giờ máy chủ)
+            $tot['cost'] += (float) $r['cost'] * $rate;
+            $tot['rev'] += (float) $r['rev'] * $rate;
+            $tot['orders'] += (int) $r['o'];
+        }
+
+        // Sản phẩm + video: đọc thẳng TikTok (lưu tạm 20 phút)
+        $prod = self::cached('p:' . $campaignId . ':' . $from . ':' . $to, $campaignId, 1200, static fn () => self::fetchProducts($c, $from, $to), $force);
+        $titles = [];
+        $images = [];
+        if ($prod['data']) {
+            $ids = array_column($prod['data'], 'id');
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            try {
+                $q = self::db()->prepare("SELECT product_id, MAX(title) t, MAX(image_thumb) i FROM tiktok_products WHERE product_id IN ($in) GROUP BY product_id");
+                $q->execute($ids);
+                foreach ($q->fetchAll() as $p) {
+                    $titles[(string) $p['product_id']] = (string) $p['t'];
+                    $images[(string) $p['product_id']] = (string) $p['i'];
+                }
+            } catch (Throwable) {
+            }
+        }
+        $products = [];
+        foreach ($prod['data'] as $p) {
+            $p['name'] = $p['name'] !== '' ? $p['name'] : ($titles[$p['id']] ?? ('Sản phẩm #' . $p['id']));
+            $p['image'] = $p['image'] !== '' ? $p['image'] : (($images[$p['id']] ?? '') !== '' && $images[$p['id']] !== '-' ? $images[$p['id']] : '');
+            $p['cost'] *= $rate;
+            $p['rev'] *= $rate;
+            $p['roi'] = $p['cost'] > 0 ? $p['rev'] / $p['cost'] : null;
+            $p['cpo'] = $p['orders'] > 0 ? $p['cost'] / $p['orders'] : null;
+            $products[] = $p;
+        }
+        usort($products, static fn ($a, $b) => [$b['cost'], $b['rev']] <=> [$a['cost'], $a['rev']]);
+        $spuIds = array_column($products, 'id');
+        $stored = json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [];
+        if (!$stored && $spuIds) {
+            self::db()->prepare('UPDATE tiktok_ads_campaigns SET item_group_ids = ? WHERE campaign_id = ?')->execute([json_encode($spuIds), $campaignId]);
+            $c['item_group_ids'] = json_encode($spuIds);
+        }
+        $vid = ['data' => [], 'error' => null, 'at' => 0];
+        if ($c['promotion_type'] !== 'LIVE_GMV_MAX') {
+            $key = ($from === date('Y-m-d', strtotime('-6 day')) && $to === date('Y-m-d')) ? 'v7:' . $campaignId : 'v:' . $campaignId . ':' . $from . ':' . $to;
+            $allSpu = array_values(array_unique(array_merge(array_map('strval', $stored), $spuIds)));
+            $vid = self::cached($key, $campaignId, 1200, static fn () => self::fetchCreatives($c, $from, $to, $allSpu), $force);
+        }
+        $videos = [];
+        $vt = ['impr' => 0, 'clicks' => 0, 'conv_w' => 0.0];
+        foreach ($vid['data'] as $x) {
+            $x['cost'] *= $rate;
+            $x['rev'] *= $rate;
+            $x['roi'] = $x['cost'] > 0 ? $x['rev'] / $x['cost'] : null;
+            $x['cpo'] = $x['orders'] > 0 ? $x['cost'] / $x['orders'] : null;
+            $x['ctr'] = $x['impr'] > 0 ? $x['clicks'] / $x['impr'] * 100 : null;
+            $vt['impr'] += $x['impr'];
+            $vt['clicks'] += $x['clicks'];
+            $videos[] = $x;
+        }
+
+        $hist = self::db()->prepare('SELECT field, old_value, new_value, username, created_at FROM tiktok_ads_edits WHERE campaign_id = ? ORDER BY id DESC LIMIT 50');
+        $hist->execute([$campaignId]);
+
+        return [
+            'c' => [
+                'id' => $campaignId, 'adv' => $adv, 'name' => (string) $c['campaign_name'], 'type' => (string) $c['promotion_type'],
+                'status' => (string) $c['operation_status'], 'budget' => $c['budget'] !== null ? (float) $c['budget'] * $rate : null,
+                'roas_bid' => $c['roas_bid'] !== null ? (float) $c['roas_bid'] : null, 'currency' => (string) $c['currency'],
+                'edits' => self::editsToday($campaignId),
+            ],
+            'tot' => $tot + ['roi' => $tot['cost'] > 0 ? $tot['rev'] / $tot['cost'] : null, 'cpo' => $tot['orders'] > 0 ? $tot['cost'] / $tot['orders'] : null,
+                'impr' => $vt['impr'], 'clicks' => $vt['clicks'], 'ctr' => $vt['impr'] > 0 ? $vt['clicks'] / $vt['impr'] * 100 : null,
+                'cvr' => $vt['clicks'] > 0 ? $tot['orders'] / $vt['clicks'] * 100 : null],
+            'series' => $series, 'hourly' => $oneDay,
+            'products' => $products, 'productsError' => $prod['error'], 'productsAt' => $prod['at'],
+            'videos' => $videos, 'videosError' => $vid['error'], 'videosAt' => $vid['at'], 'vcount' => self::countVideos($videos),
+            'history' => $hist->fetchAll(), 'canWrite' => self::canWrite($adv),
+        ];
+    }
+
+    /** Loại video khỏi chiến dịch (REMOVE) hoặc thêm lại (ADD). $items = [item_id => [spu...]]. */
+    public static function updateVideos(string $campaignId, string $action, array $items): string
+    {
+        $c = self::campaign($campaignId) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch.');
+        if (!in_array($action, ['REMOVE', 'ADD'], true) || !$items) {
+            throw new TikTokAdsError('Chọn video cần loại / thêm lại.');
+        }
+        $list = [];
+        foreach ($items as $id => $spu) {
+            $row = ['item_id' => (string) $id];
+            if ($c['promotion_type'] !== 'LIVE_GMV_MAX') {
+                $row['spu_id_list'] = array_values(array_map('strval', $spu));
+            }
+            $list[] = $row;
+        }
+        foreach (array_chunk($list, 400) as $chunk) {
+            self::call('POST', '/campaign/gmv_max/creative/update/', ['advertiser_id' => (string) $c['advertiser_id'], 'campaign_id' => $campaignId,
+                'action' => $action, 'item_list' => $chunk], (string) $c['access_token']);
+        }
+        $ids = array_keys($items);
+        $label = count($ids) === 1 ? 'video ' . $ids[0] : count($ids) . ' video';
+        $msg = ($action === 'REMOVE' ? 'Đã loại ' : 'Đã thêm lại ') . $label . ($action === 'REMOVE' ? ' khỏi' : ' vào') . ' chiến dịch "' . $c['campaign_name'] . '". TikTok cập nhật trạng thái sau khoảng 20 phút.';
+        self::db()->prepare('INSERT INTO tiktok_ads_edits (campaign_id, field, old_value, new_value, username) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$campaignId, 'video', $action === 'REMOVE' ? 'Đang dùng' : 'Đã loại', mb_substr(($action === 'REMOVE' ? 'Loại ' : 'Thêm lại ') . $label, 0, 60), Perm::me()['username'] ?? '']);
+        Records::log('Sửa video quảng cáo TikTok', 'tiktok_ads', 0, $msg);
+        // Đánh dấu trạng thái mới ngay trong bộ nhớ tạm để trang hiện đúng trước khi TikTok cập nhật.
+        foreach (self::db()->query('SELECT k, data FROM tiktok_ads_cache WHERE campaign_id = ' . self::db()->quote($campaignId) . " AND k LIKE 'v%'")->fetchAll() as $r) {
+            $v = json_decode((string) $r['data'], true) ?: [];
+            foreach ($v as &$x) {
+                if (isset($items[$x['id']])) {
+                    $x['status'] = $action === 'REMOVE' ? 'EXCLUDED' : 'IN_QUEUE';
+                }
+            }
+            unset($x);
+            self::db()->prepare('UPDATE tiktok_ads_cache SET data = ? WHERE k = ?')->execute([json_encode($v, JSON_UNESCAPED_UNICODE), $r['k']]);
+        }
+        return $msg;
     }
 }
