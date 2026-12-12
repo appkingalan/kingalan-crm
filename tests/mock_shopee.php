@@ -1,0 +1,84 @@
+<?php
+// Máy chủ Shopee Open Platform giả cho kiểm thử: kiểm tra chữ ký, trả dữ liệu mẫu. Chạy: php -S 127.0.0.1:8093 tests/mock_shopee.php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+parse_str($_SERVER['QUERY_STRING'] ?? '', $q);
+$base = '12345' . $path . ($q['timestamp'] ?? '') . ($q['access_token'] ?? '') . ($q['shop_id'] ?? '');
+header('Content-Type: application/json');
+$out = static function (array $r): never { echo json_encode(['error' => '', 'message' => '', 'request_id' => 'r'] + $r); exit; };
+if (!hash_equals(hash_hmac('sha256', $base, 'testkey'), (string) ($q['sign'] ?? ''))) {
+    echo json_encode(['error' => 'error_sign', 'message' => 'Wrong sign']);
+    exit;
+}
+$body = json_decode((string) file_get_contents('php://input'), true) ?: [];
+file_put_contents('/tmp/ka_mock_shopee.log', $path . ' ' . ($_SERVER['QUERY_STRING'] ?? '') . ' ' . json_encode($body) . "\n", FILE_APPEND);
+$t = strtotime('today 09:30');
+$item = static fn ($iid, $mid, $name, $model, $sku, $qty, $price) => ['item_id' => $iid, 'model_id' => $mid, 'item_name' => $name, 'model_name' => $model,
+    'model_sku' => $sku, 'item_sku' => '', 'model_quantity_purchased' => $qty, 'model_discounted_price' => $price];
+$orders = [
+    'SO1' => ['COMPLETED', [$item(101, 1011, 'Bông tẩy trang Q.P', 'Combo 2 hộp', 'QP-BONG-2H', 1, 80000)]],
+    'SO2' => ['COMPLETED', [$item(101, 1011, 'Bông tẩy trang Q.P', 'Combo 2 hộp', 'QP-BONG-2H', 1, 80000)]],
+    'SO3' => ['READY_TO_SHIP', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 1, 200000)]],
+    'SO4' => ['CANCELLED', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 1, 200000)]],
+];
+switch ($path) {
+    case '/api/v2/auth/access_token/get':
+        $out(['access_token' => 'new-tok', 'refresh_token' => 'new-ref', 'expire_in' => 14400]);
+    case '/api/v2/order/get_order_list':
+        $out(['response' => ['order_list' => array_map(static fn ($sn) => ['order_sn' => $sn], array_keys($orders)), 'more' => false, 'next_cursor' => '']]);
+    case '/api/v2/order/get_order_detail':
+        $list = [];
+        foreach (explode(',', (string) $q['order_sn_list']) as $sn) {
+            [$st, $items] = $orders[$sn];
+            $list[] = ['order_sn' => $sn, 'order_status' => $st, 'currency' => 'VND', 'buyer_username' => 'khach_' . $sn, 'create_time' => $t, 'update_time' => $t,
+                'pay_time' => $t, 'shipping_carrier' => 'SPX', 'item_list' => $items,
+                'total_amount' => array_sum(array_map(static fn ($i) => $i['model_discounted_price'] * $i['model_quantity_purchased'], $items))];
+        }
+        $out(['response' => ['order_list' => $list]]);
+    case '/api/v2/product/get_item_list':
+        $out(['response' => ['item' => [['item_id' => 101], ['item_id' => 102]], 'has_next_page' => false, 'total_count' => 2]]);
+    case '/api/v2/product/get_item_base_info':
+        $out(['response' => ['item_list' => [
+            ['item_id' => 101, 'item_name' => 'Bông tẩy trang Q.P Cosmétique', 'item_status' => 'NORMAL', 'has_model' => true, 'update_time' => $t],
+            ['item_id' => 102, 'item_name' => 'Serum Hana', 'item_sku' => 'SP-HANA', 'item_status' => 'NORMAL', 'has_model' => false, 'update_time' => $t,
+                'price_info' => [['current_price' => 200000, 'currency' => 'VND']], 'stock_info_v2' => ['summary_info' => ['total_available_stock' => 7]]],
+        ]]]);
+    case '/api/v2/product/get_model_list':
+        $out(['response' => ['tier_variation' => [['name' => 'Loại', 'option_list' => [['option' => '1 hộp'], ['option' => 'Combo 2 hộp']]]],
+            'model' => [
+                ['model_id' => 1010, 'model_sku' => 'QP-BONG-1H', 'tier_index' => [0], 'price_info' => [['current_price' => 45000]], 'stock_info_v2' => ['summary_info' => ['total_available_stock' => 50]]],
+                ['model_id' => 1011, 'model_sku' => 'QP-BONG-2H', 'tier_index' => [1], 'price_info' => [['current_price' => 80000]], 'stock_info_v2' => ['summary_info' => ['total_available_stock' => 3]]],
+            ]]]);
+    case '/api/v2/payment/get_escrow_detail_batch':
+        $rows = [];
+        foreach ($body['order_sn_list'] ?? [] as $sn) {
+            $rows[] = ['escrow_detail' => ['order_sn' => $sn, 'order_income' => [
+                'escrow_amount' => $sn === 'SO3' ? 150000 : 60000, 'buyer_total_amount' => $sn === 'SO3' ? 200000 : 80000,
+                'commission_fee' => 8000, 'service_fee' => 4000, 'seller_transaction_fee' => 3000, 'order_ams_commission_fee' => 5000,
+                'actual_shipping_fee' => 30000, 'shopee_shipping_rebate' => 20000, 'buyer_paid_shipping_fee' => 10000]]];
+        }
+        $out(['response' => $rows]);
+    case '/api/v2/ads/get_product_level_campaign_id_list':
+        $out(['response' => ['shop_id' => 777, 'has_next_page' => false, 'campaign_list' => [['ad_type' => 'auto', 'campaign_id' => 9001], ['ad_type' => 'manual', 'campaign_id' => 9002], ['ad_type' => 'manual', 'campaign_id' => 9003]]]]);
+    case '/api/v2/ads/get_product_level_campaign_setting_info':
+        $out(['response' => ['shop_id' => 777, 'campaign_list' => [
+            ['campaign_id' => 9001, 'common_info' => ['ad_type' => 'auto', 'ad_name' => 'QC Bông combo', 'campaign_status' => 'ongoing', 'bidding_method' => 'auto', 'campaign_budget' => 500000, 'item_id_list' => [101]], 'auto_bidding_info' => ['roas_target' => 6]],
+            ['campaign_id' => 9002, 'common_info' => ['ad_type' => 'manual', 'ad_name' => 'QC Serum Hana', 'campaign_status' => 'ongoing', 'bidding_method' => 'manual', 'campaign_budget' => 300000, 'item_id_list' => [102]]],
+            ['campaign_id' => 9003, 'common_info' => ['ad_type' => 'manual', 'ad_name' => 'QC cũ đã dừng', 'campaign_status' => 'paused', 'campaign_budget' => 0, 'item_id_list' => [102]]],
+        ]]]);
+    case '/api/v2/ads/get_product_campaign_daily_performance':
+        $d = date('d-m-Y');
+        $out(['response' => [['shop_id' => 777, 'campaign_list' => [
+            ['campaign_id' => 9001, 'metrics_list' => [['date' => $d, 'expense' => 20000, 'broad_gmv' => 240000, 'broad_order' => 3]]],
+            ['campaign_id' => 9002, 'metrics_list' => [['date' => $d, 'expense' => 150000, 'broad_gmv' => 200000, 'broad_order' => 1]]],
+        ]]]]);
+    case '/api/v2/ads/get_product_campaign_hourly_performance':
+        $isToday = ($q['performance_date'] ?? '') === date('d-m-Y');
+        $out(['response' => [['shop_id' => 777, 'campaign_list' => $isToday ? [
+            ['campaign_id' => 9001, 'metrics_list' => [['hour' => 9, 'expense' => 20000, 'broad_gmv' => 240000, 'broad_order' => 3]]],
+            ['campaign_id' => 9002, 'metrics_list' => [['hour' => 9, 'expense' => 150000, 'broad_gmv' => 200000, 'broad_order' => 1]]],
+        ] : []]]]);
+    case '/api/v2/ads/edit_auto_product_ads':
+    case '/api/v2/ads/edit_manual_product_ads':
+        $out(['response' => [['campaign_id' => $body['campaign_id'] ?? 0]]]);
+}
+echo json_encode(['error' => 'not_found', 'message' => $path]);
