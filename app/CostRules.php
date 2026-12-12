@@ -75,7 +75,7 @@ final class CostRules
             }
         }
         // Mã SKU: QP_COMBO3HOP / QPBTT-CBHOP => "3 hop", "hop"
-        $skuText = preg_replace(['/[_\-]+/', '/(\d)([a-z])/i', '/([a-z])(\d)/i'], [' ', '$1 $2', '$1 $2'], $sku);
+        $skuText = preg_replace(['/[_\-]+/', '/x(?=\d)/i', '/(\d)([a-z])/i', '/([a-z])(\d)/i'], [' ', ' x ', '$1 $2', '$1 $2'], $sku);
         foreach ([[$variant, false], [(string) $skuText, false], [$multi ? '' : $name, true]] as [$src, $strict]) {
             if (trim($src) === '') {
                 continue;
@@ -111,6 +111,26 @@ final class CostRules
         } catch (Throwable) {
         }
         return $map;
+    }
+
+    /** Các SKU trong phạm vi: mã, tên, phân loại TikTok, giá tự tính (null = chưa đọc được), giá vốn hiện tại. */
+    public static function preview(): array
+    {
+        $pdo = Records::pdo();
+        $rules = self::get();
+        $var = self::variants($pdo);
+        $rows = [];
+        foreach ($pdo->query('SELECT id, sku, name, cost, tiktok_sku FROM ka_products ORDER BY name, sku')->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            $code = (string) ($p['tiktok_sku'] ?: $p['sku']);
+            $v = $var[mb_strtolower(trim($code))] ?? '';
+            if ($rules['scope'] !== '' && !str_contains(self::ascii($p['name'] . ' ' . $v), self::ascii($rules['scope']))) {
+                continue;
+            }
+            $rows[] = ['id' => (int) $p['id'], 'sku' => (string) $p['sku'], 'name' => (string) $p['name'], 'variant' => $v,
+                'auto' => self::compute((string) $p['name'], $v, $code, $rules, str_ends_with((string) $p['name'], ' – ' . $code)),
+                'cost' => $p['cost'] === null ? null : (int) $p['cost']];
+        }
+        return $rows;
     }
 
     /** @return array{updated: int, kept: int, unknown: list<string>} */

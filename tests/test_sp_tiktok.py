@@ -33,7 +33,7 @@ def cost_of(q):
     f=get('?p=ql&e=products&id='+(m.group(1) if m else '0')); m=re.search(r'name="cost"[^>]*value="([^"]*)"',f); return m.group(1) if m else None
 ok(cost_of('BTT-G1')=='13.000' and cost_of('BTT-C4')=='52.000','auto cost: 1 gói from order item model, combo 4 gói x13k')
 ok(cost_of('SRM-100')=='','non-cotton product left empty')
-h=get('?p=ql&e=products'); ok('Giá vốn tự tính theo quy cách' in h,'cost rule panel')
+h=get('?p=ql&e=products'); ok('Giá vốn tự tính theo quy cách' in h and 'Phân loại TikTok' in h and 'Combo 4 gói' in h,'cost rule panel with preview')
 r,u=post('?p=gia-von-quy-cach',{'scope':'bông tẩy trang','unit[]':['gói','hộp',''],'unit_cost[]':['15.000','23.000','']},h)
 ok('Điền giá vốn cho 2 SKU' in r and cost_of('BTT-C4')=='60.000','new unit cost re-applied to auto-filled SKUs')
 # giá sửa tay được giữ
