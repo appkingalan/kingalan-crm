@@ -69,6 +69,23 @@ try { TikTokCreators::review('AF', 'SA1', false, ''); $ok(false, 'reject needs r
 TikTokCreators::review('AF', 'SA1', true);
 $ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() === 'AWAITING_SHIPMENT', 'approve sample');
 
+// Danh sách creator đang hợp tác (trang ?p=hoa-hong)
+$cl = TikTokAffiliate::collabs(strtotime('today') - 29 * 86400, time() + 60);
+$byU = array_column($cl['rows'], null, 'creator');
+$bl = $byU['beauty.linh'] ?? null;
+$ok($cl['all'] === 2 && $bl && (float) $bl['gmv'] === 339000.0 && (float) $bl['comm'] === round(240000 * 0.155) + 20000.0 && (float) $bl['paid'] === 20000.0
+    && abs((float) $bl['rate'] - 15.5) < 0.01 && $bl['state'] === 'ban' && (int) $bl['orders'] === 2 && $bl['days'] >= 1, 'collab list: rate, commission, paid, GMV, state');
+$mr = $byU['meo.review'] ?? null;
+$ok($mr && (int) $mr['ret'] === 1 && (float) $mr['gmv'] === 0.0 && (int) $mr['samples'] === 1, 'collab list: returned order not counted, approved sample counted');
+$ok(TikTokAffiliate::collabs(0, time() + 60, 'meo')['total'] === 1 && TikTokAffiliate::collabs(0, time() + 60, '', 'ban')['total'] === 2
+    && TikTokAffiliate::collabs(0, time() + 60, '', '', 'creator', 'asc')['rows'][0]['creator'] === 'beauty.linh', 'collab list: search / status / sort');
+$ok(TikTokAffiliate::duration(45) === '1 tháng 15 ngày' && TikTokAffiliate::duration(7) === '7 ngày' && TikTokAffiliate::duration(400) === '1 năm 1 tháng', 'duration text');
+$_GET = ['p' => 'hoa-hong'];
+$info = ['tables' => [['cols' => ['KOL/KOC'], 'rows' => [['Booking X']], 'links' => [], 'empty' => '']], 'period' => ['key' => '90', 'label' => '90 ngày']];
+ob_start(); (static function () use ($info) { $user = []; include __DIR__ . '/../app/views/pages/hoa-hong.php'; })(); $html = (string) ob_get_clean();
+$ok(str_contains($html, 'Creator đang hợp tác') && str_contains($html, '@beauty.linh') && str_contains($html, '15,5%') && str_contains($html, '57.200 đ')
+    && str_contains($html, 'Đang bán') && str_contains($html, 'Booking X') && !str_contains($html, 'Chưa đọc được dữ liệu'), 'page hoa-hong shows collab list + bookings');
+
 // Trang ?p=kol-koc hiển thị số thật (render view trực tiếp, trong hàm riêng để không đè biến của test)
 $render = static function (array $get): string {
     $_GET = $get;
