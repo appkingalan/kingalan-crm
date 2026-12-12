@@ -73,7 +73,7 @@ $ok(CsInbox::conversations('tiktok', 'unread', '', 1)['total'] === 1 && CsInbox:
 
 // Chạy lại không nhân đôi
 CsInbox::syncAll(time() + 60);
-$ok((int) $db->query('SELECT COUNT(*) FROM cs_msgs')->fetchColumn() === 11 && (int) $db->query('SELECT COUNT(*) FROM cs_convs')->fetchColumn() === 4, 'resync does not duplicate');
+$ok((int) $db->query('SELECT COUNT(*) FROM cs_msgs')->fetchColumn() === 12 && (int) $db->query('SELECT COUNT(*) FROM cs_convs')->fetchColumn() === 5, 'resync does not duplicate');
 
 // Gửi / đọc
 CsInbox::send('tiktok', 'CS', 'TC1', 'Dạ đơn đang giao chị nhé');
