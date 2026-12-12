@@ -99,8 +99,13 @@ r,u=post('?p=ql-save',{'e':'products','id':'0','sku':'AF-GR150','name':'Granola 
 h=get('?p=thuong-hieu'); ok('Serum Q.P 30ml' in h and '9 tr' in h and 'Dữ liệu mẫu' not in h,'brand page real top products')
 h=get('?p=thuong-hieu&tab=phat-trien'); ok('Granola ALAN Farm 150g' in h and '15/01/2027' in h,'brand page dev products')
 h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' not in h and 'AF-GR150' in get('?p=thuong-hieu&tab=sku&tt=all'),'brand page sku list')
-for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan']:
-    h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h,'no sample data on '+p)
+for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan','nhan-su','marketing','cai-dat','danh-ba','du-an','cong-viec','kinh-doanh','tai-chinh','phe-duyet','ho-tro','noi-dung','kol-koc','cskh']:
+    h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h and 'Sắp có' not in h,'no sample data on '+p)
+# Tuyển dụng: vị trí mở hiện trên trang Nhân sự
+r,u=post('?p=ql-save',{'e':'recruitments','id':'0','position':'Nhân sự livestream','quantity':'3','hired':'1','status':'Phỏng vấn'})
+ok('Đã lưu' in r,'recruitment saved')
+h=get('?p=nhan-su'); ok('Nhân sự livestream (1/3)' in h and 'Cơ cấu nhân sự' in h and '320' not in h.split('Cơ cấu nhân sự')[1][:3000],'HR page real recruitment + structure')
+h=get('?p=marketing'); ok('Google/YouTube' not in h and '620 tr' not in h,'marketing page no sample channels')
 # Giai đoạn 2: 7 mục "Sắp có" giờ chạy thật
 r,u=post('?p=ql-save',{'e':'prompts','id':'0','title':'Kịch bản live 60 phút','category':'Nội dung & video','content':'Viết kịch bản livestream 60 phút cho [tên sản phẩm]'})
 ok('Gửi cho KA AI' in r and 'Viết kịch bản livestream' in r,'prompt saved + send to AI')

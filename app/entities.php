@@ -306,6 +306,23 @@ return [
         'virtual' => ['rate' => ['label' => 'Hoàn thành', 'type' => 'percent', 'sql' => 'ROUND(100 * t.actual / NULLIF(t.target,0))']],
     ],
 
+    'recruitments' => [
+        'title' => 'Tuyển dụng', 'one' => 'vị trí tuyển dụng', 'icon' => 'user-plus', 'module' => 'nhan-su', 'page' => 'nhan-su', 'label' => 'position',
+        'fields' => [
+            'position' => $f('Vị trí cần tuyển', 'text', ['required' => true]),
+            'department_id' => $f('Phòng ban', 'ref', ['ref' => 'departments']),
+            'quantity' => $f('Số lượng', 'number', ['default' => 1]),
+            'hired' => $f('Đã tuyển được', 'number', ['default' => 0]),
+            'status' => $f('Trạng thái', 'select', ['options' => ['Chờ CEO duyệt', 'Đang nhận hồ sơ', 'Phỏng vấn', 'Đã tuyển đủ', 'Tạm dừng'], 'default' => 'Chờ CEO duyệt']),
+            'deadline' => $f('Hạn tuyển', 'date'),
+            'salary_range' => $f('Mức lương dự kiến', 'text', ['hint' => 'VD: 8-12 triệu']),
+            'owner' => $f('Người phụ trách', 'user', ['default' => '@me']),
+            'description' => $f('Mô tả công việc, yêu cầu', 'textarea'),
+        ],
+        'list' => ['position', 'department_id', 'quantity', 'hired', 'deadline', 'status'], 'order' => "FIELD(status,'Phỏng vấn','Đang nhận hồ sơ','Chờ CEO duyệt','Tạm dừng','Đã tuyển đủ'), deadline ASC",
+        'filters' => ['status', 'department_id'], 'search' => ['position', 'description'],
+    ],
+
     // ---------------- Marketing ----------------
     'campaigns' => [
         'title' => 'Chiến dịch Marketing', 'one' => 'chiến dịch', 'icon' => 'megaphone', 'module' => 'marketing', 'page' => 'marketing', 'label' => 'name',

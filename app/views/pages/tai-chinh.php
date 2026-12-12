@@ -1,4 +1,4 @@
-<?php /** @var array $info @var array $user */ $c = $info['chart']; ?>
+<?php /** @var array $info @var array $user */ $c = $info['chart'] ?? ['title' => 'Thu chi theo tháng', 'labels' => [], 'values' => []]; ?>
 <div class="dash">
     <?= hero_deco('wallet', 'Tài chính & Kế toán', 'Dòng tiền · Thu chi · Công nợ · Báo cáo tài chính', hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['wallet', 'trending', 'coins', 'shield']) ?>

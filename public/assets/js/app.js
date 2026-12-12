@@ -32,8 +32,6 @@
   $$('[data-toggle-sidebar]').forEach((b) => b.addEventListener('click', () => document.body.classList.toggle('sidebar-open')));
 
   // ---- Nút chức năng chưa nối dữ liệu ----
-  $$('[data-demo]').forEach((b) => b.addEventListener('click', () => toast(`"${b.dataset.demo}" sẽ hoạt động khi nối cơ sở dữ liệu (bản tiếp theo).`)));
-  $$('[data-demo-form]').forEach((f) => f.addEventListener('submit', (e) => { e.preventDefault(); toast(f.dataset.demoForm); f.reset(); }));
 
   // ---- Đóng / mở widget lịch ----
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => {
