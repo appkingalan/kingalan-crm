@@ -25,7 +25,6 @@ return [
         'Điều hành' => [
             ['page' => 'tong-quan', 'label' => 'Tổng quan', 'icon' => 'home', 'sub' => [
                 ['label' => 'Dashboard CEO', 'page' => 'tong-quan'],
-                ['label' => 'Dashboard CFO', 'page' => 'tai-chinh'],
                 ['label' => 'Báo cáo nhanh', 'page' => 'bao-cao'],
             ]],
             ['page' => 'ka-ai', 'label' => 'Trung tâm KA AI', 'icon' => 'brain', 'sub' => [
