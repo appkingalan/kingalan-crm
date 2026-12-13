@@ -107,6 +107,10 @@ final class AutoSync
                 // Số video của chiến dịch (cho bảng danh sách): ít chiến dịch mỗi lượt, có giới hạn thời gian
                 foreach (TikTokAds::accounts() as $acc) {
                     if (time() < $deadline - 40 && json_decode((string) ($acc['stores_json'] ?? ''), true)) {
+                        // Trang chi tiết các chiến dịch đang chạy hôm nay: lấy sẵn để mở là có số ngay
+                        TikTokAds::prewarm((string) $acc['advertiser_id'], min(90, $deadline - time() - 40));
+                    }
+                    if (time() < $deadline - 40 && json_decode((string) ($acc['stores_json'] ?? ''), true)) {
                         TikTokAds::refreshVideoCounts((string) $acc['advertiser_id'], 4, min(25, $deadline - time() - 30));
                     }
                 }
