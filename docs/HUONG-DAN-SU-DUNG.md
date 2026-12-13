@@ -593,7 +593,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Bản đồ chibi: bấm vào một khu (Góc cà phê, Khu ăn vặt, Khu chơi game, Bể cá, Góc đọc sách, Bàn trà đạo, Vườn cây mini) hoặc nút tên khu bên dưới, nhân vật của bạn sẽ đi tới đó; đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.
+1. Bản đồ chibi: bấm vào một khu (Góc cà phê, Khu ăn vặt, Khu chơi game, Bể cá, Góc đọc sách, Bàn trà đạo, Vườn cây mini), nút tên khu bên dưới, hoặc dùng phím mũi tên / W A S D để tự đi; nhân vật tới nơi sẽ mở ứng dụng riêng của khu đó (bấm "Bản đồ" để quay lại); đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.
 2. Cử chỉ: bấm 👋 🙌 👏 💃 ❤️ 😴 ở góc trên để nhân vật vẫy tay, cổ vũ, vỗ tay, nhảy, thả tim hoặc ngủ gật; mọi người đều thấy.
 3. Góc cà phê / Khu ăn vặt: chọn đồ uống hoặc món ăn, nhân vật cầm món đó và hiện bong bóng tên món.
 4. Bàn trà đạo: chọn loại trà, bấm "Bắt đầu pha trà" rồi làm đủ 5 bước (tráng ấm, cho trà, rót nước đợi ngấm, rót chén, mời trà): mỗi ngày +5 KA COIN. Chọn đồng nghiệp rồi "Gửi lời mời" để họ nhận thông báo mời trà.

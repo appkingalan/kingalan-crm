@@ -45,6 +45,15 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
             <?php endforeach; ?>
         </nav>
         <?php if (!$db): ?><p class="muted" style="padding:0 14px 14px">Chưa kết nối cơ sở dữ liệu nên chưa lưu được hoạt động.</p><?php endif; ?>
+        <p class="lounge-tip"><?= icon('mouse', 'ico sm') ?> Bấm vào một khu (hoặc dùng phím mũi tên / W A S D) để nhân vật đi tới, tới nơi sẽ mở ứng dụng của khu đó.</p>
+    </section>
+    <dialog class="zone-app" id="zone-app" aria-labelledby="za-title">
+        <header class="za-head">
+            <button type="button" class="za-back" data-app-close><?= icon('arrow-left', 'ico sm') ?><span>Bản đồ</span></button>
+            <div class="za-title"><span class="za-emoji" data-za-emoji></span><div><h2 id="za-title" data-za-name></h2><small data-za-tag></small></div></div>
+            <div class="za-coin"><span class="coin-ico">KA</span><b data-coin-balance><?= $balance === null ? '—' : num($balance) ?></b></div>
+        </header>
+        <div class="za-people" data-za-people></div>
         <div class="lounge-panels">
             <div class="lz" data-zone-panel="ca-phe" hidden>
                 <h3><?= icon('coffee', 'ico sm') ?> Góc cà phê <small>chọn đồ uống, nhân vật của bạn sẽ ngồi quầy thưởng thức</small></h3>
@@ -59,7 +68,7 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
             <div class="lz" data-zone-panel="game" hidden>
                 <h3><?= icon('gamepad', 'ico sm') ?> Khu chơi game <small>thắng được cộng KA COIN, tối đa <?= Game::REWARDED_PER_DAY ?> ván có thưởng/trò/ngày</small></h3>
                 <div class="lz-menu games"><?php foreach ($gameList as [$k, $ic]): ?><button type="button" data-game="<?= e($k) ?>"><?= icon($ic, 'ico sm') ?><?= e(Game::GAMES[$k]['name']) ?></button><?php endforeach; ?></div>
-                <p class="lz-links"><a href="#giai-dau"><?= icon('trophy', 'ico sm') ?> Giải đấu</a> <a href="#cua-hang"><?= icon('store', 'ico sm') ?> Cửa hàng vật phẩm</a> <a href="#bxh"><?= icon('trophy', 'ico sm') ?> Bảng xếp hạng</a></p>
+                <p class="lz-links"><a href="#giai-dau" data-app-close><?= icon('trophy', 'ico sm') ?> Giải đấu (<?= num(count(array_filter($tours, static fn ($t) => $t['phase'] !== 'Đã kết thúc'))) ?> đang mở)</a> <a href="#cua-hang" data-app-close><?= icon('store', 'ico sm') ?> Cửa hàng vật phẩm</a> <a href="#bxh" data-app-close><?= icon('trophy', 'ico sm') ?> Bảng xếp hạng</a></p>
                 <p class="lz-here" data-here="game"></p>
             </div>
             <div class="lz" data-zone-panel="be-ca" hidden>
@@ -105,7 +114,8 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
                 <div data-garden></div>
             </div>
         </div>
-    </section>
+        <section class="za-log"><h4><?= icon('activity', 'ico sm') ?> Hôm nay ở khu này</h4><ul class="list" data-za-log></ul></section>
+    </dialog>
     <div class="dash-grid wide-side">
         <div class="dash-col">
             <div class="game-bottom">

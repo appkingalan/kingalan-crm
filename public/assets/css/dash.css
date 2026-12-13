@@ -1215,3 +1215,48 @@ a.tta-ico { text-decoration: none; }
   .lounge-panels { padding: 4px 12px 14px; }
   .lz-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Ứng dụng từng khu (mở khi nhân vật tới nơi) */
+.lounge-tip { margin: 0; padding: 0 16px 12px; font-size: 12.5px; color: #9aa6c0; display: flex; align-items: center; gap: 6px; }
+.lounge-tip .ico { color: #ffd76a; flex: none; }
+.zone-app { width: min(860px, 96vw); max-height: 92vh; padding: 0; border: 1px solid rgba(231, 182, 74, .6); border-radius: 22px; background: #0b0d14; color: #e6eaf4; box-shadow: 0 0 40px rgba(231, 182, 74, .25), 0 30px 80px rgba(0, 0, 0, .6); overflow: auto; }
+.zone-app::backdrop { background: rgba(4, 5, 9, .72); backdrop-filter: blur(3px); }
+.zone-app[open] { animation: za-in .28s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes za-in { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+.za-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgba(231, 182, 74, .35);
+  background: linear-gradient(120deg, var(--za1, #2a1d13), var(--za2, #0b0d14)); }
+.zone-app[data-zone="ca-phe"] { --za1: #4a2c18; --za2: #120c08; }
+.zone-app[data-zone="an-vat"] { --za1: #5a2030; --za2: #140a0e; }
+.zone-app[data-zone="game"] { --za1: #13305e; --za2: #080c18; }
+.zone-app[data-zone="be-ca"] { --za1: #0b4d6b; --za2: #06121c; }
+.zone-app[data-zone="doc-sach"] { --za1: #3a2a52; --za2: #0d0a14; }
+.zone-app[data-zone="tra-dao"] { --za1: #3d4a24; --za2: #0c0f08; }
+.zone-app[data-zone="trong-cay"] { --za1: #1f5a32; --za2: #08120b; }
+.za-back { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(231, 182, 74, .5); background: rgba(0, 0, 0, .35); color: var(--gold-2); font-weight: 700; cursor: pointer; flex: none; }
+.za-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.za-emoji { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+.za-title h2 { margin: 0; font-size: 22px; font-weight: 800; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.za-title small { color: #d6dcea; font-size: 12.5px; }
+.za-coin { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 99px; background: rgba(0, 0, 0, .4); border: 1px solid rgba(231, 182, 74, .5); color: #ffe7a3; font-weight: 800; flex: none; }
+.za-coin .coin-ico { width: 26px; height: 26px; font-size: 10px; }
+.za-people { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 16px 0; font-size: 12.5px; }
+.za-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(231, 182, 74, .3); }
+.za-chip i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 11px; background: linear-gradient(135deg, #24365f, #101a33); color: var(--gold-2); }
+.za-chip.me { border-color: #ffd76a; }
+.za-chip small { color: #9aa6c0; }
+.zone-app .lounge-panels { padding: 8px 16px 4px; }
+.zone-app .lz h3 { display: none; }
+.zone-app .lz-here { display: none; }
+.zone-app .lz-menu { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.zone-app .lz-menu button { padding: 14px; font-size: 14.5px; }
+.zone-app .lz-ico { width: 30px; height: 30px; }
+.za-log { padding: 4px 16px 16px; }
+.za-log h4 { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-size: 13px; color: #cfd6e6; }
+.za-log .ico { color: #ffd76a; }
+@media (max-width: 640px) {
+  .zone-app { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
+  .za-back span { display: none; }
+  .za-title h2 { font-size: 18px; }
+  .za-emoji { font-size: 28px; }
+  .zone-app .lz-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.lounge [hidden], .zone-app [hidden] { display: none !important; }
