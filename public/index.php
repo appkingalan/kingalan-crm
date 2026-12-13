@@ -405,7 +405,8 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 flash('tiktok-ads', 'ok|' . TikTokAds::updateVideos($cid, (string) ($_POST['action'] ?? ''), array_slice($items, 0, 2000, true)));
                 break;
             case 'tiktok-ads-refresh':
-                set_time_limit(120);
+                set_time_limit(90);
+                TikTokAds::$timeout = 15;
                 $cid = preg_replace('/\D/', '', (string) ($_POST['c'] ?? ''));
                 $f = (string) ($_POST['from'] ?? date('Y-m-d'));
                 $t = (string) ($_POST['to'] ?? date('Y-m-d'));
@@ -509,6 +510,11 @@ if ($page === 'tiktok-ads') {
         $cid = preg_replace('/\D/', '', (string) ($_GET['c'] ?? ''));
         if ($cid !== '') {
             // Trang chi tiết 1 chiến dịch (giống TikTok Ads Manager): biểu đồ, sản phẩm, video, sửa quảng cáo
+            // Đọc TikTok có thể mất vài giây: nhả khoá phiên để các trang CRM khác của người dùng không bị treo theo,
+            // và mỗi lần gọi TikTok tối đa 15 giây.
+            session_write_close();
+            TikTokAds::$timeout = 15;
+            @set_time_limit(90);
             try {
                 $data['cd'] = TikTokAds::campaignDetail($cid, $from, $to);
             } catch (Throwable $e) {

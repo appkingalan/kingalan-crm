@@ -21,6 +21,10 @@ final class TikTokAds
     private const AUTH_URL = 'https://business-api.tiktok.com/portal/auth';
     public const MAX_EDITS_PER_DAY = 6; // sửa liên tục làm TikTok phải học lại
     private static bool $tablesReady = false;
+    /** Giới hạn thời gian 1 lần gọi TikTok (trang chi tiết dùng ngắn hơn để không treo máy chủ). */
+    public static int $timeout = 40;
+    /** Số trang tối đa cho 1 báo cáo (1000 dòng/trang). */
+    private static int $maxPages = 20;
 
     public static function configured(): bool
     {
@@ -179,7 +183,7 @@ final class TikTokAds
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 40,
+            CURLOPT_TIMEOUT => self::$timeout,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_CUSTOMREQUEST => $method,
@@ -414,7 +418,6 @@ final class TikTokAds
                 $warn = 'Chưa lấy được số liệu theo sản phẩm: ' . $e->getMessage();
             }
             self::db()->prepare('UPDATE tiktok_ads_accounts SET synced_at = ?, last_error = ? WHERE advertiser_id = ?')->execute([time(), $warn, $advertiserId]);
-            self::refreshVideoCounts($advertiserId);
             return ['campaigns' => count($camps), 'hours' => $hours, 'spu' => $spuRows, 'warn' => $warn];
         } catch (TikTokAdsError $e) {
             $err->execute([$e->getMessage(), $advertiserId]);
@@ -508,7 +511,7 @@ final class TikTokAds
             }
             array_push($rows, ...($res['list'] ?? []));
             $pages = (int) ($res['page_info']['total_page'] ?? 1);
-        } while (++$page <= $pages && $page <= 20);
+        } while (++$page <= $pages && $page <= self::$maxPages);
         return $rows;
     }
 
@@ -1107,6 +1110,16 @@ final class TikTokAds
      */
     private static function fetchCreatives(array $c, string $from, string $to, array $spuIds): array
     {
+        self::$maxPages = 3; // tối đa 3.000 dòng: đủ cho mọi video có chạy, không làm tràn bộ nhớ
+        try {
+            return self::fetchCreativesInner($c, $from, $to, $spuIds);
+        } finally {
+            self::$maxPages = 20;
+        }
+    }
+
+    private static function fetchCreativesInner(array $c, string $from, string $to, array $spuIds): array
+    {
         $adv = (string) $c['advertiser_id'];
         $tok = (string) $c['access_token'];
         $stores = self::storeIdsOf($c);
@@ -1117,7 +1130,7 @@ final class TikTokAds
         if ($spuIds) {
             try {
                 $rows = [];
-                foreach (array_chunk(array_values(array_unique($spuIds)), 100) as $chunk) {
+                foreach (array_slice(array_chunk(array_values(array_unique($spuIds)), 100), 0, 2) as $chunk) {
                     $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid], 'item_group_ids' => $chunk]));
                 }
             } catch (TikTokAdsError $e) {
@@ -1212,14 +1225,17 @@ final class TikTokAds
     }
 
     /** Số video của các chiến dịch có tiêu tiền 7 ngày qua (cho bảng danh sách), làm mới tối đa mỗi giờ. */
-    public static function refreshVideoCounts(string $adv, int $max = 12): void
+    public static function refreshVideoCounts(string $adv, int $max = 4, int $budget = 25): void
     {
+        $until = time() + $budget;
+        $oldT = self::$timeout;
+        self::$timeout = 15;
         try {
             $st = self::db()->prepare('SELECT h.campaign_id FROM tiktok_ads_hourly h WHERE h.advertiser_id = ? AND h.stat_hour >= ? GROUP BY h.campaign_id HAVING SUM(h.cost) > 0 ORDER BY SUM(h.cost) DESC');
             $st->execute([$adv, date('Y-m-d', strtotime('-6 day')) . ' 00:00:00']);
             $n = 0;
             foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $cid) {
-                if ($n >= $max) {
+                if ($n >= $max || time() > $until) {
                     break;
                 }
                 $chk = self::db()->prepare('SELECT fetched_at FROM tiktok_ads_cache WHERE k = ?');
@@ -1232,6 +1248,8 @@ final class TikTokAds
             }
         } catch (Throwable) {
             // không làm hỏng đồng bộ chính
+        } finally {
+            self::$timeout = $oldT;
         }
     }
 
