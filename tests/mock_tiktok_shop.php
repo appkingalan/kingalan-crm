@@ -86,7 +86,7 @@ switch ($path) {
                 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P', 'sku_name' => 'Chai 300ml']],
             ['id' => 'SA3', 'status' => 'PENDING', 'commission_rate' => '0.1', 'approve_expiration_time' => time() + 2 * 86400, 'partner_name' => 'Agency ABC', 'is_approvable' => true,
                 'creator' => ['username' => 'tap.kol', 'nickname' => 'Tap KOL'], 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P']],
-            ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang']],
+            ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'order_id' => 'SO2', 'tracking_number' => 'VN123', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang']],
         ], 'next_page_token' => '', 'total_count' => 2]);
     case '/affiliate_seller/202412/conversations':
         if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
@@ -155,6 +155,10 @@ switch ($path) {
         $in = array_values(array_filter($all, static fn ($o) => $o['create_time'] >= (int) ($body['create_time_ge'] ?? 0) && $o['create_time'] < (int) ($body['create_time_lt'] ?? PHP_INT_MAX)));
         $out(['orders' => array_slice($in, 0, (int) ($q['page_size'] ?? 100)), 'total_count' => count($in), 'next_page_token' => '']);
     case '/order/202309/orders': // chi tiết đơn (lấy GMV): G3 coi như TikTok không trả
+        if (($q['ids'] ?? '') === 'SO2') { // đơn mẫu: 2 đơn vị hàng, shop sẵn sàng giao 2 giờ trước, ĐVVC lấy 1 giờ trước
+            $out(['orders' => [['id' => 'SO2', 'status' => 'IN_TRANSIT', 'create_time' => time() - 3 * 3600, 'rts_time' => time() - 2 * 3600, 'collection_time' => time() - 3600,
+                'line_items' => [['sku_id' => 'K1', 'product_name' => 'Bông tẩy trang'], ['sku_id' => 'K1', 'product_name' => 'Bông tẩy trang']]]]]);
+        }
         $out(['orders' => array_values(array_map(static fn ($id) => ['id' => $id, 'status' => 'COMPLETED', 'payment' => ['original_total_product_price' => '100000', 'seller_discount' => '10000', 'platform_discount' => '5000', 'total_amount' => '85000']],
             array_filter(explode(',', (string) ($q['ids'] ?? '')), static fn ($id) => $id !== 'G3')))]);
     case '/finance/202309/statements':
