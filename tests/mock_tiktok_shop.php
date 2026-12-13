@@ -86,7 +86,7 @@ switch ($path) {
                 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P', 'sku_name' => 'Chai 300ml']],
             ['id' => 'SA3', 'status' => 'PENDING', 'commission_rate' => '0.1', 'approve_expiration_time' => time() + 2 * 86400, 'partner_name' => 'Agency ABC', 'is_approvable' => true,
                 'creator' => ['username' => 'tap.kol', 'nickname' => 'Tap KOL'], 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P']],
-            ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'order_id' => 'SO2', 'tracking_number' => 'VN123', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang']],
+            ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'order_id' => 'SO2', 'tracking_number' => 'VN123', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang', 'sku_name' => 'Gói 150 Miếng Vuông']],
         ], 'next_page_token' => '', 'total_count' => 2]);
     case '/affiliate_seller/202412/conversations':
         if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }

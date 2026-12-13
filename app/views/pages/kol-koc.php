@@ -126,7 +126,7 @@ $btns = '<div class="hero-btns">'
                 <?= kpi('star', 'Sản phẩm đang mở affiliate', num($affProducts), '', 'hoa hồng công khai cho creator', true, url('kol-koc', ['tab' => 'san-pham'])) ?>
             </div>
             <div class="row c3" style="margin-top:10px">
-                <?= kpi('send', 'Hàng mẫu đã gửi hôm nay', num($today['ship_qty']) . ' sp', '', num($today['shipped']) . ' lượt · 30 ngày: ' . num($ship30['sum']['qty']) . ' sp cho ' . num($ship30['sum']['creators']) . ' creator · chờ gửi ' . num($ship30['waiting']), true, url('kol-koc', ['tab' => 'gui-mau'])) ?>
+                <?= kpi('send', 'Hàng mẫu đã gửi hôm nay', $today['ship_units'], '', ($today['ship_pieces'] !== '' ? '= ' . $today['ship_pieces'] . ' · ' : '') . num($today['shipped']) . ' lượt · 30 ngày: ' . num($ship30['sum']['times']) . ' lượt cho ' . num($ship30['sum']['creators']) . ' creator · chờ gửi ' . num($ship30['waiting']), true, url('kol-koc', ['tab' => 'gui-mau'])) ?>
                 <?= kpi('check', 'Duyệt KOL/KOC hôm nay', num($today['approved']), '', 'từ chối ' . num($today['rejected']) . ' · xem theo nhân viên', true, url('kol-koc', ['tab' => 'cong-viec'])) ?>
                 <?= kpi('chat', 'Tin nhắn đã trả lời hôm nay', num($today['replies']), '', 'cho ' . num($today['reply_convs']) . ' creator · xem theo nhân viên', true, url('kol-koc', ['tab' => 'cong-viec'])) ?>
             </div>
@@ -471,20 +471,20 @@ $btns = '<div class="hero-btns">'
             </section>
         <?php elseif ($tab === 'gui-mau'): ?>
             <?php $gst = in_array($_GET['tt'] ?? '', ['dang-giao', 'da-nhan'], true) ? $_GET['tt'] : '';
-            $res = TikTokAffiliate::shipments($from, strtotime('tomorrow'), $q, $gst, $pg, 30, $sort, $dir); $sm = $res['sum'];
+            $res = TikTokAffiliate::shipments($from, strtotime('tomorrow'), $q, $gst, $pg, 30, $sort, $dir); $sm = $res['sum']; $rt = TikTokAffiliate::realTotals(TikTokAffiliate::shipRows($from, strtotime('tomorrow')));
             $ser = TikTokAffiliate::shipSeries($from, strtotime('tomorrow'));
             $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator'));
             $lbl = array_map(static fn ($k) => $ser['hourly'] ? $k . 'h' : date('d/m', strtotime($k)), $ser['keys']); ?>
             <?= kpi_row([
-                ['Số lượng mẫu đã gửi', num($sm['qty']) . ' sp', num($sm['times']) . ' lượt gửi · ' . $kyOpts[$ky], 'flat'],
+                ['Số lượng mẫu đã gửi', $rt['units'], ($rt['pieces'] !== '' ? '= ' . $rt['pieces'] . ' · ' : '') . num($sm['times']) . ' lượt gửi · ' . $kyOpts[$ky], 'flat'],
                 ['KOL/KOC nhận mẫu', num($sm['creators']), num($sm['products']) . ' sản phẩm khác nhau', 'flat'],
                 ['Đã giao tới creator', num($sm['delivered']), num(max(0, $sm['times'] - $sm['delivered'])) . ' đang trên đường', 'flat'],
                 ['Chờ gửi mẫu', num($res['waiting']), 'đã duyệt, shop chưa gửi', 'flat'],
             ], ['send', 'users', 'check', 'clock']) ?>
             <section class="panel">
-                <?= ph('chart', 'Số lượng mẫu gửi theo ' . ($ser['hourly'] ? 'giờ' : 'ngày'), data_tag(true), num(array_sum($ser['qty'])) . ' sp') ?>
+                <?= ph('chart', 'Số lượng mẫu gửi theo ' . ($ser['hourly'] ? 'giờ' : 'ngày'), data_tag(true), num(array_sum($ser['qty'])) . ' đơn vị hàng') ?>
                 <?= ka_chart('kc-ship', ['type' => 'bar', 'data' => ['labels' => $lbl, 'datasets' => [
-                    ['type' => 'bar', 'label' => 'Số lượng mẫu (sp)', 'fmt' => 'num', 'yAxisID' => 'y', 'data' => $ser['qty'], 'backgroundColor' => 'rgba(242,195,81,.85)', 'hoverBackgroundColor' => '#ffd76a', 'maxBarThickness' => 26, 'order' => 2],
+                    ['type' => 'bar', 'label' => 'Số lượng (đơn vị theo phân loại)', 'fmt' => 'num', 'yAxisID' => 'y', 'data' => $ser['qty'], 'backgroundColor' => 'rgba(242,195,81,.85)', 'hoverBackgroundColor' => '#ffd76a', 'maxBarThickness' => 26, 'order' => 2],
                     ['type' => 'line', 'label' => 'Lượt gửi', 'fmt' => 'num', 'yAxisID' => 'y', 'data' => $ser['times'], 'borderColor' => '#3ecf8e', 'backgroundColor' => '#3ecf8e', 'borderWidth' => 2, 'pointRadius' => count($lbl) <= 8 ? 3 : 0, 'order' => 1],
                 ]], 'options' => ['scales' => ['y' => ['beginAtZero' => true, 'fmt' => 'num', 'ticks' => ['precision' => 0]]]]], 220) ?>
             </section>
@@ -497,7 +497,7 @@ $btns = '<div class="hero-btns">'
             <section class="panel">
                 <?= ph('send', 'Hàng mẫu đã gửi cho KOL/KOC', data_tag(true), num($res['total']) . ' lượt') ?>
                 <div class="tbl-wrap"><table class="tbl">
-                    <thead><tr><?= $th('Ngày giờ gửi', 'ship') . $th('Creator', 'creator') . $th('Sản phẩm mẫu', 'product') . $th('Số lượng', 'qty', 'num') ?><th>Đơn mẫu / vận đơn</th><?= $th('Giao tới', 'deliver') . $th('Trạng thái', 'status') ?></tr></thead>
+                    <thead><tr><?= $th('Ngày giờ gửi', 'ship') . $th('Creator', 'creator') . $th('Sản phẩm mẫu', 'product') . $th('Số lượng thực tế', 'qty', 'num') ?><th>Đơn mẫu / vận đơn</th><?= $th('Giao tới', 'deliver') . $th('Trạng thái', 'status') ?></tr></thead>
                     <tbody>
                     <?php foreach ($res['rows'] as $r): $lab = TikTokAffiliate::SAMPLE_STATUS[$r['status']] ?? $r['status'];
                         $tone = match (true) { $r['status'] === 'COMPLETED' => 'ok', str_contains((string) $r['status'], 'CANCEL') => 'bad', default => 'info' };
@@ -506,7 +506,8 @@ $btns = '<div class="hero-btns">'
                             <td style="white-space:nowrap"><b><?= e(date('H:i', (int) $r['ship_ts'])) ?></b> <?= e(date('d/m/Y', (int) $r['ship_ts'])) ?><?= !$exact ? '<br><small class="muted" title="Chưa đọc được đơn mẫu; giờ CRM thấy trạng thái chuyển sang Đang giao (sai số ≤ 30 phút)">≈ theo trạng thái</small>' : ((int) $r['collect_time'] > 0 && (int) $r['rts_time'] > 0 ? '<br><small class="muted">ĐVVC lấy ' . e(date('H:i d/m', (int) $r['collect_time'])) . '</small>' : '') ?></td>
                             <td><a href="<?= e(url('kol-koc', ['creator' => $r['creator']])) ?>" style="display:inline-flex;gap:9px;align-items:center"><?= TikTokCreators::avatarHtml($pfs[mb_strtolower((string) $r['creator'])] ?? null, (string) $r['creator'], 30) ?><span><b class="gold">@<?= e($r['creator']) ?></b><?= $r['nickname'] !== '' ? '<br><small class="muted">' . e($r['nickname']) . '</small>' : '' ?></span></a></td>
                             <td><?= e(mb_strimwidth((string) $r['product_title'], 0, 52, '…')) ?><?= $r['sku_name'] !== '' ? '<br><small class="muted">' . e($r['sku_name']) . '</small>' : '' ?></td>
-                            <td class="num"><b><?= num((int) $r['qty']) ?></b></td>
+                            <?php $rq = TikTokAffiliate::realQty((int) $r['qty'], (string) $r['sku_name'], (string) $r['product_title']); ?>
+                            <td class="num" style="white-space:nowrap"><b><?= e($rq['text']) ?></b><?= $rq['sub'] !== '' ? '<br><small class="muted">' . e($rq['sub']) . '</small>' : '' ?></td>
                             <td><?= $r['order_id'] !== '' ? '<small>' . e($r['order_id']) . '</small>' : '—' ?><?= $r['tracking'] !== '' ? '<br><small class="muted">VĐ ' . e($r['tracking']) . '</small>' : '' ?></td>
                             <td style="white-space:nowrap"><?= (int) $r['deliver_time'] > 0 ? e(date('H:i d/m', (int) $r['deliver_time'])) : '<small class="muted">đang giao</small>' ?></td>
                             <td><?= cell_html($tone . '|' . $lab) ?></td>
@@ -529,7 +530,7 @@ $btns = '<div class="hero-btns">'
             </form>
             <?= kpi_row([
                 ['Duyệt KOL/KOC ' . $dayTxt, num($wk['approved']), 'từ chối ' . num($wk['rejected']) . ' yêu cầu mẫu', 'flat'],
-                ['Hàng mẫu đã gửi', num($wk['ship_qty']) . ' sp', num($wk['shipped']) . ' lượt · ' . num($wk['ship_creators']) . ' creator', 'flat'],
+                ['Hàng mẫu đã gửi', $wk['ship_units'], ($wk['ship_pieces'] !== '' ? '= ' . $wk['ship_pieces'] . ' · ' : '') . num($wk['shipped']) . ' lượt · ' . num($wk['ship_creators']) . ' creator', 'flat'],
                 ['Tin nhắn đã trả lời', num($wk['replies']), 'cho ' . num($wk['reply_convs']) . ' creator', 'flat'],
                 ['Chưa trả lời creator', num($inbox['unreplied'] ?? 0), 'hiện tại, tin cuối là của creator', 'flat'],
             ], ['check', 'send', 'chat', 'clock']) ?>
@@ -549,15 +550,83 @@ $btns = '<div class="hero-btns">'
                 </table></div>
                 <p class="muted" style="margin:8px 0 0;font-size:13px">Gửi hàng mẫu làm trên Seller Center nên không có tên người gửi. Muốn có tên nhân viên ở cột Duyệt / Tin nhắn: duyệt mẫu và trả lời creator ngay trong CRM (tab Mẫu thử, Tin nhắn).</p>
             </section>
-            <section class="panel">
-                <?= ph('calendar', '14 ngày gần nhất', data_tag(true)) ?>
+            <?php $dShip = TikTokAffiliate::shipments($ngay, $ngay + 86400, '', '', 1, 500, 'ship', 'asc')['rows'];
+            $dRep = TikTokAffiliate::replyList($ngay, $ngay + 86400); $dRev = TikTokAffiliate::reviewList($ngay, $ngay + 86400);
+            $byCr = [];
+            foreach ($dShip as $r) {
+                $k = (string) $r['creator'];
+                $byCr[$k] ??= ['creator' => $k, 'nickname' => (string) $r['nickname'], 'qty' => 0, 'times' => 0, 'items' => []];
+                $byCr[$k]['qty'] += TikTokAffiliate::realQty((int) $r['qty'], (string) $r['sku_name'], (string) $r['product_title'])['units'];
+                $byCr[$k]['times']++;
+                $byCr[$k]['items'][] = $r;
+            }
+            uasort($byCr, static fn ($a, $b) => $b['qty'] <=> $a['qty'] ?: strcmp($a['creator'], $b['creator']));
+            $pfs = TikTokCreators::profiles(array_merge(array_keys($byCr), array_column($dRep, 'username'), array_column($dRev, 'creator')));
+            $who = static fn (string $u) => $u === '' ? 'Trên TikTok' : ($names[$u] ?? $u);
+            $crCell = static fn (string $u, string $nick = '') => '<a href="' . e(url('kol-koc', ['creator' => $u])) . '" style="display:inline-flex;gap:9px;align-items:center">' . TikTokCreators::avatarHtml($pfs[mb_strtolower($u)] ?? null, $u, 30)
+                . '<span><b class="gold">@' . e($u) . '</b>' . (($nick !== '' ? $nick : (string) ($pfs[mb_strtolower($u)]['nickname'] ?? '')) !== '' ? '<br><small class="muted">' . e($nick !== '' ? $nick : (string) $pfs[mb_strtolower($u)]['nickname']) . '</small>' : '') . '</span></a>'; ?>
+            <section class="panel" id="ct-gui">
+                <?= ph('send', 'Gửi mẫu ' . $dayTxt . ': gửi cho ai, bao nhiêu', data_tag(true), num(count($byCr)) . ' creator · ' . $wk['ship_units'] . ($wk['ship_pieces'] !== '' ? ' = ' . $wk['ship_pieces'] : '')) ?>
                 <div class="tbl-wrap"><table class="tbl">
-                    <thead><tr><th>Ngày</th><th class="num">Duyệt</th><th class="num">Từ chối</th><th class="num">Lượt gửi mẫu</th><th class="num">Số lượng mẫu</th><th class="num">Tin nhắn đã trả lời</th><th class="num">Creator được trả lời</th></tr></thead>
+                    <thead><tr><th>Creator nhận mẫu</th><th>Sản phẩm mẫu · số lượng · giờ gửi</th><th class="num">Tổng số lượng</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($byCr as $c): ?>
+                        <tr>
+                            <td><?= $crCell($c['creator'], $c['nickname']) ?></td>
+                            <td><?php foreach ($c['items'] as $i => $r): ?><div<?= $i ? ' style="margin-top:6px"' : '' ?>><?php $rq = TikTokAffiliate::realQty((int) $r['qty'], (string) $r['sku_name'], (string) $r['product_title']); ?><b class="gold"><?= e($rq['text']) ?></b><?= $rq['sub'] !== '' ? ' <small>(' . e($rq['sub']) . ')</small>' : '' ?> · <?= e(mb_strimwidth((string) $r['product_title'], 0, 60, '…')) ?><?= $r['sku_name'] !== '' ? ' <small class="muted">— ' . e($r['sku_name']) . '</small>' : '' ?><br><small class="muted">gửi <?= e(date('H:i', (int) $r['ship_ts'])) ?><?= $r['tracking'] !== '' ? ' · VĐ ' . e($r['tracking']) : '' ?><?= (int) $r['deliver_time'] > 0 ? ' · đã nhận ' . e(date('H:i d/m', (int) $r['deliver_time'])) : '' ?></small></div><?php endforeach; ?></td>
+                            <td class="num"><b><?= e(TikTokAffiliate::realTotals($c['items'])['units']) ?></b><?= ($pcs = TikTokAffiliate::realTotals($c['items'])['pieces']) !== '' ? '<br><small class="muted">= ' . e($pcs) . '</small>' : '' ?><?= $c['times'] > 1 ? '<br><small class="muted">' . num($c['times']) . ' lượt</small>' : '' ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$byCr): ?><tr><td colspan="3" class="muted" style="text-align:center;padding:18px">Không gửi mẫu nào <?= e($dayTxt) ?>.</td></tr><?php endif; ?>
+                    </tbody>
+                </table></div>
+            </section>
+            <section class="panel" id="ct-tin">
+                <?= ph('chat', 'Tin nhắn đã trả lời ' . $dayTxt, data_tag(true), num(count($dRep)) . ' creator · ' . num($wk['replies']) . ' tin') ?>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr><th>Creator</th><th class="num">Số tin đã gửi</th><th>Người trả lời</th><th>Giờ</th><th></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($dRep as $r): $st = array_filter(explode(',', (string) $r['staff'])); ?>
+                        <tr>
+                            <td><?= $r['username'] !== '' ? $crCell((string) $r['username']) : '<span class="muted">(chưa rõ creator)</span>' ?></td>
+                            <td class="num"><b><?= num((int) $r['n']) ?></b></td>
+                            <td><?= e(implode(', ', array_merge(array_map($who, $st), (int) $r['on_tiktok'] > 0 ? ['Trên TikTok'] : []))) ?></td>
+                            <td style="white-space:nowrap"><?= e(date('H:i', (int) $r['first_at'])) ?><?= (int) $r['last_at'] !== (int) $r['first_at'] ? ' – ' . e(date('H:i', (int) $r['last_at'])) : '' ?></td>
+                            <td><a class="btn-ghost sm" href="<?= e(url('kol-koc', ['tab' => 'tin-nhan', 'c' => $r['conv_id']])) ?>">Xem hội thoại</a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$dRep): ?><tr><td colspan="5" class="muted" style="text-align:center;padding:18px">Không có tin nhắn trả lời creator nào <?= e($dayTxt) ?>.</td></tr><?php endif; ?>
+                    </tbody>
+                </table></div>
+            </section>
+            <section class="panel" id="ct-duyet">
+                <?= ph('check', 'Duyệt / từ chối mẫu ' . $dayTxt, data_tag(true), num(count($dRev)) . ' yêu cầu') ?>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr><th>Giờ</th><th>Creator</th><th>Sản phẩm</th><th>Kết quả</th><th>Người duyệt</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($dRev as $r): ?>
+                        <tr>
+                            <td><?= e(date('H:i', (int) $r['review_at'])) ?></td>
+                            <td><?= $crCell((string) $r['creator'], (string) $r['nickname']) ?></td>
+                            <td><?= e(mb_strimwidth((string) $r['product_title'], 0, 56, '…')) ?><?= $r['sku_name'] !== '' ? '<br><small class="muted">' . e($r['sku_name']) . '</small>' : '' ?></td>
+                            <td><?= cell_html((int) $r['is_reject'] ? 'bad|Từ chối' : 'ok|Đã duyệt') ?></td>
+                            <td><?= e($who((string) $r['approved_by'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$dRev): ?><tr><td colspan="5" class="muted" style="text-align:center;padding:18px">Không duyệt / từ chối yêu cầu mẫu nào <?= e($dayTxt) ?> (CRM ghi giờ duyệt từ 13/12/2026).</td></tr><?php endif; ?>
+                    </tbody>
+                </table></div>
+            </section>
+            <section class="panel">
+                <?= ph('calendar', '14 ngày gần nhất', data_tag(true), 'bấm vào số để xem chi tiết ngày đó') ?>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr><th>Ngày</th><th class="num">Duyệt</th><th class="num">Từ chối</th><th class="num">Lượt gửi mẫu</th><th class="num">Số lượng thực tế</th><th class="num">Tin nhắn đã trả lời</th><th class="num">Creator được trả lời</th></tr></thead>
                     <tbody>
                     <?php foreach ($hist as $h): ?>
                         <tr<?= $h['day'] === $ngay ? ' style="background:rgba(242,195,81,.08)"' : '' ?>>
                             <td><a class="gold" href="<?= e(url('kol-koc', ['tab' => 'cong-viec', 'ngay' => date('Y-m-d', $h['day'])])) ?>"><?= e(['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][(int) date('w', $h['day'])] . ' ' . date('d/m', $h['day'])) ?></a></td>
-                            <td class="num"><?= num($h['approved']) ?></td><td class="num"><?= num($h['rejected']) ?></td><td class="num"><?= num($h['shipped']) ?></td><td class="num"><b><?= num($h['ship_qty']) ?></b></td><td class="num"><?= num($h['replies']) ?></td><td class="num"><?= num($h['reply_convs']) ?></td>
+                            <?php $dl = static fn (string $a, string $v) => '<a class="gold" href="' . e(url('kol-koc', ['tab' => 'cong-viec', 'ngay' => date('Y-m-d', $h['day'])]) . '#' . $a) . '" title="Xem chi tiết">' . $v . '</a>'; ?>
+                            <td class="num"><?= $dl('ct-duyet', num($h['approved'])) ?></td><td class="num"><?= $dl('ct-duyet', num($h['rejected'])) ?></td><td class="num"><?= $dl('ct-gui', num($h['shipped'])) ?></td><td class="num"><b><?= $dl('ct-gui', e($h['ship_units'])) ?></b><?= $h['ship_pieces'] !== '' ? '<br><small class="muted">= ' . e($h['ship_pieces']) . '</small>' : '' ?></td><td class="num"><?= $dl('ct-tin', num($h['replies'])) ?></td><td class="num"><?= $dl('ct-tin', num($h['reply_convs'])) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
