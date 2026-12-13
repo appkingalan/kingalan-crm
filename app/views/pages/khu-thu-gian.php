@@ -72,7 +72,7 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
                 <p class="lz-here" data-here="game"></p>
             </div>
             <div class="lz" data-zone-panel="be-ca" hidden>
-                <h3><?= icon('activity', 'ico sm') ?> Bể cá chung <small>mỗi người nuôi một chú cá; cho cả đàn ăn mỗi ngày +<?= Lounge::COIN['feed'] ?> KA COIN</small></h3>
+                <h3><?= icon('activity', 'ico sm') ?> Hồ cá koi <small>mỗi người nuôi một chú cá; cho cả đàn ăn mỗi ngày +<?= Lounge::COIN['feed'] ?> KA COIN</small></h3>
                 <div data-fish></div>
                 <form class="lz-form" data-adopt hidden>
                     <select name="item" aria-label="Loại cá"><?php foreach (Lounge::FISH as $k => $n): ?><option value="<?= e($k) ?>"><?= e($n) ?></option><?php endforeach; ?></select>

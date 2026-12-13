@@ -593,12 +593,12 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Bản đồ 3D (đảo KA LOUNGE, cùng kiểu Trung tâm điều hành): bấm chuột / chạm vào chỗ nào trên đảo thì nhân vật của bạn tự tìm đường đi tới đó; giữ chuột để nhân vật đi theo con trỏ; hoặc dùng phím mũi tên / W A S D. Bấm vào phòng, nhãn tên phòng hoặc nút tên khu bên dưới để đi vào phòng (Góc cà phê, Khu ăn vặt, Khu chơi game, Bể cá, Góc đọc sách, Bàn trà đạo, Vườn cây mini); bước vào phòng là mở ứng dụng riêng của phòng đó (bấm "Bản đồ" để quay lại). Đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.
+1. Bản đồ 3D (KA LOUNGE · RESORT: khu giải trí sân vườn với bãi cỏ, lối đi lát đá, hàng dừa, giàn hoa đèn dây, hồ cá koi, ô dù tắm nắng): bấm chuột / chạm vào chỗ nào trên đảo thì nhân vật của bạn tự tìm đường đi tới đó; giữ chuột để nhân vật đi theo con trỏ; hoặc dùng phím mũi tên / W A S D. Bấm vào phòng, nhãn tên phòng hoặc nút tên khu bên dưới để đi vào phòng (Góc cà phê, Khu ăn vặt, Khu chơi game, Hồ cá koi, Góc đọc sách, Bàn trà đạo, Vườn cây mini); bước vào phòng là mở ứng dụng riêng của phòng đó (bấm "Bản đồ" để quay lại). Đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.
 2. Cử chỉ: bấm 👋 🙌 👏 💃 ❤️ 😴 ở góc trên để nhân vật vẫy tay, cổ vũ, vỗ tay, nhảy, thả tim hoặc ngủ gật; mọi người đều thấy.
 3. Góc cà phê / Khu ăn vặt: chọn đồ uống hoặc món ăn, nhân vật cầm món đó và hiện bong bóng tên món.
 4. Bàn trà đạo: chọn loại trà, bấm "Bắt đầu pha trà" rồi làm đủ 5 bước (tráng ấm, cho trà, rót nước đợi ngấm, rót chén, mời trà): mỗi ngày +5 KA COIN. Chọn đồng nghiệp rồi "Gửi lời mời" để họ nhận thông báo mời trà.
 5. Vườn cây mini: chọn loại cây, đặt tên rồi "Gieo hạt"; tưới mỗi ngày một lần (+3 KA COIN). Đủ 14 lần tưới cây nở hoa, bấm "Thu hoạch" +30 KA COIN rồi gieo chậu mới. Bỏ 3 ngày không tưới cây sẽ héo.
-6. Bể cá: mỗi người thả một chú cá (chọn loại, đặt tên). "Cho cả đàn ăn" mỗi ngày một lần +3 KA COIN; cá lớn dần theo số bữa.
+6. Hồ cá koi: mỗi người thả một chú cá (chọn loại, đặt tên). "Cho cả đàn ăn" mỗi ngày một lần +3 KA COIN; cá lớn dần theo số bữa.
 7. Góc đọc sách: đặt cuốn sách bạn đang đọc lên giá chung, đồng nghiệp bấm "Đọc" để đọc cùng; bấm "Đọc xong" +20 KA COIN (tối đa 1 cuốn có thưởng/ngày).
 8. Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.
 9. Chơi ngay: 7 trò (Cờ caro, Cờ vua, Cờ tướng, Bóng bàn, Bida, Đua xe chibi, Lật thẻ). Vào Khu chơi game trên bản đồ hoặc bấm trong danh sách Chơi ngay. Thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.

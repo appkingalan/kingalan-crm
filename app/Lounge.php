@@ -1,6 +1,6 @@
 <?php
 /**
- * Khu thư giãn chibi: nhân vật đi lại giữa 7 khu (ăn vặt, cà phê, game, đọc sách, trồng cây, bể cá, bàn trà đạo),
+ * Khu thư giãn chibi: nhân vật đi lại giữa 7 khu (ăn vặt, cà phê, game, đọc sách, trồng cây, hồ cá koi, bàn trà đạo),
  * cử chỉ, cây trồng, cá, giá sách và trà đạo. Mọi thứ lưu trong CSDL theo tài khoản (bảng tự tạo, không xoá dữ liệu).
  */
 final class Lounge
@@ -9,7 +9,7 @@ final class Lounge
         'ca-phe' => 'Góc cà phê',
         'an-vat' => 'Khu ăn vặt',
         'game' => 'Khu chơi game',
-        'be-ca' => 'Bể cá',
+        'be-ca' => 'Hồ cá koi',
         'doc-sach' => 'Góc đọc sách',
         'tra-dao' => 'Bàn trà đạo',
         'trong-cay' => 'Vườn cây mini',
@@ -256,7 +256,7 @@ final class Lounge
             self::pdo()->prepare('INSERT INTO ka_lounge_fish (username, name, color) VALUES (?, ?, ?)')->execute([$user, $name, $color]);
             self::record($user, 'be-ca', 'adopt', 'Thả ' . self::FISH[$color] . ' "' . $name . '" vào bể', 0, 'feed');
             Records::log('tha-ca', 'lounge', 0, 'Khu thư giãn: thả ' . self::FISH[$color] . ' "' . $name . '"');
-            return self::ok($user, 'Chào mừng "' . $name . '" về bể cá 🐟');
+            return self::ok($user, 'Chào mừng "' . $name . '" về hồ cá koi 🐟');
         }
         if (self::did($user, 'feed')) {
             return self::fail('Hôm nay anh/chị đã cho cá ăn rồi, cá no quá sẽ ốm đó.');
