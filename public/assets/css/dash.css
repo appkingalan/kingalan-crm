@@ -1102,7 +1102,7 @@ a.tta-ico { text-decoration: none; }
 .lounge-emotes button { width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgba(231, 182, 74, .45); background: rgba(255, 255, 255, .04); font-size: 18px; line-height: 1; cursor: pointer; transition: transform .15s, background .2s; }
 .lounge-emotes button:hover:not(:disabled) { transform: translateY(-2px) scale(1.08); background: rgba(231, 182, 74, .18); }
 .lounge-stage { position: relative; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-.lounge-stage svg { display: block; width: 100%; height: auto; min-width: 760px; user-select: none; -webkit-user-select: none; text-rendering: geometricPrecision; }
+.lounge-stage svg { display: block; width: 100%; height: auto; min-width: 960px; user-select: none; -webkit-user-select: none; text-rendering: geometricPrecision; }
 .lounge-zones { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; border-top: 1px solid rgba(231, 182, 74, .2); scrollbar-width: none; }
 .lounge-zones button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(231, 182, 74, .4); background: rgba(255, 255, 255, .03); color: #e6eaf4; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .lounge-zones button .ico { color: #ffd76a; }
@@ -1260,3 +1260,14 @@ a.tta-ico { text-decoration: none; }
   .zone-app .lz-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .lounge [hidden], .zone-app [hidden] { display: none !important; }
+/* Khu thư giãn 3D: vùng phòng, đi bằng chuột */
+#lounge-svg { touch-action: pan-x pan-y; }
+#lounge-svg .zone-hl { fill: transparent; stroke: none; pointer-events: none; transition: fill .2s; }
+#lounge-svg .zone-hl.hover { fill: rgba(255, 215, 106, .1); stroke: rgba(255, 215, 106, .7); stroke-width: 2; }
+#lounge-svg .zone-hl.on { stroke: #ffd76a; stroke-width: 2.5; stroke-dasharray: 10 7; }
+#lounge-svg .zone-label { cursor: pointer; outline: none; }
+#lounge-svg .zone-label:hover rect:first-child, #lounge-svg .zone-label:focus-visible rect:first-child { stroke-width: 2.4; fill: rgba(40, 30, 8, .95); }
+#lounge-svg.following { cursor: grabbing !important; }
+#lounge-svg .walk-marker { pointer-events: none; animation: cb-ring 0.8s ease-in-out infinite; }
+#lounge-svg .pellet { animation: pellet-iso 2.4s ease-in forwards; }
+@keyframes pellet-iso { to { transform: translateY(120px); opacity: 0; } }

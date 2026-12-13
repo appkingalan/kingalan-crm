@@ -31,7 +31,7 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
 <div class="dash">
     <section class="lounge" id="lounge" aria-label="Khu thư giãn chibi">
         <header class="lounge-bar">
-            <div class="lounge-title"><?= icon('gamepad') ?><div><h1>Khu thư giãn</h1><small>KA GAME CENTER · bấm vào một khu để nhân vật của bạn đi tới</small></div></div>
+            <div class="lounge-title"><?= icon('gamepad') ?><div><h1>Khu thư giãn</h1><small>KA GAME CENTER · bấm vào bản đồ để nhân vật đi tới</small></div></div>
             <div class="lounge-emotes" role="group" aria-label="Cử chỉ">
                 <?php foreach (['wave' => '👋', 'cheer' => '🙌', 'clap' => '👏', 'dance' => '💃', 'heart' => '❤️', 'sleep' => '😴'] as $k => $em): ?>
                     <button type="button" data-emote="<?= e($k) ?>" title="<?= e(Lounge::EMOTES[$k]) ?>" aria-label="<?= e(Lounge::EMOTES[$k]) ?>" <?= $db ? '' : 'disabled' ?>><?= $em ?></button>
@@ -45,7 +45,7 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
             <?php endforeach; ?>
         </nav>
         <?php if (!$db): ?><p class="muted" style="padding:0 14px 14px">Chưa kết nối cơ sở dữ liệu nên chưa lưu được hoạt động.</p><?php endif; ?>
-        <p class="lounge-tip"><?= icon('mouse', 'ico sm') ?> Bấm vào một khu (hoặc dùng phím mũi tên / W A S D) để nhân vật đi tới, tới nơi sẽ mở ứng dụng của khu đó.</p>
+        <p class="lounge-tip"><?= icon('mouse', 'ico sm') ?> Bấm vào bản đồ để đi tới đó (giữ chuột để nhân vật đi theo, hoặc dùng phím mũi tên / W A S D). Bước vào phòng nào là mở ứng dụng của phòng đó.</p>
     </section>
     <dialog class="zone-app" id="zone-app" aria-labelledby="za-title">
         <header class="za-head">

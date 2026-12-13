@@ -375,7 +375,7 @@ return [
         'for' => 'Mọi người dùng; Nhân sự/quản lý quản lý quà và trao quà',
         'what' => 'Chơi trò chơi nhỏ để nhận KA COIN, thi đấu giải nội bộ và đổi KA COIN lấy quà thật.',
         'steps' => [
-            'Bản đồ chibi: bấm vào một khu (Góc cà phê, Khu ăn vặt, Khu chơi game, Bể cá, Góc đọc sách, Bàn trà đạo, Vườn cây mini), nút tên khu bên dưới, hoặc dùng phím mũi tên / W A S D để tự đi; nhân vật tới nơi sẽ mở ứng dụng riêng của khu đó (bấm "Bản đồ" để quay lại); đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.',
+            'Bản đồ 3D (đảo KA LOUNGE, cùng kiểu Trung tâm điều hành): bấm chuột / chạm vào chỗ nào trên đảo thì nhân vật của bạn tự tìm đường đi tới đó; giữ chuột để nhân vật đi theo con trỏ; hoặc dùng phím mũi tên / W A S D. Bấm vào phòng, nhãn tên phòng hoặc nút tên khu bên dưới để đi vào phòng (Góc cà phê, Khu ăn vặt, Khu chơi game, Bể cá, Góc đọc sách, Bàn trà đạo, Vườn cây mini); bước vào phòng là mở ứng dụng riêng của phòng đó (bấm "Bản đồ" để quay lại). Đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.',
             'Cử chỉ: bấm 👋 🙌 👏 💃 ❤️ 😴 ở góc trên để nhân vật vẫy tay, cổ vũ, vỗ tay, nhảy, thả tim hoặc ngủ gật; mọi người đều thấy.',
             'Góc cà phê / Khu ăn vặt: chọn đồ uống hoặc món ăn, nhân vật cầm món đó và hiện bong bóng tên món.',
             'Bàn trà đạo: chọn loại trà, bấm "Bắt đầu pha trà" rồi làm đủ 5 bước (tráng ấm, cho trà, rót nước đợi ngấm, rót chén, mời trà): mỗi ngày +5 KA COIN. Chọn đồng nghiệp rồi "Gửi lời mời" để họ nhận thông báo mời trà.',
