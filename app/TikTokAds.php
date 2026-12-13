@@ -1160,6 +1160,9 @@ final class TikTokAds
             }
             $data = $fn();
             $save->execute([$key, $campaignId, json_encode($data, JSON_UNESCAPED_UNICODE), null, time()]);
+            if (str_starts_with($key, 'v7:')) { // tóm tắt nhỏ cho bảng danh sách (khỏi đọc cả nghìn video mỗi lần mở)
+                $save->execute(['c' . $key, $campaignId, json_encode(self::countVideosList($data)), null, time()]);
+            }
             if (str_starts_with($key, 'v') && !self::$skipCounts) { // số video đếm chính xác (khi danh sách bị cắt bớt)
                 $save->execute(['n' . $key, $campaignId, json_encode(self::$lastCounts), null, time()]);
             }
@@ -1363,7 +1366,11 @@ final class TikTokAds
     /** Đếm video theo trạng thái. @return array{total:int, active:int, by:array<string,int>} */
     public static function countVideos(array $videos, ?array $exact = null): array
     {
-        $base = self::countVideosList($videos);
+        return self::applyExact(self::countVideosList($videos), $exact);
+    }
+
+    private static function applyExact(array $base, ?array $exact): array
+    {
         if ($exact && (int) ($exact['total'] ?? 0) > $base['total']) {
             $base['shown'] = $base['total'];
             $base['total'] = (int) $exact['total'];
@@ -1480,10 +1487,31 @@ final class TikTokAds
         foreach (self::db()->query("SELECT campaign_id, data FROM tiktok_ads_cache WHERE k LIKE 'nv7:%'")->fetchAll() as $r) {
             $exact[(string) $r['campaign_id']] = json_decode((string) $r['data'], true) ?: null;
         }
-        foreach (self::db()->query("SELECT campaign_id, data FROM tiktok_ads_cache WHERE k LIKE 'v7:%'")->fetchAll() as $r) {
-            $v = json_decode((string) $r['data'], true);
+        $have = [];
+        foreach (self::db()->query("SELECT campaign_id, data FROM tiktok_ads_cache WHERE k LIKE 'cv7:%'")->fetchAll() as $r) {
+            $b = json_decode((string) $r['data'], true);
+            if (is_array($b) && isset($b['total'])) {
+                $cid = (string) $r['campaign_id'];
+                $have[$cid] = true;
+                $out[$cid] = self::applyExact($b, $exact[$cid] ?? null);
+            }
+        }
+        // Lần đầu (chưa có bản tóm tắt): tính từ danh sách video rồi lưu tóm tắt
+        $missing = self::db()->query("SELECT k, campaign_id FROM tiktok_ads_cache WHERE k LIKE 'v7:%'")->fetchAll();
+        foreach ($missing as $m) {
+            $cid = (string) $m['campaign_id'];
+            if (isset($have[$cid])) {
+                continue;
+            }
+            $q = self::db()->prepare('SELECT data, fetched_at FROM tiktok_ads_cache WHERE k = ?');
+            $q->execute([$m['k']]);
+            $row = $q->fetch();
+            $v = json_decode((string) ($row['data'] ?? ''), true);
             if (is_array($v)) {
-                $out[(string) $r['campaign_id']] = self::countVideos($v, $exact[(string) $r['campaign_id']] ?? null);
+                $b = self::countVideosList($v);
+                self::db()->prepare('REPLACE INTO tiktok_ads_cache (k, campaign_id, data, error, fetched_at) VALUES (?, ?, ?, NULL, ?)')
+                    ->execute(['c' . $m['k'], $cid, json_encode($b), (int) $row['fetched_at']]);
+                $out[$cid] = self::applyExact($b, $exact[$cid] ?? null);
             }
         }
         return $out;
