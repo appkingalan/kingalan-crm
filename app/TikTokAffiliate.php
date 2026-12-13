@@ -573,7 +573,7 @@ final class TikTokAffiliate
      */
     public static function work(int $from, int $to): array
     {
-        $out = ['approved' => 0, 'rejected' => 0, 'shipped' => 0, 'ship_qty' => 0, 'ship_creators' => 0, 'replies' => 0, 'reply_convs' => 0, 'staff' => []];
+        $out = ['approved' => 0, 'rejected' => 0, 'shipped' => 0, 'ship_qty' => 0, 'ship_units' => '0', 'ship_pieces' => '', 'ship_creators' => 0, 'replies' => 0, 'reply_convs' => 0, 'staff' => []];
         $blank = ['approved' => 0, 'rejected' => 0, 'replies' => 0, 'convs' => 0];
         foreach (self::q('SELECT approved_by u, SUM(approved_at >= ? AND approved_at < ?) a, SUM(rejected_at >= ? AND rejected_at < ?) r FROM tiktok_aff_samples
                 WHERE (approved_at >= ? AND approved_at < ?) OR (rejected_at >= ? AND rejected_at < ?) GROUP BY approved_by', [$from, $to, $from, $to, $from, $to, $from, $to]) as $r) {
@@ -589,6 +589,9 @@ final class TikTokAffiliate
         $out['shipped'] = (int) ($sh['n'] ?? 0);
         $out['ship_qty'] = (int) ($sh['qty'] ?? 0);
         $out['ship_creators'] = (int) ($sh['cr'] ?? 0);
+        $rt = self::realTotals($out['shipped'] ? self::shipRows($from, $to) : []);
+        $out['ship_units'] = $rt['units'];
+        $out['ship_pieces'] = $rt['pieces'];
         foreach (self::q('SELECT m.sent_by u, COUNT(*) n, COUNT(DISTINCT m.conv_id) c FROM tiktok_aff_msgs m
                 LEFT JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
                 WHERE m.create_time >= ? AND m.create_time < ? AND ' . self::REPLY_SQL . ' GROUP BY m.sent_by', [$from, $to]) as $r) {
@@ -602,6 +605,108 @@ final class TikTokAffiliate
             WHERE m.create_time >= ? AND m.create_time < ? AND ' . self::REPLY_SQL, [$from, $to])[0]['n'] ?? 0);
         uksort($out['staff'], static fn ($a, $b) => ($a === '') <=> ($b === '') ?: strcmp($a, $b));
         return $out;
+    }
+
+    private const PACK_UNITS = 'gói|hộp|chai|túi|lọ|tuýp|tuyp|bịch|cuộn|hũ|thùng|vỉ|lốc|tube';
+    private const COUNT_UNITS = ['miếng', 'tờ', 'viên', 'cái', 'chiếc', 'bông'];
+
+    /**
+     * Quy cách 1 phân loại (SKU) đọc từ tên phân loại / tên sản phẩm: "Gói 150 Miếng Vuông" => 1 gói × 150 miếng;
+     * "Combo 3 gói 80 miếng" => 3 gói × 80 miếng; "Chai 300ml" => 1 chai × 300 ml.
+     * @return array{mult:int, unit:string, per:int, per_unit:string}
+     */
+    public static function packOf(string $sku, string $title = ''): array
+    {
+        $out = ['mult' => 1, 'unit' => '', 'per' => 0, 'per_unit' => ''];
+        foreach ([$sku, $title] as $txt) {
+            $t = mb_strtolower(trim($txt));
+            if ($t === '') {
+                continue;
+            }
+            $u = self::PACK_UNITS;
+            if ($out['unit'] === '' && preg_match('/(\d+)\s*(' . $u . ')(?![\p{L}])/u', $t, $m) && (int) $m[1] > 0 && (int) $m[1] <= 50) {
+                [$out['mult'], $out['unit']] = [(int) $m[1], $m[2]];
+            } elseif ($out['unit'] === '' && preg_match('/(?<![\p{L}])(' . $u . ')(?![\p{L}])/u', $t, $m)) {
+                $out['unit'] = $m[1];
+            }
+            if ($out['mult'] === 1 && preg_match('/(?:combo|set|bộ)\s*(\d+)|(?<![\p{L}\d])x\s*(\d+)(?!\d)/u', $t, $m)) {
+                $n = (int) ($m[1] !== '' ? $m[1] : ($m[2] ?? 0));
+                if ($n > 1 && $n <= 50) {
+                    $out['mult'] = $n;
+                }
+            }
+            if ($out['per'] === 0 && preg_match('/(\d+(?:[.,]\d+)?)\s*(miếng|tờ|viên|cái|chiếc|bông|ml|gr|gram|g|kg|l)(?![\p{L}])/u', $t, $m)) {
+                [$out['per'], $out['per_unit']] = [(int) str_replace([',', '.'], '', $m[1]), $m[2] === 'gr' || $m[2] === 'gram' ? 'g' : $m[2]];
+            }
+            if ($out['unit'] !== '') {
+                break; // tên phân loại đã đủ quy cách
+            }
+        }
+        if ($out['unit'] === '') {
+            $out['unit'] = 'sp';
+        }
+        return $out;
+    }
+
+    /** Số lượng thực tế của 1 dòng gửi mẫu: "1 gói" + "= 150 miếng". @return array{units:int, unit:string, pieces:int, per_unit:string, text:string, sub:string} */
+    public static function realQty(int $qty, string $sku, string $title = ''): array
+    {
+        $p = self::packOf($sku, $title);
+        $qty = max(1, $qty);
+        $units = $qty * $p['mult'];
+        $countable = $p['per'] > 0 && in_array($p['per_unit'], self::COUNT_UNITS, true);
+        $sub = [];
+        if ($countable) {
+            $sub[] = '= ' . num($units * $p['per']) . ' ' . $p['per_unit'] . ($units > 1 ? ' (' . num($units) . ' × ' . num($p['per']) . ')' : '');
+        } elseif ($p['per'] > 0) {
+            $sub[] = 'mỗi ' . $p['unit'] . ' ' . num($p['per']) . ' ' . $p['per_unit'];
+        }
+        if ($p['mult'] > 1) {
+            $sub[] = num($qty) . ' combo × ' . $p['mult'];
+        }
+        return ['units' => $units, 'unit' => $p['unit'], 'pieces' => $countable ? $units * $p['per'] : 0, 'per_unit' => $p['per_unit'],
+            'text' => num($units) . ' ' . $p['unit'], 'sub' => implode(' · ', $sub)];
+    }
+
+    /** Cộng số lượng thực tế của nhiều dòng: "40 gói, 3 hộp" + "6.000 miếng". @return array{units:string, pieces:string} */
+    public static function realTotals(array $rows): array
+    {
+        $u = []; $pc = [];
+        foreach ($rows as $r) {
+            $q = self::realQty((int) $r['qty'], (string) $r['sku_name'], (string) $r['product_title']);
+            $u[$q['unit']] = ($u[$q['unit']] ?? 0) + $q['units'];
+            if ($q['pieces'] > 0) {
+                $pc[$q['per_unit']] = ($pc[$q['per_unit']] ?? 0) + $q['pieces'];
+            }
+        }
+        arsort($u); arsort($pc);
+        $f = static fn (array $a) => implode(', ', array_map(static fn ($k, $v) => num($v) . ' ' . $k, array_keys($a), $a));
+        return ['units' => $u ? $f($u) : '0', 'pieces' => $f($pc)];
+    }
+
+    /** Các dòng gửi mẫu (tên phân loại, sản phẩm, số lượng) trong [from, to) để tính số lượng thực tế. */
+    public static function shipRows(int $from, int $to): array
+    {
+        $ship = self::SHIP_SQL;
+        return self::q("SELECT s.sku_name, s.product_title, " . self::QTY_SQL . " qty, $ship ship_ts FROM tiktok_aff_samples s WHERE $ship >= ? AND $ship < ?", [$from, $to]);
+    }
+
+    /** Tin nhắn shop đã gửi trong [from, to), gộp theo creator (hội thoại): số tin, ai trả lời, giờ tin cuối. */
+    public static function replyList(int $from, int $to, int $limit = 300): array
+    {
+        return self::q("SELECT m.conv_id, COALESCE(c.username, '') username, COUNT(*) n, MIN(m.create_time) first_at, MAX(m.create_time) last_at,
+                GROUP_CONCAT(DISTINCT NULLIF(m.sent_by, '') ORDER BY m.sent_by SEPARATOR ',') staff, SUM(m.sent_by = '') on_tiktok
+            FROM tiktok_aff_msgs m LEFT JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
+            WHERE m.create_time >= ? AND m.create_time < ? AND " . self::REPLY_SQL . '
+            GROUP BY m.conv_id, c.username ORDER BY last_at DESC LIMIT ' . (int) $limit, [$from, $to]);
+    }
+
+    /** Yêu cầu mẫu được duyệt / từ chối trong [from, to), mới nhất trước. */
+    public static function reviewList(int $from, int $to, int $limit = 300): array
+    {
+        return self::q('SELECT s.*, IF(s.rejected_at >= ? AND s.rejected_at < ?, s.rejected_at, s.approved_at) review_at, (s.rejected_at >= ? AND s.rejected_at < ?) is_reject
+            FROM tiktok_aff_samples s WHERE (s.approved_at >= ? AND s.approved_at < ?) OR (s.rejected_at >= ? AND s.rejected_at < ?)
+            ORDER BY review_at DESC LIMIT ' . (int) $limit, [$from, $to, $from, $to, $from, $to, $from, $to]);
     }
 
     /** Công việc từng ngày, $days ngày gần nhất tính tới $end (mới nhất trước). @return list<array{day:int}&array> */
