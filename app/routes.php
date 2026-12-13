@@ -151,6 +151,17 @@ switch ($page) {
             deny($shared);
         }
         $active = $def['page'] ?? $def['module'];
+        if ($e === 'ideas' && !$id && isset($_GET['new']) && empty($_GET['full'])) {
+            // Thêm ý tưởng: chỉ cần viết vài chữ hoặc dán link, KA tự đọc rồi lập kế hoạch + phân công
+            $old = $_SESSION['_old_input'] ?? [];
+            unset($_SESSION['_old_input']);
+            render_page($shared, 'Thêm ý tưởng', 'quan-tri-chien-luoc', '<div class="dash">'
+                . hero_deco('bulb', 'Thêm ý tưởng', 'Viết vài chữ hoặc dán link (trang web, Google Docs/Slides/Sheets, TikTok, YouTube...). KA tự đọc, lập bảng kế hoạch và phân công.',
+                    '<div class="hero-btns"><a class="btn-ghost" href="' . e(safe_back($_GET['back'] ?? null, url('ql', ['e' => 'ideas']))) . '">' . icon('arrow-left', 'ico sm') . 'Quay lại</a>'
+                    . '<a class="btn-ghost" href="' . e(url('ql', ['e' => 'ideas', 'new' => 1, 'full' => 1])) . '">' . icon('settings', 'ico sm') . 'Nhập chi tiết đầy đủ</a></div>')
+                . (($f = flash('rec')) ? view('records/_flash', ['flash' => $f]) : '')
+                . view('partials/idea-quick', ['old' => $old, 'pickPb' => (string) ($old['playbook'] ?? '')]) . '</div>');
+        }
         if ($id || isset($_GET['new'])) {
             $row = $id ? Records::find($e, $id) : null;
             if ($id && !$row) {
@@ -596,15 +607,16 @@ switch ($page) {
         if ($err) {
             flash('rec', 'bad|' . $err);
             $_SESSION['_old_input'] = $_POST;
-            redirect(url('quan-tri-chien-luoc'));
+            redirect(safe_back($_POST['back'] ?? null, url('quan-tri-chien-luoc')));
         }
         $to = url('y-tuong', ['id' => $newId]);
+        $note = Ideas::$readNote ? ' ' . Ideas::$readNote : '';
         if ($useAi && ($_POST['ai'] ?? '1') === '1') {
-            flash('rec', 'ok|Đã lập bảng kế hoạch theo bộ nhớ dự án. KA AI đang lập lại chi tiết hơn (1–3 phút), trang tự cập nhật.');
+            flash('rec', 'ok|Đã lập bảng kế hoạch theo bộ nhớ dự án.' . $note . ' KA AI đang lập lại chi tiết hơn (1–3 phút), trang tự cập nhật.');
             Records::pdo()->prepare("UPDATE ka_ideas SET ai_state = 'plan', ai_at = NOW(), ai_note = NULL WHERE id = ?")->execute([$newId]);
             redirect_then($to, static fn () => Ideas::runPlan($newId));
         }
-        flash('rec', 'ok|Đã lập bảng kế hoạch và phân công theo bộ nhớ dự án. Xem lại, sửa nếu cần rồi bấm "Lưu & gửi CEO phê duyệt".');
+        flash('rec', 'ok|Đã lập bảng kế hoạch và phân công theo bộ nhớ dự án.' . $note . ' Xem lại, sửa nếu cần rồi bấm "Lưu & gửi CEO phê duyệt".');
         redirect($to);
     case 'cl-muc-tieu': // cập nhật nhanh "hiện đạt" của mục tiêu chiến lược ngay trên bản đồ
         $g = $id ? Records::find('goals', $id) : null;

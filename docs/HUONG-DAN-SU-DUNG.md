@@ -153,7 +153,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Gõ ý tưởng vào ô "Anh nói sơ qua, KA lập bảng kế hoạch & phân công" (VD: "Nhận brand son mới, TikTok Shop 3 tháng"). Có thể chọn mẫu, thương hiệu, hạn; để trống thì hệ thống tự nhận diện (câu có "3 tháng", "trước 20/1"... được hiểu thành hạn).
+1. Gõ ý tưởng hoặc dán link (trang web, Google Docs/Slides/Sheets đã bật chia sẻ "Bất kỳ ai có đường liên kết", TikTok, YouTube, tệp .txt/.csv) vào ô "Anh nói sơ qua hoặc dán link" ở trang này hoặc trang Thêm ý tưởng; KA tự đọc nội dung link. VD: "Nhận brand son mới, TikTok Shop 3 tháng". Có thể chọn mẫu, thương hiệu, hạn; để trống thì hệ thống tự nhận diện (câu có "3 tháng", "trước 20/1"... được hiểu thành hạn).
 2. Bấm "Lập kế hoạch & phân công": ra ngay bảng việc theo mẫu gần nhất; nếu KA AI đã kết nối thì KA AI lập lại chi tiết hơn trong 1–3 phút, dùng bộ nhớ dự án làm khuôn.
 3. Ở trang ý tưởng: sửa giai đoạn, việc, người, hạn tuỳ ý; "Lập theo Bộ nhớ dự án" để đổi mẫu khác. Bấm "Lưu & gửi CEO phê duyệt".
 4. CEO duyệt ngay ở khối "Đang chờ phê duyệt" (nút ✓ / ✗) hoặc trong trang ý tưởng. Duyệt xong hệ thống tạo dự án, hồ sơ kế hoạch và công việc cho từng người.

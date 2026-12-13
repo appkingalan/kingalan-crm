@@ -11,6 +11,9 @@ final class Ideas
     /** Giai đoạn đã khoá kế hoạch (không sửa phân công nữa). */
     public const LOCKED = ['Chờ CEO duyệt', 'Đang triển khai', 'Hoàn thành', 'Huỷ'];
 
+    /** Ghi chú kết quả đọc link của lần quick() gần nhất (để báo người dùng). */
+    public static ?string $readNote = null;
+
     public const STEPS = ['Ý tưởng', 'KA AI phân tích', 'Chiến lược', 'Kế hoạch', 'Phân công', 'CEO duyệt', 'Triển khai', 'Theo dõi', 'Báo cáo', 'Tối ưu'];
 
     public static function def(): array
@@ -128,16 +131,45 @@ final class Ideas
     public static function quick(string $text, array $opt = []): array
     {
         $text = trim(str_replace("\r", '', $text));
-        if (mb_strlen($text) < 4) {
-            return [null, 'Anh/chị ghi ý tưởng dài hơn một chút (vài chữ là đủ).', false];
+        $urls = LinkReader::urls($text);
+        $own = trim(preg_replace('#https?://\S+#iu', '', $text));
+        if (!$urls && mb_strlen($text) < 4) {
+            return [null, 'Anh/chị ghi ý tưởng dài hơn một chút (vài chữ là đủ) hoặc dán link.', false];
         }
-        $timing = Playbooks::timing($text);
+        // Dán link => tự đọc nội dung trang / tài liệu rồi lập kế hoạch từ đó
+        $title = $own !== '' && mb_strlen($own) >= 4 ? Playbooks::title($own) : '';
+        $read = [];
+        $fail = [];
+        foreach ($urls as $u) {
+            $r = LinkReader::read($u);
+            if ($r['ok']) {
+                $read[] = $r;
+            } else {
+                $fail[] = $u . ': ' . $r['error'];
+            }
+        }
+        if ($urls && !$read && mb_strlen($own) < 4) {
+            return [null, 'Không đọc được link. ' . implode(' ', array_map(static fn ($f) => trim(strstr($f, ': ') ?: $f, ': '), $fail)), false];
+        }
+        if ($title === '') {
+            $title = $read ? (Playbooks::title($read[0]['title'] ?: $read[0]['text'])) : Playbooks::title($text);
+        }
+        $desc = $text;
+        foreach ($read as $r) {
+            $desc .= "\n\n### Nội dung đọc từ link: " . ($r['title'] ?: $r['url']) . "\n" . $r['url'] . "\n" . $r['text'];
+        }
+        if ($fail) {
+            $desc .= "\n\n### Link chưa đọc được\n- " . implode("\n- ", $fail);
+        }
+        self::$readNote = $fail ? 'Có link chưa đọc được: ' . implode('; ', $fail) : ($read ? 'Đã đọc ' . count($read) . ' link.' : null);
+        $text = $own !== '' ? $own . ($read ? "\n" . implode("\n", array_map(static fn ($r) => $r['title'] . "\n" . mb_substr($r['text'], 0, 3000), $read)) : '') : implode("\n", array_map(static fn ($r) => $r['title'] . "\n" . mb_substr($r['text'], 0, 3000), $read));
+        $timing = Playbooks::timing($own !== '' ? $own : $text);
         $brand = (string) ($opt['brand'] ?? '') ?: (string) (Playbooks::brand($text) ?? '');
         $deadline = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($opt['deadline'] ?? '')) ? (string) $opt['deadline'] : (string) ($timing['deadline'] ?? '');
         if ($deadline === '' && $timing['days']) {
             $deadline = date('Y-m-d', strtotime('today +' . $timing['days'] . ' day'));
         }
-        [$id, $err] = Records::save('ideas', ['title' => Playbooks::title($text), 'description' => $text, 'brand' => $brand, 'deadline' => $deadline,
+        [$id, $err] = Records::save('ideas', ['title' => $title, 'description' => mb_substr($desc, 0, 60000), 'brand' => $brand, 'deadline' => $deadline,
             'priority' => (string) ($opt['priority'] ?? '') ?: 'Cao', 'status' => 'Mới']);
         if ($err || !$id) {
             return [null, $err ?: 'Không lưu được ý tưởng.', false];

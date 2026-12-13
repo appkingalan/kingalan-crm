@@ -20,7 +20,6 @@ $canCreate = Perm::can('chien-luoc');
 $old = $_SESSION['_old_input'] ?? [];
 unset($_SESSION['_old_input']);
 $pickPb = isset($playbooks[$_GET['mau'] ?? '']) ? (string) $_GET['mau'] : (string) ($old['playbook'] ?? '');
-$brands = Records::def('ideas')['fields']['brand']['options'];
 $pillars = [['coins', 'Tài chính'], ['users', 'Khách hàng'], ['settings', 'Quy trình nội bộ'], ['book', 'Học hỏi & phát triển']];
 $byPillar = [];
 foreach ($goals as $g) {
@@ -31,12 +30,6 @@ if (!empty($byPillar['Chưa phân loại'])) {
 }
 $toneOf = static fn (float $v) => $v >= 70 ? 'green' : ($v >= 40 ? 'yellow' : 'red');
 $canDecide = static fn (array $a) => Perm::isAdmin() || $a['approver'] === $user['username'] || (!$a['approver'] && Perm::isManager());
-$examples = [
-    'Nhận brand son môi mới, vận hành TikTok Shop 3 tháng, mở live khi có format win',
-    'Chiến dịch Tết cho ALAN Farm, set quà doanh nghiệp, xong trước 20/1',
-    'Tăng trưởng Shopee Q.P quý 1/2027, nâng giá trị đơn và mở live 3 ca',
-    'Ra mắt nước tẩy trang mới cho Q.P trong 4 tháng',
-];
 ?>
 <div class="dash">
     <?= hero('target', 'Quản trị chiến lược', 'Ý tưởng CEO → Bộ nhớ dự án + KA AI → Kế hoạch → Phân công → CEO duyệt → Triển khai → Theo dõi → Báo cáo → Tối ưu', ['cl-hero.jpg'],
@@ -45,26 +38,7 @@ $examples = [
         . '<a class="btn-ghost" href="' . e(url('ql', ['e' => 'projects', 'new' => 1, 'back' => $here])) . '">' . icon('layers', 'ico sm') . 'Thêm dự án</a></div>') ?>
     <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
 
-    <?php if ($canCreate): ?>
-    <form class="panel form cl-quick" id="y-tuong-nhanh" method="post" action="<?= e(url('y-tuong-nhanh')) ?>">
-        <?= csrf_field() ?>
-        <?= ph('sparkles', 'Anh nói sơ qua, KA lập bảng kế hoạch & phân công', '<span class="muted" style="font-size:12px">' . (Ai::ready() ? 'KA AI + Bộ nhớ dự án' : 'Lập theo Bộ nhớ dự án (KA AI chưa kết nối)') . '</span>') ?>
-        <textarea name="text" rows="3" required placeholder="VD: Nhận brand mỹ phẩm mới, mở gian hàng TikTok, 3 tháng, cần 30 video kênh chính và mở live tháng 3" data-cl-text><?= e((string) ($old['text'] ?? '')) ?></textarea>
-        <div class="cl-chips">
-            <?php foreach ($examples as $ex): ?><button type="button" class="chip" data-cl-fill="<?= e($ex) ?>"><?= e($ex) ?></button><?php endforeach; ?>
-        </div>
-        <div class="form-grid cl-opts">
-            <label><span>Mẫu kế hoạch</span><select name="playbook"><option value="">Tự nhận diện theo câu nói</option><?php foreach ($playbooks as $k => $p): ?><option value="<?= e($k) ?>" <?= $pickPb === $k ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></label>
-            <label><span>Thương hiệu</span><select name="brand"><option value="">Tự nhận diện</option><?php foreach ($brands as $b): ?><option <?= ($old['brand'] ?? '') === $b ? 'selected' : '' ?>><?= e($b) ?></option><?php endforeach; ?></select></label>
-            <label><span>Hạn hoàn thành</span><input type="date" name="deadline" value="<?= e((string) ($old['deadline'] ?? '')) ?>"></label>
-            <label><span>Ưu tiên</span><select name="priority"><?php foreach (['Cao', 'Khẩn cấp', 'Bình thường', 'Thấp'] as $p): ?><option <?= ($old['priority'] ?? 'Cao') === $p ? 'selected' : '' ?>><?= $p ?></option><?php endforeach; ?></select></label>
-        </div>
-        <div class="form-foot">
-            <small class="muted">KA chọn mẫu gần nhất từ các dự án đã làm, chia giai đoạn – việc – hạn – KPI, giao trưởng phòng việc điều phối và chia đều việc thực hiện cho người ít việc nhất. Sửa được trước khi gửi CEO duyệt; CEO duyệt xong mới tạo dự án và giao việc.</small>
-            <button class="btn-gold"><?= icon('sparkles', 'ico sm') ?> Lập kế hoạch & phân công</button>
-        </div>
-    </form>
-    <?php endif; ?>
+    <?php if ($canCreate): ?><?= view('partials/idea-quick', ['old' => $old, 'pickPb' => $pickPb]) ?><?php endif; ?>
 
     <div class="row c5">
         <div class="kpi"><span class="kpi-ico"><?= icon('target') ?></span><span class="kpi-body"><small>Mục tiêu chiến lược</small><strong><?= num(count($goals)) ?></strong><em><?= $goals ? 'tiến độ trung bình' : 'chưa nhập mục tiêu' ?></em></span><?= $goals ? ring($goalAvg, '#3ecf8e', 62) : '' ?></div>
@@ -173,11 +147,3 @@ $examples = [
         </section>
     </div>
 </div>
-<script>
-document.querySelectorAll('[data-cl-fill]').forEach(function (b) {
-    b.addEventListener('click', function () {
-        var t = document.querySelector('[data-cl-text]');
-        if (t) { t.value = b.getAttribute('data-cl-fill'); t.focus(); }
-    });
-});
-</script>

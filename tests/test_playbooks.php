@@ -66,4 +66,29 @@ $ok(str_contains($r['ke_hoach'][0], 'giữ nguyên') && (int) Records::scalar('S
 $q = Records::find('ideas', (int) $qid);
 $ok(!$err && !$ai && $q['brand'] === 'ALAN Farm' && $q['deadline'] && $q['status'] === 'Đã lập kế hoạch' && count(Ideas::plan($q)['tasks']) >= 8, 'quick idea creates planned idea');
 $ok(max(array_column(Ideas::plan($q)['tasks'], 'due')) <= $q['deadline'], 'quick idea tasks within deadline');
+
+// Dán link: tự đọc nội dung (máy chủ kiểm thử cổng 8096)
+$_ENV['APP_ENV'] = 'local';
+$_ENV['LINK_ALLOW_PRIVATE'] = '1';
+$ok(LinkReader::urls('xem https://a.vn/x, và http://b.vn/y.') === ['https://a.vn/x', 'http://b.vn/y'], 'urls extracted');
+$ok(LinkReader::rewrite('https://docs.google.com/document/d/AbC_1/edit?usp=sharing') === 'https://docs.google.com/document/d/AbC_1/export?format=txt'
+    && LinkReader::rewrite('https://docs.google.com/spreadsheets/d/X1/edit#gid=42') === 'https://docs.google.com/spreadsheets/d/X1/export?format=csv&gid=42', 'google links rewritten to export');
+$r = LinkReader::read('http://127.0.0.1:8096/brand-plan.html');
+$ok($r['ok'] && $r['title'] === 'Kế hoạch hợp tác brand kính áp tròng' && str_contains($r['text'], '45 clip kênh chính') && !str_contains($r['text'], 'không được đọc') && !str_contains($r['text'], 'Menu trang chủ'), 'html read: title + main text, no script/nav');
+$ok(str_contains($r['text'], 'link AM trong 3 tháng'), 'og description kept');
+$r = LinkReader::read('http://127.0.0.1:8096/khong-co.html');
+$ok(!$r['ok'] && str_contains((string) $r['error'], '404'), '404 reported');
+$_ENV['LINK_ALLOW_PRIVATE'] = '';
+$r = LinkReader::read('http://127.0.0.1:8096/brand-plan.html');
+$ok(!$r['ok'] && str_contains((string) $r['error'], 'nội bộ'), 'private address blocked in production');
+$ok(!LinkReader::read('file:///etc/passwd')['ok'] && !LinkReader::read('ftp://x.vn/a')['ok'], 'only http/https');
+$_ENV['LINK_ALLOW_PRIVATE'] = '1';
+[$lid, $err] = Ideas::quick('http://127.0.0.1:8096/brand-plan.html');
+$li = Records::find('ideas', (int) $lid);
+$ok(!$err && $li['title'] === 'Kế hoạch hợp tác brand kính áp tròng' && str_contains($li['description'], 'Nội dung đọc từ link') && Ideas::plan($li)['template']['key'] === 'brand-doi-tac', 'link-only idea: read, titled, agency playbook');
+[$lid, $err] = Ideas::quick('Làm theo file này http://127.0.0.1:8096/tet.txt');
+$li = Records::find('ideas', (int) $lid);
+$ok(!$err && $li['brand'] === 'ALAN Farm' && Ideas::plan($li)['template']['key'] === 'chien-dich-sale' && $li['title'] === 'Làm theo file này', 'text + txt link: brand + playbook from file');
+[$lid, $err] = Ideas::quick('http://127.0.0.1:8096/khong-co.html');
+$ok($lid === null && str_contains((string) $err, 'Không đọc được link'), 'unreadable link only => clear error');
 exit($fails ? 1 : 0);

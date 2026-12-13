@@ -84,6 +84,9 @@ ok('Đánh giá Go/No-Go livestream' in r and 'name="t_phase[]"' in r,'plan has 
 qid=re.search(r'id=(\d+)',u).group(1)
 r,u=post('?p=y-tuong-mau&id='+qid,{'playbook':'chien-dich-sale'}); ok('Livestream đêm sale' in r,'re-plan with another playbook')
 r,u=post('?p=y-tuong-nhanh',{'text':'ab'}); ok('dài hơn' in r,'too-short idea rejected')
+h2=get('?p=ql&e=ideas&new=1'); ok('dán link' in h2 and 'y-tuong-nhanh' in h2 and 'Nhập chi tiết đầy đủ' in h2,'add-idea page = paste link or write')
+h2=get('?p=ql&e=ideas&new=1&full=1'); ok('name="budget"' in h2,'full idea form still available')
+r,u=post('?p=y-tuong-nhanh',{'text':'http://127.0.0.1:8096/brand-plan.html','back':'/?p=ql&e=ideas&new=1'}); ok('y-tuong' in u and 'Đã đọc 1 link' in r and 'Kế hoạch hợp tác brand kính áp tròng' in r,'paste link -> plan')
 gid=re.search(r'cl-muc-tieu&amp;id=(\d+)',h)
 if gid:
     r,u=post('?p=cl-muc-tieu&id='+gid.group(1),{'current':'12','status':'Chậm tiến độ'}); ok('Đã cập nhật mục tiêu' in r and 'value="12"' in r,'goal quick update persists')
