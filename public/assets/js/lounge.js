@@ -453,7 +453,7 @@
     if (!direct && Math.abs(a.x - x) > 1) pts.push([x, AISLE]);
     pts.push([x, y]);
     a.path = reduce ? [] : pts;
-    if (reduce) { a.x = x; a.y = y; place(a); }
+    if (reduce) { a.x = x; a.y = y; place(a); setTimeout(() => arrived(a), 0); }
     setPose(a, 'stand');
     if (a.hint) { a.hint = false; a.bubble.replaceChildren(); }
     a.g.classList.toggle('walking', !reduce);
@@ -518,9 +518,11 @@
         if (fresh) a = makeAgent(p);
         const tx = s[0] + extra, ty = s[1];
         a.sitAt = s[2] === 'sit' && !extra;
+        if (a && a.free) { present.add(pr.user); return; }
         if (fresh && (!a.me || !CFG._moved)) { a.x = tx; a.y = ty; a.path = []; place(a); setPose(a, a.sitAt ? 'sit' : 'stand'); }
         else if (Math.abs(a.x - tx) > 1 || Math.abs(a.y - ty) > 1 || a.zone !== zk) { if (!a.path.length || a.tx !== tx || a.ty !== ty) walkTo(a, tx, ty, a.zone === zk); }
         a.tx = tx; a.ty = ty; a.slot = i;
+        if (a.me && pendingApp === zk && !a.path.length && Math.abs(a.x - tx) < 2 && Math.abs(a.y - ty) < 2) setTimeout(() => arrived(a), 0);
         if (a.zone !== zk) a.prevZone = a.zone;
         a.zone = zk;
         applyActivity(a, pr);
@@ -533,7 +535,7 @@
     // tôi chưa vào khu nào: đứng ở lối vào
     if (S.me && !present.has(S.me) && pmap.get(S.me)) {
       let a = agents.get(S.me);
-      if (!a) { a = makeAgent(pmap.get(S.me)); place(a); setPose(a, 'stand'); bubbleText(a, '👇 Chọn một khu để đi tới', 0); a.hint = true; }
+      if (!a) { a = makeAgent(pmap.get(S.me)); place(a); setPose(a, 'stand'); bubbleText(a, '👇 Bấm một khu để đi tới', 0); a.hint = true; }
       present.add(S.me);
     }
     agents.forEach((a, u) => { if (!present.has(u)) { a.g.remove(); agents.delete(u); } });
@@ -551,10 +553,11 @@
       const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy), step = 230 * dt;
       if (Math.abs(dx) > 0.5) a.flip.setAttribute('transform', dx < 0 ? 'scale(-1,1)' : '');
       if (d <= step) { a.x = x; a.y = y; a.path.shift(); } else { a.x += dx / d * step; a.y += dy / d * step; }
-      if (!a.path.length) { a.g.classList.remove('walking'); setPose(a, a.sitAt ? 'sit' : 'stand'); a.flip.setAttribute('transform', ''); }
+      if (!a.path.length) { a.g.classList.remove('walking'); setPose(a, a.sitAt ? 'sit' : 'stand'); a.flip.setAttribute('transform', ''); arrived(a); }
       place(a); moved = true;
     });
     if (moved) [...agents.values()].sort((p, q) => p.y - q.y).forEach((a) => L.people.appendChild(a.g));
+    keyTick(dt);
     if (!reduce) fishTick(dt, t);
     requestAnimationFrame(frame);
   }
@@ -578,20 +581,51 @@
   // =====================================================================
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  let openK = '';
+  let openK = '', pendingApp = '', pendingTimer = 0;
+  const appDlg = document.getElementById('zone-app');
+  const ZINFO = {
+    'ca-phe': ['☕', 'Chọn đồ uống, nhân vật ngồi quầy thưởng thức'], 'an-vat': ['🍪', 'Lấy một món, ăn cùng đồng nghiệp'],
+    game: ['🎮', '7 trò chơi, thắng được cộng KA COIN'], 'be-ca': ['🐠', 'Bể cá chung: thả cá, cho cả đàn ăn mỗi ngày'],
+    'doc-sach': ['📚', 'Giá sách chung: thêm sách, đọc cùng nhau'], 'tra-dao': ['🍵', 'Pha trà đủ 5 bước, mời đồng nghiệp'],
+    'trong-cay': ['🌱', 'Gieo hạt, tưới mỗi ngày, chờ nở hoa'],
+  };
+  function showApp(k) {
+    clearTimeout(pendingTimer); pendingApp = '';
+    if (!appDlg) return;
+    $$('[data-zone-panel]').forEach((p) => { p.hidden = p.dataset.zonePanel !== k; });
+    appDlg.dataset.zone = k;
+    $('[data-za-emoji]', appDlg).textContent = ZINFO[k][0];
+    $('[data-za-name]', appDlg).textContent = CFG.zones[k];
+    $('[data-za-tag]', appDlg).textContent = ZINFO[k][1];
+    renderApp();
+    if (!appDlg.open) appDlg.showModal();
+  }
+  function arrived(a) {
+    if (a.me && pendingApp && a.zone === pendingApp) showApp(pendingApp);
+  }
   function openZone(k, go) {
     openK = k;
-    $$('[data-zone-panel]').forEach((p) => { p.hidden = p.dataset.zonePanel !== k; });
     $$('[data-zone]').forEach((b) => b.classList.toggle('on', b.dataset.zone === k));
     $$('.zone-hit').forEach((r) => r.classList.toggle('on', r.dataset.z === k));
     const stage = $('.lounge-stage');
     if (stage && stage.scrollWidth > stage.clientWidth) stage.scrollTo({ left: Math.max(0, (Z[k].x + Z[k].w / 2) / 1200 * stage.scrollWidth - stage.clientWidth / 2), behavior: reduce ? 'auto' : 'smooth' });
-    if (go) {
-      const mine = (S.presence || []).find((p) => p.user === S.me);
-      if (!mine || mine.zone !== k) { CFG._moved = true; act({ action: 'go', item: k }, true); }
-    }
+    if (!go) return;
+    const me = agents.get(S.me);
+    if (me) me.free = false;
+    const mine = (S.presence || []).find((p) => p.user === S.me);
+    if (!CFG.db) { showApp(k); return; }
+    if (mine && mine.zone === k && me && !me.path.length && Math.abs(me.x - me.tx) < 2 && Math.abs(me.y - me.ty) < 2) { showApp(k); return; }
+    pendingApp = k;
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(() => { if (pendingApp === k) showApp(k); }, 6000); // dự phòng nếu mạng chậm
+    CFG._moved = true;
+    act({ action: 'go', item: k }, true);
   }
-  $$('[data-zone]').forEach((b) => b.addEventListener('click', () => { openZone(b.dataset.zone, true); $('.lounge-panels').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); }));
+  if (appDlg) {
+    $$('[data-app-close]', appDlg).forEach((b) => b.addEventListener('click', () => appDlg.close()));
+    appDlg.addEventListener('click', (e) => { if (e.target === appDlg) appDlg.close(); });
+  }
+  $$('[data-zone]').forEach((b) => b.addEventListener('click', () => openZone(b.dataset.zone, true)));
   $$('[data-la]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true; CFG._moved = true;
     await act({ action: b.dataset.la, item: b.dataset.item });
@@ -666,7 +700,7 @@
   }
   function apply(state) {
     S = state || {}; fetchedAt = Date.now();
-    layout(); drawGarden(); drawBooks(); renderHere(); renderPlant(); renderFish(); renderBooks(); renderLog();
+    layout(); drawGarden(); drawBooks(); renderHere(); renderPlant(); renderFish(); renderBooks(); renderLog(); renderApp();
     if (fishes.length !== (S.fish || []).length || fishes.some((f, i) => S.fish[i] && f.sc !== 0.8 + Math.min(S.fish[i].feeds, 30) * 0.02)) drawFish();
   }
 
@@ -724,6 +758,59 @@
     };
     render();
   });
+
+  // ứng dụng của khu: ai đang ở đây + nhật ký hôm nay của khu
+  function renderApp() {
+    if (!appDlg || !appDlg.dataset.zone) return;
+    const k = appDlg.dataset.zone, pm = people();
+    const here = (S.presence || []).filter((p) => p.zone === k);
+    $('[data-za-people]', appDlg).innerHTML = here.length
+      ? '<span class="muted">Đang ở đây:</span> ' + here.map((pr) => { const p = pm.get(pr.user) || { name: pr.user }; const act = actLabel(pr.activity); return `<span class="za-chip${pr.user === S.me ? ' me' : ''}"><i>${esc((pr.user === S.me ? 'B' : String(p.name).trim().split(/\s+/).pop()[0] || '?'))}</i>${esc(pr.user === S.me ? 'Bạn' : p.name)}${act ? ` <small>${esc(act)}</small>` : ''}</span>`; }).join('')
+      : '<span class="muted">Chưa có ai ở khu này.</span>';
+    const logs = (S.log || []).filter((l) => l.zone === k && l.action !== 'go');
+    $('[data-za-log]', appDlg).innerHTML = logs.length ? logs.slice(0, 12).map((l) => `<li><small class="muted">${esc(l.time)}</small><span class="t"><b>${esc(l.user === S.me ? 'Bạn' : l.name)}</b> ${esc(l.detail.charAt(0).toLowerCase() + l.detail.slice(1))}</span>${l.coins ? `<span class="r gold">+${l.coins}</span>` : ''}</li>`).join('')
+      : '<li class="muted">Hôm nay chưa có hoạt động nào ở khu này.</li>';
+  }
+
+  // đi bằng phím mũi tên / WASD: dừng trong khu nào thì vào khu đó
+  const keys = new Set();
+  const KEYMAP = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+  const typing = (e) => /input|select|textarea/i.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
+  const anyDialog = () => !!document.querySelector('dialog[open]');
+  document.addEventListener('keydown', (e) => {
+    const k = KEYMAP[e.key] ? e.key : KEYMAP[e.key && e.key.toLowerCase()] ? e.key.toLowerCase() : null;
+    if (!k || typing(e) || anyDialog() || !agents.get(S.me)) return;
+    const r = svg.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    e.preventDefault();
+    keys.add(k);
+  });
+  document.addEventListener('keyup', (e) => {
+    const k = KEYMAP[e.key] ? e.key : e.key && e.key.toLowerCase();
+    if (!keys.delete(k) || keys.size) return;
+    const a = agents.get(S.me); if (!a || !a.free) return;
+    const zk = Object.keys(Z).find((z) => a.x >= Z[z].x && a.x <= Z[z].x + Z[z].w && a.y >= Z[z].y + 40 && a.y <= Z[z].y + Z[z].h);
+    if (zk) openZone(zk, true);
+  });
+  window.addEventListener('blur', () => keys.clear());
+  function keyTick(dt) {
+    if (!keys.size) return;
+    const a = agents.get(S.me); if (!a) return;
+    let dx = 0, dy = 0;
+    keys.forEach((k) => { dx += KEYMAP[k][0]; dy += KEYMAP[k][1]; });
+    if (!dx && !dy) return;
+    const n = Math.hypot(dx, dy), sp = 240 * dt;
+    a.free = true; a.path = [];
+    a.x = Math.max(20, Math.min(1180, a.x + dx / n * sp));
+    a.y = Math.max(330, Math.min(710, a.y + dy / n * sp));
+    if (a.y < AISLE && a.y > 300) a.y = Math.max(a.y, 340); // không đi xuyên quầy/tường
+    if (a.hint) { a.hint = false; a.bubble.replaceChildren(); }
+    setPose(a, 'stand'); a.g.classList.add('walking');
+    if (dx) a.flip.setAttribute('transform', dx < 0 ? 'scale(-1,1)' : '');
+    place(a);
+    clearTimeout(a.wt); a.wt = setTimeout(() => a.g.classList.remove('walking'), 150);
+    [...agents.values()].sort((p, q) => p.y - q.y).forEach((x) => L.people.appendChild(x.g));
+  }
 
   // khởi động
   room();

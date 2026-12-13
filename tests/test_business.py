@@ -227,7 +227,7 @@ j=gapi({'action':'award','id':tid}); ok(not j.get('ok'),'no points outside dates
 # Khu thư giãn chibi: đi giữa các khu, cử chỉ, cà phê, trà đạo, cây, cá, sách (lưu CSDL + KA COIN)
 def lapi(data):
     h=get('?p=khu-thu-gian'); r,u=post('?p=lounge-api',data,h); return json.loads(r)
-h=get('?p=khu-thu-gian'); ok('id="lounge-svg"' in h and 'lounge.js' in h and 'data-zone="tra-dao"' in h and 'data-zone-panel="trong-cay"' in h,'lounge scene rendered')
+h=get('?p=khu-thu-gian'); ok('id="lounge-svg"' in h and 'lounge.js' in h and 'data-zone="tra-dao"' in h and 'data-zone-panel="trong-cay"' in h and 'id="zone-app"' in h and 'data-za-log' in h,'lounge scene + zone app rendered')
 j=lapi({'action':'go','item':'ca-phe'}); ok(j.get('ok') and any(p['user']=='hoang' and p['zone']=='ca-phe' for p in j['state']['presence']),'go to coffee corner persists')
 j=lapi({'action':'go','item':'khong-co'}); ok(not j.get('ok'),'bad zone rejected')
 j=lapi({'action':'coffee','item':'bac-xiu'}); ok(j.get('ok') and any(p['user']=='hoang' and p['activity']=='coffee:bac-xiu' for p in j['state']['presence']),'coffee order saved')
