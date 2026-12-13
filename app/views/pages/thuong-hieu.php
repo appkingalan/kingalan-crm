@@ -70,12 +70,66 @@ $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 
                 <a class="kpi" href="<?= e(url('thuong-hieu', ['tab' => 'phat-trien'])) ?>" style="flex-direction:column;align-items:flex-start;gap:4px"><small class="muted"><?= icon('flag', 'ico sm gold') ?> Đang phát triển</small><strong style="font-size:28px"><?= num($s['Đang phát triển'] ?? 0) ?></strong></a>
                 <a class="kpi" href="<?= e(url('thuong-hieu', ['tab' => 'phat-trien'])) ?>" style="flex-direction:column;align-items:flex-start;gap:4px"><small class="muted"><?= icon('sparkles', 'ico sm gold') ?> Chuẩn bị ra mắt</small><strong style="font-size:28px"><?= num($B['launch_soon']) ?></strong><?= $B['next_launch'] ? '<em style="font-style:normal;color:var(--gold-2);font-size:12.5px">gần nhất ' . e(date('d/m/Y', strtotime($B['next_launch']))) . '</em>' : '' ?></a>
             </div>
-            <section class="panel" style="flex:1">
-                <?= ph('trending', 'Doanh thu bán theo sản phẩm', data_tag(true), '(đơn đại lý/sỉ có dòng sản phẩm, 12 tháng, triệu đồng)') ?>
-                <?php if (array_sum($B['chart']['values']) > 0): ?>
-                    <?= chart_bars($B['chart']['labels'], $B['chart']['values'], ['fmt' => static fn ($v) => num($v, 1) . ' tr', 'height' => 200]) ?>
+            <?php
+            // Xếp hạng toàn bộ SKU theo doanh số thật: TikTok Shop + Shopee + đơn tay, lọc kỳ / thương hiệu / kênh
+            $today = date('Y-m-d');
+            $kps = ['7d' => ['7 ngày', date('Y-m-d', strtotime('-6 day'))], '30d' => ['30 ngày', date('Y-m-d', strtotime('-29 day'))],
+                'thang' => ['Tháng này', date('Y-m-01')], 'thangtruoc' => ['Tháng trước', date('Y-m-01', strtotime('first day of last month'))],
+                '90d' => ['90 ngày', date('Y-m-d', strtotime('-89 day'))], '12m' => ['12 tháng', date('Y-m-d', strtotime('-364 day'))]];
+            $kp = (string) ($_GET['kp'] ?? '30d');
+            if (!isset($kps[$kp])) { $kp = '30d'; }
+            $kFrom = $kps[$kp][1];
+            $kTo = $kp === 'thangtruoc' ? date('Y-m-t', strtotime('first day of last month')) : $today;
+            $kb = (string) ($_GET['kb'] ?? '');
+            $ks = ($_GET['ks'] ?? '') === 'sl' ? 'sl' : 'dt';
+            $rk = Metrics::productRanking($kFrom, $kTo, $kb);
+            $rows = $rk['rows'];
+            $kqs = trim((string) ($_GET['kq'] ?? ''));
+            if ($ks === 'sl') { usort($rows, static fn ($a, $b) => [$b['qty'], $b['rev']] <=> [$a['qty'], $a['rev']]); }
+            foreach ($rows as $i => $r) { $rows[$i]['rank'] = $r['qty'] > 0 ? $i + 1 : null; }
+            if ($kqs !== '') {
+                $needle = mb_strtolower($kqs);
+                $rows = array_values(array_filter($rows, static fn ($r) => str_contains(mb_strtolower($r['sku'] . ' ' . $r['name'] . ' ' . $r['model']), $needle)));
+            }
+            $kq = static fn (array $o) => url('thuong-hieu', array_filter($o + ['tab' => $tab !== 'tong-quan' ? $tab : null, 'kp' => $kp, 'kb' => $kb, 'ks' => $ks !== 'dt' ? $ks : null, 'kq' => $kqs], static fn ($v) => $v !== null && $v !== '')) . '#xep-hang-sku';
+            $maxV = max(1, $ks === 'sl' ? (int) max(array_column($rows, 'qty') ?: [0]) : (float) max(array_column($rows, 'rev') ?: [0]));
+            $chShort = ['TikTok Shop' => ['TikTok', 'tt'], 'Shopee' => ['Shopee', 'sp'], 'Đơn tay' => ['Đơn tay', 'of']];
+            ?>
+            <section class="panel sku-rank" id="xep-hang-sku" style="flex:1">
+                <?= ph('trending', 'Xếp hạng SKU bán chạy', data_tag(true), date('d/m', strtotime($kFrom)) . '–' . date('d/m/Y', strtotime($kTo))) ?>
+                <div class="skr-filters">
+                    <?php foreach ($kps as $k => [$label]): ?><a class="pchip<?= $k === $kp ? ' on' : '' ?>" href="<?= e($kq(['kp' => $k])) ?>"><?= e($label) ?></a><?php endforeach; ?>
+                </div>
+                <form class="skr-form" method="get" action="/#xep-hang-sku">
+                    <input type="hidden" name="p" value="thuong-hieu"><input type="hidden" name="kp" value="<?= e($kp) ?>"><?php if ($tab !== 'tong-quan'): ?><input type="hidden" name="tab" value="<?= e($tab) ?>"><?php endif; ?>
+                    <label class="skr-search"><?= icon('search', 'ico sm') ?><input type="search" name="kq" value="<?= e($kqs) ?>" placeholder="Tìm SKU, tên sản phẩm..."></label>
+                    <select name="kb" onchange="this.form.submit()" aria-label="Thương hiệu"><option value="">Tất cả thương hiệu</option>
+                        <?php foreach (array_keys($B['by_brand']) as $bn): if (($B['by_brand'][$bn]['total'] ?? 0) === 0) { continue; } ?><option value="<?= e($bn) ?>" <?= $kb === $bn ? 'selected' : '' ?>><?= e($bn) ?></option><?php endforeach; ?></select>
+                    <select name="ks" onchange="this.form.submit()" aria-label="Xếp theo"><option value="dt">Xếp theo doanh thu</option><option value="sl" <?= $ks === 'sl' ? 'selected' : '' ?>>Xếp theo số lượng</option></select>
+                </form>
+                <div class="skr-sum">
+                    <span title="TikTok Shop + Shopee + đơn tay, không tính đơn huỷ / chưa thanh toán"><small>Doanh thu (TikTok + Shopee + đơn tay)</small><b><?= e(money_short($rk['rev'])) ?></b></span>
+                    <span><small>Số lượng bán</small><b><?= num($rk['qty']) ?></b></span>
+                    <span><small>SKU có bán</small><b><?= num($rk['sold']) ?><em> / <?= num(count($rows)) ?></em></b></span>
+                </div>
+                <?php if ($rows): ?>
+                <div class="skr-list">
+                    <div class="skr-row skr-h"><span>#</span><span></span><span>SKU / sản phẩm</span><span class="num">SL</span><span class="num">Doanh thu</span></div>
+                    <?php foreach ($rows as $i => $r): $v = $ks === 'sl' ? $r['qty'] : $r['rev']; $idle = $r['qty'] <= 0; ?>
+                        <?php $href = $r['pid'] !== null ? url('ql', ['e' => 'products', 'id' => $r['pid']]) : url('ql', ['e' => 'products', 'q' => $r['sku']]); ?>
+                        <a class="skr-row<?= $idle ? ' idle' : '' ?><?= ($r['rank'] ?? 99) <= 3 ? ' top' : '' ?>" href="<?= e($href) ?>" title="<?= e($r['name']) ?>">
+                            <span class="skr-rank"><?= $r['rank'] ?? '–' ?></span>
+                            <span class="skr-img"><?= $r['img'] !== '' ? '<img loading="lazy" decoding="async" src="' . e($r['img']) . '" alt="">' : icon('package') ?></span>
+                            <span class="skr-name"><b><?= e($r['name'] !== '' ? $r['name'] : '(không tên)') ?><?= $r['model'] !== '' ? ' · ' . e($r['model']) : '' ?></b>
+                                <small><?= e($r['sku'] !== '' ? $r['sku'] : 'chưa có mã SKU') ?><?php foreach ($r['channels'] as $ch => $cv): [$cl, $cc] = $chShort[$ch] ?? [$ch, 'of']; ?><i class="skr-ch <?= $cc ?>"><?= e($cl) ?></i><?php endforeach; ?><?= $r['brand'] !== '' ? ' · ' . e($r['brand']) : ($r['pid'] === null ? ' · chưa có trong danh mục' : '') ?></small>
+                                <i class="skr-bar"><i style="width:<?= round($v / $maxV * 100, 1) ?>%"></i></i></span>
+                            <span class="num"><?= num($r['qty']) ?></span>
+                            <span class="num"><b><?= $idle ? '<span class="muted">0</span>' : e(money_short($r['rev'])) ?></b><?php if (!$idle && $rk['rev'] > 0): ?><small><?= num($r['rev'] / $rk['rev'] * 100, 1) ?>%</small><?php endif; ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
                 <?php else: ?>
-                    <p class="muted" style="padding:30px 0;text-align:center">Chưa có đơn hàng nào ghi dòng sản phẩm trong 12 tháng. <a class="gold" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1])) ?>">Tạo đơn hàng</a></p>
+                    <p class="muted" style="padding:30px 0;text-align:center">Chưa có SKU nào<?= $kb !== '' ? ' của ' . e($kb) : '' ?><?= $kqs !== '' ? ' khớp “' . e($kqs) . '”' : '' ?> trong kỳ này. <a class="gold" href="<?= e(url('ql', ['e' => 'products', 'new' => 1])) ?>">Thêm sản phẩm</a></p>
                 <?php endif; ?>
             </section>
             <?php endif; ?>

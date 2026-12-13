@@ -920,6 +920,48 @@ html, body { overflow-x: hidden; }
 @media (max-width: 1100px) { .qr-split { grid-template-columns: minmax(0, 1fr); } .qr-list { flex: none; max-height: 480px; } }
 @media (max-width: 600px) { .qr-sales-top { grid-template-columns: minmax(0, 1fr); } .qr-mini { grid-template-columns: 1fr 1fr; } .qr-nums strong { font-size: 28px; } .qr-list li a { grid-template-columns: 78px minmax(0, 1fr); } .qr-when { display: none; } }
 
+/* Xếp hạng SKU bán chạy (Thương hiệu) */
+.sku-rank { display: flex; flex-direction: column; min-height: 0; }
+.skr-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.skr-filters .pchip { font-size: 12px; padding: 4px 10px; color: var(--muted, #aab3c5); }
+.skr-filters .pchip.on { border-color: var(--gold-2); color: var(--gold-2); background: rgba(242,195,81,.08); }
+.skr-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.skr-sum span { background: rgba(255,255,255,.035); border: 1px solid rgba(242,195,81,.18); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; }
+.skr-sum small { color: var(--muted, #aab3c5); font-size: 11.5px; }
+.skr-sum b { font-size: 18px; color: var(--gold-2); }
+.skr-sum em { font-style: normal; font-size: 12px; color: var(--muted, #aab3c5); font-weight: 400; }
+.skr-list { flex: 1; min-height: 160px; max-height: 470px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.skr-row { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) 64px 92px; gap: 10px; align-items: center; padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,.06); color: inherit; text-decoration: none; }
+.skr-row:hover { background: rgba(242,195,81,.05); }
+.skr-h { position: sticky; top: 0; z-index: 1; background: #0e1526; font-size: 11.5px; color: var(--muted, #aab3c5); padding: 6px 4px; }
+.skr-row .num { text-align: right; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: flex-end; }
+.skr-row .num small { font-size: 11px; color: var(--muted, #aab3c5); }
+.skr-rank { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.06); color: #cfd6e4; }
+.skr-row.top .skr-rank { background: linear-gradient(135deg, #f7d77a, #b8862b); color: #1a1406; box-shadow: 0 0 10px rgba(242,195,81,.45); }
+.skr-img { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.05); display: grid; place-items: center; }
+.skr-img img { width: 100%; height: 100%; object-fit: cover; }
+.skr-img .ico { width: 18px; height: 18px; opacity: .6; }
+.skr-name { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.skr-name b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skr-name small { font-size: 11.5px; color: var(--muted, #aab3c5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skr-ch { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; margin: 0 2px 0 5px; border: 1px solid rgba(255,255,255,.15); }
+.skr-ch.tt { color: #6ee7f0; border-color: rgba(110,231,240,.35); }
+.skr-ch.sp { color: #ff8a5c; border-color: rgba(255,138,92,.35); }
+.skr-ch.of { color: var(--gold-2); border-color: rgba(242,195,81,.35); }
+.skr-bar { display: block; height: 3px; border-radius: 3px; background: rgba(255,255,255,.06); overflow: hidden; }
+.skr-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #b8862b, #f7d77a); }
+.skr-row.idle { opacity: .55; }
+@media (max-width: 640px) {
+  .skr-row { grid-template-columns: 22px 32px minmax(0, 1fr) 40px 72px; gap: 7px; }
+  .skr-img { width: 32px; height: 32px; }
+  .skr-sum b { font-size: 15px; }
+}
+.skr-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.skr-form select, .skr-search input { height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.35); color: inherit; font: inherit; font-size: 12.5px; color-scheme: dark; min-width: 0; }
+.skr-search { flex: 1 1 160px; position: relative; display: flex; align-items: center; }
+.skr-search .ico { position: absolute; left: 9px; opacity: .6; }
+.skr-search input { width: 100%; padding-left: 30px; }
+.skr-form select { flex: 0 1 auto; }
 /* Chi tiết chiến dịch (giống TikTok Ads Manager) */
 .tta-crumb { margin: 0 0 2px !important; font-size: 12px !important; }
 .tta-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px !important; }
