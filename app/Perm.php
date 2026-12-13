@@ -87,6 +87,38 @@ final class Perm
         return $module === null || in_array($module, self::me()['modules'], true);
     }
 
+    /** Link tới trang này (kèm tham số) có mở được với người đang đăng nhập không. Dùng để ẩn/khoá nút dẫn tới trang chưa được cấp quyền. */
+    public static function canLink(string $page, array $q = []): bool
+    {
+        if ($page === 'ql') {
+            $d = Records::def((string) ($q['e'] ?? ''));
+            return $d === null || self::can($d['module']);
+        }
+        if (in_array($page, ['tai-khoan', 'tiktok-check', 'shopee-check', 'tiktok-ads-check'], true)) {
+            return self::isAdmin();
+        }
+        if ($page === 'nhat-ky') {
+            return self::isManager();
+        }
+        return self::canPage($page);
+    }
+
+    /** Khoá các link trong HTML dẫn tới trang chưa được cấp quyền (bỏ href, làm mờ, ghi chú). */
+    public static function lockLinks(string $html): string
+    {
+        if (self::isAdmin()) {
+            return $html;
+        }
+        return (string) preg_replace_callback('/<a\b([^>]*?)\shref="(?:\/)?\?([^"#]*)"([^>]*)>/', static function (array $m): string {
+            parse_str(html_entity_decode($m[2], ENT_QUOTES), $q);
+            $page = (string) ($q['p'] ?? '');
+            if ($page === '' || self::canLink($page, $q)) {
+                return $m[0];
+            }
+            return '<a' . $m[1] . ' aria-disabled="true" data-noperm title="Bạn chưa được cấp quyền mở mục này"' . $m[3] . '>';
+        }, $html);
+    }
+
     public static function canPage(string $page): bool
     {
         $need = self::PAGES[$page] ?? null;

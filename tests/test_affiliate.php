@@ -69,6 +69,46 @@ try { TikTokCreators::review('AF', 'SA1', false, ''); $ok(false, 'reject needs r
 TikTokCreators::review('AF', 'SA1', true);
 $ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() === 'AWAITING_SHIPMENT', 'approve sample');
 
+// Hàng gửi mẫu (ngày giờ + số lượng từ đơn mẫu TikTok) và Công việc mỗi ngày
+$sa2 = $db->query("SELECT * FROM tiktok_aff_samples WHERE id = 'SA2'")->fetch();
+$ok((int) $sa2['ord_qty'] === 2 && abs((int) $sa2['rts_time'] - (time() - 7200)) < 120 && (int) $sa2['collect_time'] > 0 && $sa2['ord_status'] === 'IN_TRANSIT' && str_contains((string) $sa2['raw_json'], 'SO2'), 'sample order: qty 2, ship time, raw kept');
+$sh = TikTokAffiliate::shipments(time() - 86400, time() + 60);
+$ok($sh['total'] === 1 && $sh['sum']['qty'] === 2 && $sh['sum']['creators'] === 1 && $sh['rows'][0]['id'] === 'SA2' && (int) $sh['rows'][0]['qty'] === 2 && $sh['sum']['delivered'] === 0, 'shipments list + totals');
+$ok(TikTokAffiliate::shipments(time() - 86400, time() + 60, 'VN123')['total'] === 1 && TikTokAffiliate::shipments(time() - 86400, time() + 60, 'khong-co')['total'] === 0
+    && TikTokAffiliate::shipments(time() - 86400, time() + 60, '', 'da-nhan')['total'] === 0, 'shipments search / delivery filter');
+$ser = TikTokAffiliate::shipSeries(strtotime('today') - 6 * 86400, strtotime('tomorrow'));
+$ok(count($ser['keys']) === 7 && array_sum($ser['qty']) === ((int) $sa2['rts_time'] >= strtotime('today') - 6 * 86400 ? 2 : 0), 'ship series by day');
+$rq = TikTokAffiliate::realQty(1, 'Combo 2 hộp 80 miếng', '');
+$ok($rq['units'] === 2 && $rq['unit'] === 'hộp' && $rq['pieces'] === 160 && TikTokAffiliate::realQty(1, '', 'Nước tẩy trang Chai 300ml')['text'] === '1 chai'
+    && TikTokAffiliate::realQty(3, 'Mặc định', 'Kem')['text'] === '3 sp', 'real quantity from SKU / product name');
+$wk = TikTokAffiliate::work(time() - 86400, time() + 60);
+$ok($wk['approved'] === 1 && ($wk['staff']['tester']['approved'] ?? 0) === 1 && $wk['shipped'] === 1 && $wk['ship_qty'] === 2 && $wk['ship_units'] === '2 gói' && $wk['ship_pieces'] === '300 miếng', 'daily work: approvals by staff, samples shipped');
+$ok($wk['replies'] === 3 && $wk['reply_convs'] === 2 && ($wk['staff']['tester']['replies'] ?? 0) === 1 && ($wk['staff']['']['replies'] ?? 0) === 2, 'daily work: replies (CRM by staff, rest on TikTok)');
+// Trạng thái đổi khi đồng bộ (duyệt trên TikTok) => ghi giờ duyệt
+$db->exec("UPDATE tiktok_aff_samples SET status = 'PENDING', approved_at = 0 WHERE id = 'SA2'");
+$db->exec("UPDATE tiktok_aff_state SET samples_at = 0 WHERE shop_id = 'AF'");
+TikTokAffiliate::sync(TikTokShop::shop('AF'), time() + 60);
+$db->exec("UPDATE tiktok_aff_samples SET status = 'AWAITING_SHIPMENT' WHERE id = 'SA1'"); // máy giả luôn trả SA1 Chờ duyệt: giữ kết quả đã duyệt ở trên
+$sa2 = $db->query("SELECT * FROM tiktok_aff_samples WHERE id = 'SA2'")->fetch();
+$ok($sa2['status'] === 'COMPLETED' && (int) $sa2['approved_at'] > time() - 120 && (int) $sa2['shipped_at'] > time() - 120 && $sa2['approved_by'] === '', 'status change on sync stamps approve / ship time');
+
+// Danh sách creator đang hợp tác (trang ?p=hoa-hong)
+$cl = TikTokAffiliate::collabs(strtotime('today') - 29 * 86400, time() + 60);
+$byU = array_column($cl['rows'], null, 'creator');
+$bl = $byU['beauty.linh'] ?? null;
+$ok($cl['all'] === 2 && $bl && (float) $bl['gmv'] === 339000.0 && (float) $bl['comm'] === round(240000 * 0.155) + 20000.0 && (float) $bl['paid'] === 20000.0
+    && abs((float) $bl['rate'] - 15.5) < 0.01 && $bl['state'] === 'ban' && (int) $bl['orders'] === 2 && $bl['days'] >= 1, 'collab list: rate, commission, paid, GMV, state');
+$mr = $byU['meo.review'] ?? null;
+$ok($mr && (int) $mr['ret'] === 1 && (float) $mr['gmv'] === 0.0 && (int) $mr['samples'] === 1, 'collab list: returned order not counted, approved sample counted');
+$ok(TikTokAffiliate::collabs(0, time() + 60, 'meo')['total'] === 1 && TikTokAffiliate::collabs(0, time() + 60, '', 'ban')['total'] === 2
+    && TikTokAffiliate::collabs(0, time() + 60, '', '', 'creator', 'asc')['rows'][0]['creator'] === 'beauty.linh', 'collab list: search / status / sort');
+$ok(TikTokAffiliate::duration(45) === '1 tháng 15 ngày' && TikTokAffiliate::duration(7) === '7 ngày' && TikTokAffiliate::duration(400) === '1 năm 1 tháng', 'duration text');
+$_GET = ['p' => 'hoa-hong'];
+$info = ['tables' => [['cols' => ['KOL/KOC'], 'rows' => [['Booking X']], 'links' => [], 'empty' => '']], 'period' => ['key' => '90', 'label' => '90 ngày']];
+ob_start(); (static function () use ($info) { $user = []; include __DIR__ . '/../app/views/pages/hoa-hong.php'; })(); $html = (string) ob_get_clean();
+$ok(str_contains($html, 'Creator đang hợp tác') && str_contains($html, '@beauty.linh') && str_contains($html, '15,5%') && str_contains($html, '57.200 đ')
+    && str_contains($html, 'Đang bán') && str_contains($html, 'Booking X') && !str_contains($html, 'Chưa đọc được dữ liệu'), 'page hoa-hong shows collab list + bookings');
+
 // Trang ?p=kol-koc hiển thị số thật (render view trực tiếp, trong hàm riêng để không đè biến của test)
 $render = static function (array $get): string {
     $_GET = $get;
@@ -77,15 +117,19 @@ $render = static function (array $get): string {
     include __DIR__ . '/../app/views/pages/kol-koc.php';
     return (string) ob_get_clean();
 };
-foreach (['', 'don', 'noi-dung', 'mau', 'tin-nhan', 'san-pham'] as $tab) {
+foreach (['', 'don', 'noi-dung', 'mau', 'gui-mau', 'cong-viec', 'tin-nhan', 'san-pham'] as $tab) {
     $html = $render(['p' => 'kol-koc', 'tab' => $tab]);
-    $need = ['' => 'beauty.linh', 'don' => 'AO1', 'noi-dung' => '/video/7400000000000000001', 'mau' => 'Mèo Review', 'tin-nhan' => 'meo.review', 'san-pham' => 'Nước tẩy trang Q.P 300ml'][$tab];
+    $need = ['' => 'beauty.linh', 'don' => 'AO1', 'noi-dung' => '/video/7400000000000000001', 'mau' => 'Mèo Review', 'gui-mau' => 'VN123', 'cong-viec' => 'Trên TikTok Seller Center', 'tin-nhan' => 'meo.review', 'san-pham' => 'Nước tẩy trang Q.P 300ml'][$tab];
     $ok(str_contains($html, $need) && !str_contains($html, 'Chưa đọc được dữ liệu'), "page tab '$tab' shows real data");
 }
+$sa2 = $db->query("SELECT rts_time FROM tiktok_aff_samples WHERE id = 'SA2'")->fetch();
+$html = $render(['p' => 'kol-koc', 'tab' => 'cong-viec', 'ngay' => date('Y-m-d', (int) $sa2['rts_time'])]);
+$ok(str_contains($html, 'gửi cho ai, bao nhiêu') && str_contains($html, '@beauty.linh') && str_contains($html, '2 gói') && str_contains($html, '= 300 miếng (2 × 150)') && str_contains($html, 'VĐ VN123')
+    && str_contains($html, 'Duyệt / từ chối mẫu') && str_contains($html, 'Xem hội thoại') && str_contains($html, '#ct-gui'), 'daily work detail: who got samples, real quantity, replies, reviews');
 $html = $render(['p' => 'kol-koc', 'tab' => 'tin-nhan', 'c' => 'CV1']);
 $ok(str_contains($html, 'Shop gửi mẫu giúp em nhé') && str_contains($html, 'name="text"') && str_contains($html, 'gửi từ CRM bởi tester'), 'conversation view with reply box');
 $html = $render(['p' => 'kol-koc']);
-$ok(str_contains($html, 'Các mục cần lưu ý') && str_contains($html, 'kol-anh'), 'need-attention row + avatars');
+$ok(str_contains($html, 'Các mục cần lưu ý') && str_contains($html, 'kol-anh') && str_contains($html, 'Hàng mẫu đã gửi hôm nay') && str_contains($html, 'Tin nhắn đã trả lời hôm nay'), 'need-attention row + avatars + today work cards');
 $html = $render(['p' => 'kol-koc', 'creator' => 'beauty.linh']);
 $ok(str_contains($html, '250.000') && str_contains($html, 'MCN Sao'), 'creator profile card');
 $a = TikTokAffiliate::creators(['from' => 0, 'to' => time() + 86400], 'gmv', 1, 20, 'asc')['rows'];

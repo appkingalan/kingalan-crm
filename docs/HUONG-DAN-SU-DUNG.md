@@ -8,7 +8,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
 - [Trung tâm KA AI (Trợ lý, Thư viện Prompt, Tự động hoá)](#ka-ai)
-- [Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)](#quan-tri-chien-luoc)
+- [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
 - [Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)](#kinh-doanh)
@@ -20,11 +20,11 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thương mại điện tử (TikTok Shop, Shopee, Chăm sóc khách hàng)](#tmdt)
 - [Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)](#noi-dung)
 - [Tài chính & Kế toán (Thu chi, Công nợ, Phân cấp duyệt chi, Đối soát TMĐT)](#tai-chinh)
-- [Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)](#nhan-su)
+- [Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI, Tuyển dụng)](#nhan-su)
 - [Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)](#kho)
 - [Thư ký CEO](#thu-ky-ceo)
 - [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
-- [Khu thư giãn (KA Game Center)](#khu-thu-gian)
+- [Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)](#khu-thu-gian)
 - [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)](#cai-dat)
 
 <a id="chung"></a>
@@ -145,29 +145,33 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="quan-tri-chien-luoc"></a>
 
-## Quản trị chiến lược (Ý tưởng CEO → KA AI → Dự án)
+## Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)
 
 **Ai dùng:** CEO, quản lý được cấp quyền Chiến lược
 
-**Dùng để:** Biến một ý tưởng thành dự án có kế hoạch, công việc, người phụ trách, rồi theo dõi tiến độ và báo cáo.
+**Dùng để:** CEO chỉ cần nói sơ qua ý tưởng: hệ thống dựa vào Bộ nhớ dự án (cách King Alan đã làm các dự án thật) để ra bảng kế hoạch cụ thể (giai đoạn, đầu việc, hạn, KPI, rủi ro) và phân công đúng người; CEO duyệt là tự tạo dự án và giao việc. Trang này không hiển thị doanh thu.
 
 ### Các bước
 
-1. Vào "Ý tưởng CEO → KA AI", bấm "Thêm ý tưởng", ghi ý tưởng, thương hiệu, ngân sách, thời hạn.
-2. Ở trang ý tưởng, bấm "KA AI phân tích" để AI lập chiến lược, mục tiêu, KPI, rủi ro và danh sách việc. Có thể tự sửa kế hoạch rồi bấm Lưu.
-3. Bấm "Gửi CEO duyệt". CEO mở Phê duyệt và bấm Duyệt hoặc Từ chối (có thể ghi ý kiến).
-4. Sau khi duyệt, bấm "Báo cáo tiến độ" ở trang ý tưởng để xem tiến độ và đề xuất tối ưu.
-5. "Mục tiêu & KPI chiến lược" dùng để đặt mục tiêu năm/quý và cập nhật số đạt được.
+1. Gõ ý tưởng vào ô "Anh nói sơ qua, KA lập bảng kế hoạch & phân công" (VD: "Nhận brand son mới, TikTok Shop 3 tháng"). Có thể chọn mẫu, thương hiệu, hạn; để trống thì hệ thống tự nhận diện (câu có "3 tháng", "trước 20/1"... được hiểu thành hạn).
+2. Bấm "Lập kế hoạch & phân công": ra ngay bảng việc theo mẫu gần nhất; nếu KA AI đã kết nối thì KA AI lập lại chi tiết hơn trong 1–3 phút, dùng bộ nhớ dự án làm khuôn.
+3. Ở trang ý tưởng: sửa giai đoạn, việc, người, hạn tuỳ ý; "Lập theo Bộ nhớ dự án" để đổi mẫu khác. Bấm "Lưu & gửi CEO phê duyệt".
+4. CEO duyệt ngay ở khối "Đang chờ phê duyệt" (nút ✓ / ✗) hoặc trong trang ý tưởng. Duyệt xong hệ thống tạo dự án, hồ sơ kế hoạch và công việc cho từng người.
+5. Khối "Mục tiêu & KPI – cập nhật nhanh": gõ số hiện đạt, chọn trạng thái, bấm ✓ để lưu. Bấm ô trên Bản đồ chiến lược để sửa mục tiêu.
+6. Khối "Bộ nhớ dự án": xem các mẫu và dự án thật đã lưu; "Dùng mẫu" để lập kế hoạch theo mẫu đó. Quản lý nạp thêm dự án bằng gói .zip (tài liệu .md + tệp kế hoạch .plan.json).
 
 ### Hệ thống tự làm
 
-- Khi CEO duyệt kế hoạch: hệ thống tự tạo dự án, các công việc (giao đúng người) và hồ sơ kế hoạch trong Kho tri thức, rồi báo cho người được giao.
+- Phân công tự động: việc điều phối giao trưởng phòng; việc thực hiện chia cho người trong phòng (có tài khoản) đang ít việc mở nhất.
+- Tệp .plan.json trong gói bộ nhớ thành ý tưởng có sẵn kế hoạch và tự gửi CEO duyệt; nạp lại cùng gói thì cập nhật, không tạo trùng.
+- Khi CEO duyệt kế hoạch: hệ thống tự tạo dự án, các công việc (giao đúng người, ghi giai đoạn) và hồ sơ kế hoạch trong Kho tri thức, rồi báo cho người được giao.
 
 ### Lưu ý
 
-- Bước "KA AI phân tích" cần khoá ANTHROPIC_API_KEY trên máy chủ; chưa có khoá thì lập kế hoạch bằng tay.
+- Không có khoá ANTHROPIC_API_KEY thì vẫn lập kế hoạch được theo Bộ nhớ dự án; có khoá thì KA AI lập chi tiết hơn.
+- Dự án thật (khách hàng, phí dịch vụ, chỉ tiêu doanh số) chỉ lưu trong CSDL trên máy chủ; dòng doanh thu tự ẩn với nhân viên.
 
-**Mở nhanh:** `/?p=quan-tri-chien-luoc` (Bản đồ chiến lược) · `/?p=ql&e=ideas` (Ý tưởng CEO) · `/?p=phe-duyet` (Phê duyệt)
+**Mở nhanh:** `/?p=quan-tri-chien-luoc` (Bản đồ chiến lược) · `/?p=ql&e=ideas` (Ý tưởng CEO) · `/?p=ql&e=docs&category=B%E1%BB%99+nh%E1%BB%9B+d%E1%BB%B1+%C3%A1n` (Bộ nhớ dự án) · `/?p=phe-duyet` (Phê duyệt)
 
 <a id="chat"></a>
 
@@ -374,14 +378,17 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. Tab Đơn affiliate: từng SKU, % hoa hồng, hoa hồng, trạng thái quyết toán (lọc chưa / đã quyết toán, hoàn hàng). Tab Video & Live: nội dung ra đơn, bấm "Xem video" mở TikTok.
 4. Khung "Các mục cần lưu ý" (giống Seller Center): yêu cầu hàng mẫu chờ duyệt, tin nhắn chưa đọc, creator chưa được trả lời, sản phẩm đang mở affiliate; bấm vào để mở đúng danh sách.
 5. Tab Mẫu thử: yêu cầu mẫu của creator kèm ảnh, follower, GMV 30 ngày; bấm Duyệt hoặc Từ chối (chọn lý do) là gửi thẳng lên TikTok. Yêu cầu do agency (đối tác TAP) gửi thay creator thì TikTok chỉ cho duyệt trên Affiliate Center: dòng đó hiện nút "Duyệt trên TikTok". Gửi hàng mẫu sau khi duyệt vẫn làm trên Seller Center.
-6. Bấm vào 1 creator (ở bảng xếp hạng, mẫu thử hay tin nhắn) để mở hồ sơ đầy đủ: ảnh, follower, GMV/video/live, MCN; doanh số creator mang về cho shop theo ngày; mọi yêu cầu mẫu thử (duyệt ngay tại đây); vài tin nhắn gần nhất và nút mở hội thoại; video/live ra đơn; nút "Thêm vào danh sách KOL" (điền sẵn tên, link kênh, follower).
-7. Tab Tin nhắn: hộp thư với creator như trên TikTok (ảnh, chưa đọc, chưa trả lời). Bấm 1 hội thoại để đọc toàn bộ tin (chữ, ảnh, thẻ sản phẩm, lời mời, mẫu thử), gõ trả lời và bấm Gửi (gửi qua TikTok Shop), hoặc "Đánh dấu đã đọc".
-8. Bấm tên creator ở bất kỳ đâu để xem hồ sơ: ảnh, follower, GMV 30 ngày, GMV video/live, view trung bình, MCN, cấp độ, cùng các đơn của creator đó với shop.
-9. Tab Sản phẩm affiliate: sản phẩm của shop đang mở hợp tác công khai (open collaboration): giá, % và tiền hoa hồng, số creator đã thêm vào giỏ, số creator đã đăng video/live, tồn kho.
-10. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
-11. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
-12. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
-13. Mở "Hoa hồng affiliate" để xem từng KOL: phải trả, đã trả, còn lại.
+6. Tab Hàng gửi mẫu: số lượng hàng mẫu đã gửi cho KOL/KOC lấy từ TikTok (ngày giờ shop gửi, creator, sản phẩm/phân loại, số lượng, mã đơn mẫu, vận đơn, ngày giao tới). Số lượng ghi THỰC TẾ theo quy cách phân loại: ví dụ phân loại "Gói 150 Miếng Vuông" gửi 1 => 1 gói = 150 miếng; combo 3 gói => 3 gói; tổng cộng theo từng đơn vị (gói, hộp, chai) và tổng số miếng. Chọn kỳ Hôm nay / 7 / 30 / 90 ngày, xem biểu đồ số lượng theo ngày (theo giờ khi chọn Hôm nay), tìm theo creator / sản phẩm / mã vận đơn, lọc Đang trên đường / Creator đã nhận, bấm tiêu đề cột để xếp.
+7. Tab Công việc mỗi ngày: trong 1 ngày (mặc định hôm nay, chọn ngày khác hoặc bấm Ngày trước / Ngày sau) đã duyệt / từ chối bao nhiêu yêu cầu mẫu KOL/KOC, gửi bao nhiêu mẫu, trả lời bao nhiêu tin nhắn cho bao nhiêu creator; bảng theo nhân viên (thao tác trên CRM có tên người làm, làm thẳng trên TikTok ghi "Trên TikTok Seller Center") và bảng 14 ngày gần nhất (bấm vào số để xem chi tiết ngày đó). Bên dưới có chi tiết của ngày: gửi mẫu cho creator nào, sản phẩm gì, bao nhiêu gói/hộp/miếng, giờ gửi, vận đơn; tin nhắn đã trả lời cho creator nào, mấy tin, ai trả lời; yêu cầu mẫu nào được duyệt / từ chối, ai duyệt. 3 ô "hôm nay" cũng hiện ở mục "Các mục cần lưu ý".
+8. Bấm vào 1 creator (ở bảng xếp hạng, mẫu thử hay tin nhắn) để mở hồ sơ đầy đủ: ảnh, follower, GMV/video/live, MCN; doanh số creator mang về cho shop theo ngày; mọi yêu cầu mẫu thử (duyệt ngay tại đây); vài tin nhắn gần nhất và nút mở hội thoại; video/live ra đơn; nút "Thêm vào danh sách KOL" (điền sẵn tên, link kênh, follower).
+9. Tab Tin nhắn: hộp thư với creator như trên TikTok (ảnh, chưa đọc, chưa trả lời). Bấm 1 hội thoại để đọc toàn bộ tin (chữ, ảnh, thẻ sản phẩm, lời mời, mẫu thử), gõ trả lời và bấm Gửi (gửi qua TikTok Shop), hoặc "Đánh dấu đã đọc".
+10. Bấm tên creator ở bất kỳ đâu để xem hồ sơ: ảnh, follower, GMV 30 ngày, GMV video/live, view trung bình, MCN, cấp độ, cùng các đơn của creator đó với shop.
+11. Tab Sản phẩm affiliate: sản phẩm của shop đang mở hợp tác công khai (open collaboration): giá, % và tiền hoa hồng, số creator đã thêm vào giỏ, số creator đã đăng video/live, tồn kho.
+12. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
+13. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
+14. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
+15. Mở "Hoa hồng affiliate": danh sách creator ĐANG HỢP TÁC trên TikTok Shop (có đơn trong kỳ hoặc đang làm mẫu thử đã duyệt) với % hoa hồng đang hưởng, hoa hồng hưởng / đã quyết toán, doanh số, số đơn, hợp tác từ ngày nào và bao lâu, tình trạng (Đang bán / Chậm lại / Đang làm mẫu / Ngừng). Tìm theo creator, lọc tình trạng, bấm tiêu đề cột để xếp, bấm creator để xem chi tiết.
+16. Cuối trang Hoa hồng affiliate là hoa hồng booking KOL nhập tay: phải trả, đã trả, còn lại.
 
 ### Hệ thống tự làm
 
@@ -416,6 +423,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 6. Chăm sóc khách hàng: tạo yêu cầu hỗ trợ, giao cho nhân viên, cập nhật đến khi Đã xử lý.
 7. Quảng cáo TikTok (GMV Max): kết nối tài khoản quảng cáo, chọn khoảng ngày rồi bấm Xem. Bảng Chiến dịch so chi QC với đơn thực trong CRM; lọc Đang lỗ / Lãi mỏng / Lãi tốt / Nên tăng, bấm tiêu đề cột để sắp xếp.
 8. Sửa ngân sách ngày, ROI mục tiêu, Tạm dừng / Bật ngay trên bảng (quản lý trở lên, tối đa 6 lần mỗi chiến dịch mỗi ngày). Bảng Theo sản phẩm: chọn nhóm cho từng sản phẩm để chia doanh thu thực đúng chiến dịch.
+9. Bấm tên chiến dịch (hoặc "Phân tích & chỉnh") để mở trang chi tiết giống TikTok Ads Manager: chi phí, doanh thu gộp, ROI, chi phí/đơn, số video đang chạy / tổng, hiển thị, click, CTR, chuyển đổi; biểu đồ xu hướng theo ngày (theo giờ nếu xem 1 ngày).
+10. Trang chi tiết có 3 thẻ: Video (từng video: trạng thái, chi phí, doanh thu, ROI, hiển thị, click, tỉ lệ xem 2s/6s/hết; tích chọn để Loại khỏi QC hoặc Thêm lại), Sản phẩm (từng sản phẩm trong chiến dịch), Lịch sử sửa (ai sửa gì, lúc nào).
+11. Ô Chỉnh quảng cáo: đổi ngân sách ngày, ROI mục tiêu, tên chiến dịch, tạm dừng / bật lại. Mọi thay đổi tiền đều hỏi xác nhận trước khi gửi lên TikTok và ghi vào Nhật ký thao tác. Nếu hiện thông báo "Chưa sửa được quảng cáo từ CRM" thì bấm Kết nối lại và tích tất cả quyền.
 
 ### Hệ thống tự làm
 
@@ -483,7 +493,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="nhan-su"></a>
 
-## Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI)
+## Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI, Tuyển dụng)
 
 **Ai dùng:** CEO, quản lý nhân sự
 
@@ -494,17 +504,19 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Phòng ban: tên, trưởng phòng (để trống nếu chưa bổ nhiệm).
 2. Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.
 3. KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.
-4. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
+4. Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.
+5. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
 
 ### Hệ thống tự làm
 
 - Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.
+- Trang tổng quan Nhân sự tự vẽ KPI trung bình theo phòng ban (tháng hiện tại), cơ cấu nhân sự theo phòng ban và các vị trí đang tuyển từ dữ liệu thật.
 
 ### Lưu ý
 
 - Lương và thông tin riêng chỉ quản lý xem được.
 
-**Mở nhanh:** `/?p=nhan-su` (Tổng quan nhân sự) · `/?p=ql&e=employees` (Hồ sơ nhân sự) · `/?p=ql&e=kpis` (KPI)
+**Mở nhanh:** `/?p=nhan-su` (Tổng quan nhân sự) · `/?p=ql&e=employees` (Hồ sơ nhân sự) · `/?p=ql&e=kpis` (KPI) · `/?p=ql&e=recruitments` (Tuyển dụng)
 
 <a id="kho"></a>
 
@@ -573,21 +585,31 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="khu-thu-gian"></a>
 
-## Khu thư giãn (KA Game Center)
+## Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)
 
-**Ai dùng:** Mọi người dùng
+**Ai dùng:** Mọi người dùng; Nhân sự/quản lý quản lý quà và trao quà
 
-**Dùng để:** Không gian giải trí nội bộ.
+**Dùng để:** Chơi trò chơi nhỏ để nhận KA COIN, thi đấu giải nội bộ và đổi KA COIN lấy quà thật.
 
 ### Các bước
 
-1. Mở "Khu thư giãn" để xem khu vực trò chơi.
+1. Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.
+2. Chơi ngay: 7 trò (Cờ caro, Cờ vua, Cờ tướng, Bóng bàn, Bida, Đua xe chibi, Lật thẻ). Bấm nhãn trò trên ảnh khu game hoặc trong danh sách Chơi ngay. Thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.
+3. Giải đấu: bấm "Tạo giải đấu", chọn trò chơi, ngày bắt đầu/kết thúc và giải nhất (KA COIN). Mọi người bấm "Tham gia" rồi chơi trò đó trong thời gian giải: thắng 3 điểm, hoà 1 điểm.
+4. Hết giải, quản lý hoặc người tạo giải bấm "Trao giải": người nhất được cộng KA COIN và nhận thông báo.
+5. Cửa hàng vật phẩm: Nhân sự bấm "Quản lý quà" để thêm quà, giá KA COIN và số lượng. Nhân viên bấm "Đổi" để đổi quà.
+6. Phiếu đổi quà: người quản lý nhận thông báo, trao quà rồi đổi trạng thái thành "Đã trao". Chọn "Đã huỷ (hoàn coin)" để trả lại KA COIN và số lượng quà.
+
+### Hệ thống tự làm
+
+- Đổi quà tự trừ KA COIN, giảm số lượng và báo cho quản trị/quản lý.
+- Bảng xếp hạng tháng tính theo KA COIN kiếm được (cá nhân và phòng ban).
 
 ### Lưu ý
 
-- Đang phát triển: các trò chơi, giải đấu và KA COIN hiện chỉ là giao diện minh hoạ, chưa lưu dữ liệu.
+- Không ai tự cộng KA COIN tay được: KA COIN chỉ đến từ nhận hằng ngày, chơi game, trao giải và hoàn phiếu huỷ.
 
-**Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn)
+**Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn) · `/?p=ql&e=tournaments` (Giải đấu) · `/?p=ql&e=game_rewards` (Quà đổi KA COIN) · `/?p=ql&e=game_redemptions` (Phiếu đổi quà)
 
 <a id="cai-dat"></a>
 

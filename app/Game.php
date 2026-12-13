@@ -9,6 +9,11 @@ final class Game
     public const GAMES = [
         'caro' => ['name' => 'Cờ caro', 'win' => 20, 'draw' => 5, 'lose' => 0],
         'lat-the' => ['name' => 'Lật thẻ trí nhớ', 'win' => 15, 'draw' => 0, 'lose' => 0],
+        'co-vua' => ['name' => 'Cờ vua', 'win' => 30, 'draw' => 10, 'lose' => 0],
+        'co-tuong' => ['name' => 'Cờ tướng', 'win' => 30, 'draw' => 10, 'lose' => 0],
+        'bong-ban' => ['name' => 'Bóng bàn', 'win' => 15, 'draw' => 0, 'lose' => 0],
+        'bida' => ['name' => 'Bida', 'win' => 15, 'draw' => 5, 'lose' => 0],
+        'dua-xe' => ['name' => 'Đua xe chibi', 'win' => 15, 'draw' => 5, 'lose' => 0],
     ];
     public const DAILY = 50;          // nhận mỗi ngày
     public const REWARDED_PER_DAY = 10; // số ván được thưởng mỗi ngày cho mỗi trò
@@ -24,6 +29,8 @@ final class Game
             $pdo->exec('CREATE TABLE IF NOT EXISTS ka_coin_ledger (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL,
                 amount INT NOT NULL, reason VARCHAR(40) NOT NULL, note VARCHAR(190) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 INDEX (username), INDEX (created_at))' . $o);
+            $pdo->exec('CREATE TABLE IF NOT EXISTS ka_tournament_players (tournament_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL,
+                joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (tournament_id, username))' . $o);
             $pdo->exec('CREATE TABLE IF NOT EXISTS ka_game_results (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL,
                 game VARCHAR(30) NOT NULL, result VARCHAR(10) NOT NULL, moves INT NULL, seconds INT NULL, coins INT NOT NULL DEFAULT 0,
                 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (username, game), INDEX (created_at))' . $o);
@@ -158,5 +165,181 @@ final class Game
         if (class_exists('Records')) {
             Records::log($action, 'game', 0, $summary);
         }
+    }
+
+    // ------------------------------------------------------------------ Cửa hàng vật phẩm
+
+    /** Quà đang mở để đổi. */
+    public static function rewards(): array
+    {
+        return Records::ready() ? Records::rows('game_rewards', ['where' => "t.active = 'Đang mở'", 'order' => 'cost ASC', 'limit' => 50]) : [];
+    }
+
+    /** Phiếu đổi quà gần đây của một người. */
+    public static function myRedemptions(string $user, int $limit = 5): array
+    {
+        return Records::ready() ? Records::query('SELECT id, reward_name, cost, status, created_at FROM ka_game_redemptions WHERE username = ? ORDER BY id DESC LIMIT ' . (int) $limit, [$user]) : [];
+    }
+
+    /** Đổi quà: trừ KA COIN, giảm số lượng, tạo phiếu "Chờ trao" và báo quản lý. */
+    public static function redeem(string $user, int $rewardId): array
+    {
+        $pdo = self::pdo();
+        if (!$pdo || !Records::ready()) {
+            return ['ok' => false, 'msg' => 'Chưa kết nối cơ sở dữ liệu.'];
+        }
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('SELECT id FROM users WHERE username = ? FOR UPDATE')->execute([$user]);
+            $st = $pdo->prepare("SELECT id, name, cost, stock, active FROM ka_game_rewards WHERE id = ? FOR UPDATE");
+            $st->execute([$rewardId]);
+            $r = $st->fetch();
+            if (!$r || $r['active'] !== 'Đang mở') {
+                $pdo->rollBack();
+                return ['ok' => false, 'msg' => 'Quà này không còn mở để đổi.'];
+            }
+            $cost = max(0, (int) $r['cost']);
+            if ($r['stock'] !== null && (int) $r['stock'] <= 0) {
+                $pdo->rollBack();
+                return ['ok' => false, 'msg' => 'Quà này đã hết.'];
+            }
+            $bal = (int) self::balance($user);
+            if ($bal < $cost) {
+                $pdo->rollBack();
+                return ['ok' => false, 'msg' => 'Chưa đủ KA COIN: cần ' . num($cost) . ', đang có ' . num($bal) . '.', 'balance' => $bal];
+            }
+            $pdo->prepare("INSERT INTO ka_coin_ledger (username, amount, reason, note) VALUES (?, ?, 'redeem', ?)")->execute([$user, -$cost, mb_substr('Đổi quà: ' . $r['name'], 0, 190)]);
+            if ($r['stock'] !== null) {
+                $pdo->prepare('UPDATE ka_game_rewards SET stock = stock - 1 WHERE id = ?')->execute([$rewardId]);
+            }
+            $pdo->prepare("INSERT INTO ka_game_redemptions (reward_name, reward_id, username, cost, status, created_by) VALUES (?, ?, ?, ?, 'Chờ trao', ?)")
+                ->execute([$r['name'], $rewardId, $user, $cost, $user]);
+            $rid = (int) $pdo->lastInsertId();
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            error_log('Game redeem: ' . $e->getMessage());
+            return ['ok' => false, 'msg' => 'Không lưu được, thử lại sau.'];
+        }
+        $name = Users::names()[$user] ?? $user;
+        foreach (Users::all(true) as $u) {
+            if (in_array($u['level'], ['admin', 'manager'], true) && $u['username'] !== $user) {
+                Notify::send($u['username'], 'gift', $name . ' đổi quà "' . $r['name'] . '" (' . num($cost) . ' KA COIN), cần trao quà', url('ql', ['e' => 'game_redemptions', 'id' => $rid]));
+            }
+        }
+        Records::log('doi-qua', 'game_redemptions', $rid, 'Đổi quà "' . $r['name'] . '" (-' . num($cost) . ' KA COIN)');
+        return ['ok' => true, 'msg' => 'Đã đổi "' . $r['name'] . '" (-' . num($cost) . ' KA COIN). Quản lý sẽ trao quà cho anh/chị.', 'balance' => self::balance($user)];
+    }
+
+    /** Huỷ phiếu đổi quà: hoàn KA COIN và trả lại số lượng quà. */
+    public static function refund(string $user, int $coins, string $note, int $rewardId = 0): void
+    {
+        $pdo = self::pdo();
+        if (!$pdo || $user === '' || $coins <= 0) {
+            return;
+        }
+        $pdo->prepare("INSERT INTO ka_coin_ledger (username, amount, reason, note) VALUES (?, ?, 'refund', ?)")->execute([$user, $coins, mb_substr($note, 0, 190)]);
+        if ($rewardId) {
+            $pdo->prepare('UPDATE ka_game_rewards SET stock = stock + 1 WHERE id = ? AND stock IS NOT NULL')->execute([$rewardId]);
+        }
+    }
+
+    // ------------------------------------------------------------------ Giải đấu
+
+    /** Khoá trò chơi theo tên hiển thị (cột game của giải đấu). */
+    public static function keyOf(string $name): ?string
+    {
+        foreach (self::GAMES as $k => $g) {
+            if ($g['name'] === $name) {
+                return $k;
+            }
+        }
+        return null;
+    }
+
+    /** Giải đang diễn ra / sắp diễn ra / vừa kết thúc (30 ngày) kèm bảng điểm. */
+    public static function tournaments(string $me): array
+    {
+        if (!Records::ready() || !self::pdo()) {
+            return [];
+        }
+        $rows = Records::rows('tournaments', ['where' => 't.end_date >= ?', 'params' => [date('Y-m-d', strtotime('-30 day'))], 'order' => 'end_date >= CURDATE() DESC, start_date ASC', 'limit' => 8]);
+        foreach ($rows as &$t) {
+            $today = date('Y-m-d');
+            $t['phase'] = $today < $t['start_date'] ? 'Sắp diễn ra' : ($today > $t['end_date'] ? 'Đã kết thúc' : 'Đang diễn ra');
+            $t['players'] = array_column(Records::query('SELECT username FROM ka_tournament_players WHERE tournament_id = ?', [$t['id']]), 'username');
+            $t['joined'] = in_array($me, $t['players'], true);
+            $t['standings'] = self::standings($t);
+            $t['playable'] = self::keyOf((string) $t['game']) !== null;
+        }
+        return $rows;
+    }
+
+    /** Bảng điểm: thắng 3, hoà 1; chỉ tính ván của người đã tham gia, trong thời gian giải. */
+    public static function standings(array $t): array
+    {
+        $key = self::keyOf((string) $t['game']);
+        if (!$key) {
+            return [];
+        }
+        $rows = Records::query("SELECT p.username, COALESCE(SUM(r.result = 'win'),0) w, COALESCE(SUM(r.result = 'draw'),0) d, COALESCE(SUM(r.result = 'lose'),0) l
+            FROM ka_tournament_players p LEFT JOIN ka_game_results r ON r.username = p.username AND r.game = ? AND r.created_at >= ? AND r.created_at < ? + INTERVAL 1 DAY
+            WHERE p.tournament_id = ? GROUP BY p.username", [$key, $t['start_date'], $t['end_date'], $t['id']]);
+        $names = Users::names();
+        foreach ($rows as &$r) {
+            $r['pts'] = 3 * (int) $r['w'] + (int) $r['d'];
+            $r['name'] = $names[$r['username']] ?? $r['username'];
+        }
+        usort($rows, static fn ($a, $b) => [$b['pts'], $b['w'], $a['l']] <=> [$a['pts'], $a['w'], $b['l']]);
+        return $rows;
+    }
+
+    public static function join(string $user, int $id): array
+    {
+        $t = Records::ready() ? Records::find('tournaments', $id) : null;
+        if (!$t || !self::pdo()) {
+            return ['ok' => false, 'msg' => 'Không tìm thấy giải đấu.'];
+        }
+        if (date('Y-m-d') > $t['end_date']) {
+            return ['ok' => false, 'msg' => 'Giải đã kết thúc.'];
+        }
+        self::pdo()->prepare('INSERT IGNORE INTO ka_tournament_players (tournament_id, username) VALUES (?, ?)')->execute([$id, $user]);
+        Records::log('tham-gia', 'tournaments', $id, 'Tham gia giải "' . $t['name'] . '"');
+        return ['ok' => true, 'msg' => 'Đã đăng ký giải "' . $t['name'] . '". Chơi ' . $t['game'] . ' trong thời gian giải để ghi điểm.'];
+    }
+
+    /** Trao giải cho người nhất khi giải đã kết thúc (quản lý hoặc người tạo giải). */
+    public static function award(int $id): array
+    {
+        $t = Records::ready() ? Records::find('tournaments', $id) : null;
+        if (!$t || !self::pdo()) {
+            return ['ok' => false, 'msg' => 'Không tìm thấy giải đấu.'];
+        }
+        if (!Perm::isManager() && ($t['created_by'] ?? '') !== Perm::me()['username']) {
+            return ['ok' => false, 'msg' => 'Chỉ quản lý hoặc người tạo giải mới trao giải được.'];
+        }
+        if (date('Y-m-d') <= $t['end_date']) {
+            return ['ok' => false, 'msg' => 'Giải chưa kết thúc (kết thúc ' . date('d/m/Y', strtotime($t['end_date'])) . ').'];
+        }
+        if (!empty($t['awarded_at'])) {
+            return ['ok' => false, 'msg' => 'Giải này đã trao rồi.'];
+        }
+        $top = self::standings($t)[0] ?? null;
+        if (!$top || $top['pts'] <= 0) {
+            return ['ok' => false, 'msg' => 'Chưa ai ghi điểm trong giải này.'];
+        }
+        $pdo = self::pdo();
+        $up = $pdo->prepare('UPDATE ka_tournaments SET winner = ?, awarded_at = NOW() WHERE id = ? AND awarded_at IS NULL');
+        $up->execute([$top['username'], $id]);
+        if ($up->rowCount() !== 1) {
+            return ['ok' => false, 'msg' => 'Giải này đã trao rồi.'];
+        }
+        $prize = max(0, (int) $t['prize']);
+        if ($prize > 0) {
+            $pdo->prepare("INSERT INTO ka_coin_ledger (username, amount, reason, note) VALUES (?, ?, 'prize', ?)")->execute([$top['username'], $prize, mb_substr('Vô địch giải ' . $t['name'], 0, 190)]);
+        }
+        Notify::send($top['username'], 'trophy', 'Chúc mừng! Bạn vô địch giải "' . $t['name'] . '"' . ($prize ? ' (+' . num($prize) . ' KA COIN)' : ''), url('khu-thu-gian') . '#giai-dau');
+        Records::log('trao-giai', 'tournaments', $id, 'Trao giải "' . $t['name'] . '" cho ' . $top['name'] . ($prize ? ' (+' . num($prize) . ' KA COIN)' : ''));
+        return ['ok' => true, 'msg' => 'Đã trao giải cho ' . $top['name'] . '.'];
     }
 }

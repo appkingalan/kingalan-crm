@@ -579,8 +579,9 @@ final class TikTokCreators
         $shop = TikTokShop::freshShop($shopId);
         TikTokShop::shopCall($shop, 'POST', sprintf(self::REVIEW, rawurlencode($applicationId)), [],
             $approve ? ['review_result' => 'APPROVE'] : ['review_result' => 'REJECT', 'reject_reason' => $reason]);
-        self::db()->prepare('UPDATE tiktok_aff_samples SET status = ? WHERE shop_id = ? AND id = ?')
-            ->execute([$approve ? 'AWAITING_SHIPMENT' : 'REJECT_CANCELLED', $shopId, $applicationId]);
+        // Ghi người duyệt + giờ duyệt để đếm "Công việc mỗi ngày" theo nhân viên
+        self::db()->prepare('UPDATE tiktok_aff_samples SET status = ?, approved_at = ?, rejected_at = ?, approved_by = ? WHERE shop_id = ? AND id = ?')
+            ->execute([$approve ? 'AWAITING_SHIPMENT' : 'REJECT_CANCELLED', $approve ? time() : 0, $approve ? 0 : time(), mb_substr((string) (Perm::me()['username'] ?? ''), 0, 60), $shopId, $applicationId]);
     }
 
     // ------------------------------------------------------------------ Đồng bộ (gọi từ TikTokAffiliate::sync)

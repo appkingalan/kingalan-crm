@@ -14,6 +14,7 @@ final class TikTokAffiliate
 {
     private const ORDERS = '/affiliate_seller/202410/orders/search';
     private const SAMPLES = '/affiliate_seller/202508/sample_applications/search';
+    private const SAMPLE_ORDERS = '/order/202309/orders';
     private const TARGETS = '/affiliate_seller/202508/target_collaborations/search';
     /** Lần đầu lấy bao nhiêu ngày (TikTok cho tối đa 3 tháng mỗi lần gọi). */
     private const BACKFILL_DAYS = 89;
@@ -91,7 +92,12 @@ final class TikTokAffiliate
                 KEY idx_status (status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
             // Thêm cột cho bảng đã có (dữ liệu đồng bộ lại được, chỉ thêm cột, không xoá gì)
-            foreach (['approvable' => 'TINYINT NULL AFTER partner_name', 'why_not' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER approvable"] as $col => $def) {
+            // Cột hàng gửi mẫu (ngày giờ, số lượng từ đơn mẫu TikTok) + mốc duyệt / gửi để đếm công việc mỗi ngày
+            $int0 = 'INT UNSIGNED NOT NULL DEFAULT 0';
+            foreach (['approvable' => 'TINYINT NULL AFTER partner_name', 'why_not' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER approvable",
+                'apply_time' => $int0, 'api_qty' => 'INT UNSIGNED NULL', 'approved_at' => $int0, 'approved_by' => "VARCHAR(60) NOT NULL DEFAULT ''",
+                'rejected_at' => $int0, 'shipped_at' => $int0, 'ord_status' => "VARCHAR(40) NOT NULL DEFAULT ''", 'ord_qty' => 'INT UNSIGNED NULL',
+                'ord_time' => $int0, 'rts_time' => $int0, 'collect_time' => $int0, 'deliver_time' => $int0, 'ord_checked' => $int0, 'raw_json' => 'TEXT NULL'] as $col => $def) {
                 $has = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_samples' AND COLUMN_NAME = '$col'")->fetchColumn();
                 if (!(int) $has) {
                     $pdo->exec("ALTER TABLE tiktok_aff_samples ADD COLUMN $col $def");
@@ -205,6 +211,15 @@ final class TikTokAffiliate
                     $s['errors']['samples'] = self::friendly($e->getMessage(), 'samples');
                 }
                 $s['samples_at'] = time() - 1200; // thử lại sau ~10 phút
+            }
+            self::save($shopId, $s);
+        }
+        if (time() < $deadline - 8) {
+            try { // ngày giờ gửi + số lượng của hàng mẫu: đọc từ đơn mẫu TikTok (order_id của yêu cầu mẫu)
+                $out['sample_orders'] = self::syncSampleOrders($shop, $deadline);
+                unset($s['errors']['_fail_sample_orders']);
+            } catch (TikTokShopError $e) {
+                $s['errors']['_fail_sample_orders'] = mb_substr($e->getMessage(), 0, 300);
             }
             self::save($shopId, $s);
         }
@@ -337,8 +352,28 @@ final class TikTokAffiliate
     {
         $cols = ['status', 'creator', 'nickname', 'followers', 'creator_gmv', 'content_count', 'product_id', 'product_title', 'sku_name', 'rate',
             'order_id', 'fulfillment', 'tracking', 'partner_name', 'approvable', 'why_not', 'approve_by', 'ship_by'];
-        $st = self::db()->prepare('INSERT INTO tiktok_aff_samples (shop_id, id, ' . implode(', ', $cols) . ') VALUES (?, ?' . str_repeat(', ?', count($cols)) . ')
-            ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn ($c) => "$c = VALUES($c)", $cols)));
+        $extra = ['apply_time', 'api_qty', 'raw_json', 'approved_at', 'shipped_at'];
+        // Mốc thời gian đổi trạng thái (đặt TRƯỚC status = VALUES(status) vì MySQL gán lần lượt từ trái sang phải):
+        // Chờ duyệt -> đã duyệt / từ chối, Chờ gửi -> đã gửi. TikTok có trả sẵn thời điểm thì dùng của TikTok.
+        $done = "('" . implode("','", self::APPROVED_STATES) . "')";
+        $sent = "('" . implode("','", self::SHIPPED_STATES) . "')";
+        $upd = [
+            "approved_at = IF(VALUES(approved_at) > 0, VALUES(approved_at), IF(approved_at = 0 AND status = 'PENDING' AND VALUES(status) IN $done, UNIX_TIMESTAMP(), approved_at))",
+            "rejected_at = IF(rejected_at = 0 AND status = 'PENDING' AND VALUES(status) = 'REJECT_CANCELLED', UNIX_TIMESTAMP(), rejected_at)",
+            "shipped_at = IF(VALUES(shipped_at) > 0, VALUES(shipped_at), IF(shipped_at = 0 AND status IN ('PENDING','AWAITING_SHIPMENT') AND VALUES(status) IN $sent, UNIX_TIMESTAMP(), shipped_at))",
+            'apply_time = IF(VALUES(apply_time) > 0, VALUES(apply_time), apply_time)', 'api_qty = COALESCE(VALUES(api_qty), api_qty)', 'raw_json = VALUES(raw_json)',
+        ];
+        $all = array_merge($cols, $extra);
+        $st = self::db()->prepare('INSERT INTO tiktok_aff_samples (shop_id, id, ' . implode(', ', $all) . ') VALUES (?, ?' . str_repeat(', ?', count($all)) . ')
+            ON DUPLICATE KEY UPDATE ' . implode(', ', array_merge($upd, array_map(static fn ($c) => "$c = VALUES($c)", $cols))));
+        $pick = static function (array $src, array $keys): ?int {
+            foreach ($keys as $k) {
+                if (isset($src[$k]) && is_numeric($src[$k]) && (int) $src[$k] > 0) {
+                    return (int) $src[$k];
+                }
+            }
+            return null;
+        };
         $n = 0;
         $token = '';
         for ($page = 0; $page < 40 && time() < $deadline - 5; $page++) {
@@ -361,7 +396,11 @@ final class TikTokAffiliate
                     mb_substr((string) ($a['partner_name'] ?? ''), 0, 190),
                     array_key_exists('is_approvable', $a) ? (int) (bool) $a['is_approvable'] : null,
                     mb_substr(implode('; ', array_map('strval', (array) ($a['disapprovable_reasons'] ?? []))), 0, 255),
-                    (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0)]);
+                    (int) ($a['approve_expiration_time'] ?? 0), (int) ($a['shipment_expiration_time'] ?? 0),
+                    $pick($a, ['create_time', 'apply_time', 'application_time', 'created_time', 'request_time']) ?? 0,
+                    $pick($a, ['sample_quantity', 'quantity', 'sample_count']) ?? $pick($p, ['sample_quantity', 'quantity', 'sku_quantity']),
+                    mb_substr((string) json_encode($a, JSON_UNESCAPED_UNICODE), 0, 60000),
+                    $pick($a, ['approve_time', 'approved_time', 'review_time']) ?? 0, $pick($a, ['ship_time', 'shipped_time', 'shipping_time']) ?? 0]);
                 TikTokCreators::upsertCreator((string) ($c['username'] ?? ''), [
                     'open_id' => (string) ($c['creator_open_id'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
                     'avatar_url' => TikTokCreators::pickUrl($c['avatar_url'] ?? $c['avatar'] ?? ''), 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
@@ -373,6 +412,52 @@ final class TikTokAffiliate
             $token = (string) ($res['next_page_token'] ?? '');
             if ($token === '' || !($res['sample_applications'] ?? [])) {
                 break;
+            }
+        }
+        return $n;
+    }
+
+    /**
+     * Đơn mẫu TikTok của từng yêu cầu mẫu (order_id): ngày giờ shop gửi hàng (rts_time = sẵn sàng giao, collection_time = ĐVVC lấy),
+     * ngày giao tới creator và số lượng (mỗi dòng line_items = 1 đơn vị). 50 đơn/lần; đơn chưa giao xong xem lại mỗi 3 giờ trong 30 ngày.
+     */
+    public static function syncSampleOrders(array $shop, int $deadline): int
+    {
+        $db = self::db();
+        $shopId = (string) $shop['shop_id'];
+        $now = time();
+        $sel = $db->prepare("SELECT order_id FROM tiktok_aff_samples WHERE shop_id = ? AND order_id <> ''
+            AND (ord_checked = 0 OR (deliver_time = 0 AND ord_checked < ? AND (ord_time = 0 OR ord_time > ?)))
+            GROUP BY order_id ORDER BY MIN(ord_checked) ASC LIMIT 50");
+        $up = $db->prepare('UPDATE tiktok_aff_samples SET ord_status = ?, ord_qty = ?, ord_time = ?, rts_time = ?, collect_time = ?, deliver_time = ?, ord_checked = ? WHERE shop_id = ? AND order_id = ?');
+        $miss = $db->prepare('UPDATE tiktok_aff_samples SET ord_checked = ? WHERE shop_id = ? AND order_id = ?');
+        $n = 0;
+        for ($round = 0; $round < 6 && time() < $deadline - 5; $round++) {
+            $sel->execute([$shopId, $now - 3 * 3600, $now - 30 * 86400]);
+            $ids = $sel->fetchAll(PDO::FETCH_COLUMN);
+            if (!$ids) {
+                break;
+            }
+            $res = TikTokShop::shopCall($shop, 'GET', self::SAMPLE_ORDERS, ['ids' => implode(',', $ids)]);
+            $seen = [];
+            foreach ($res['orders'] ?? [] as $o) {
+                $id = (string) ($o['id'] ?? '');
+                if ($id === '') {
+                    continue;
+                }
+                $qty = 0;
+                foreach ($o['line_items'] ?? [] as $li) {
+                    $qty += isset($li['quantity']) && is_numeric($li['quantity']) ? max(1, (int) $li['quantity']) : 1;
+                }
+                $up->execute([mb_substr((string) ($o['status'] ?? ''), 0, 40), $qty > 0 ? $qty : null, (int) ($o['create_time'] ?? 0), (int) ($o['rts_time'] ?? 0),
+                    (int) ($o['collection_time'] ?? 0), (int) ($o['delivery_time'] ?? 0), time(), $shopId, $id]);
+                $seen[$id] = true;
+                $n++;
+            }
+            foreach ($ids as $id) {
+                if (!isset($seen[$id])) {
+                    $miss->execute([time(), $shopId, $id]); // TikTok không trả đơn này: hỏi lại sau 3 giờ
+                }
             }
         }
         return $n;
@@ -417,6 +502,225 @@ final class TikTokAffiliate
         'SELLER_NOT_SHIP_CANCELLED' => 'Shop không gửi', 'UNFULFILL_CANCELLED' => 'Không đăng nội dung', 'UNFULFILLABLE_CANCELLED' => 'Không thể thực hiện',
         'OPS_CANCELLED' => 'TikTok huỷ', 'OPS_COMPLETED' => 'TikTok đóng', 'OPS_FAILED' => 'Lỗi', 'DEL_OPEN_COLLAB' => 'Gói hợp tác đã xoá',
     ];
+
+    /** Trạng thái sau khi shop đã duyệt mẫu / sau khi hàng mẫu đã gửi đi. */
+    public const APPROVED_STATES = ['AWAITING_SHIPMENT', 'SHIPPED', 'CONTENT_PENDING', 'COMPLETED', 'SELLER_NOT_SHIP_CANCELLED', 'UNFULFILL_CANCELLED'];
+    public const SHIPPED_STATES = ['SHIPPED', 'CONTENT_PENDING', 'COMPLETED', 'UNFULFILL_CANCELLED'];
+    /** Thời điểm gửi mẫu: shop sẵn sàng giao (đơn mẫu TikTok) > ĐVVC lấy hàng > lúc CRM thấy trạng thái chuyển sang "Đang giao". */
+    public const SHIP_SQL = 'COALESCE(NULLIF(s.rts_time, 0), NULLIF(s.collect_time, 0), NULLIF(s.shipped_at, 0), 0)';
+    /** Số lượng mẫu: theo đơn mẫu TikTok, không có thì theo yêu cầu, mặc định 1 (TikTok gửi 1 mẫu / yêu cầu). */
+    public const QTY_SQL = 'COALESCE(s.ord_qty, s.api_qty, 1)';
+    public const SHIP_SORTS = ['ship' => 'ship_ts', 'creator' => 's.creator', 'product' => 's.product_title', 'qty' => 'qty', 'deliver' => 's.deliver_time', 'status' => 's.status'];
+
+    /**
+     * Hàng mẫu đã gửi cho KOL/KOC trong khoảng [from, to): mỗi dòng 1 yêu cầu mẫu đã gửi, kèm tổng.
+     * @return array{rows:list<array>, total:int, sum:array{times:int, qty:int, creators:int, delivered:int, products:int}, waiting:int}
+     */
+    public static function shipments(int $from, int $to, string $q = '', string $state = '', int $page = 1, int $per = 30, string $sort = '', string $dir = ''): array
+    {
+        $ship = self::SHIP_SQL;
+        $w = ["$ship >= ?", "$ship < ?"];
+        $p = [$from, $to];
+        if ($q !== '') {
+            $w[] = '(s.creator LIKE ? OR s.nickname LIKE ? OR s.product_title LIKE ? OR s.sku_name LIKE ? OR s.tracking LIKE ? OR s.order_id = ?)';
+            array_push($p, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%", $q);
+        }
+        if ($state === 'dang-giao') {
+            $w[] = 's.deliver_time = 0';
+        } elseif ($state === 'da-nhan') {
+            $w[] = 's.deliver_time > 0';
+        }
+        $ws = implode(' AND ', $w);
+        $sum = self::q('SELECT COUNT(*) times, COALESCE(SUM(' . self::QTY_SQL . "), 0) qty, COUNT(DISTINCT NULLIF(s.creator, '')) creators,
+            SUM(s.deliver_time > 0) delivered, COUNT(DISTINCT NULLIF(s.product_id, '')) products FROM tiktok_aff_samples s WHERE $ws", $p)[0] ?? [];
+        $col = self::SHIP_SORTS[$sort] ?? 'ship_ts';
+        $d = $dir === 'asc' ? 'ASC' : ($dir === 'desc' ? 'DESC' : (in_array($sort, ['creator', 'product', 'status'], true) ? 'ASC' : 'DESC'));
+        $rows = self::q("SELECT s.*, $ship ship_ts, " . self::QTY_SQL . " qty FROM tiktok_aff_samples s WHERE $ws ORDER BY $col $d, ship_ts DESC LIMIT " . (int) $per . ' OFFSET ' . (int) (max(0, $page - 1) * $per), $p);
+        $waiting = (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_samples WHERE status = 'AWAITING_SHIPMENT'")[0]['n'] ?? 0);
+        return ['rows' => $rows, 'total' => (int) ($sum['times'] ?? 0), 'waiting' => $waiting,
+            'sum' => ['times' => (int) ($sum['times'] ?? 0), 'qty' => (int) ($sum['qty'] ?? 0), 'creators' => (int) ($sum['creators'] ?? 0), 'delivered' => (int) ($sum['delivered'] ?? 0), 'products' => (int) ($sum['products'] ?? 0)]];
+    }
+
+    /** Số lượng mẫu gửi theo ngày (hoặc theo giờ khi chỉ xem 1 ngày). @return array{keys:list<string>, qty:list<int>, times:list<int>, hourly:bool} */
+    public static function shipSeries(int $from, int $to): array
+    {
+        $hourly = $to - $from <= 86400 + 3600;
+        $fmt = $hourly ? '%H' : '%Y-%m-%d';
+        $ship = self::SHIP_SQL;
+        $by = [];
+        foreach (self::q("SELECT DATE_FORMAT(FROM_UNIXTIME($ship), '$fmt') k, COUNT(*) n, SUM(" . self::QTY_SQL . ") qty FROM tiktok_aff_samples s WHERE $ship >= ? AND $ship < ? GROUP BY k", [$from, $to]) as $r) {
+            $by[$r['k']] = $r;
+        }
+        $keys = [];
+        if ($hourly) {
+            $last = (int) date('G', min($to, time()) - 1);
+            for ($h = 0; $h <= max(0, $last); $h++) { $keys[] = sprintf('%02d', $h); }
+        } else {
+            for ($t = $from; $t < $to; $t += 86400) { $keys[] = date('Y-m-d', $t); }
+        }
+        return ['keys' => $keys, 'hourly' => $hourly, 'qty' => array_map(static fn ($k) => (int) ($by[$k]['qty'] ?? 0), $keys), 'times' => array_map(static fn ($k) => (int) ($by[$k]['n'] ?? 0), $keys)];
+    }
+
+    /** Điều kiện "tin nhắn shop gửi cho creator" (bỏ tin hệ thống, bỏ bản tạm crm-… khi đã có bản chính thức của TikTok). */
+    private const REPLY_SQL = "m.from_creator = 0 AND m.type NOT IN ('NOTIFICATION', 'SYSTEM') AND (c.im_id <> '' OR m.sent_by <> '')
+        AND NOT (m.id LIKE 'crm-%' AND EXISTS (SELECT 1 FROM tiktok_aff_msgs t WHERE t.shop_id = m.shop_id AND t.conv_id = m.conv_id AND t.from_creator = 0
+            AND t.id NOT LIKE 'crm-%' AND ABS(CAST(t.create_time AS SIGNED) - CAST(m.create_time AS SIGNED)) <= 300))";
+
+    /**
+     * Công việc KOL/KOC trong khoảng [from, to): duyệt / từ chối mẫu, gửi mẫu, tin nhắn đã trả lời creator; chia theo nhân viên
+     * (thao tác trên CRM có tên người làm; làm thẳng trên TikTok Seller Center thì ghi "Trên TikTok").
+     * @return array{approved:int, rejected:int, shipped:int, ship_qty:int, ship_creators:int, replies:int, reply_convs:int, staff:array<string,array{approved:int,rejected:int,replies:int,convs:int}>}
+     */
+    public static function work(int $from, int $to): array
+    {
+        $out = ['approved' => 0, 'rejected' => 0, 'shipped' => 0, 'ship_qty' => 0, 'ship_units' => '0', 'ship_pieces' => '', 'ship_creators' => 0, 'replies' => 0, 'reply_convs' => 0, 'staff' => []];
+        $blank = ['approved' => 0, 'rejected' => 0, 'replies' => 0, 'convs' => 0];
+        foreach (self::q('SELECT approved_by u, SUM(approved_at >= ? AND approved_at < ?) a, SUM(rejected_at >= ? AND rejected_at < ?) r FROM tiktok_aff_samples
+                WHERE (approved_at >= ? AND approved_at < ?) OR (rejected_at >= ? AND rejected_at < ?) GROUP BY approved_by', [$from, $to, $from, $to, $from, $to, $from, $to]) as $r) {
+            $u = (string) $r['u'];
+            $out['staff'][$u] = $out['staff'][$u] ?? $blank;
+            $out['staff'][$u]['approved'] += (int) $r['a'];
+            $out['staff'][$u]['rejected'] += (int) $r['r'];
+            $out['approved'] += (int) $r['a'];
+            $out['rejected'] += (int) $r['r'];
+        }
+        $ship = self::SHIP_SQL;
+        $sh = self::q("SELECT COUNT(*) n, COALESCE(SUM(" . self::QTY_SQL . "), 0) qty, COUNT(DISTINCT NULLIF(s.creator, '')) cr FROM tiktok_aff_samples s WHERE $ship >= ? AND $ship < ?", [$from, $to])[0] ?? [];
+        $out['shipped'] = (int) ($sh['n'] ?? 0);
+        $out['ship_qty'] = (int) ($sh['qty'] ?? 0);
+        $out['ship_creators'] = (int) ($sh['cr'] ?? 0);
+        $rt = self::realTotals($out['shipped'] ? self::shipRows($from, $to) : []);
+        $out['ship_units'] = $rt['units'];
+        $out['ship_pieces'] = $rt['pieces'];
+        foreach (self::q('SELECT m.sent_by u, COUNT(*) n, COUNT(DISTINCT m.conv_id) c FROM tiktok_aff_msgs m
+                LEFT JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
+                WHERE m.create_time >= ? AND m.create_time < ? AND ' . self::REPLY_SQL . ' GROUP BY m.sent_by', [$from, $to]) as $r) {
+            $u = (string) $r['u'];
+            $out['staff'][$u] = $out['staff'][$u] ?? $blank;
+            $out['staff'][$u]['replies'] += (int) $r['n'];
+            $out['staff'][$u]['convs'] += (int) $r['c'];
+            $out['replies'] += (int) $r['n'];
+        }
+        $out['reply_convs'] = (int) (self::q('SELECT COUNT(DISTINCT m.conv_id) n FROM tiktok_aff_msgs m LEFT JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
+            WHERE m.create_time >= ? AND m.create_time < ? AND ' . self::REPLY_SQL, [$from, $to])[0]['n'] ?? 0);
+        uksort($out['staff'], static fn ($a, $b) => ($a === '') <=> ($b === '') ?: strcmp($a, $b));
+        return $out;
+    }
+
+    private const PACK_UNITS = 'gói|hộp|chai|túi|lọ|tuýp|tuyp|bịch|cuộn|hũ|thùng|vỉ|lốc|tube';
+    private const COUNT_UNITS = ['miếng', 'tờ', 'viên', 'cái', 'chiếc', 'bông'];
+
+    /**
+     * Quy cách 1 phân loại (SKU) đọc từ tên phân loại / tên sản phẩm: "Gói 150 Miếng Vuông" => 1 gói × 150 miếng;
+     * "Combo 3 gói 80 miếng" => 3 gói × 80 miếng; "Chai 300ml" => 1 chai × 300 ml.
+     * @return array{mult:int, unit:string, per:int, per_unit:string}
+     */
+    public static function packOf(string $sku, string $title = ''): array
+    {
+        $out = ['mult' => 1, 'unit' => '', 'per' => 0, 'per_unit' => ''];
+        foreach ([$sku, $title] as $txt) {
+            $t = mb_strtolower(trim($txt));
+            if ($t === '') {
+                continue;
+            }
+            $u = self::PACK_UNITS;
+            if ($out['unit'] === '' && preg_match('/(\d+)\s*(' . $u . ')(?![\p{L}])/u', $t, $m) && (int) $m[1] > 0 && (int) $m[1] <= 50) {
+                [$out['mult'], $out['unit']] = [(int) $m[1], $m[2]];
+            } elseif ($out['unit'] === '' && preg_match('/(?<![\p{L}])(' . $u . ')(?![\p{L}])/u', $t, $m)) {
+                $out['unit'] = $m[1];
+            }
+            if ($out['mult'] === 1 && preg_match('/(?:combo|set|bộ)\s*(\d+)|(?<![\p{L}\d])x\s*(\d+)(?!\d)/u', $t, $m)) {
+                $n = (int) ($m[1] !== '' ? $m[1] : ($m[2] ?? 0));
+                if ($n > 1 && $n <= 50) {
+                    $out['mult'] = $n;
+                }
+            }
+            if ($out['per'] === 0 && preg_match('/(\d+(?:[.,]\d+)?)\s*(miếng|tờ|viên|cái|chiếc|bông|ml|gr|gram|g|kg|l)(?![\p{L}])/u', $t, $m)) {
+                [$out['per'], $out['per_unit']] = [(int) str_replace([',', '.'], '', $m[1]), $m[2] === 'gr' || $m[2] === 'gram' ? 'g' : $m[2]];
+            }
+            if ($out['unit'] !== '') {
+                break; // tên phân loại đã đủ quy cách
+            }
+        }
+        if ($out['unit'] === '') {
+            $out['unit'] = 'sp';
+        }
+        return $out;
+    }
+
+    /** Số lượng thực tế của 1 dòng gửi mẫu: "1 gói" + "= 150 miếng". @return array{units:int, unit:string, pieces:int, per_unit:string, text:string, sub:string} */
+    public static function realQty(int $qty, string $sku, string $title = ''): array
+    {
+        $p = self::packOf($sku, $title);
+        $qty = max(1, $qty);
+        $units = $qty * $p['mult'];
+        $countable = $p['per'] > 0 && in_array($p['per_unit'], self::COUNT_UNITS, true);
+        $sub = [];
+        if ($countable) {
+            $sub[] = '= ' . num($units * $p['per']) . ' ' . $p['per_unit'] . ($units > 1 ? ' (' . num($units) . ' × ' . num($p['per']) . ')' : '');
+        } elseif ($p['per'] > 0) {
+            $sub[] = 'mỗi ' . $p['unit'] . ' ' . num($p['per']) . ' ' . $p['per_unit'];
+        }
+        if ($p['mult'] > 1) {
+            $sub[] = num($qty) . ' combo × ' . $p['mult'];
+        }
+        return ['units' => $units, 'unit' => $p['unit'], 'pieces' => $countable ? $units * $p['per'] : 0, 'per_unit' => $p['per_unit'],
+            'text' => num($units) . ' ' . $p['unit'], 'sub' => implode(' · ', $sub)];
+    }
+
+    /** Cộng số lượng thực tế của nhiều dòng: "40 gói, 3 hộp" + "6.000 miếng". @return array{units:string, pieces:string} */
+    public static function realTotals(array $rows): array
+    {
+        $u = []; $pc = [];
+        foreach ($rows as $r) {
+            $q = self::realQty((int) $r['qty'], (string) $r['sku_name'], (string) $r['product_title']);
+            $u[$q['unit']] = ($u[$q['unit']] ?? 0) + $q['units'];
+            if ($q['pieces'] > 0) {
+                $pc[$q['per_unit']] = ($pc[$q['per_unit']] ?? 0) + $q['pieces'];
+            }
+        }
+        arsort($u); arsort($pc);
+        $f = static fn (array $a) => implode(', ', array_map(static fn ($k, $v) => num($v) . ' ' . $k, array_keys($a), $a));
+        return ['units' => $u ? $f($u) : '0', 'pieces' => $f($pc)];
+    }
+
+    /** Các dòng gửi mẫu (tên phân loại, sản phẩm, số lượng) trong [from, to) để tính số lượng thực tế. */
+    public static function shipRows(int $from, int $to): array
+    {
+        $ship = self::SHIP_SQL;
+        return self::q("SELECT s.sku_name, s.product_title, " . self::QTY_SQL . " qty, $ship ship_ts FROM tiktok_aff_samples s WHERE $ship >= ? AND $ship < ?", [$from, $to]);
+    }
+
+    /** Tin nhắn shop đã gửi trong [from, to), gộp theo creator (hội thoại): số tin, ai trả lời, giờ tin cuối. */
+    public static function replyList(int $from, int $to, int $limit = 300): array
+    {
+        return self::q("SELECT m.conv_id, COALESCE(c.username, '') username, COUNT(*) n, MIN(m.create_time) first_at, MAX(m.create_time) last_at,
+                GROUP_CONCAT(DISTINCT NULLIF(m.sent_by, '') ORDER BY m.sent_by SEPARATOR ',') staff, SUM(m.sent_by = '') on_tiktok
+            FROM tiktok_aff_msgs m LEFT JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
+            WHERE m.create_time >= ? AND m.create_time < ? AND " . self::REPLY_SQL . '
+            GROUP BY m.conv_id, c.username ORDER BY last_at DESC LIMIT ' . (int) $limit, [$from, $to]);
+    }
+
+    /** Yêu cầu mẫu được duyệt / từ chối trong [from, to), mới nhất trước. */
+    public static function reviewList(int $from, int $to, int $limit = 300): array
+    {
+        return self::q('SELECT s.*, IF(s.rejected_at >= ? AND s.rejected_at < ?, s.rejected_at, s.approved_at) review_at, (s.rejected_at >= ? AND s.rejected_at < ?) is_reject
+            FROM tiktok_aff_samples s WHERE (s.approved_at >= ? AND s.approved_at < ?) OR (s.rejected_at >= ? AND s.rejected_at < ?)
+            ORDER BY review_at DESC LIMIT ' . (int) $limit, [$from, $to, $from, $to, $from, $to, $from, $to]);
+    }
+
+    /** Công việc từng ngày, $days ngày gần nhất tính tới $end (mới nhất trước). @return list<array{day:int}&array> */
+    public static function workDays(int $end, int $days = 14): array
+    {
+        $out = [];
+        for ($i = 0; $i < $days; $i++) {
+            $d = strtotime(date('Y-m-d', $end) . ' 00:00') - $i * 86400;
+            $w = self::work($d, $d + 86400);
+            unset($w['staff']);
+            $out[] = ['day' => $d] + $w;
+        }
+        return $out;
+    }
 
     public static function typeLabel(string $t): string
     {
@@ -488,6 +792,48 @@ final class TikTokAffiliate
         for ($t = strtotime(date('Y-m-d', (int) $f['from'])); $t < (int) $f['to']; $t += 86400) {
             $out[date('Y-m-d', $t)] = (float) ($map[date('Y-m-d', $t)] ?? 0);
         }
+        return $out;
+    }
+
+    /**
+     * Chuỗi số liệu cho biểu đồ tương tác: theo giờ (kỳ 1 ngày) hoặc theo ngày.
+     * @return array{hourly:bool, keys:list<string>, gmv:list<float>, orders:list<int>, comm:list<float>, creators:list<int>, types:array<string,list<float>>}
+     */
+    public static function series(array $f): array
+    {
+        [$w, $p] = self::where($f);
+        $from = (int) $f['from']; $to = (int) $f['to'];
+        $hourly = $to - $from <= 86400 + 60;
+        $bucket = $hourly ? 'HOUR(FROM_UNIXTIME(a.create_time))' : 'DATE(FROM_UNIXTIME(a.create_time))';
+        $c = self::COMM_SQL;
+        $rows = self::q("SELECT $bucket b, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.gmv, 0)) gmv, SUM(IF(a.returned = 0, $c, 0)) comm,
+                COUNT(DISTINCT NULLIF(a.creator,'')) creators FROM tiktok_aff_orders a WHERE $w GROUP BY b", $p);
+        $byT = self::q("SELECT $bucket b, a.content_type t, SUM(IF(a.returned = 0, a.gmv, 0)) gmv FROM tiktok_aff_orders a WHERE $w GROUP BY b, t", $p);
+        $keys = [];
+        if ($hourly) {
+            $last = $to >= strtotime('tomorrow', $from) ? 23 : (int) date('G', $to);
+            for ($h = 0; $h <= $last; $h++) { $keys[] = (string) $h; }
+        } else {
+            for ($t = strtotime(date('Y-m-d', $from)); $t < $to; $t += 86400) { $keys[] = date('Y-m-d', $t); }
+        }
+        $map = [];
+        foreach ($rows as $r) { $map[(string) $r['b']] = $r; }
+        $out = ['hourly' => $hourly, 'keys' => $keys, 'gmv' => [], 'orders' => [], 'comm' => [], 'creators' => [], 'types' => []];
+        foreach ($keys as $k) {
+            $r = $map[$k] ?? null;
+            $out['gmv'][] = round((float) ($r['gmv'] ?? 0));
+            $out['orders'][] = (int) ($r['orders'] ?? 0);
+            $out['comm'][] = round((float) ($r['comm'] ?? 0));
+            $out['creators'][] = (int) ($r['creators'] ?? 0);
+        }
+        $idx = array_flip($keys);
+        foreach ($byT as $r) {
+            $t = (string) $r['t'];
+            if (!isset($idx[(string) $r['b']])) { continue; }
+            $out['types'][$t] ??= array_fill(0, count($keys), 0.0);
+            $out['types'][$t][$idx[(string) $r['b']]] += round((float) $r['gmv']);
+        }
+        uasort($out['types'], static fn ($a, $b) => array_sum($b) <=> array_sum($a));
         return $out;
     }
 
@@ -581,6 +927,111 @@ final class TikTokAffiliate
     public static function targets(int $limit = 8): array
     {
         return self::q('SELECT * FROM tiktok_aff_targets WHERE seen_at >= ? ORDER BY (end_time < UNIX_TIMESTAMP()) , create_time DESC LIMIT ' . (int) $limit, [time() - 3 * 86400]);
+    }
+
+    /** Mẫu thử đã duyệt, creator đang làm nội dung (tính là đang hợp tác dù chưa ra đơn). */
+    public const ACTIVE_SAMPLE = ['AWAITING_SHIPMENT', 'SHIPPED', 'CONTENT_PENDING'];
+    public const COLLAB_STATUS = ['ban' => 'Đang bán (có đơn ≤ 7 ngày)', 'cham' => 'Chậm lại (đơn cuối 8–30 ngày)', 'mau' => 'Đang làm mẫu thử, chưa ra đơn', 'ngung' => 'Ngừng bán (> 30 ngày)'];
+    public const COLLAB_SORTS = ['creator', 'rate', 'comm', 'paid', 'gmv', 'orders', 'qty', 'contents', 'since', 'days', 'last', 'followers'];
+
+    /**
+     * Danh sách creator đang hợp tác với shop: có đơn affiliate trong kỳ hoặc đang có mẫu thử đã duyệt.
+     * Mỗi dòng: % hoa hồng creator (và agency), hoa hồng hưởng, đã quyết toán, doanh số, đơn, hợp tác từ ngày nào / bao lâu.
+     * "Hợp tác từ" = đơn affiliate hoặc mẫu thử đã duyệt sớm nhất CRM có (đơn lấy được tối đa ~90 ngày trước lần đồng bộ đầu).
+     * @return array{rows:list<array>, total:int, all:int, counts:array<string,int>, sum:array<string,float>, floor:int}
+     */
+    public static function collabs(int $from, int $to, string $q = '', string $status = '', string $sort = 'gmv', string $dir = 'desc', int $page = 1, int $per = 25): array
+    {
+        $now = time();
+        $cc = '(CASE WHEN a.comm_act > 0 THEN a.comm_act ELSE a.comm_est END)';
+        $pc = '(CASE WHEN a.partner_act > 0 THEN a.partner_act ELSE a.partner_est END)';
+        $rows = [];
+        foreach (self::q("SELECT a.creator, COUNT(DISTINCT a.order_id) orders, SUM(IF(a.returned = 0, a.quantity, 0)) qty, SUM(IF(a.returned = 0, a.gmv, 0)) gmv,
+                SUM(IF(a.returned = 0, $cc, 0)) comm, SUM(IF(a.returned = 0, $pc, 0)) pcomm, SUM(a.comm_act) paid,
+                MIN(a.rate) rmin, MAX(a.rate) rmax, SUM(IF(a.rate IS NOT NULL AND a.returned = 0, a.gmv * a.rate, 0)) rw, SUM(IF(a.rate IS NOT NULL AND a.returned = 0, a.gmv, 0)) rg,
+                MAX(a.partner_rate) prate, COUNT(DISTINCT IF(a.returned = 1, a.order_id, NULL)) ret,
+                COUNT(DISTINCT NULLIF(a.content_id,'')) contents, COUNT(DISTINCT NULLIF(a.product_id,'')) products,
+                MAX(a.target_collab_id <> '') target, MAX(a.open_collab_id <> '') open
+            FROM tiktok_aff_orders a WHERE a.creator <> '' AND a.create_time >= ? AND a.create_time < ? GROUP BY a.creator", [$from, $to]) as $r) {
+            $rows[mb_strtolower((string) $r['creator'])] = $r + ['samples' => 0];
+        }
+        foreach (self::q("SELECT creator, COUNT(*) n, MAX(rate) rate FROM tiktok_aff_samples WHERE creator <> '' AND status IN ('" . implode("','", self::ACTIVE_SAMPLE) . "') GROUP BY creator") as $s) {
+            $k = mb_strtolower((string) $s['creator']);
+            $rows[$k] ??= ['creator' => $s['creator'], 'orders' => 0, 'qty' => 0, 'gmv' => 0, 'comm' => 0, 'pcomm' => 0, 'paid' => 0, 'rmin' => $s['rate'], 'rmax' => $s['rate'],
+                'rw' => 0, 'rg' => 0, 'prate' => null, 'ret' => 0, 'contents' => 0, 'products' => 0, 'target' => 0, 'open' => 0];
+            $rows[$k]['samples'] = (int) $s['n'];
+        }
+        $floor = (int) (self::q('SELECT MIN(create_time) m FROM tiktok_aff_orders')[0]['m'] ?? 0);
+        $keys = array_keys($rows);
+        $first = $last = $since = [];
+        if ($keys) {
+            $in = implode(',', array_fill(0, count($keys), '?'));
+            foreach (self::q("SELECT LOWER(creator) u, MIN(create_time) f, MAX(create_time) l FROM tiktok_aff_orders WHERE creator IN ($in) GROUP BY LOWER(creator)", $keys) as $r) {
+                $first[$r['u']] = (int) $r['f'];
+                $last[$r['u']] = (int) $r['l'];
+            }
+            foreach (self::q("SELECT LOWER(creator) u, MIN(UNIX_TIMESTAMP(first_seen)) f FROM tiktok_aff_samples WHERE creator IN ($in) AND status IN ('AWAITING_SHIPMENT','SHIPPED','CONTENT_PENDING','COMPLETED') GROUP BY LOWER(creator)", $keys) as $r) {
+                $since[$r['u']] = (int) $r['f'];
+            }
+        }
+        $pfs = class_exists('TikTokCreators') ? TikTokCreators::profiles($keys) : [];
+        $counts = array_fill_keys(array_keys(self::COLLAB_STATUS), 0);
+        $sum = ['gmv' => 0.0, 'comm' => 0.0, 'pcomm' => 0.0, 'paid' => 0.0, 'orders' => 0.0, 'rw' => 0.0, 'rg' => 0.0];
+        foreach ($rows as $k => &$r) {
+            $l = $last[$k] ?? 0;
+            $start = min(array_filter([$first[$k] ?? 0, $since[$k] ?? 0]) ?: [$now]);
+            $r['last_at'] = $l;
+            $r['since'] = $start;
+            $r['since_floor'] = $floor > 0 && isset($first[$k]) && $start <= $floor + 2 * 86400; // đơn đầu trùng mốc dữ liệu cũ nhất => hợp tác có thể lâu hơn
+            $r['days'] = max(1, (int) floor(($now - $start) / 86400) + 1);
+            $r['rate'] = (float) $r['rg'] > 0 ? (float) $r['rw'] / (float) $r['rg'] : ($r['rmax'] !== null ? (float) $r['rmax'] : null);
+            $r['state'] = (int) $r['orders'] === 0 || $l === 0 ? 'mau' : ($l >= $now - 7 * 86400 ? 'ban' : ($l >= $now - 30 * 86400 ? 'cham' : 'ngung'));
+            $r['followers'] = isset($pfs[$k]['followers']) ? (int) $pfs[$k]['followers'] : null;
+            $r['profile'] = $pfs[$k] ?? null;
+            $counts[$r['state']]++;
+            foreach ($sum as $c => $_) {
+                $sum[$c] += (float) $r[$c];
+            }
+        }
+        unset($r);
+        $all = count($rows);
+        if ($q !== '') {
+            $needle = mb_strtolower(ltrim($q, '@'));
+            $rows = array_filter($rows, static fn ($r) => str_contains(mb_strtolower((string) $r['creator']), $needle) || str_contains(mb_strtolower((string) ($r['profile']['nickname'] ?? '')), $needle));
+        }
+        if (isset(self::COLLAB_STATUS[$status])) {
+            $rows = array_filter($rows, static fn ($r) => $r['state'] === $status);
+        }
+        $sort = in_array($sort, self::COLLAB_SORTS, true) ? $sort : 'gmv';
+        $col = ['last' => 'last_at'][$sort] ?? $sort;
+        $sign = $dir === 'asc' ? 1 : -1;
+        usort($rows, static function ($a, $b) use ($col, $sign) {
+            if ($col === 'creator') {
+                return $sign * strcasecmp((string) $a['creator'], (string) $b['creator']);
+            }
+            if (($a[$col] === null) !== ($b[$col] === null)) {
+                return $a[$col] === null ? 1 : -1; // ô trống luôn xuống cuối
+            }
+            return $sign * ((float) $a[$col] <=> (float) $b[$col]) ?: ((float) $b['gmv'] <=> (float) $a['gmv']);
+        });
+        $total = count($rows);
+        return ['rows' => array_slice($rows, max(0, $page - 1) * $per, $per), 'total' => $total, 'all' => $all, 'counts' => $counts, 'sum' => $sum, 'floor' => $floor];
+    }
+
+    /** "45 ngày", "3 tháng 5 ngày", "1 năm 2 tháng". */
+    public static function duration(int $days): string
+    {
+        if ($days < 31) {
+            return $days . ' ngày';
+        }
+        if ($days < 365) {
+            $m = intdiv($days, 30);
+            $d = $days - $m * 30;
+            return $m . ' tháng' . ($d ? ' ' . $d . ' ngày' : '');
+        }
+        $y = intdiv($days, 365);
+        $m = intdiv($days - $y * 365, 30);
+        return $y . ' năm' . ($m ? ' ' . $m . ' tháng' : '');
     }
 
     /** Creator có trong Danh sách KOL/KOC (ka_kols.handle hoặc tên chứa username) => id. @return array<string,int> */

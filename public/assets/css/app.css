@@ -831,3 +831,6 @@ a.sky-item:hover .sky-txt { filter: drop-shadow(0 0 10px rgba(255, 210, 110, .7)
   .sky-txt { font-size: 17px; }
   .sky-dots { left: 30px; }
 }
+
+/* Link tới mục chưa được cấp quyền: làm mờ, không bấm được (Perm::lockLinks) */
+a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }

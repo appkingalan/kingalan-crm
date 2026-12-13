@@ -128,6 +128,7 @@ return [
                 ['label' => 'Tài khoản đăng nhập', 'page' => 'tai-khoan'],
                 ['label' => 'Danh bạ nhân sự', 'page' => 'danh-ba'],
                 ['label' => 'KPI', 'page' => 'ql', 'q' => ['e' => 'kpis']],
+                ['label' => 'Tuyển dụng', 'page' => 'ql', 'q' => ['e' => 'recruitments']],
             ]],
             ['page' => 'tri-thuc', 'label' => 'Tri thức & Đào tạo', 'icon' => 'book', 'sub' => [
                 ['label' => 'Tài liệu', 'page' => 'tri-thuc'],

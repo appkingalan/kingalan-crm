@@ -7,8 +7,11 @@ $rows = [
     ['users', 'Tài khoản đăng nhập', $db ? $accounts . ' tài khoản trong hệ thống' : 'Đang dùng tài khoản trong file .env', $accounts > 0 ? 'ok|Đang dùng' : 'warn|Chưa có', 'doi-mat-khau'],
     ['video', 'TikTok Shop', 'Đồng bộ đơn hàng và sản phẩm', TikTokShop::configured() ? 'ok|Đã cấu hình' : 'warn|Chưa cấu hình', 'tiktok'],
     ['cart', 'Shopee', 'Đồng bộ đơn hàng và sản phẩm', Shopee::configured() ? 'ok|Đã cấu hình' : 'warn|Chưa cấu hình', 'shopee'],
-    ['bot', 'KA AI', 'Kết nối mô hình AI cho trợ lý điều hành', 'warn|Sắp có', ''],
-    ['shield', 'Phân quyền theo phòng ban', 'Vai trò, quyền xem và duyệt theo phòng ban', 'warn|Sắp có', ''],
+    ['video', 'TikTok Ads', 'Số liệu quảng cáo GMV Max', TikTokAds::configured() ? 'ok|Đã cấu hình' : 'warn|Chưa cấu hình', 'tiktok-ads'],
+    ['chat', 'Facebook Fanpage', 'Tin nhắn khách hàng từ Fanpage', Facebook::configured() ? 'ok|Đã cấu hình' : 'warn|Chưa cấu hình', 'tin-nhan-kh'],
+    ['bot', 'KA AI', 'Mô hình AI cho trợ lý điều hành (ANTHROPIC_API_KEY trong .env máy chủ)', Ai::hasKey() ? 'ok|Đã kết nối' : 'warn|Chưa có khoá API: đang trả lời bằng dữ liệu CRM', 'ka-ai'],
+    ['shield', 'Phân quyền theo phòng ban', 'Cấp độ (quản trị / quản lý / nhân viên) và phân hệ được dùng của từng tài khoản', $db ? 'ok|Đang dùng' : 'bad|Cần cơ sở dữ liệu', 'tai-khoan'],
+    ['database', 'Sao lưu & thùng rác', 'Bản ghi bị xoá vào Thùng rác, khôi phục được', $db ? 'ok|Đang dùng' : 'bad|Cần cơ sở dữ liệu', 'thung-rac'],
     ['crown', 'Thương hiệu & logo', 'KING ALAN Group, Q.P Cosmétique, ALAN Farm', 'ok|Đã cài', 'thuong-hieu'],
 ];
 ?>

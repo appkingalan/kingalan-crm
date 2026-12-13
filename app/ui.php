@@ -31,12 +31,12 @@ function num(float|int $n, int $dec = 0): string
     return number_format((float) $n, $dec, ',', '.');
 }
 
-/** Nhãn nguồn dữ liệu: thật (xanh) hay mẫu (vàng). */
+/** Nhãn nguồn dữ liệu: thật (xanh) hay chưa có dữ liệu (vàng). Hệ thống không còn dữ liệu mẫu. */
 function data_tag(bool $real, string $realText = 'Dữ liệu thật'): string
 {
     return $real
         ? '<span class="data-tag real" title="Lấy từ dữ liệu thật của công ty (CSDL, TikTok Shop, Shopee)">' . e($realText) . '</span>'
-        : '<span class="data-tag" title="Số liệu minh hoạ, chưa nối dữ liệu thật">Dữ liệu mẫu</span>';
+        : '<span class="data-tag" title="Chưa có dữ liệu thật để hiển thị (chưa đồng bộ hoặc chưa nhập)">Chưa có dữ liệu</span>';
 }
 
 /** Làm tròn giá trị lớn nhất của trục lên số đẹp (chia hết cho 4 vạch). */
@@ -96,6 +96,9 @@ function chart_line(array $labels, array $values, array $opt = []): string
 /** Biểu đồ cột (vàng), tuỳ chọn đường kế hoạch. */
 function chart_bars(array $labels, array $values, array $opt = []): string
 {
+    if (!$values) {
+        return '<p class="muted empty">Chưa có dữ liệu để vẽ biểu đồ.</p>';
+    }
     $w = 640; $h = $opt['height'] ?? 220; $pl = 44; $pr = 12; $pt = 18; $pb = 30;
     $fmt = $opt['fmt'] ?? static fn ($v) => num($v);
     $max = nice_max(max(1, ...array_merge($values, $opt['plan'] ?? [])) * 1.1);
@@ -244,8 +247,11 @@ function kpi_row(array $stats, array $icons = []): string
 }
 
 /** Khung bảng từ 'table' của pages.php. Bảng dữ liệu thật (Live.php) có thêm: real, add, more, links, empty. */
-function table_panel(array $t, string $icon = 'file', string $right = ''): string
+function table_panel(?array $t, string $icon = 'file', string $right = ''): string
 {
+    if (!$t) {
+        return '';
+    }
     if ($right === '') {
         $right = !empty($t['real'])
             ? (!empty($t['add']) ? '<a class="live-add" href="' . e($t['add']) . '">' . icon('plus', 'ico xs') . ' Thêm</a>' : '')
@@ -272,8 +278,11 @@ function table_panel(array $t, string $icon = 'file', string $right = ''): strin
 }
 
 /** Khung danh sách từ 'side' của pages.php (Live.php thêm: real, links, more, empty). */
-function list_panel(array $side, string $icon = 'bell', string $itemIcon = 'dot'): string
+function list_panel(?array $side, string $icon = 'bell', string $itemIcon = 'dot'): string
 {
+    if (!$side) {
+        return '';
+    }
     $right = !empty($side['real']) ? (!empty($side['more']) ? more_link_url($side['more']) : '') . data_tag(true) : '';
     $out = '<section class="panel">' . ph($icon, $side['title'], $right) . '<ul class="list">';
     foreach ($side['items'] as $i => [$a, $b]) {
@@ -313,6 +322,7 @@ function hero_buttons(array $info, bool $sample = true): string
     }
     // 'actions' (nút minh hoạ chưa có chức năng) không còn hiển thị: mọi nút trên trang phải chạy thật.
     if ($sample) { $out .= data_tag(!empty($info['real'])); }
+    if (!empty($info['offline'])) { $out .= '<p class="muted offline-note" style="flex-basis:100%;margin:6px 0 0">' . icon('database', 'ico sm') . ' ' . e($info['offline']) . '</p>'; }
     return $out !== '' ? '<div class="hero-btns">' . $out . '</div>' : '';
 }
 

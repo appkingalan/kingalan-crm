@@ -75,6 +75,20 @@ h=get('?p=ql&e=docs'); ok('Hồ sơ kế hoạch: Mở kênh livestream ALAN Far
 h=get('?p=ql&e=projects'); ok('Mở kênh livestream ALAN Farm' in h,'project created')
 r,u=post('?p=y-tuong-bao-cao&id='+iid,{}); ok('Tiến độ (số liệu thật' in r and 'hoàn thành 0/2' in r,'progress report')
 h=get('?p=quan-tri-chien-luoc'); ok('Mở kênh livestream ALAN Farm' in h and 'Doanh thu 2027 50 tỷ' in h,'strategy page real data')
+# Quản trị chiến lược: không hiện doanh thu; nói sơ qua => bảng kế hoạch theo bộ nhớ dự án + phân công; cập nhật nhanh mục tiêu
+ok('Doanh thu theo tháng' not in h and 'Doanh thu tháng này' not in h and 'Doanh thu 12 tháng' not in h,'strategy page has no revenue blocks')
+ok('y-tuong-nhanh' in h and 'Bộ nhớ dự án' in h and 'Tăng trưởng brand đối tác' in h,'strategy page quick idea box + playbooks')
+r,u=post('?p=y-tuong-nhanh',{'text':'Nhận brand son môi mới cho đối tác, mở gian hàng TikTok qua link AM, 3 tháng','playbook':'','brand':'','deadline':'','priority':'Cao'})
+ok('y-tuong' in u and 'Bộ nhớ dự án' in r and 'Mở gian hàng qua link AM' in r and 'Chuẩn bị' in r,'quick idea -> playbook plan table')
+ok('Đánh giá Go/No-Go livestream' in r and 'name="t_phase[]"' in r,'plan has phases')
+qid=re.search(r'id=(\d+)',u).group(1)
+r,u=post('?p=y-tuong-mau&id='+qid,{'playbook':'chien-dich-sale'}); ok('Livestream đêm sale' in r,'re-plan with another playbook')
+r,u=post('?p=y-tuong-nhanh',{'text':'ab'}); ok('dài hơn' in r,'too-short idea rejected')
+gid=re.search(r'cl-muc-tieu&amp;id=(\d+)',h)
+if gid:
+    r,u=post('?p=cl-muc-tieu&id='+gid.group(1),{'current':'12','status':'Chậm tiến độ'}); ok('Đã cập nhật mục tiêu' in r and 'value="12"' in r,'goal quick update persists')
+else:
+    ok(False,'goal quick update form present')
 # KA AI chưa có khoá: trả lời bằng số liệu thật, lưu lịch sử
 j=json.loads(get('?p=ai-api&a=history')); ok(j['ready'] is False and 'ANTHROPIC_API_KEY' in (j['problem'] or ''),'ai status honest')
 r,u=post('?p=ai-api',{'a':'ask','q':'Có gì cần tôi phê duyệt?'}); j=json.loads(r); ok(j.get('offline') is True and 'duyệt' in j.get('text',''),'ai offline answer')
@@ -86,8 +100,13 @@ h=get('?p=thuong-hieu&kp=12m'); ok('Serum Q.P 30ml' in h and '9 tr' in h and 'xe
 h=get('?p=thuong-hieu&kp=12m&kb=ALAN%20Farm'); sk=h[h.index('id="xep-hang-sku"'):h.index('class="tabs"')]; ok('Serum Q.P 30ml' not in sk and 'Serum Q.P 30ml' in get('?p=thuong-hieu&kp=12m&kb=Q.P%20Cosm%C3%A9tique'),'sku ranking brand filter')
 h=get('?p=thuong-hieu&tab=phat-trien'); ok('Granola ALAN Farm 150g' in h and '15/01/2027' in h,'brand page dev products')
 h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' not in h and 'AF-GR150' in get('?p=thuong-hieu&tab=sku&tt=all'),'brand page sku list')
-for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan']:
-    h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h,'no sample data on '+p)
+for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan','nhan-su','marketing','cai-dat','danh-ba','du-an','cong-viec','kinh-doanh','tai-chinh','phe-duyet','ho-tro','noi-dung','kol-koc','cskh']:
+    h=get('?p='+p); ok('Dữ liệu mẫu' not in h and 'data-demo' not in h and 'Sắp có' not in h,'no sample data on '+p)
+# Tuyển dụng: vị trí mở hiện trên trang Nhân sự
+r,u=post('?p=ql-save',{'e':'recruitments','id':'0','position':'Nhân sự livestream','quantity':'3','hired':'1','status':'Phỏng vấn'})
+ok('Đã lưu' in r,'recruitment saved')
+h=get('?p=nhan-su'); ok('Nhân sự livestream (1/3)' in h and 'Cơ cấu nhân sự' in h and '320' not in h.split('Cơ cấu nhân sự')[1][:3000],'HR page real recruitment + structure')
+h=get('?p=marketing'); ok('Google/YouTube' not in h and '620 tr' not in h,'marketing page no sample channels')
 # Giai đoạn 2: 7 mục "Sắp có" giờ chạy thật
 r,u=post('?p=ql-save',{'e':'prompts','id':'0','title':'Kịch bản live 60 phút','category':'Nội dung & video','content':'Viết kịch bản livestream 60 phút cho [tên sản phẩm]'})
 ok('Gửi cho KA AI' in r and 'Viết kịch bản livestream' in r,'prompt saved + send to AI')
@@ -180,7 +199,32 @@ r,u=post('?p=ql-save',{'e':'tasks','id':'0','title':'Chốt KOL livestream tối
 t2=re.search(r'id=(\d+)',u).group(1)
 post('?p=ql-comment',{'e':'tasks','id':t2,'body':'Đã liên hệ 3 KOL, chờ báo giá'})
 h=get('?p=bao-cao'); ok('Kho hết hộp quà Tết cần duyệt nhập' in h and 'Chốt KOL livestream tối nay' in h and 'Đã liên hệ 3 KOL' in h and 'Hạn hôm nay' in h,'today work: staff report, task update, reminder')
-for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports']:
+# KA Game Center: cửa hàng vật phẩm + giải đấu
+def gapi(data):
+    h=get('?p=khu-thu-gian'); r,u=post('?p=game-api',data,h); return json.loads(r)
+r,u=post('?p=ql-save',{'e':'game_rewards','id':'0','name':'Ly giữ nhiệt KINGALAN','cost':'30','stock':'2','active':'Đang mở'}); ok('Đã lưu' in r,'game reward saved')
+rw=re.search(r'id=(\d+)',u).group(1)
+r,u=post('?p=ql-save',{'e':'game_redemptions','id':'0','status':'Chờ trao'}); ok('Đổi' in r and 'Khu thư giãn' in r,'manual redemption blocked')
+j=gapi({'action':'daily'}); bal=j.get('balance',0); ok(bal>=50,'daily coins '+str(bal))
+h=get('?p=khu-thu-gian'); ok('Ly giữ nhiệt KINGALAN' in h and 'data-redeem="'+rw+'"' in h and 'Sắp có' not in h.split('id="giai-dau"')[1],'shop lists reward')
+j=gapi({'action':'redeem','id':rw}); ok(j.get('ok') and j.get('balance')==bal-30,'redeem deducts coins '+str(j))
+h=get('?p=ql&e=game_redemptions'); ok('Ly giữ nhiệt KINGALAN' in h and 'Chờ trao' in h,'redemption listed')
+rid=re.search(r'e=game_redemptions&amp;id=(\d+)',h).group(1)
+r,u=post('?p=ql-save',{'e':'game_redemptions','id':rid,'status':'Đã huỷ (hoàn coin)','note':'test'}); ok('Đã lưu' in r,'redemption cancelled')
+j=gapi({'action':'daily'}); ok(j.get('balance')==bal,'refund restores coins '+str(j.get('balance')))
+d0=_dt.date.today(); y=(d0-_dt.timedelta(days=2)).isoformat()
+r,u=post('?p=ql-save',{'e':'tournaments','id':'0','name':'Giải Caro tháng 12','game':'Cờ caro','start_date':y,'end_date':d0.isoformat(),'prize':'100'}); ok('Đã lưu' in r,'tournament created')
+tid=re.search(r'id=(\d+)',u).group(1)
+j=gapi({'action':'join','id':tid}); ok(j.get('ok'),'joined tournament')
+import time; time.sleep(6)
+j=gapi({'action':'result','game':'caro','result':'win','moves':'20','seconds':'60'}); ok(j.get('ok'),'game result saved')
+time.sleep(6); j=gapi({'action':'result','game':'co-vua','result':'draw','moves':'80','seconds':'300'}); ok(j.get('ok') and j.get('coins')==10,'chess result rewarded '+str(j))
+h=get('?p=khu-thu-gian'); ok(all('data-game="%s"'%g in h for g in ['co-vua','co-tuong','bong-ban','bida','dua-xe']) and 'Sắp có' not in h and 'game-more.js' in h,'all 7 games playable, no Sắp có')
+h=get('?p=khu-thu-gian'); ok('Giải Caro tháng 12' in h and '3 điểm' in h and 'Đã tham gia' in h,'tournament standings')
+j=gapi({'action':'award','id':tid}); ok(not j.get('ok') and 'chưa kết thúc' in j.get('msg',''),'cannot award before end')
+r,u=post('?p=ql-save',{'e':'tournaments','id':tid,'name':'Giải Caro tháng 12','game':'Cờ caro','start_date':(d0-_dt.timedelta(days=3)).isoformat(),'end_date':(d0-_dt.timedelta(days=1)).isoformat(),'prize':'100'})
+j=gapi({'action':'award','id':tid}); ok(not j.get('ok'),'no points outside dates -> no award: '+j.get('msg',''))
+for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','ql&e=game_rewards','ql&e=game_redemptions','ql&e=tournaments','ql&e=recruitments','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)
