@@ -168,6 +168,7 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
         <section class="panel tta-panel">
             <nav class="tta-tabs" data-tta-tabs>
                 <button type="button" class="on" data-tab="vid"><?= icon('video', 'ico sm') ?> Video <b><?= num($vc['total']) ?></b></button>
+                <?php if (!empty($cd['insights'])): ?><button type="button" data-tab="ins"><?= icon('bulb', 'ico sm') ?> Gợi ý tối ưu <b><?= num($cd['insights']['goodN']) ?> · <?= num($cd['insights']['badN']) ?></b></button><?php endif; ?>
                 <button type="button" data-tab="prod"><?= icon('package', 'ico sm') ?> Sản phẩm <b><?= num(count($cd['products'])) ?></b></button>
                 <button type="button" data-tab="hist"><?= icon('clock', 'ico sm') ?> Lịch sử sửa <b><?= num(count($cd['history'])) ?></b></button>
             </nav>
@@ -175,6 +176,12 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
             <div data-tab-pane="vid">
                 <?= view('_tta-videos', ['cd' => $cd, 'canEdit' => $canEdit, 'from' => $from, 'to' => $to]) ?>
             </div>
+
+            <?php if (!empty($cd['insights'])): ?>
+            <div data-tab-pane="ins" hidden>
+                <?= view('_tta-insights', ['cd' => $cd, 'canEdit' => $canEdit, 'from' => $from, 'to' => $to]) ?>
+            </div>
+            <?php endif; ?>
 
             <div data-tab-pane="prod" data-tta-table="prod" data-page-size="20" data-unit="sản phẩm" hidden>
                 <?php if ($cd['productsError']): ?><div class="alert warn"><?= e($cd['productsError']) ?></div><?php endif; ?>
