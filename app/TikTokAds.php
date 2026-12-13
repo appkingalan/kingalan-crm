@@ -1622,21 +1622,36 @@ final class TikTokAds
         $roi7 = $k['cost7'] > 0 ? $k['rev7'] / $k['cost7'] : null;
         $target = $k['roas_bid'] ?: ($roi7 ?: 1.0);
         $cpo7 = $k['orders7'] > 0 ? $k['cost7'] / $k['orders7'] : null;
-        $med = static function (array $xs): ?float {
+        // Ngưỡng lấy từ chính số liệu video của chiến dịch (phân vị), không đặt cứng
+        $pct = static function (array $xs, float $p): ?float {
             $xs = array_values(array_filter($xs, static fn ($x) => $x !== null));
             if (!$xs) {
                 return null;
             }
             sort($xs);
-            return (float) $xs[intdiv(count($xs), 2)];
+            return (float) $xs[min(count($xs) - 1, (int) floor($p * (count($xs) - 1)))];
         };
-        $sample = array_filter($v, static fn ($x) => $x['impr'] >= 300);
+        $med = static fn (array $xs): ?float => $pct($xs, 0.5);
+        $S = array_values(array_filter($v, static fn ($x) => $x['cost'] > 0 && !in_array($x['status'], ['UNAVAILABLE', 'REJECTED'], true)));
+        $costs = array_column($S, 'cost');
+        $cP25 = $pct($costs, 0.25) ?? 0.0;
+        $cP50 = $pct($costs, 0.5) ?? 0.0;
+        $cP75 = $pct($costs, 0.75) ?? 0.0;
+        $iP25 = $pct(array_column($S, 'impr'), 0.25) ?? 0.0;
+        $big = array_filter($S, static fn ($x) => $x['cost'] >= $cP50);
+        $rP25 = $pct(array_map(static fn ($x) => $x['roi'] ?? 0.0, $big), 0.25) ?? 0.0;
+        $oP50 = $pct(array_column(array_filter($S, static fn ($x) => $x['orders'] > 0), 'orders'), 0.5) ?? 2.0;
+        $sample = array_filter($S, static fn ($x) => $x['impr'] >= $iP25);
         $mCtr = $med(array_column($sample, 'ctr'));
         $mCvr = $med(array_column($sample, 'ad_conversion_rate'));
         $m6s = $med(array_column($sample, 'ad_video_view_rate_6s'));
-        $m2s = $med(array_column($sample, 'ad_video_view_rate_2s'));
-        $spend = array_filter(array_column(array_filter($v, static fn ($x) => (self::VIDEO_STATUS[$x['status']][2] ?? false) && $x['cost'] > 0), 'cost'));
-        $mCost = $med($spend);
+        $v2P25 = $pct(array_column($sample, 'ad_video_view_rate_2s'), 0.25);
+        $mCost = $cP50;
+        $th = [
+            'goodOrders' => max(2, (int) ceil($oP50)), 'goodCost' => max($cP25, 1000.0), 'goodImpr' => max($iP25, 100.0),
+            'badCost' => max($cP75, $cpo7 ? 2 * $cpo7 : 0.0, 1000.0), 'badRoi' => min($rP25, $target), 'weakImpr' => max($iP25, 50.0), 'weak2s' => $v2P25,
+            'ctr' => $mCtr, 'cvr' => $mCvr, 'n' => count($S),
+        ];
 
         $good = $bad = [];
         $nWeak = 0;
@@ -1648,7 +1663,7 @@ final class TikTokAds
             $roi = $x['roi'];
             // Nên tăng cường: có đơn đều, ROI đạt mục tiêu và nội dung giữ chân / chuyển đổi tốt hơn mặt bằng
             // (bỏ video gần như không tốn tiền: đơn tự nhiên làm ROI ảo hàng nghìn lần)
-            if ($x['orders'] >= 2 && $roi !== null && $roi >= $target && $x['cost'] >= max(5000.0, (float) $cpo7) && $x['impr'] >= 300) {
+            if ($x['orders'] >= $th['goodOrders'] && $roi !== null && $roi >= $target && $x['cost'] >= $th['goodCost'] && $x['impr'] >= $th['goodImpr']) {
                 $why = ['ROI ' . num($roi, 2) . ' ≥ mục tiêu ' . num($target, 2)];
                 if ($mCtr !== null && $x['ctr'] !== null && $x['ctr'] >= $mCtr * 1.2) {
                     $why[] = 'CTR ' . num($x['ctr'], 1) . '% cao';
@@ -1676,8 +1691,8 @@ final class TikTokAds
                 continue;
             }
             // Kém hiệu quả: tiêu tiền đáng kể 7 ngày mà ROI dưới nửa mục tiêu / không ra đơn
-            $minCost = max(30000.0, $cpo7 ? 2 * $cpo7 : 30000.0);
-            if ($x['cost'] >= $minCost && ($roi === null || $roi < $target * 0.5)) {
+            // (chi nhiều hơn 75% video của chiến dịch mà ROI thuộc nhóm 25% thấp nhất và dưới mục tiêu, hoặc 0 đơn)
+            if ($x['cost'] >= $th['badCost'] && ($x['orders'] === 0 || $roi === null || $roi <= $th['badRoi'])) {
                 $x['why'] = [$x['orders'] > 0 ? 'ROI ' . num((float) $roi, 2) . ' thấp suốt 7 ngày (mục tiêu ' . num($target, 2) . ')' : 'Chi ' . num(round($x['cost'])) . 'đ trong 7 ngày, chưa ra đơn'];
                 $x['kind'] = 'roi';
                 $x['score'] = $x['cost'] - $x['rev'] / $target;
@@ -1685,8 +1700,9 @@ final class TikTokAds
                 continue;
             }
             // Hiển thị yếu: đang chạy nhưng gần như không ai xem / bấm (móc mở đầu yếu)
-            if ($active && $x['impr'] >= 50 && $x['impr'] < 300 && $x['orders'] === 0
-                && (($m2s !== null && $x['ad_video_view_rate_2s'] !== null && $x['ad_video_view_rate_2s'] < $m2s * 0.5) || ($mCtr !== null && ($x['ctr'] ?? 0) < $mCtr * 0.3))) {
+            // (đang chạy, có tốn tiền, lượt hiển thị và tỉ lệ xem 2s đều thuộc nhóm 25% thấp nhất, chưa ra đơn)
+            if ($active && $x['cost'] > 0 && $x['impr'] < $th['weakImpr'] && $x['orders'] === 0
+                && $th['weak2s'] !== null && $x['ad_video_view_rate_2s'] !== null && $x['ad_video_view_rate_2s'] < $th['weak2s']) {
                 $nWeak++;
                 $x['why'] = ['Hiển thị yếu: ' . num($x['impr']) . ' lượt / 7 ngày, ' . ($x['ad_video_view_rate_2s'] !== null ? 'xem 2s ' . num($x['ad_video_view_rate_2s'], 1) . '%' : 'CTR thấp')];
                 $x['kind'] = 'weak';
@@ -1728,7 +1744,7 @@ final class TikTokAds
             'target' => $target, 'roi7' => $roi7, 'cpo7' => $cpo7, 'good' => array_slice($good, 0, 30), 'goodN' => count($good),
             'bad' => array_slice($bad, 0, 60), 'badN' => count($bad), 'weakN' => $nWeak, 'badCost' => $badCost,
             'by' => $by, 'total' => $vc['total'], 'active' => $vc['active'], 'exactBy' => !empty($vc['exactBy']), 'tips' => $tips,
-            'listed' => count($v),
+            'listed' => count($v), 'th' => $th,
         ];
     }
 
