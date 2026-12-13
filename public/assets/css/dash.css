@@ -1271,3 +1271,11 @@ a.tta-ico { text-decoration: none; }
 #lounge-svg .walk-marker { pointer-events: none; animation: cb-ring 0.8s ease-in-out infinite; }
 #lounge-svg .pellet { animation: pellet-iso 2.4s ease-in forwards; }
 @keyframes pellet-iso { to { transform: translateY(120px); opacity: 0; } }
+/* KA LOUNGE resort: hồ cá koi */
+#lounge-svg .pellet-pond { transform-box: fill-box; transform-origin: center; animation: pellet-pond 2.4s ease-out forwards; }
+@keyframes pellet-pond { 0% { opacity: 0; transform: scale(1.8); } 15% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: no-preference) {
+  #lounge-svg .ripple { transform-box: fill-box; transform-origin: center; animation: koi-ripple 4s ease-out infinite; }
+  #lounge-svg .ripple.r1 { animation-delay: 1.3s; } #lounge-svg .ripple.r2 { animation-delay: 2.6s; }
+}
+@keyframes koi-ripple { 0% { transform: scale(.3); opacity: .8; } 100% { transform: scale(2.2); opacity: 0; } }

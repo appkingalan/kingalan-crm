@@ -113,19 +113,19 @@
 
   // ---------- 7 phòng: toạ độ ô, cửa, chỗ ngồi/đứng [x, y, 'sit'|'', z] ----------
   const R = {
-    'ca-phe': { x0: 1, y0: 1, x1: 7, y1: 6.5, floor: '#7a5536', tall: ['x0', 'y0'], doors: { y1: 4, x1: 3.6 },
+    'ca-phe': { x0: 1, y0: 1, x1: 7, y1: 6.5, floor: '#b5875a', deck: 1, pergola: 1, tall: ['x0', 'y0'], doors: { y1: 4, x1: 3.6 },
       slots: [[2.3, 3.5, 'sit', 0.55], [3.5, 3.5, 'sit', 0.55], [4.7, 3.5, 'sit', 0.55], [6, 5.2], [2.2, 5.6], [4.2, 5.8]] },
-    'an-vat': { x0: 8, y0: 1, x1: 14, y1: 6.5, floor: '#6a2f3e', tall: ['y0'], doors: { y1: 11, x0: 3.6, x1: 3.6 },
+    'an-vat': { x0: 8, y0: 1, x1: 14, y1: 6.5, floor: '#c89a63', deck: 1, pergola: 1, tall: ['y0'], doors: { y1: 11, x0: 3.6, x1: 3.6 },
       slots: [[10.1, 3.2], [12.9, 4.4], [11.3, 5.7], [9.3, 5.1], [13.2, 2.8], [9.2, 3.4]] },
-    game: { x0: 15, y0: 1, x1: 21, y1: 7, floor: '#1f2d52', tall: ['y0'], doors: { y1: 18, x0: 3.6 },
+    game: { x0: 15, y0: 1, x1: 21, y1: 7, floor: '#3a4468', pergola: 1, tall: ['y0'], doors: { y1: 18, x0: 3.6 },
       slots: [[16.8, 4.1, 'sit', 0.2], [18, 4.5, 'sit', 0.2], [19.2, 4.1, 'sit', 0.2], [16, 6.1], [20, 6.1], [18, 6.3]] },
-    'be-ca': { x0: 1, y0: 7.5, x1: 6.5, y1: 13.5, floor: '#174a63', tall: ['x0'], doors: { x1: 10.5, y0: 4, y1: 4 },
-      slots: [[3.2, 9], [3.3, 10.5], [3.2, 12], [4.8, 9.8], [4.8, 11.6], [5.6, 8.6]] },
-    'doc-sach': { x0: 15.5, y0: 8, x1: 21, y1: 14, floor: '#43325a', tall: [], doors: { x0: 11, y0: 18, y1: 18 },
+    'be-ca': { x0: 1, y0: 7.5, x1: 6.5, y1: 13.5, floor: null, tall: ['x0'], doors: { x1: 10.5, y0: 4, y1: 4 },
+      slots: [[2.0, 8.4], [4.0, 8.3], [5.8, 9.4], [5.8, 11.8], [4.0, 12.9], [2.0, 12.9]] },
+    'doc-sach': { x0: 15.5, y0: 8, x1: 21, y1: 14, floor: '#a6825c', deck: 1, pergola: 1, tall: [], doors: { x0: 11, y0: 18, y1: 18 },
       slots: [[17.45, 11.5, 'sit', 0.4], [19.65, 11.5, 'sit', 0.4], [16.6, 13.2], [18.6, 13.4], [20.3, 13.1], [20.4, 9.9]] },
-    'tra-dao': { x0: 1, y0: 14.5, x1: 8, y1: 21, floor: '#b29c5c', tall: ['x0'], doors: { y0: 4, x1: 16.5 },
+    'tra-dao': { x0: 1, y0: 14.5, x1: 8, y1: 21, floor: '#8a6a3a', deck: 1, pergola: 1, tall: ['x0'], doors: { y0: 4, x1: 16.5 },
       slots: [[3.0, 17.6, 'sit', 0.1], [5.8, 17.6, 'sit', 0.1], [4.4, 16.2, 'sit', 0.1], [4.4, 19.0, 'sit', 0.1], [6.8, 20.2], [2.2, 20.3]] },
-    'trong-cay': { x0: 9, y0: 15, x1: 15, y1: 21, floor: '#335a32', tall: [], doors: { y0: 12, x0: 18, x1: 18 },
+    'trong-cay': { x0: 9, y0: 15, x1: 15, y1: 21, floor: '#8b6a45', tall: [], doors: { y0: 12, x0: 18, x1: 18 },
       slots: [[10.4, 17.4], [11.8, 17.45], [13.0, 17.4], [10.6, 19.8], [12.4, 19.9], [14.2, 18.4]] },
   };
   const Z = R;
@@ -134,14 +134,14 @@
 
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
-    <linearGradient id="lg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1022"/><stop offset=".55" stop-color="#1b2140"/><stop offset="1" stop-color="#2b2a3f"/></linearGradient>
-    <linearGradient id="lg-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14284a"/><stop offset="1" stop-color="#071225"/></linearGradient>
+    <linearGradient id="lg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a6a"/><stop offset=".45" stop-color="#d9708a"/><stop offset=".8" stop-color="#ffb46b"/><stop offset="1" stop-color="#ffd98a"/></linearGradient>
+    <linearGradient id="lg-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa3b8"/><stop offset=".5" stop-color="#1f6f8f"/><stop offset="1" stop-color="#0f3f5c"/></linearGradient><radialGradient id="rg-sun"><stop offset="0" stop-color="#fff6d0"/><stop offset=".4" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb46b" stop-opacity="0"/></radialGradient><radialGradient id="rg-pond"><stop offset="0" stop-color="#5fc4d6"/><stop offset="1" stop-color="#16607a"/></radialGradient><clipPath id="cp-pond" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r="150"/></clipPath>
     <linearGradient id="lg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e7b64a"/><stop offset="1" stop-color="#9c7124"/></linearGradient>
     <linearGradient id="lg-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6d0"/><stop offset="1" stop-color="#0b3553"/></linearGradient>
     <linearGradient id="lg-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a5fb8"/><stop offset="1" stop-color="#0c1730"/></linearGradient>
     <radialGradient id="rg-lamp"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".6"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
     <radialGradient id="rg-plaza"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".35"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
-    <clipPath id="cp-tank" clipPathUnits="userSpaceOnUse"><rect x="4" y="6" width="452" height="128"/></clipPath>`;
+    `;
   const L = { bg: el('g', {}, svg), floor: el('g', {}, svg), hl: el('g', {}, svg), world: el('g', {}, svg), labels: el('g', {}, svg), fx: el('g', {}, svg) };
   L.people = L.world; L.garden = el('g', {});
   const items = []; // { g, key } – sắp xếp theo chiều sâu cùng nhân vật
@@ -171,6 +171,30 @@
     [[0, 0, 1, '#f7b6cf'], [-0.85, 0.25, 0.75, '#f39ac0'], [0.85, 0.2, 0.8, '#fbd0e0'], [-0.4, -0.55, 0.7, '#f39ac0'], [0.45, -0.5, 0.72, '#f7b6cf'], [0, 0.55, 0.7, '#fbd0e0']].forEach(([dx, dy, rr, c]) => el('circle', { cx: bx + dx * r, cy: cy + dy * r, r: rr * r, fill: c }, g));
     block(x - 0.3, y - 0.3, x + 0.3, y + 0.3);
   }
+  function palm(g, x, y, s = 1) {
+    const [bx, by] = iso(x, y, 0);
+    el('ellipse', { cx: bx, cy: by, rx: 30 * s, ry: 13 * s, fill: '#000', opacity: 0.2 }, g);
+    const tx = bx + 16 * s, ty = by - 118 * s;
+    el('path', { d: `M${bx - 5},${by} Q${bx - 4},${by - 70 * s} ${tx - 3},${ty} L${tx + 4},${ty + 2} Q${bx + 6},${by - 66 * s} ${bx + 6},${by} Z`, fill: '#8a6440' }, g);
+    for (let i = 1; i < 7; i++) { const t = i / 7; el('path', { d: `M${bx - 5 + (tx - bx) * t * t},${by - 118 * s * t} h${11}`, stroke: '#6b4a2c', 'stroke-width': 2 }, g); }
+    [[-1, -0.2, '#2f8a3f'], [1, -0.25, '#3aa34b'], [-0.75, 0.5, '#2b7a38'], [0.8, 0.5, '#3aa34b'], [0, -1, '#46b157'], [-0.2, 0.75, '#2f8a3f']].forEach(([dx, dy, c]) => {
+      const ex = tx + dx * 62 * s, ey = ty + dy * 34 * s + 18 * s;
+      el('path', { d: `M${tx},${ty} Q${(tx + ex) / 2},${ty + dy * 30 * s - 22 * s} ${ex},${ey} Q${(tx + ex) / 2 + 4},${ty + dy * 20 * s - 2} ${tx},${ty + 6} Z`, fill: c }, g);
+    });
+    [[-5, 4], [5, 5], [0, 9]].forEach(([dx, dy]) => el('circle', { cx: tx + dx, cy: ty + dy, r: 5 * s, fill: '#6b4a2c' }, g));
+    block(x - 0.25, y - 0.25, x + 0.25, y + 0.25);
+  }
+  function umbrella(g, x, y, c1, c2) {
+    const [bx, by] = iso(x, y, 0), [tx, ty] = iso(x, y, 1.9);
+    el('ellipse', { cx: bx, cy: by, rx: 46, ry: 20, fill: '#000', opacity: 0.16 }, g);
+    el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: '#ddd', 'stroke-width': 3 }, g);
+    for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; el('path', { d: `M${tx},${ty - 10} L${tx + Math.cos(a0) * 60},${ty + Math.sin(a0) * 26} L${tx + Math.cos(a1) * 60},${ty + Math.sin(a1) * 26} Z`, fill: i % 2 ? c1 : c2 }, g); }
+    block(x - 0.15, y - 0.15, x + 0.15, y + 0.15);
+  }
+  function lounger(g, x, y, c) {
+    box(g, x, y, 0, 0.6, 1.4, 0.22, '#f3efe6', { top: c });
+    box(g, x, y, 0.22, 0.6, 0.35, 0.35, '#f3efe6', { top: c, solid: false });
+  }
   function lantern(g, x, y, h = 1) {
     box(g, x - 0.07, y - 0.07, 0, 0.14, 0.14, h, '#2a2d35');
     box(g, x - 0.16, y - 0.16, h, 0.32, 0.32, 0.3, '#f4c45a', { top: '#3a2a12', left: '#ffe3a0', right: '#f0b54a', solid: false });
@@ -190,43 +214,60 @@
   function backdrop() {
     const b = L.bg;
     el('rect', { x: VB.x, y: VB.y, width: VB.w, height: VB.h, fill: 'url(#lg-sky)' }, b);
-    for (let i = 0; i < 70; i++) el('circle', { cx: VB.x + ((i * 397) % VB.w), cy: VB.y + ((i * 211) % 260), r: (i % 3) * 0.5 + 0.6, fill: '#fff', opacity: 0.35 + (i % 4) * 0.12 }, b);
-    el('circle', { cx: 560, cy: -110, r: 26, fill: '#fff6d8', opacity: 0.9 }, b);
-    el('path', { d: `M${VB.x},120 L-560,-30 L-430,60 L-300,-60 L-150,70 L0,-10 L150,80 L320,-50 L470,40 L600,-20 L${VB.x + VB.w},90 L${VB.x + VB.w},200 L${VB.x},200 Z`, fill: '#3a3f5c' }, b);
-    el('path', { d: 'M-560,-30 L-520,0 L-540,5 L-580,-12 Z M-300,-60 L-268,-34 L-290,-30 L-325,-44 Z M320,-50 L352,-24 L330,-20 L296,-34 Z', fill: '#e8ecf5', opacity: 0.85 }, b);
-    el('rect', { x: VB.x, y: 90, width: VB.w, height: VB.h, fill: 'url(#lg-sea)' }, b);
-    for (let i = 0; i < 26; i++) el('path', { d: `M${VB.x + ((i * 173) % VB.w)},${150 + ((i * 97) % 560)} q10,-4 20,0`, stroke: 'rgba(160,200,255,.18)', 'stroke-width': 1.5, fill: 'none' }, b);
+    el('circle', { cx: 520, cy: 40, r: 120, fill: 'url(#rg-sun)' }, b);
+    el('circle', { cx: 520, cy: 40, r: 34, fill: '#fff3c4' }, b);
+    [[-560, -90, 1], [-200, -130, 0.8], [180, -100, 1.1], [640, -140, 0.7]].forEach(([x, y, k]) => { const g = el('g', { opacity: 0.85 }, b); [[0, 0, 40], [34, -12, 30], [64, 2, 34], [-30, 6, 26]].forEach(([dx, dy, r]) => el('circle', { cx: x + dx * k, cy: y + dy * k, r: r * k, fill: '#fff1e0' }, g)); });
+    el('path', { d: `M${VB.x},110 Q-520,-10 -380,60 Q-250,0 -120,70 Q40,-20 200,60 Q360,0 520,70 Q640,30 ${VB.x + VB.w},100 L${VB.x + VB.w},200 L${VB.x},200 Z`, fill: '#5f8a5a' }, b);
+    el('path', { d: `M${VB.x},130 Q-400,60 -200,110 Q0,60 240,115 Q480,70 ${VB.x + VB.w},120 L${VB.x + VB.w},200 L${VB.x},200 Z`, fill: '#3f6e48' }, b);
+    el('rect', { x: VB.x, y: 120, width: VB.w, height: VB.h, fill: 'url(#lg-sea)' }, b);
+    for (let i = 0; i < 34; i++) el('path', { d: `M${VB.x + ((i * 173) % VB.w)},${160 + ((i * 97) % 560)} q12,-5 24,0`, stroke: 'rgba(255,255,255,.35)', 'stroke-width': 1.6, fill: 'none' }, b);
+    [[-640, 600], [660, 560], [-560, 300]].forEach(([x, y]) => { el('path', { d: `M${x},${y} l22,-34 l22,34 z`, fill: '#fff' }, b); el('path', { d: `M${x - 6},${y} h56 l-8,10 h-40 z`, fill: '#b0263a' }, b); });
   }
 
   function island() {
     const f = L.floor;
     const T = 0.9;
-    poly(f, [[0, D, 0], [W, D, 0], [W, D, -T], [0, D, -T]], '#8a7a62');
-    poly(f, [[W, 0, 0], [W, D, 0], [W, D, -T], [W, 0, -T]], '#6b5d4a');
-    poly(f, [[0, 0, 0], [W, 0, 0], [W, D, 0], [0, D, 0]], '#d8ccb6');
-    for (let i = 1; i < W; i++) { const a = iso(i, 0), b = iso(i, D); el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'rgba(120,100,70,.12)' }, f); }
-    for (let j = 1; j < D; j++) { const a = iso(0, j), b = iso(W, j); el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'rgba(120,100,70,.12)' }, f); }
+    poly(f, [[0, D, 0], [W, D, 0], [W, D, -T], [0, D, -T]], '#a77b4f');
+    poly(f, [[W, 0, 0], [W, D, 0], [W, D, -T], [W, 0, -T]], '#7f5a38');
+    poly(f, [[0, 0, 0], [W, 0, 0], [W, D, 0], [0, D, 0]], '#efdcab');
+    poly(f, [[0.55, 0.55, 0], [W - 0.55, 0.55, 0], [W - 0.55, D - 0.55, 0], [0.55, D - 0.55, 0]], '#7cbd57');
+    for (let i = 1; i < W - 1; i += 2) poly(f, [[i, 0.55, 0], [i + 1, 0.55, 0], [i + 1, D - 0.55, 0], [i, D - 0.55, 0]], '#86c661');
+    for (let k = 0; k < 160; k++) { const x = 0.8 + ((k * 7.31) % 20.4), y = 0.8 + ((k * 3.77) % 20.4); const [gx, gy] = iso(x, y); el('path', { d: `M${gx - 2},${gy} l2,-5 l2,5`, stroke: '#5a9a3e', 'stroke-width': 1, fill: 'none' }, f); }
     const e = [iso(0, D), iso(W, D), iso(W, 0)];
-    el('polyline', { points: e.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'url(#lg-gold)', 'stroke-width': 3 }, f);
-    // quảng trường giữa
-    const pc = iso(11, 11);
-    el('ellipse', { cx: pc[0], cy: pc[1], rx: 170, ry: 85, fill: 'url(#rg-plaza)' }, f);
-    [3.2, 2.2].forEach((r, i) => { const p = planeZ(f, 11, 11, 0.01); el('circle', { cx: 0, cy: 0, r: r * 100, fill: 'none', stroke: '#e7b64a', 'stroke-width': i ? 6 : 4, opacity: 0.55 }, p); });
+    el('polyline', { points: e.map((p) => p.join(',')).join(' '), fill: 'none', stroke: 'url(#lg-gold)', 'stroke-width': 2.5 }, f);
+    // quảng trường tròn lát đá
+    const pz = planeZ(f, 11, 11, 0.004);
+    el('circle', { cx: 0, cy: 0, r: 300, fill: '#e9dfc8', stroke: '#c9b48a', 'stroke-width': 6 }, pz);
+    [230, 160].forEach((r) => el('circle', { cx: 0, cy: 0, r, fill: 'none', stroke: '#d6c6a2', 'stroke-width': 5 }, pz));
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; el('line', { x1: Math.cos(a) * 160, y1: Math.sin(a) * 160, x2: Math.cos(a) * 300, y2: Math.sin(a) * 300, stroke: '#d6c6a2', 'stroke-width': 4 }, pz); }
+    // lối đi lát đá tới từng khu
+    const path = (x0, y0, x1, y1) => {
+      const w = 0.9, ax = Math.min(x0, x1) - (x0 === x1 ? w / 2 : 0), ay = Math.min(y0, y1) - (y0 === y1 ? w / 2 : 0);
+      const pw = x0 === x1 ? w : Math.abs(x1 - x0), pd = y0 === y1 ? w : Math.abs(y1 - y0);
+      const p = planeZ(f, ax, ay, 0.003);
+      el('rect', { x: 0, y: 0, width: pw * 100, height: pd * 100, rx: 30, fill: '#e3d5b5', stroke: '#c9b48a', 'stroke-width': 3 }, p);
+      for (let t = 25; t < Math.max(pw, pd) * 100 - 10; t += 45) el('rect', { x: x0 === x1 ? 18 : t - 16, y: x0 === x1 ? t - 16 : 18, width: x0 === x1 ? pw * 100 - 36 : 32, height: x0 === x1 ? 32 : pd * 100 - 36, rx: 8, fill: '#d6c49c' }, p);
+    };
+    [[4, 6.5, 4, 7.4], [3.55, 7.4, 9, 7.4], [9, 7.4, 9, 9.2], [11, 6.5, 11, 8.1], [18, 7, 18, 7.6], [13, 7.6, 18.45, 7.6], [13, 7.6, 13, 9.2], [15.5, 11, 13.8, 11], [6.5, 10.5, 8.2, 10.5], [8, 16.5, 8.5, 16.5], [8.5, 16.95, 8.5, 13.2], [4, 14.5, 4, 13.9], [12, 15, 12, 13.8], [W, 18.5, 16, 18.5], [16, 18.95, 16, 12.6], [16.45, 12.6, 13.6, 12.6]]
+      .forEach((q) => path(...q));
     // cầu tàu lối vào
-    poly(f, [[W, 17.5, 0], [W + 2.6, 17.5, -0.2], [W + 2.6, 19.5, -0.2], [W, 19.5, 0]], '#8a6040');
+    poly(f, [[W, 17.5, 0], [W + 2.6, 17.5, -0.2], [W + 2.6, 19.5, -0.2], [W, 19.5, 0]], '#9a6a44');
     for (let k = 0; k < 6; k++) { const a = iso(W + k * 0.45, 17.5, -k * 0.035), b = iso(W + k * 0.45, 19.5, -k * 0.035); el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#5a3a22', 'stroke-width': 1.2 }, f); }
   }
 
-  /** Tường cao (phía đảo) + lan can thấp có cửa (phía quảng trường). */
+  /** Hàng rào cây xanh (phía ngoài đảo) + lan can gỗ thấp có lối vào, sàn gỗ và giàn pergola đèn dây. */
   function walls(k) {
     const r = R[k];
-    const p = planeZ(L.floor, r.x0, r.y0, 0.005);
-    el('rect', { x: 0, y: 0, width: (r.x1 - r.x0) * 100, height: (r.y1 - r.y0) * 100, rx: 12, fill: r.floor, opacity: 0.92 }, p);
-    el('rect', { x: 8, y: 8, width: (r.x1 - r.x0) * 100 - 16, height: (r.y1 - r.y0) * 100 - 16, rx: 10, fill: 'none', stroke: 'rgba(255,215,106,.35)', 'stroke-width': 3 }, p);
+    if (r.floor) {
+      const p = planeZ(L.floor, r.x0, r.y0, 0.006);
+      const fw = (r.x1 - r.x0) * 100, fd = (r.y1 - r.y0) * 100;
+      el('rect', { x: 0, y: 0, width: fw, height: fd, rx: 14, fill: r.floor }, p);
+      if (r.deck) for (let v = 22; v < fd; v += 22) el('line', { x1: 6, y1: v, x2: fw - 6, y2: v, stroke: 'rgba(60,35,15,.28)', 'stroke-width': 2 }, p);
+      el('rect', { x: 6, y: 6, width: fw - 12, height: fd - 12, rx: 12, fill: 'none', stroke: 'rgba(255,230,170,.35)', 'stroke-width': 3 }, p);
+    }
     r.hl = el('polygon', { points: pts([[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]]), class: 'zone-hl', 'data-z': k }, L.hl);
-    const H = 1.25, h = 0.38;
     const side = (s) => {
-      const tall = r.tall.includes(s);
+      const hedge = r.tall.includes(s);
       const along = s === 'y0' || s === 'y1' ? 'x' : 'y';
       const a0 = along === 'x' ? r.x0 : r.y0, a1 = along === 'x' ? r.x1 : r.y1;
       const at = s === 'x0' ? r.x0 : s === 'x1' ? r.x1 : s === 'y0' ? r.y0 : r.y1;
@@ -242,24 +283,42 @@
       }
       function segment(s0, s1) {
         const P = (t, z) => (along === 'x' ? [t, at, z] : [at, t, z]);
-        const key = along === 'x' ? (s0 + s1) / 2 + at - (tall ? 1 : 0) : at + (s0 + s1) / 2 - (tall ? 1 : 0);
+        const key = along === 'x' ? (s0 + s1) / 2 + at - (hedge ? 0.6 : 0) : at + (s0 + s1) / 2 - (hedge ? 0.6 : 0);
         item(key, (g) => {
-          if (tall) {
-            poly(g, [P(s0, 0), P(s1, 0), P(s1, H), P(s0, H)], along === 'x' ? '#1a1d27' : '#232734');
-            poly(g, [P(s0, H), P(s1, H), P(s1, H + 0.06), P(s0, H + 0.06)], '#e7b64a');
+          if (hedge) {
+            const t = 0.22, H = 0.6;
+            if (along === 'x') box(g, s0, at - t, 0, s1 - s0, t * 2, H, '#3f8a3a', { top: '#5fae4c', solid: false });
+            else box(g, at - t, s0, 0, t * 2, s1 - s0, H, '#3f8a3a', { top: '#5fae4c', solid: false });
+            for (let q = 0; q < 3; q++) { const [fx, fy] = iso(...P(s0 + (s1 - s0) * (q + 0.5) / 3, H + 0.02)); el('circle', { cx: fx + (q - 1) * 2, cy: fy - 2, r: 2.4, fill: ['#ff7ab0', '#ffd23f', '#ffffff'][(q + Math.round(s0)) % 3] }, g); }
           } else {
-            poly(g, [P(s0, 0), P(s1, 0), P(s1, h), P(s0, h)], 'rgba(170,210,240,.18)', { stroke: 'rgba(255,215,106,.25)', 'stroke-width': 0.6 });
-            const a = iso(...P(s0, h)), b = iso(...P(s1, h));
-            el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#e7b64a', 'stroke-width': 2.2 }, g);
+            const h = 0.42;
+            const a = iso(...P(s0, h)), b2 = iso(...P(s1, h)), a2 = iso(...P(s0, h * 0.55)), b3 = iso(...P(s1, h * 0.55));
             const pb = iso(...P(s0, 0));
-            el('line', { x1: pb[0], y1: pb[1], x2: a[0], y2: a[1], stroke: '#9c7124', 'stroke-width': 1.4 }, g);
+            el('line', { x1: pb[0], y1: pb[1], x2: a[0], y2: a[1] - 3, stroke: '#7a5232', 'stroke-width': 3 }, g);
+            el('line', { x1: a[0], y1: a[1], x2: b2[0], y2: b2[1], stroke: '#a8784c', 'stroke-width': 3.2 }, g);
+            el('line', { x1: a2[0], y1: a2[1], x2: b3[0], y2: b3[1], stroke: '#8a6040', 'stroke-width': 2.2 }, g);
           }
         });
-        const e = 0.12;
+        const e = hedge ? 0.22 : 0.12;
         if (along === 'x') block(s0, at - e, s1, at + e); else block(at - e, s0, at + e, s1);
       }
     };
     ['x0', 'y0', 'x1', 'y1'].forEach(side);
+    if (!r.pergola) return;
+    const PH = 2.15;
+    [[r.x0 + 0.1, r.y0 + 0.1], [r.x1 - 0.1, r.y0 + 0.1], [r.x0 + 0.1, r.y1 - 0.1], [r.x1 - 0.1, r.y1 - 0.1]].forEach(([x, y]) => item(x + y, (g) => box(g, x - 0.08, y - 0.08, 0, 0.16, 0.16, PH, '#8a6040', { solid: false })));
+    item(r.x1 + r.y1 + 0.3, (g) => {
+      const ln = (p0, p1, c, w) => { const a = iso(...p0), b2 = iso(...p1); el('line', { x1: a[0], y1: a[1], x2: b2[0], y2: b2[1], stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, g); };
+      for (let x = r.x0 + 0.1; x <= r.x1 - 0.05; x += 0.75) ln([x, r.y0 + 0.1, PH], [x, r.y1 - 0.1, PH], 'rgba(122,82,50,.85)', 2.2);
+      ln([r.x0 + 0.1, r.y0 + 0.1, PH], [r.x1 - 0.1, r.y0 + 0.1, PH], '#7a5232', 4);
+      ln([r.x0 + 0.1, r.y1 - 0.1, PH], [r.x1 - 0.1, r.y1 - 0.1, PH], '#7a5232', 4);
+      ln([r.x0 + 0.1, r.y0 + 0.1, PH], [r.x0 + 0.1, r.y1 - 0.1, PH], '#7a5232', 4);
+      ln([r.x1 - 0.1, r.y0 + 0.1, PH], [r.x1 - 0.1, r.y1 - 0.1, PH], '#7a5232', 4);
+      // đèn dây dọc 2 cạnh trước
+      const bulbs = (p0, p1) => { const n = Math.round(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * 2.2); for (let q = 0; q <= n; q++) { const t = q / n, sag = Math.sin(t * Math.PI * 3) * 0.12; const [bx, by] = iso(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, PH - 0.1 - Math.abs(sag)); el('circle', { cx: bx, cy: by, r: 2.6, fill: ['#ffe08a', '#ff9e6b', '#fff3c4', '#ffd23f'][q % 4] }, g); } };
+      bulbs([r.x0 + 0.1, r.y1 - 0.1], [r.x1 - 0.1, r.y1 - 0.1]);
+      bulbs([r.x1 - 0.1, r.y0 + 0.1], [r.x1 - 0.1, r.y1 - 0.1]);
+    });
   }
 
   let teaSteam = null, tankFish = null, bookPlane = null, potSpots = [];
@@ -328,21 +387,22 @@
       el('ellipse', { cx, cy: cy - 6, rx: 24, ry: 13, fill: c }, g);
       el('ellipse', { cx: cx - 5, cy: cy - 11, rx: 11, ry: 5, fill: shade(c, 1.3), opacity: 0.6 }, g);
     }));
-    // --- Bể cá ---
-    item(1.3 + 8.2 + 0.5, (g) => {
-      box(g, 1.3, 8.2, 0, 0.9, 4.6, 0.7, '#5a3a22', { top: '#3e2616' });
-      box(g, 1.3, 8.2, 0.7, 0.9, 4.6, 1.45, '#0b3553', { top: 'rgba(160,215,245,.45)', left: 'rgba(30,110,160,.75)', solid: false });
-      const tp = planeX(g, 2.2, 12.8, 2.15);
-      el('rect', { x: 0, y: 0, width: 460, height: 145, fill: 'url(#lg-water)', stroke: '#e7b64a', 'stroke-width': 5 }, tp);
-      el('path', { d: 'M4,130 Q80,118 160,128 T320,126 T456,130 V141 H4 Z', fill: '#d8c08a' }, tp);
-      [[40, '#2f9e44'], [90, '#3dd68c'], [360, '#2f9e44'], [410, '#3dd68c']].forEach(([u, c], i) => el('path', { d: `M${u},136 q-10,-26 3,-50 q10,-22 -3,-46`, stroke: c, 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round', class: 'weed w' + (i % 2) }, tp));
-      el('ellipse', { cx: 230, cy: 128, rx: 30, ry: 12, fill: '#6f7a93' }, tp);
-      for (let i = 0; i < 6; i++) el('circle', { cx: 150 + (i % 3) * 70, cy: 128, r: 3 + (i % 3), fill: 'none', stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1.5, class: 'bubble b' + i }, tp);
-      tankFish = el('g', { 'clip-path': 'url(#cp-tank)' }, tp);
-      tankFish._plane = tp;
-      txt(tp, 230, -12, 'BỂ CÁ KINGALAN', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#ffd76a' });
-    });
-    item(4.5 + 13 + 0.2, (g) => { box(g, 4.0, 12.6, 0, 1.8, 0.5, 0.4, '#6b4429', { top: '#c9973a' }); });
+    // --- Hồ cá koi ngoài trời ---
+    { const p = planeZ(L.floor, 3.6, 10.5, 0.01);
+      el('circle', { cx: 0, cy: 0, r: 182, fill: '#9c9482' }, p);
+      for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; el('ellipse', { cx: Math.cos(a) * 170, cy: Math.sin(a) * 170, rx: 22, ry: 15, transform: `rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${(Math.cos(a) * 170).toFixed(1)} ${(Math.sin(a) * 170).toFixed(1)})`, fill: ['#b9b09a', '#a69e88', '#c7bfa9'][i % 3], stroke: '#7d7563', 'stroke-width': 2 }, p); }
+      el('circle', { cx: 0, cy: 0, r: 152, fill: 'url(#rg-pond)' }, p);
+      el('circle', { cx: 0, cy: 0, r: 150, fill: 'none', stroke: 'rgba(255,255,255,.25)', 'stroke-width': 3 }, p);
+      const water = el('g', { 'clip-path': 'url(#cp-pond)' }, p);
+      [[-60, -70, 28], [70, 40, 24], [-30, 80, 20], [90, -60, 18]].forEach(([u, v, r]) => { el('path', { d: `M${u},${v} m${r},0 a${r},${r} 0 1,1 -${r * 0.3},-${r * 0.95} L${u},${v} Z`, fill: '#3f9a4f', stroke: '#2f7a3d', 'stroke-width': 2 }, water); });
+      el('circle', { cx: -50, cy: -78, r: 9, fill: '#f7b6cf' }, water); el('circle', { cx: 62, cy: 34, r: 8, fill: '#fff3f7' }, water);
+      for (let i = 0; i < 3; i++) el('circle', { cx: -20 + i * 35, cy: 10 - i * 20, r: 20, fill: 'none', stroke: 'rgba(255,255,255,.35)', 'stroke-width': 2, class: 'ripple r' + i }, water);
+      tankFish = el('g', {}, water);
+      tankFish._plane = water;
+    }
+    block(2.3, 9.2, 4.9, 11.8);
+    item(1.6 + 8.6, (g) => { box(g, 1.3, 8.0, 0, 0.18, 0.18, 1.1, '#8a6040', { solid: false }); const sp = planeY(g, 1.15, 8.0, 1.5); el('rect', { x: 0, y: 0, width: 170, height: 40, rx: 8, fill: '#0b0b0f', stroke: '#e7b64a', 'stroke-width': 3 }, sp); txt(sp, 85, 27, 'HỒ CÁ KOI', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#ffd76a' }); });
+    [[1.6, 13.0], [6.0, 8.0]].forEach(([x, y]) => item(x + y, (g) => palm(g, x, y, 0.85)));
     // --- Góc đọc sách ---
     item(15.7 + 8.6 + 2, (g) => {
       box(g, 15.7, 8.6, 0, 0.5, 4.2, 1.6, '#3e2616');
@@ -405,10 +465,15 @@
       box(g, 9.4, 7.8, 0, 0.12, 0.12, 1.6, '#2a2d35'); box(g, 12.5, 7.8, 0, 0.12, 0.12, 1.6, '#2a2d35');
       const sp = planeY(g, 9.3, 7.95, 2.5);
       el('rect', { x: 0, y: 0, width: 340, height: 95, rx: 12, fill: '#0b0b0f', stroke: '#e7b64a', 'stroke-width': 5 }, sp);
-      txt(sp, 170, 42, 'KA LOUNGE', { 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 900, fill: '#ffd76a', 'letter-spacing': 4 });
-      txt(sp, 170, 76, 'KHU THƯ GIÃN · KA GAME CENTER', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#f3e2b5' });
+      txt(sp, 170, 42, 'KA LOUNGE · RESORT', { 'text-anchor': 'middle', 'font-size': 25, 'font-weight': 900, fill: '#ffd76a', 'letter-spacing': 1 });
+      txt(sp, 170, 76, 'KHU GIẢI TRÍ · SÂN VƯỜN · GAME CENTER', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#f3e2b5' });
     });
-    [[7.8, 7.8], [14.6, 7.8], [7.8, 14.6], [14.6, 14.4], [21.2, 15.2], [16.4, 21.2]].forEach(([x, y]) => item(x + y, (g) => cherry(g, x, y, 0.9)));
+    [[7.8, 14.6], [14.6, 14.4]].forEach(([x, y]) => item(x + y, (g) => cherry(g, x, y, 0.9)));
+    [[7.8, 7.8], [14.6, 7.8], [19.2, 21.4], [16.4, 21.2]].forEach(([x, y]) => item(x + y, (g) => palm(g, x, y, 1)));
+    [[7.6, 12.2, '#ff7aa8'], [14.3, 9.8, '#ffd23f'], [10.2, 14.4, '#c084fc']].forEach(([x, y, c]) => { const p = planeZ(L.floor, x, y, 0.02); el('ellipse', { cx: 0, cy: 0, rx: 52, ry: 40, fill: '#5a3d24', stroke: '#c7bfa9', 'stroke-width': 6 }, p); for (let i = 0; i < 14; i++) { const a = i * 2.4, rr = 8 + (i * 7) % 30; el('circle', { cx: Math.cos(a) * rr, cy: Math.sin(a) * rr * 0.75, r: 7, fill: i % 3 ? c : '#fff6d0' }, p); el('circle', { cx: Math.cos(a) * rr, cy: Math.sin(a) * rr * 0.75, r: 2.5, fill: '#ffb224' }, p); } });
+    item(21.4 + 17.0, (g) => umbrella(g, 21.4, 17.0, '#ff6b6b', '#fff6ea'));
+    item(20.6 + 17.6 + 1.2, (g) => lounger(g, 20.6, 17.6, '#3fa3b8'));
+    item(21.4 + 19.6 + 0.6, (g) => umbrella(g, 21.4, 19.6, '#e7b64a', '#fff6ea'));
     const dec = new Date().getMonth() === 11;
     if (dec) [[9, 12.6], [13, 12.6]].forEach(([x, y]) => item(x + y, (g) => xmasTree(g, x, y)));
     [[8.6, 9.4], [13.4, 9.4], [8.6, 13.2], [13.4, 13.2], [16, 16], [20.6, 20.6]].forEach(([x, y]) => item(x + y, (g) => lantern(g, x, y, 1)));
@@ -499,29 +564,31 @@
   // ---------- cá trong bể (toạ độ mặt kính 460 x 145) ----------
   const FISH_COL = { do: ['#ff5a3d', '#fff'], vang: ['#ffc53d', '#ff8a00'], xanh: ['#2dd4bf', '#0e7490'], trang: ['#f7f8fb', '#ff5a3d'], tim: ['#a855f7', '#f0abfc'] };
   let fishes = [];
+  const fishScale = (f) => 1.2 + Math.min(f.feeds, 30) * 0.03;
   function drawFish() {
     if (!tankFish) return;
     tankFish.replaceChildren();
     fishes = (S.fish || []).map((f, i) => {
       const [c1, c2] = FISH_COL[f.color] || FISH_COL.do;
       const g = el('g', { class: 'fish' }, tankFish);
-      const sc = 1.3 + Math.min(f.feeds, 30) * 0.03;
-      el('path', { d: 'M-14,0 L-24,-8 L-22,0 L-24,8 Z', fill: c2 }, g);
-      el('ellipse', { cx: 0, cy: 0, rx: 15, ry: 8, fill: c1 }, g);
-      el('path', { d: 'M-2,-7 q4,-6 8,0', fill: c2 }, g);
-      el('circle', { cx: 8, cy: -2, r: 1.8, fill: '#111' }, g);
-      if (f.color === 'trang' || f.color === 'do') el('ellipse', { cx: 2, cy: 1, rx: 5, ry: 3, fill: c2, opacity: 0.85 }, g);
+      const sc = fishScale(f);
+      el('ellipse', { cx: 2, cy: 5, rx: 15, ry: 6, fill: '#000', opacity: 0.18 }, g);
+      el('path', { d: 'M-14,0 L-26,-9 L-22,0 L-26,9 Z', fill: c2 }, g);
+      el('ellipse', { cx: 0, cy: 0, rx: 16, ry: 7, fill: c1 }, g);
+      el('path', { d: 'M-4,-6 q5,-7 10,0 M-4,6 q5,7 10,0', fill: c2 }, g);
+      if (f.color === 'trang' || f.color === 'do') el('ellipse', { cx: 3, cy: 0, rx: 5, ry: 3, fill: c2, opacity: 0.85 }, g);
       el('title', {}, g).textContent = `${f.name} · ${f.kindName} của ${f.owner}`;
-      return { g, sc, feeds: f.feeds, x: 40 + ((i * 97) % 380), y: 30 + ((i * 37) % 80), dir: i % 2 ? -1 : 1, sp: 30 + (i % 4) * 10, ph: i * 1.3 };
+      return { g, sc, feeds: f.feeds, r: 45 + ((i * 37) % 85), a: i * 2.1, dir: i % 3 === 1 ? -1 : 1, sp: 0.35 + (i % 4) * 0.08, ph: i * 1.3 };
     });
   }
   function fishTick(dt, t) {
     const hungry = !S.lastFeed || S.lastFeed.ago + (Date.now() - fetchedAt) / 1000 > 86400;
     fishes.forEach((f) => {
-      f.x += f.dir * f.sp * (hungry ? 0.5 : 1) * dt;
-      if (f.x > 430) f.dir = -1; if (f.x < 30) f.dir = 1;
-      const y = f.y + Math.sin(t / 900 + f.ph) * 8;
-      f.g.setAttribute('transform', `translate(${f.x.toFixed(1)},${y.toFixed(1)}) scale(${f.dir * f.sc},${f.sc})`);
+      f.a += f.dir * f.sp * (hungry ? 0.5 : 1) * dt;
+      const r = f.r + Math.sin(t / 1100 + f.ph) * 12;
+      const x = Math.cos(f.a) * r, y = Math.sin(f.a) * r;
+      const ang = f.a * 180 / Math.PI + (f.dir > 0 ? 90 : -90);
+      f.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${f.sc})`);
     });
   }
 
@@ -756,7 +823,7 @@
   const appDlg = document.getElementById('zone-app');
   const ZINFO = {
     'ca-phe': ['☕', 'Chọn đồ uống, nhân vật ngồi quầy thưởng thức'], 'an-vat': ['🍪', 'Lấy một món, ăn cùng đồng nghiệp'],
-    game: ['🎮', '7 trò chơi, thắng được cộng KA COIN'], 'be-ca': ['🐠', 'Bể cá chung: thả cá, cho cả đàn ăn mỗi ngày'],
+    game: ['🎮', '7 trò chơi, thắng được cộng KA COIN'], 'be-ca': ['🐠', 'Hồ cá koi ngoài vườn: thả cá, cho cả đàn ăn mỗi ngày'],
     'doc-sach': ['📚', 'Giá sách chung: thêm sách, đọc cùng nhau'], 'tra-dao': ['🍵', 'Pha trà đủ 5 bước, mời đồng nghiệp'],
     'trong-cay': ['🌱', 'Gieo hạt, tưới mỗi ngày, chờ nở hoa'],
   };
@@ -875,7 +942,7 @@
   function apply(state) {
     S = state || {}; fetchedAt = Date.now();
     layout(); drawGarden(); drawBooks(); renderHere(); renderPlant(); renderFish(); renderBooks(); renderLog(); renderApp();
-    if (fishes.length !== (S.fish || []).length || fishes.some((f, i) => S.fish[i] && f.sc !== 0.8 + Math.min(S.fish[i].feeds, 30) * 0.02)) drawFish();
+    if (fishes.length !== (S.fish || []).length || fishes.some((f, i) => S.fish[i] && f.sc !== fishScale(S.fish[i]))) drawFish();
   }
 
   // hiệu ứng
@@ -883,7 +950,7 @@
     if (reduce) return;
     for (let i = 0; i < 12; i++) {
       if (!tankFish) return;
-      const c = el('circle', { cx: 40 + Math.random() * 380, cy: 10, r: 4, fill: '#e7b64a', class: 'pellet', style: `animation-delay:${(i * 0.08).toFixed(2)}s` }, tankFish._plane);
+      const a = Math.random() * 6.28, rr = Math.random() * 110; const c = el('circle', { cx: (Math.cos(a) * rr).toFixed(1), cy: (Math.sin(a) * rr).toFixed(1), r: 5, fill: '#e7b64a', class: 'pellet-pond', style: `animation-delay:${(i * 0.08).toFixed(2)}s` }, tankFish._plane);
       setTimeout(() => c.remove(), 2600);
     }
   }
