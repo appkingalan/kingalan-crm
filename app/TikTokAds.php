@@ -1647,7 +1647,8 @@ final class TikTokAds
             }
             $roi = $x['roi'];
             // Nên tăng cường: có đơn đều, ROI đạt mục tiêu và nội dung giữ chân / chuyển đổi tốt hơn mặt bằng
-            if ($x['orders'] >= 2 && $roi !== null && $roi >= $target) {
+            // (bỏ video gần như không tốn tiền: đơn tự nhiên làm ROI ảo hàng nghìn lần)
+            if ($x['orders'] >= 2 && $roi !== null && $roi >= $target && $x['cost'] >= max(5000.0, (float) $cpo7) && $x['impr'] >= 300) {
                 $why = ['ROI ' . num($roi, 2) . ' ≥ mục tiêu ' . num($target, 2)];
                 if ($mCtr !== null && $x['ctr'] !== null && $x['ctr'] >= $mCtr * 1.2) {
                     $why[] = 'CTR ' . num($x['ctr'], 1) . '% cao';
@@ -1667,7 +1668,7 @@ final class TikTokAds
                     $why[] = 'mới được chi ít';
                 }
                 $x['why'] = $why;
-                $x['score'] = ($roi / $target) * sqrt($x['orders']) * ($under ? 1.3 : 1);
+                $x['score'] = min(3.0, $roi / $target) * sqrt($x['orders']) * ($under ? 1.3 : 1);
                 $good[] = $x;
                 continue;
             }
@@ -1712,8 +1713,14 @@ final class TikTokAds
         if ($badCost > 0) {
             $tips[] = 'Loại ' . num(count(array_filter($bad, static fn ($x) => $x['kind'] === 'roi'))) . ' video ROI thấp kéo dài (đã chi ' . num(round($badCost)) . 'đ / 7 ngày) để dồn tiền cho video tốt và video mới đang chờ thử.';
         }
-        if (($by['NOT_DELIVERING'] ?? 0) + ($by['NOT_ACTIVE'] ?? 0) > 0) {
-            $tips[] = num(($by['NOT_DELIVERING'] ?? 0) + ($by['NOT_ACTIVE'] ?? 0)) . ' video TikTok đã thử mà không chọn chạy (thường do 3 giây đầu yếu hoặc sản phẩm gắn không khớp). Không cần loại: chúng không tốn tiền. Cách tăng số video chạy là đăng thêm video mới theo mẫu các video "nên tăng cường" (cùng móc mở đầu, cùng góc quay) và gắn đúng sản phẩm.';
+        if (($by['NOT_ACTIVE'] ?? 0) > 0) {
+            $tips[] = num($by['NOT_ACTIVE']) . ' video cũ đã ngừng vì 30 ngày không ra đơn. Chúng không tốn tiền, không cần loại. Muốn nhiều video chạy hơn thì cần video MỚI: đăng thêm video theo mẫu các video "nên tăng cường" (cùng kiểu mở đầu, góc quay), gắn đúng sản phẩm; video mới vào hàng "Chờ thử" và được TikTok thử tự động.';
+        }
+        if (($by['NOT_DELIVERING'] ?? 0) > 0) {
+            $tips[] = num($by['NOT_DELIVERING']) . ' video TikTok đã thử nhưng chưa chọn chạy (thường do 3 giây đầu yếu, ít tương tác). Không tốn tiền.';
+        }
+        if (($by['UNAVAILABLE'] ?? 0) > 0) {
+            $tips[] = num($by['UNAVAILABLE']) . ' video không dùng được (thường do video bị ẩn / xoá, hết quyền dùng hoặc sản phẩm gắn trong video không còn bán). Kiểm tra sản phẩm còn bán và quyền dùng video nếu là video của KOC.';
         }
         $tips[] = 'Giữ chế độ tự chọn video (Auto-select) và bật nguồn video affiliate trong chiến dịch: TikTok tự thử mọi video mới, không giới hạn số lượng.';
 
