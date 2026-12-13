@@ -426,9 +426,9 @@ final class TikTokAffiliate
         $db = self::db();
         $shopId = (string) $shop['shop_id'];
         $now = time();
-        $sel = $db->prepare("SELECT DISTINCT order_id FROM tiktok_aff_samples WHERE shop_id = ? AND order_id <> ''
+        $sel = $db->prepare("SELECT order_id FROM tiktok_aff_samples WHERE shop_id = ? AND order_id <> ''
             AND (ord_checked = 0 OR (deliver_time = 0 AND ord_checked < ? AND (ord_time = 0 OR ord_time > ?)))
-            ORDER BY ord_checked ASC LIMIT 50");
+            GROUP BY order_id ORDER BY MIN(ord_checked) ASC LIMIT 50");
         $up = $db->prepare('UPDATE tiktok_aff_samples SET ord_status = ?, ord_qty = ?, ord_time = ?, rts_time = ?, collect_time = ?, deliver_time = ?, ord_checked = ? WHERE shop_id = ? AND order_id = ?');
         $miss = $db->prepare('UPDATE tiktok_aff_samples SET ord_checked = ? WHERE shop_id = ? AND order_id = ?');
         $n = 0;
