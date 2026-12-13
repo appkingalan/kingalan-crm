@@ -482,7 +482,12 @@ final class TikTokAds
         return $n !== '' && $n !== $id ? $n : null;
     }
 
-    private static function report(string $adv, string $token, array $storeIds, array $dims, string $from, string $to, array $extra = [], array $filtering = []): array
+    /** Tổng số dòng TikTok báo (page_info.total_number) của lần gọi report() gần nhất. */
+    private static int $lastTotal = 0;
+    /** Số video đếm chính xác của lần lấy video gần nhất (lưu kèm bộ nhớ tạm). */
+    private static ?array $lastCounts = null;
+
+    private static function report(string $adv, string $token, array $storeIds, array $dims, string $from, string $to, array $extra = [], array $filtering = [], array $more = []): array
     {
         $rows = [];
         $page = 1;
@@ -495,6 +500,7 @@ final class TikTokAds
             if ($filtering) {
                 $params['filtering'] = $filtering;
             }
+            $params += $more;
             try {
                 $res = self::call('GET', '/gmv_max/report/get/', $params, $token);
             } catch (TikTokAdsError $e) {
@@ -507,7 +513,10 @@ final class TikTokAds
                 if (count($keep) === count($extra)) {
                     throw $e;
                 }
-                return self::report($adv, $token, $storeIds, $dims, $from, $to, $keep, $filtering);
+                return self::report($adv, $token, $storeIds, $dims, $from, $to, $keep, $filtering, $more);
+            }
+            if ($page === 1) {
+                self::$lastTotal = (int) ($res['page_info']['total_number'] ?? 0);
             }
             array_push($rows, ...($res['list'] ?? []));
             $pages = (int) ($res['page_info']['total_page'] ?? 1);
@@ -1049,8 +1058,12 @@ final class TikTokAds
         }
         $save = self::db()->prepare('REPLACE INTO tiktok_ads_cache (k, campaign_id, data, error, fetched_at) VALUES (?, ?, ?, ?, ?)');
         try {
+            self::$lastCounts = null;
             $data = $fn();
             $save->execute([$key, $campaignId, json_encode($data, JSON_UNESCAPED_UNICODE), null, time()]);
+            if (str_starts_with($key, 'v')) { // số video đếm chính xác (khi danh sách bị cắt bớt)
+                $save->execute(['n' . $key, $campaignId, json_encode(self::$lastCounts), null, time()]);
+            }
             return ['data' => $data, 'error' => null, 'at' => time()];
         } catch (TikTokAdsError $e) {
             // Lỗi: giữ số cũ (nếu có) và thử lại sau 5 phút thay vì gọi TikTok mỗi lần mở trang.
@@ -1111,6 +1124,7 @@ final class TikTokAds
     private static function fetchCreatives(array $c, string $from, string $to, array $spuIds): array
     {
         self::$maxPages = 3; // tối đa 3.000 dòng: đủ cho mọi video có chạy, không làm tràn bộ nhớ
+        self::$lastCounts = null;
         try {
             return self::fetchCreativesInner($c, $from, $to, $spuIds);
         } finally {
@@ -1130,8 +1144,29 @@ final class TikTokAds
         if ($spuIds) {
             try {
                 $rows = [];
-                foreach (array_slice(array_chunk(array_values(array_unique($spuIds)), 100), 0, 2) as $chunk) {
-                    $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS, ['campaign_ids' => [$cid], 'item_group_ids' => $chunk]));
+                $chunks = array_slice(array_chunk(array_values(array_unique($spuIds)), 100), 0, 2);
+                $total = 0;
+                foreach ($chunks as $chunk) {
+                    // Lấy video tốn tiền nhất trước: nếu quá giới hạn dòng thì phần bị cắt là video không tiêu tiền
+                    $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS,
+                        ['campaign_ids' => [$cid], 'item_group_ids' => $chunk], ['sort_field' => 'cost', 'sort_type' => 'DESC']));
+                    $total += self::$lastTotal;
+                }
+                // Đếm chính xác theo trạng thái (mỗi lần chỉ hỏi 1 dòng, rất nhẹ)
+                if (count($chunks) === 1 && $total > count($rows)) {
+                    $cnt = static function (array $statuses) use ($adv, $tok, $stores, $from, $to, $cid, $chunks): ?int {
+                        try {
+                            $r = self::call('GET', '/gmv_max/report/get/', ['advertiser_id' => $adv, 'store_ids' => $stores, 'dimensions' => ['item_id'],
+                                'metrics' => ['cost'], 'start_date' => $from, 'end_date' => $to, 'page' => 1, 'page_size' => 1,
+                                'filtering' => ['campaign_ids' => [$cid], 'item_group_ids' => $chunks[0], 'creative_delivery_statuses' => $statuses]], $tok);
+                            return (int) ($r['page_info']['total_number'] ?? 0);
+                        } catch (TikTokAdsError) {
+                            return null;
+                        }
+                    };
+                    self::$lastCounts = ['total' => $total, 'active' => $cnt(['IN_QUEUE', 'LEARNING', 'DELIVERING']), 'excluded' => $cnt(['EXCLUDED'])];
+                } elseif ($total > count($rows)) {
+                    self::$lastCounts = ['total' => $total, 'active' => null, 'excluded' => null];
                 }
             } catch (TikTokAdsError $e) {
                 $rows = null;
@@ -1212,7 +1247,23 @@ final class TikTokAds
     }
 
     /** Đếm video theo trạng thái. @return array{total:int, active:int, by:array<string,int>} */
-    public static function countVideos(array $videos): array
+    public static function countVideos(array $videos, ?array $exact = null): array
+    {
+        $base = self::countVideosList($videos);
+        if ($exact && (int) ($exact['total'] ?? 0) > $base['total']) {
+            $base['shown'] = $base['total'];
+            $base['total'] = (int) $exact['total'];
+            if (isset($exact['active'])) {
+                $base['active'] = (int) $exact['active'];
+            }
+            if (isset($exact['excluded'])) {
+                $base['by']['EXCLUDED'] = (int) $exact['excluded'];
+            }
+        }
+        return $base;
+    }
+
+    private static function countVideosList(array $videos): array
     {
         $by = [];
         $active = 0;
@@ -1221,7 +1272,7 @@ final class TikTokAds
             $by[$s] = ($by[$s] ?? 0) + 1;
             $active += (self::VIDEO_STATUS[$s][2] ?? false) ? 1 : 0;
         }
-        return ['total' => count($videos), 'active' => $active, 'by' => $by];
+        return ['total' => count($videos), 'active' => $active, 'by' => $by, 'shown' => count($videos)];
     }
 
     /** Số video của các chiến dịch có tiêu tiền 7 ngày qua (cho bảng danh sách), làm mới tối đa mỗi giờ. */
@@ -1262,14 +1313,28 @@ final class TikTokAds
         return self::cached($key, $campaignId, 1200, static fn () => self::fetchCreatives($c, $from, $to, array_map('strval', $spu)), $force);
     }
 
+    private static function exactCounts(string $key): ?array
+    {
+        if ($key === '') {
+            return null;
+        }
+        $st = self::db()->prepare('SELECT data FROM tiktok_ads_cache WHERE k = ?');
+        $st->execute(['n' . $key]);
+        return json_decode((string) ($st->fetchColumn() ?: ''), true) ?: null;
+    }
+
     /** Số video (7 ngày) đã lưu cho từng chiến dịch. @return array<string,array{total:int,active:int}> */
     public static function videoCounts(): array
     {
         $out = [];
+        $exact = [];
+        foreach (self::db()->query("SELECT campaign_id, data FROM tiktok_ads_cache WHERE k LIKE 'nv7:%'")->fetchAll() as $r) {
+            $exact[(string) $r['campaign_id']] = json_decode((string) $r['data'], true) ?: null;
+        }
         foreach (self::db()->query("SELECT campaign_id, data FROM tiktok_ads_cache WHERE k LIKE 'v7:%'")->fetchAll() as $r) {
             $v = json_decode((string) $r['data'], true);
             if (is_array($v)) {
-                $out[(string) $r['campaign_id']] = self::countVideos($v);
+                $out[(string) $r['campaign_id']] = self::countVideos($v, $exact[(string) $r['campaign_id']] ?? null);
             }
         }
         return $out;
@@ -1400,7 +1465,7 @@ final class TikTokAds
                 'cvr' => $vt['clicks'] > 0 ? min(100, $vt['orders'] / $vt['clicks'] * 100) : null],
             'series' => $series, 'hourly' => $oneDay,
             'products' => $products, 'productsError' => $prod['error'], 'productsAt' => $prod['at'],
-            'videos' => $videos, 'videosError' => $vid['error'], 'videosAt' => $vid['at'], 'vcount' => self::countVideos($videos),
+            'videos' => $videos, 'videosError' => $vid['error'], 'videosAt' => $vid['at'], 'vcount' => self::countVideos($videos, self::exactCounts($key ?? '')),
             'history' => $hist->fetchAll(), 'canWrite' => self::canWrite($adv),
         ];
     }
