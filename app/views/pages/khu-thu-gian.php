@@ -38,14 +38,23 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
                 <?php endforeach; ?>
             </div>
         </header>
-        <div class="lounge-stage"><svg id="lounge-svg" viewBox="0 0 1200 720" role="img" aria-label="Bản đồ khu thư giãn: 7 khu và đồng nghiệp đang ở đó"></svg></div>
+        <div class="lounge-stage"><svg id="lounge-svg" viewBox="0 0 1200 720" role="img" aria-label="Bản đồ khu thư giãn: 7 khu và đồng nghiệp đang ở đó"></svg>
+            <div class="lounge-cam" role="group" aria-label="Điều khiển màn hình">
+                <button type="button" data-cam="in" title="Phóng to" aria-label="Phóng to">+</button>
+                <span data-cam-level>100%</span>
+                <button type="button" data-cam="out" title="Thu nhỏ" aria-label="Thu nhỏ">−</button>
+                <button type="button" data-cam="me" title="Về nhân vật của tôi" aria-label="Về nhân vật của tôi">◎</button>
+                <button type="button" data-cam="all" title="Xem toàn bộ đảo" aria-label="Xem toàn bộ đảo">⤢</button>
+            </div>
+            <div class="lounge-cam-hint" data-cam-hint hidden>Giữ Ctrl + cuộn chuột (hoặc nút +) để phóng to</div>
+        </div>
         <nav class="lounge-zones" aria-label="Các khu">
             <?php foreach (Lounge::ZONES as $k => $z): ?>
                 <button type="button" data-zone="<?= e($k) ?>"><?= icon($zoneIcons[$k], 'ico sm') ?><?= e($z) ?><em data-count="<?= e($k) ?>"></em></button>
             <?php endforeach; ?>
         </nav>
         <?php if (!$db): ?><p class="muted" style="padding:0 14px 14px">Chưa kết nối cơ sở dữ liệu nên chưa lưu được hoạt động.</p><?php endif; ?>
-        <p class="lounge-tip"><?= icon('mouse', 'ico sm') ?> Bấm vào bản đồ để đi tới đó (giữ chuột để nhân vật đi theo, hoặc dùng phím mũi tên / W A S D). Bước vào phòng nào là mở ứng dụng của phòng đó.</p>
+        <p class="lounge-tip"><?= icon('mouse', 'ico sm') ?> Bấm vào bản đồ để đi tới đó, kéo để di chuyển màn hình, Ctrl + cuộn / chụm 2 ngón hoặc nút + − để phóng to (giữ yên chuột để nhân vật đi theo, hoặc dùng phím mũi tên / W A S D). Bước vào phòng nào là mở ứng dụng của phòng đó.</p>
     </section>
     <dialog class="zone-app" id="zone-app" aria-labelledby="za-title">
         <header class="za-head">
