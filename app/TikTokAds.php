@@ -1718,6 +1718,51 @@ final class TikTokAds
         usort($bad, static fn ($a, $b) => [$a['kind'] === 'roi' ? 0 : 1, -$a['score']] <=> [$b['kind'] === 'roi' ? 0 : 1, -$b['score']]);
         $badCost = array_sum(array_column(array_filter($bad, static fn ($x) => $x['kind'] === 'roi'), 'cost'));
 
+        // Video nổi bật: số ít video tạo ra phần lớn doanh thu (cộng dồn tới 60% doanh thu video, tối đa 20)
+        $byRev = array_values(array_filter($S, static fn ($x) => $x['rev'] > 0));
+        usort($byRev, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
+        $revAll = array_sum(array_column(array_filter($v, static fn ($x) => $x['rev'] > 0), 'rev'));
+        $stars = [];
+        $cum = 0.0;
+        foreach ($byRev as $x) {
+            if (count($stars) >= 20 || ($revAll > 0 && $cum >= $revAll * 0.6)) {
+                break;
+            }
+            $cum += $x['rev'];
+            $x['share'] = $revAll > 0 ? $x['rev'] / $revAll * 100 : 0;
+            $stars[] = $x;
+        }
+        $starIds = array_flip(array_column($stars, 'id'));
+        $others = array_filter($S, static fn ($x) => !isset($starIds[$x['id']]));
+        $cmp = [];
+        foreach (['ad_video_view_rate_2s' => 'Xem 2s', 'ad_video_view_rate_6s' => 'Xem 6s', 'ad_video_view_rate_p100' => 'Xem hết', 'ctr' => 'CTR', 'ad_conversion_rate' => 'Chuyển đổi'] as $f => $lb) {
+            $cmp[] = [$lb, $med(array_column($stars, $f)), $med(array_column($others, $f))];
+        }
+        $creators = [];
+        foreach ($stars as $x) {
+            $a = $x['account'] !== '' ? $x['account'] : '—';
+            $creators[$a] = ($creators[$a] ?? ['n' => 0, 'rev' => 0.0]);
+            $creators[$a]['n']++;
+            $creators[$a]['rev'] += $x['rev'];
+        }
+        uasort($creators, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
+        $top3 = $revAll > 0 ? array_sum(array_column(array_slice($byRev, 0, 3), 'rev')) / $revAll * 100 : 0;
+        $starTips = [];
+        if ($stars) {
+            $starTips[] = num(count($stars)) . ' video tạo ' . num($revAll > 0 ? $cum / $revAll * 100 : 0) . '% doanh thu video 7 ngày; riêng 3 video đầu chiếm ' . num($top3) . '%.'
+                . ($top3 >= 50 ? ' Doanh thu đang dồn vào quá ít video: nếu các video này giảm sức, cả chiến dịch giảm theo. Cần thêm video nổi bật mới.' : '');
+            $c2 = $cmp[0];
+            if ($c2[1] !== null && $c2[2] !== null && $c2[1] > $c2[2]) {
+                $starTips[] = 'Video nổi bật giữ người xem 2 giây đầu tốt hơn rõ (' . num($c2[1], 1) . '% so với ' . num($c2[2], 1) . '% ở video khác): làm video mới mở đầu kiểu giống các video này, cho thấy sản phẩm / lợi ích ngay 3 giây đầu (theo TikTok, phần lớn video có CTR cao làm vậy).';
+            }
+            $multi = array_filter($creators, static fn ($c) => $c['n'] >= 2);
+            if ($creators) {
+                $names = array_slice(array_keys($creators), 0, 3);
+                $starTips[] = 'Creator đang ra video nổi bật: @' . implode(', @', array_map('strval', $names)) . ($multi ? ' (có người ra nhiều video nổi bật)' : '') . '. Đặt thêm video với họ (gửi mẫu, hoa hồng affiliate cao hơn) và bật ủy quyền quảng cáo cho mỗi video mới.';
+            }
+        }
+        $starTips[] = 'TikTok tự đẩy tiền cho video có tín hiệu sớm tốt (CTR, xem hết, ra đơn sớm). Muốn có nhiều video nổi bật: đều đặn thêm video mới có gắn sản phẩm (từ shop, tài khoản liên kết, KOC affiliate có ủy quyền), cho mỗi video mới 2–3 ngày rồi mới đánh giá, không thay đổi ROI / ngân sách liên tục.';
+
         // Phân phối kho video
         $by = $vc['by'];
         $tips = [];
@@ -1749,6 +1794,7 @@ final class TikTokAds
             'bad' => array_slice($bad, 0, 60), 'badN' => count($bad), 'weakN' => $nWeak, 'badCost' => $badCost,
             'by' => $by, 'total' => $vc['total'], 'active' => $vc['active'], 'exactBy' => !empty($vc['exactBy']), 'tips' => $tips,
             'listed' => count($v), 'th' => $th,
+            'stars' => $stars, 'starCmp' => $cmp, 'starCreators' => array_slice($creators, 0, 8, true), 'starTips' => $starTips, 'top3' => $top3,
         ];
     }
 

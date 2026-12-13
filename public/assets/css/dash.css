@@ -1046,3 +1046,5 @@ a.tta-ico { text-decoration: none; }
 .tta-why.ok { color: #7ee2a8; }
 .tta-why.bad { color: #ff9b8a; }
 .pill.xs { font-size: 10.5px; padding: 1px 6px; }
+.tta-tab-ok b { color: #7ee2a8; }
+.tta-tab-bad b { color: #ff9b8a; }
