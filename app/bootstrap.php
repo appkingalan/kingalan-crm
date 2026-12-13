@@ -27,6 +27,7 @@ require APP_PATH . '/AiOffline.php';
 require APP_PATH . '/Knowledge.php';
 require APP_PATH . '/Ideas.php';
 require APP_PATH . '/Playbooks.php';
+require APP_PATH . '/LinkReader.php';
 require APP_PATH . '/Settings.php';
 require APP_PATH . '/ui.php';
 require APP_PATH . '/chibi.php';

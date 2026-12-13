@@ -20,8 +20,9 @@ TIKTOK_ADS_API_HOST=http://127.0.0.1:8091
 SHOPEE_PARTNER_ID=12345
 SHOPEE_PARTNER_KEY=testkey
 SHOPEE_HOST=http://127.0.0.1:8093
+LINK_ALLOW_PRIVATE=1
 ENV
-trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 2>/dev/null || true' EXIT
+trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $LINKS 2>/dev/null || true' EXIT
 # Trên GitHub Actions: in lỗi thành chú thích để đọc được từ trang PR.
 report() { [ -n "${GITHUB_ACTIONS:-}" ] || return 0; grep -E "PHP |Uncaught|FAIL|ERR|Error" /tmp/ka_php.log /tmp/ka_test.out 2>/dev/null | tail -n 8 | while read -r l; do echo "::error::${l:0:400}"; done; }
 trap 'echo "::error::Lỗi ở dòng $LINENO: $BASH_COMMAND"; report' ERR
@@ -31,6 +32,7 @@ php "${PHPTZ[@]}" -S 127.0.0.1:8092 tests/mock_tiktok_shop.php >/tmp/ka_mock2.lo
 php "${PHPTZ[@]}" -S 127.0.0.1:8093 tests/mock_shopee.php >/tmp/ka_mock3.log 2>&1 & MOCK3=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8094 tests/mock_facebook.php >/tmp/ka_mock4.log 2>&1 & MOCK4=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8095 tests/mock_anthropic.php >/tmp/ka_mock5.log 2>&1 & MOCK5=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8096 -t tests/fixtures/links >/tmp/ka_links.log 2>&1 & LINKS=$!
 sleep 1
 for f in app/*.php app/views/*.php app/views/*/*.php public/*.php; do php -l "$f" >/dev/null; done
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_business.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
