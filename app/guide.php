@@ -204,6 +204,7 @@ return [
             'Bấm "Lấy SKU từ Shopee": tương tự cho SKU Shopee; SKU trùng mã với sản phẩm đã có (VD cùng mã với TikTok) chỉ được điền thêm Mã SKU Shopee, dùng chung giá vốn. Mỗi lần đồng bộ Shopee cũng tự thêm SKU mới.',
             'Giá vốn tự tính theo quy cách (quản lý): mở mục này trên danh sách sản phẩm, đặt giá vốn mỗi gói / hộp (mặc định bông tẩy trang 13.000đ/gói, 23.000đ/hộp) rồi bấm "Lưu & áp dụng". Combo tự nhân theo số gói/hộp đọc từ tên phân loại TikTok, mã SKU hoặc tên; giá sửa tay được giữ, combo lẫn sản phẩm khác để nhập tay.',
             'Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.',
+            'Khung "Xếp hạng SKU bán chạy" (đầu trang): mọi SKU xếp từ bán chạy nhất đến thấp nhất, gộp TikTok Shop + Shopee + đơn tay (bỏ đơn huỷ / chưa thanh toán). Chọn kỳ (7 ngày → 12 tháng), thương hiệu, xếp theo doanh thu hoặc số lượng, gõ tìm SKU; sản phẩm Đang bán chưa có đơn trong kỳ hiện mờ ở cuối. Bấm 1 dòng để mở sản phẩm.',
         ],
         'auto' => ['Top sản phẩm và doanh thu theo thương hiệu tự tính từ các dòng sản phẩm trong đơn hàng (12 tháng, trừ đơn huỷ).'],
         'note' => ['Mục "Nghiên cứu & Xu hướng" chưa nối nguồn dữ liệu thị trường; hãy ghi ý tưởng sản phẩm vào Ý tưởng CEO.'],

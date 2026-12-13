@@ -263,6 +263,112 @@ final class Metrics
     }
 
     /**
+     * Xếp hạng TẤT CẢ SKU theo doanh số (trang Thương hiệu): gộp TikTok Shop + Shopee + đơn tay (ka_orders.items)
+     * trong khoảng ngày [from, to]. SKU sàn nào khớp 1 sản phẩm CRM (sku / tiktok_sku / shopee_sku) thì gộp vào sản phẩm đó.
+     * Doanh thu = giá bán × số lượng, không tính đơn huỷ / chưa thanh toán (giống mọi trang khác).
+     * $withIdle = thêm sản phẩm "Đang bán" chưa có đơn trong kỳ (SL 0) ở cuối bảng.
+     */
+    public static function productRanking(string $from, string $to, string $brand = '', bool $withIdle = true): array
+    {
+        $res = ['rows' => [], 'rev' => 0.0, 'qty' => 0, 'sold' => 0, 'channels' => [], 'ok' => false];
+        $pdo = Users::pdo();
+        if (!$pdo) {
+            return $res;
+        }
+        $prod = [];
+        $byCode = [];
+        try {
+            foreach (Records::query("SELECT id, sku, tiktok_sku, shopee_sku, name, brand, status, image FROM ka_products") as $p) {
+                $prod[(int) $p['id']] = $p;
+                foreach ([(string) $p['sku'], (string) $p['tiktok_sku'], (string) $p['shopee_sku']] as $k) {
+                    if ($k !== '') { $byCode[$k] ??= (int) $p['id']; }
+                }
+            }
+        } catch (Throwable) {
+        }
+        $img = [];
+        foreach (["SELECT seller_sku, MAX(NULLIF(image_thumb,'')) t, MAX(NULLIF(image_url,'')) u FROM tiktok_products WHERE seller_sku <> '' GROUP BY seller_sku",
+                  "SELECT seller_sku, '' t, MAX(NULLIF(image_url,'')) u FROM shopee_products WHERE seller_sku <> '' GROUP BY seller_sku"] as $q) {
+            try {
+                foreach ($pdo->query($q) as $r) { $img[(string) $r['seller_sku']] ??= (string) ($r['t'] ?: $r['u']); }
+            } catch (Throwable) {
+            }
+        }
+        $agg = [];
+        $add = static function (string $k, array $base, string $ch, int $qty, float $rev) use (&$agg): void {
+            $agg[$k] ??= $base + ['channels' => [], 'qty' => 0, 'rev' => 0.0];
+            $agg[$k]['qty'] += $qty;
+            $agg[$k]['rev'] += $rev;
+            $agg[$k]['channels'][$ch] = ($agg[$k]['channels'][$ch] ?? 0) + $rev;
+        };
+        $base = static function (?int $pid, string $sku, string $name, string $model) use ($prod, $img): array {
+            $p = $pid !== null ? $prod[$pid] : null;
+            $code = $p ? ((string) $p['sku'] ?: $sku) : $sku;
+            $src = '';
+            if ($p && (string) $p['image'] !== '') {
+                $src = url('tep', ['e' => 'products', 'id' => $p['id'], 'f' => 'image', 'xem' => 1, 'v' => substr(md5((string) $p['image']), 0, 6)]);
+            } elseif ($sku !== '' && ($img[$sku] ?? '') !== '') {
+                $src = $img[$sku];
+            } elseif ($p && ($img[(string) $p['tiktok_sku']] ?? $img[(string) $p['shopee_sku']] ?? '') !== '') {
+                $src = $img[(string) $p['tiktok_sku']] ?? $img[(string) $p['shopee_sku']];
+            }
+            return ['pid' => $pid, 'sku' => $code, 'name' => $p ? (string) $p['name'] : $name, 'model' => $p ? '' : $model,
+                'brand' => $p ? (string) $p['brand'] : '', 'status' => $p ? (string) $p['status'] : '', 'img' => $src];
+        };
+        $t0 = strtotime($from);
+        $t1 = strtotime($to . ' +1 day');
+        foreach (self::SOURCES as $ch => [$table, $excluded]) {
+            try {
+                $st = $pdo->prepare("SELECT items_json FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}");
+                $st->execute([$t0, $t1]);
+                $res['channels'][$ch] = true;
+                foreach ($st as $row) {
+                    foreach (json_decode((string) $row['items_json'], true) ?: [] as $it) {
+                        $sku = trim((string) ($it['sku'] ?? ''));
+                        $pid = $sku !== '' ? ($byCode[$sku] ?? null) : null;
+                        $k = $pid !== null ? 'p' . $pid : ($sku !== '' ? 's' . $sku : 'n' . ($it['product_id'] ?? '') . '|' . ($it['name'] ?? ''));
+                        $qty = (int) ($it['qty'] ?? 1);
+                        $add($k, $base($pid, $sku, (string) ($it['name'] ?? ''), (string) ($it['model'] ?? '')), $ch, $qty, (float) ($it['price'] ?? 0) * $qty);
+                    }
+                }
+            } catch (Throwable) {
+            }
+        }
+        try {
+            foreach (Records::query("SELECT items FROM ka_orders WHERE order_date BETWEEN ? AND ? AND status <> 'Đã huỷ' AND items IS NOT NULL", [$from, $to]) as $o) {
+                $res['channels']['Đơn tay'] = true;
+                foreach (json_decode((string) $o['items'], true) ?: [] as $it) {
+                    $pid = (int) ($it['product_id'] ?? 0);
+                    if (!isset($prod[$pid])) {
+                        continue;
+                    }
+                    $qty = (float) ($it['qty'] ?? 0);
+                    $add('p' . $pid, $base($pid, '', '', ''), 'Đơn tay', (int) round($qty), $qty * (float) ($it['price'] ?? 0));
+                }
+            }
+        } catch (Throwable) {
+        }
+        if ($withIdle) {
+            foreach ($prod as $id => $p) {
+                if (!isset($agg['p' . $id]) && ($p['status'] ?: 'Đang bán') === 'Đang bán') {
+                    $agg['p' . $id] = $base($id, '', '', '') + ['channels' => [], 'qty' => 0, 'rev' => 0.0];
+                }
+            }
+        }
+        if ($brand !== '') {
+            $agg = array_filter($agg, static fn ($r) => $r['brand'] === $brand);
+        }
+        $rows = array_values($agg);
+        usort($rows, static fn ($a, $b) => [$b['rev'], $b['qty'], $a['name']] <=> [$a['rev'], $a['qty'], $b['name']]);
+        $res['rows'] = $rows;
+        $res['rev'] = array_sum(array_column($rows, 'rev'));
+        $res['qty'] = array_sum(array_column($rows, 'qty'));
+        $res['sold'] = count(array_filter($rows, static fn ($r) => $r['qty'] > 0));
+        $res['ok'] = true;
+        return $res;
+    }
+
+    /**
      * Bảng bán hàng trực tiếp (Tổng quan): ngày $date so với hôm trước (cùng giờ nếu là hôm nay), theo giờ, 7 ngày,
      * xếp hạng shop và SKU. Lọc theo sàn ('tiktok'|'shopee'|''), shop ("tiktok:ID") và thương hiệu (ka_products.brand).
      * Doanh thu = giá bán × số lượng, không tính đơn huỷ / chưa thanh toán (giống mọi trang khác).

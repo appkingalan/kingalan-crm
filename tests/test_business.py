@@ -82,7 +82,8 @@ j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==2,'ai history s
 r,u=post('?p=ai-api',{'a':'reset'}); j=json.loads(get('?p=ai-api&a=history')); ok(len(j['messages'])==0,'ai reset')
 # Thương hiệu & Sản phẩm, TMĐT: chỉ số thật, không còn số mẫu
 r,u=post('?p=ql-save',{'e':'products','id':'0','sku':'AF-GR150','name':'Granola ALAN Farm 150g','brand':'ALAN Farm','unit':'Gói','price':'90.000','status':'Chuẩn bị ra mắt','launch_date':'2027-01-15'})
-h=get('?p=thuong-hieu'); ok('Serum Q.P 30ml' in h and '9 tr' in h and 'Dữ liệu mẫu' not in h,'brand page real top products')
+h=get('?p=thuong-hieu&kp=12m'); ok('Serum Q.P 30ml' in h and '9 tr' in h and 'xep-hang-sku' in h and 'skr-ch of' in h and 'Dữ liệu mẫu' not in h,'brand page real top products')
+h=get('?p=thuong-hieu&kp=12m&kb=ALAN%20Farm'); sk=h[h.index('id="xep-hang-sku"'):h.index('class="tabs"')]; ok('Serum Q.P 30ml' not in sk and 'Serum Q.P 30ml' in get('?p=thuong-hieu&kp=12m&kb=Q.P%20Cosm%C3%A9tique'),'sku ranking brand filter')
 h=get('?p=thuong-hieu&tab=phat-trien'); ok('Granola ALAN Farm 150g' in h and '15/01/2027' in h,'brand page dev products')
 h=get('?p=thuong-hieu&tab=sku'); ok('QP-SR30' in h and 'AF-GR150' not in h and 'AF-GR150' in get('?p=thuong-hieu&tab=sku&tt=all'),'brand page sku list')
 for p in ['tmdt','ka-ket-noi','lich-lam-viec','giao-viec','thong-bao','bao-cao','tri-thuc','thuong-hieu','kho','tong-quan']:
