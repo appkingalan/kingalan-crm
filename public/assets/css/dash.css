@@ -1101,8 +1101,8 @@ a.tta-ico { text-decoration: none; }
 .lounge-emotes { display: flex; gap: 6px; flex-wrap: wrap; }
 .lounge-emotes button { width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgba(231, 182, 74, .45); background: rgba(255, 255, 255, .04); font-size: 18px; line-height: 1; cursor: pointer; transition: transform .15s, background .2s; }
 .lounge-emotes button:hover:not(:disabled) { transform: translateY(-2px) scale(1.08); background: rgba(231, 182, 74, .18); }
-.lounge-stage { position: relative; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-.lounge-stage svg { display: block; width: 100%; height: auto; min-width: 960px; user-select: none; -webkit-user-select: none; text-rendering: geometricPrecision; }
+.lounge-stage { position: relative; overflow: hidden; }
+.lounge-stage svg { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; text-rendering: geometricPrecision; }
 .lounge-zones { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; border-top: 1px solid rgba(231, 182, 74, .2); scrollbar-width: none; }
 .lounge-zones button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(231, 182, 74, .4); background: rgba(255, 255, 255, .03); color: #e6eaf4; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .lounge-zones button .ico { color: #ffd76a; }
@@ -1279,3 +1279,11 @@ a.tta-ico { text-decoration: none; }
   #lounge-svg .ripple.r1 { animation-delay: 1.3s; } #lounge-svg .ripple.r2 { animation-delay: 2.6s; }
 }
 @keyframes koi-ripple { 0% { transform: scale(.3); opacity: .8; } 100% { transform: scale(2.2); opacity: 0; } }
+/* KA LOUNGE camera */
+#lounge-svg.panning { cursor: grabbing !important; }
+.lounge-cam { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px; border-radius: 14px; background: rgba(10, 8, 4, .78); border: 1px solid rgba(231, 182, 74, .55); backdrop-filter: blur(4px); }
+.lounge-cam button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(231, 182, 74, .35); background: rgba(255, 215, 106, .08); color: #ffe7a3; font-size: 20px; font-weight: 800; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.lounge-cam button:hover { background: rgba(255, 215, 106, .2); }
+.lounge-cam span { font-size: 11px; color: #f3e2b5; font-weight: 700; }
+.lounge-cam-hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; background: rgba(10, 8, 4, .85); color: #ffe7a3; font-size: 13px; font-weight: 700; pointer-events: none; }
+@media (max-width: 640px) { .lounge-stage svg { height: min(64vh, 540px); } .lounge-cam { right: 8px; bottom: 8px; flex-direction: row; } .lounge-cam button { width: 32px; height: 32px; font-size: 17px; } .lounge-cam span { display: none; } }

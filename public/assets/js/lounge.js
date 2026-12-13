@@ -53,7 +53,41 @@
   const pts = (list) => list.map((p) => iso(p[0], p[1], p[2] || 0).map((n) => n.toFixed(1)).join(',')).join(' ');
   const poly = (g, list, fill, extra = {}) => el('polygon', Object.assign({ points: pts(list), fill }, extra), g);
   const VB = { x: -770, y: -170, w: 1540, h: 930 };
-  svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  // ---------- camera: kéo để di chuyển màn hình, Ctrl + cuộn / 2 ngón để thu phóng ----------
+  const ZMIN = 1, ZMAX = 3.2;
+  const cam = { x: VB.x + VB.w / 2, y: VB.y + VB.h / 2, z: 1, follow: true };
+  const camT = { x: cam.x, y: cam.y, z: 1 };
+  const tall = window.matchMedia('(max-width: 640px)');
+  const asp = () => (tall.matches && svg.clientWidth ? svg.clientHeight / svg.clientWidth : VB.h / VB.w);
+  const zMin = () => Math.max(ZMIN, VB.w * asp() / VB.h);
+  const halfView = (z) => { const hw = VB.w / z / 2; return [hw, hw * asp()]; };
+  const clampCam = (c) => {
+    c.z = Math.max(zMin(), Math.min(ZMAX, c.z));
+    const [hw, hh] = halfView(c.z);
+    c.x = Math.max(VB.x + hw, Math.min(VB.x + VB.w - hw, c.x));
+    c.y = Math.max(VB.y + hh, Math.min(VB.y + VB.h - hh, c.y));
+    return c;
+  };
+  function applyCam() {
+    clampCam(cam);
+    const [hw, hh] = halfView(cam.z), w = hw * 2, h = hh * 2;
+    svg.setAttribute('viewBox', `${(cam.x - w / 2).toFixed(1)} ${(cam.y - h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+    const zl = document.querySelector('[data-cam-level]'); if (zl) zl.textContent = Math.round(cam.z * 100) + '%';
+  }
+  function camJump() { clampCam(camT); cam.x = camT.x; cam.y = camT.y; cam.z = camT.z; applyCam(); }
+  function camTick(dt) {
+    const k = Math.min(1, dt * 8);
+    if (Math.abs(cam.x - camT.x) + Math.abs(cam.y - camT.y) + Math.abs(cam.z - camT.z) * 100 < 0.3) return;
+    cam.x += (camT.x - cam.x) * k; cam.y += (camT.y - cam.y) * k; cam.z += (camT.z - cam.z) * k; applyCam();
+  }
+  // phóng to quanh 1 điểm (toạ độ svg) giữ điểm đó đứng yên trên màn hình
+  function zoomAt(z, px, py) {
+    const nz = Math.max(zMin(), Math.min(ZMAX, z));
+    const base = camT;
+    camT.x = px - (px - base.x) * base.z / nz; camT.y = py - (py - base.y) * base.z / nz; camT.z = nz;
+    clampCam(camT);
+  }
+  applyCam();
 
   // ---------- lưới tìm đường A* (ô 0,5) ----------
   const CELL = 0.5, GW = W / CELL, GD = D / CELL;
@@ -810,6 +844,14 @@
     });
     if (keyTick(dt)) moved = true;
     if (moved) sortWorld();
+    const me = agents.get(S.me);
+    if (me && cam.follow && camT.z > zMin() + 0.02) {
+      const [mx, my] = iso(me.x, me.y, 0.8), [hw, hh] = halfView(camT.z);
+      if (Math.abs(mx - camT.x) > hw * 0.45) camT.x = mx - Math.sign(mx - camT.x) * hw * 0.45;
+      if (Math.abs(my - camT.y) > hh * 0.4) camT.y = my - Math.sign(my - camT.y) * hh * 0.4;
+      clampCam(camT);
+    }
+    camTick(dt);
     if (!reduce) fishTick(dt, t);
     requestAnimationFrame(frame);
   }
@@ -844,7 +886,7 @@
     if (pendingApp && a.zone === pendingApp && !a.free) showApp(pendingApp);
   }
   function openZone(k, go) {
-    openK = k;
+    openK = k; if (go) cam.follow = true;
     $$('[data-zone]').forEach((b) => b.classList.toggle('on', b.dataset.zone === k));
     Object.entries(R).forEach(([z, r]) => r.hl && r.hl.classList.toggle('on', z === k));
     const stage = $('.lounge-stage');
@@ -1025,7 +1067,7 @@
     if (!k || typing(e) || anyDialog() || !agents.get(S.me)) return;
     const r = svg.getBoundingClientRect();
     if (r.bottom < 0 || r.top > window.innerHeight) return;
-    e.preventDefault();
+    e.preventDefault(); cam.follow = true;
     keys.add(k);
   });
   document.addEventListener('keyup', (e) => {
@@ -1087,14 +1129,32 @@
     if (!path.length) arrived(a);
   }
   let hold = null;
+  const touches = new Map(); let pinch = null;
+  const svgPt = (cx, cy) => { const m = svg.getScreenCTM(); const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(m.inverse()); };
+  const unitsPerPx = () => (VB.w / cam.z) / (svg.clientWidth || 1);
   svg.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.target.closest('.cb:not(.me)') || e.target.closest('.zone-label')) return;
+    if (e.pointerType !== 'mouse') touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      if (hold) { clearTimeout(hold.timer); hold = null; }
+      const [p1, p2] = [...touches.values()];
+      const mid = svgPt((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+      pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, z: cam.z, mx: mid.x, my: mid.y };
+      return;
+    }
+    if (e.button !== 0 || e.target.closest('.zone-label')) return;
     const w = toWorld(e);
-    if (!onIsland(w) || !agents.get(S.me)) return;
-    hold = { x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', follow: false, last: 0, w };
-    if (hold.mouse) hold.timer = setTimeout(() => { if (hold) { hold.follow = true; svg.classList.add('following'); freeWalk(hold.w, false); } }, 260);
+    hold = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mouse: e.pointerType === 'mouse', follow: false, pan: false, last: 0, w, onCb: !!e.target.closest('.cb:not(.me)') };
+    if (hold.mouse && onIsland(w) && !hold.onCb && agents.get(S.me)) hold.timer = setTimeout(() => { if (hold && !hold.pan) { hold.follow = true; svg.classList.add('following'); freeWalk(hold.w, false); } }, 380);
   });
   svg.addEventListener('pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) {
+      const [p1, p2] = [...touches.values()];
+      const d = Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1;
+      camT.z = pinch.z; camT.x = cam.x; camT.y = cam.y;
+      zoomAt(pinch.z * d / pinch.d, pinch.mx, pinch.my); camJump(); cam.follow = false;
+      return;
+    }
     const w = toWorld(e);
     if (hold && hold.follow) {
       if (onIsland(w)) hold.w = w;
@@ -1102,36 +1162,71 @@
       if (now - hold.last > 120 && onIsland(w)) { hold.last = now; freeWalk(w, false); }
       return;
     }
-    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) { clearTimeout(hold.timer); hold = null; return; } // đang vuốt (cuộn bản đồ)
+    if (hold && !hold.pan && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 6) {
+      hold.pan = true; clearTimeout(hold.timer); svg.classList.add('panning');
+      try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    if (hold && hold.pan) {
+      const u = unitsPerPx();
+      camT.x = cam.x - (e.clientX - hold.lx) * u; camT.y = cam.y - (e.clientY - hold.ly) * u; camT.z = cam.z;
+      hold.lx = e.clientX; hold.ly = e.clientY; cam.follow = false; camJump();
+      return;
+    }
     if (e.pointerType === 'mouse') {
       const z = onIsland(w) ? zoneAt(w[0], w[1]) : null;
       Object.entries(R).forEach(([k, r]) => r.hl && r.hl.classList.toggle('hover', k === z));
-      svg.style.cursor = onIsland(w) ? 'pointer' : '';
+      svg.style.cursor = onIsland(w) ? 'pointer' : 'grab';
     }
   });
   const endHold = (e, cancel) => {
+    if (e && touches.has(e.pointerId)) touches.delete(e.pointerId);
+    if (pinch) { if (touches.size < 2) pinch = null; hold = null; return; }
     if (!hold) return;
-    clearTimeout(hold.timer); svg.classList.remove('following');
+    clearTimeout(hold.timer); svg.classList.remove('following', 'panning');
     const h = hold; hold = null;
-    if (cancel) return;
+    if (cancel || h.pan || h.onCb || !agents.get(S.me)) return;
     const w = (e && toWorld(e)) || h.w;
-    const target = onIsland(w) ? w : h.w;
-    if (h.follow) { freeWalk(target, true); showMarker(target); return; }
-    const z = zoneAt(target[0], target[1]);
+    if (h.follow) { const target = onIsland(w) ? w : h.w; freeWalk(target, true); showMarker(target); return; }
+    if (!onIsland(w)) return;
+    cam.follow = true;
+    const z = zoneAt(w[0], w[1]);
     if (z) { openZone(z, true); return; }
-    showMarker(target); freeWalk(target, false);
+    showMarker(w); freeWalk(w, false);
   };
   svg.addEventListener('pointerup', (e) => endHold(e, false));
-  svg.addEventListener('pointercancel', () => endHold(null, true));
+  svg.addEventListener('pointercancel', (e) => endHold(e, true));
   svg.addEventListener('pointerleave', (e) => { if (hold && hold.follow) endHold(e, false); });
+  // Ctrl/⌘ + cuộn (hoặc chụm 2 ngón trên touchpad) để thu phóng; cuộn thường vẫn cuộn trang
+  const zoomHint = document.querySelector('[data-cam-hint]');
+  let hintT = 0;
+  svg.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey) && camT.z <= zMin() + 0.01) {
+      if (zoomHint && Math.abs(e.deltaY) > 0) { zoomHint.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { zoomHint.hidden = true; }, 1400); }
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey)) { // đã phóng to: cuộn = di chuyển màn hình
+      e.preventDefault(); const u = unitsPerPx();
+      camT.x = camT.x + e.deltaX * u; camT.y = camT.y + e.deltaY * u; clampCam(camT); cam.follow = false; return;
+    }
+    e.preventDefault();
+    const p = svgPt(e.clientX, e.clientY);
+    zoomAt(camT.z * Math.exp(-e.deltaY * 0.0022), p.x, p.y); cam.follow = false;
+  }, { passive: false });
+  const camBtn = (sel, fn) => { const b = document.querySelector(sel); if (b) b.addEventListener('click', fn); };
+  camBtn('[data-cam="in"]', () => { zoomAt(camT.z * 1.35, camT.x, camT.y); });
+  camBtn('[data-cam="out"]', () => { zoomAt(camT.z / 1.35, camT.x, camT.y); });
+  camBtn('[data-cam="me"]', () => { const a = agents.get(S.me); if (!a) return; const [mx, my] = iso(a.x, a.y, 0.8); if (camT.z < 1.6) camT.z = 1.8; camT.x = mx; camT.y = my; clampCam(camT); cam.follow = true; });
+  camBtn('[data-cam="all"]', () => { camT.z = 1; camT.x = VB.x + VB.w / 2; camT.y = VB.y + VB.h / 2; cam.follow = true; });
 
-  window.KALounge = { agents, R, findPath };
+  window.KALounge = { agents, R, findPath, cam, camT };
   // khởi động
   room();
   apply(S);
   drawFish();
   sortWorld();
   requestAnimationFrame(frame);
+  { const cw = svg.clientWidth || 1200; if (cw < 900) { const a = agents.get(S.me); camT.z = Math.max(zMin(), Math.min(2.4, 960 / cw)); if (a) { const [mx, my] = iso(a.x, a.y, 0.8); camT.x = mx; camT.y = my; } camJump(); } }
+  window.addEventListener('resize', () => { camT.z = Math.max(camT.z, zMin()); camJump(); });
   openZone(CFG.zone || ((S.presence || []).find((p) => p.user === S.me) || {}).zone || 'tra-dao', !!CFG.zone);
   if (!CFG.db) return;
   setInterval(async () => {
