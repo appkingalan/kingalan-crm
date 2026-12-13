@@ -32,7 +32,7 @@ $statusRows = [
     <p class="muted">Đang tải số 7 ngày từ TikTok… trang tự hiện sau vài giây.</p>
 <?php else: ?>
 <div class="tta-ins">
-    <p class="muted tta-ins-lead">Tính từ số thật 7 ngày gần nhất của TikTok; ngưỡng tốt / kém lấy theo phân bố số liệu của <?= num($th['n'] ?? 0) ?> video có tiêu tiền trong chính chiến dịch này, tự đổi theo số mới. ROI 7 ngày <b><?= $r2($in['roi7']) ?></b> · mục tiêu <b><?= $r2($in['target']) ?></b><?= $in['cpo7'] ? ' · chi phí/đơn <b>' . $money($in['cpo7']) . '</b>' : '' ?>.</p>
+    <p class="muted tta-ins-lead">Tính từ số thật 7 ngày gần nhất của TikTok; ngưỡng tốt / kém lấy theo phân bố số liệu của <?= num($th['n'] ?? 0) ?> video đã chi từ 1 lần chi phí/đơn trở lên trong chính chiến dịch này, tự đổi theo số mới. ROI 7 ngày <b><?= $r2($in['roi7']) ?></b> · mục tiêu <b><?= $r2($in['target']) ?></b><?= $in['cpo7'] ? ' · chi phí/đơn <b>' . $money($in['cpo7']) . '</b>' : '' ?>.</p>
 
     <section class="tta-ins-box">
         <header class="tta-head"><h3><?= icon('zap', 'ico sm') ?> Phân phối kho video <small><?= num($in['active']) ?> / <?= num($in['total']) ?> video đang chạy</small></h3></header>
@@ -49,7 +49,7 @@ $statusRows = [
 
     <section class="tta-ins-box">
         <header class="tta-head"><h3><?= icon('trending', 'ico sm') ?> Video hiệu quả nên tăng cường <small><?= num($in['goodN']) ?> video</small></h3></header>
-        <p class="muted tta-note">Từ <?= num($th['goodOrders']) ?> đơn trở lên, ROI ≥ mục tiêu <?= $r2($in['target']) ?>, chi ≥ <?= $money($th['goodCost']) ?> và ≥ <?= num($th['goodImpr']) ?> lượt hiển thị (mức trung vị / 25% của chính chiến dịch, để bỏ video ROI ảo do gần như không tốn tiền); ưu tiên video đang được chi ít hoặc bị loại. Cách tăng cường: giữ trong chiến dịch (thêm lại nếu đã loại), làm thêm video cùng kiểu mở đầu / góc quay, gửi cho KOC làm theo.</p>
+        <p class="muted tta-note">Từ <?= num($th['goodOrders']) ?> đơn trở lên, ROI ≥ mục tiêu <?= $r2($in['target']) ?>, chi ≥ <?= $money($th['goodCost']) ?> và ≥ <?= num($th['goodImpr']) ?> lượt hiển thị (mức trung vị / 25% của các video đã chi từ 1 lần chi phí/đơn trở lên; bỏ video gần như không tốn tiền vì ROI ảo); ưu tiên video đang được chi ít hoặc bị loại. Cách tăng cường: giữ trong chiến dịch (thêm lại nếu đã loại), làm thêm video cùng kiểu mở đầu / góc quay, gửi cho KOC làm theo.</p>
         <?= $canEdit ? '<form method="post" action="' . e(url('tiktok-ads-video')) . '" data-video-form>' . $hidden() : '<div>' ?>
         <div class="tta-wrap">
             <table class="tbl tta-tbl tta-vid">

@@ -1632,7 +1632,10 @@ final class TikTokAds
             return (float) $xs[min(count($xs) - 1, (int) floor($p * (count($xs) - 1)))];
         };
         $med = static fn (array $xs): ?float => $pct($xs, 0.5);
-        $S = array_values(array_filter($v, static fn ($x) => $x['cost'] > 0 && !in_array($x['status'], ['UNAVAILABLE', 'REJECTED'], true)));
+        // Chỉ tính phân vị trên video đã chi ít nhất bằng chi phí/đơn trung bình (đủ dữ liệu); video chi vài trăm đồng
+        // làm lệch phân bố và có ROI ảo do đơn tự nhiên.
+        $floor = max(1000.0, (float) $cpo7);
+        $S = array_values(array_filter($v, static fn ($x) => $x['cost'] >= $floor && !in_array($x['status'], ['UNAVAILABLE', 'REJECTED'], true)));
         $costs = array_column($S, 'cost');
         $cP25 = $pct($costs, 0.25) ?? 0.0;
         $cP50 = $pct($costs, 0.5) ?? 0.0;
@@ -1645,11 +1648,12 @@ final class TikTokAds
         $mCtr = $med(array_column($sample, 'ctr'));
         $mCvr = $med(array_column($sample, 'ad_conversion_rate'));
         $m6s = $med(array_column($sample, 'ad_video_view_rate_6s'));
-        $v2P25 = $pct(array_column($sample, 'ad_video_view_rate_2s'), 0.25);
+        $iP50 = $pct(array_column($S, 'impr'), 0.5) ?? 0.0;
+        $v2P25 = $pct(array_column(array_filter($S, static fn ($x) => $x['impr'] >= $iP50), 'ad_video_view_rate_2s'), 0.25);
         $mCost = $cP50;
         $th = [
-            'goodOrders' => max(2, (int) ceil($oP50)), 'goodCost' => max($cP25, 1000.0), 'goodImpr' => max($iP25, 100.0),
-            'badCost' => max($cP75, $cpo7 ? 2 * $cpo7 : 0.0, 1000.0), 'badRoi' => min($rP25, $target), 'weakImpr' => max($iP25, 50.0), 'weak2s' => $v2P25,
+            'goodOrders' => max(2, (int) ceil($oP50)), 'goodCost' => max($cP25, $floor), 'goodImpr' => max($iP25, 100.0),
+            'badCost' => max($cP75, $cpo7 ? 2 * $cpo7 : 0.0, 1000.0), 'badRoi' => min($rP25, $target), 'weakImpr' => max($iP25, 100.0), 'weak2s' => $v2P25,
             'ctr' => $mCtr, 'cvr' => $mCvr, 'n' => count($S),
         ];
 
@@ -1701,7 +1705,7 @@ final class TikTokAds
             }
             // Hiển thị yếu: đang chạy nhưng gần như không ai xem / bấm (móc mở đầu yếu)
             // (đang chạy, có tốn tiền, lượt hiển thị và tỉ lệ xem 2s đều thuộc nhóm 25% thấp nhất, chưa ra đơn)
-            if ($active && $x['cost'] > 0 && $x['impr'] < $th['weakImpr'] && $x['orders'] === 0
+            if ($active && $x['cost'] > 0 && $x['impr'] >= 50 && $x['impr'] < $th['weakImpr'] && $x['orders'] === 0
                 && $th['weak2s'] !== null && $x['ad_video_view_rate_2s'] !== null && $x['ad_video_view_rate_2s'] < $th['weak2s']) {
                 $nWeak++;
                 $x['why'] = ['Hiển thị yếu: ' . num($x['impr']) . ' lượt / 7 ngày, ' . ($x['ad_video_view_rate_2s'] !== null ? 'xem 2s ' . num($x['ad_video_view_rate_2s'], 1) . '%' : 'CTR thấp')];
