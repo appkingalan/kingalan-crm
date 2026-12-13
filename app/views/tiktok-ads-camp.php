@@ -192,6 +192,9 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
                             <?php endif; ?>
                         </div>
                     </header>
+                    <?php if (($vc['shown'] ?? $vc['total']) < $vc['total']): ?>
+                        <p class="muted tta-note">Chiến dịch có <?= num($vc['total']) ?> video. Bảng đang hiện <?= num($vc['shown']) ?> video chi tiêu nhiều nhất trong khoảng ngày đã chọn (để trang mở nhanh); số đếm ở trên là tổng thật từ TikTok.</p>
+                    <?php endif; ?>
                     <div class="tta-wrap">
                         <table class="tbl tta-tbl tta-vid">
                             <thead><tr>
