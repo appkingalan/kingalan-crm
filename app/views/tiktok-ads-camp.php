@@ -168,7 +168,10 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
         <section class="panel tta-panel">
             <nav class="tta-tabs" data-tta-tabs>
                 <button type="button" class="on" data-tab="vid"><?= icon('video', 'ico sm') ?> Video <b><?= num($vc['total']) ?></b></button>
-                <?php if (!empty($cd['insights'])): ?><button type="button" data-tab="ins"><?= icon('bulb', 'ico sm') ?> Gợi ý tối ưu <b><?= num($cd['insights']['goodN']) ?> · <?= num($cd['insights']['badN']) ?></b></button><?php endif; ?>
+                <?php if (!empty($cd['insights'])): ?>
+                    <button type="button" data-tab="good" class="tta-tab-ok"><?= icon('trending', 'ico sm') ?> Video hiệu quả <b><?= num($cd['insights']['goodN']) ?></b></button>
+                    <button type="button" data-tab="bad" class="tta-tab-bad"><?= icon('flag', 'ico sm') ?> Video không hiệu quả <b><?= num($cd['insights']['badN']) ?></b></button>
+                <?php endif; ?>
                 <button type="button" data-tab="prod"><?= icon('package', 'ico sm') ?> Sản phẩm <b><?= num(count($cd['products'])) ?></b></button>
                 <button type="button" data-tab="hist"><?= icon('clock', 'ico sm') ?> Lịch sử sửa <b><?= num(count($cd['history'])) ?></b></button>
             </nav>
@@ -178,8 +181,11 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
             </div>
 
             <?php if (!empty($cd['insights'])): ?>
-            <div data-tab-pane="ins" hidden>
-                <?= view('_tta-insights', ['cd' => $cd, 'canEdit' => $canEdit, 'from' => $from, 'to' => $to]) ?>
+            <div data-tab-pane="good" hidden>
+                <?= view('_tta-insights', ['cd' => $cd, 'canEdit' => $canEdit, 'from' => $from, 'to' => $to, 'part' => 'good']) ?>
+            </div>
+            <div data-tab-pane="bad" hidden>
+                <?= view('_tta-insights', ['cd' => $cd, 'canEdit' => $canEdit, 'from' => $from, 'to' => $to, 'part' => 'bad']) ?>
             </div>
             <?php endif; ?>
 
