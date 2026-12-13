@@ -122,7 +122,7 @@ d10=(datetime.date.today()-datetime.timedelta(days=10)).isoformat()
 php=lambda code: subprocess.run(['php','-r',"require 'app/bootstrap.php'; "+code],capture_output=True,text=True).stdout.strip()
 h=get('?p=tiktok-ads&from='+d10); ok(not bad(h) and '' < php("echo Settings::get('tt_ads_cover');") <= d10,'picked range fetched and cover saved')
 out=subprocess.run(['php','bin/tiktok-sync.php'],capture_output=True,text=True).stdout
-ok('QC QC Q.P Cosmetique' in out and php("echo time()-(int)Settings::get('tt_auto_at');") in ('0','1','2','3'),'cron script runs auto sync: '+out[:200])
+ok('QC QC Q.P Cosmetique' in out and 0 <= int(php("echo time()-(int)Settings::get('tt_auto_at');") or -1) < 120,'cron script runs auto sync: '+out[:200])
 # Nhân viên (staff, có phân hệ TMĐT): xem được, không sửa được
 login('thuy','thuypass123')
 h=get('?p=tiktok-ads'); ok('Hana_2610' in h and 'tiktok-ads-edit' not in h,'staff can view, no edit forms')

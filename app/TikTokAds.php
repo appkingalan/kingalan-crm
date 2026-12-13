@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
-final class TikTokAdsError extends RuntimeException
+class TikTokAdsError extends RuntimeException
+{
+}
+
+/** TikTok báo gọi quá dày (40000 / 40100 "Request too frequent"): tự thử lại sau, không phải lỗi cần người sửa. */
+final class TikTokAdsRateLimit extends TikTokAdsError
 {
 }
 
@@ -180,6 +185,27 @@ final class TikTokAds
         } else {
             $json = json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
+        // Giãn nhịp gọi (TikTok giới hạn số lần gọi mỗi giây / phút cho mỗi app)
+        static $last = 0.0;
+        $gap = microtime(true) - $last;
+        if ($gap < 0.25) {
+            usleep((int) ((0.25 - $gap) * 1e6));
+        }
+        for ($attempt = 0; ; $attempt++) {
+            $last = microtime(true);
+            try {
+                return self::callOnce($method, $url, $headers, $json);
+            } catch (TikTokAdsRateLimit $e) {
+                if ($attempt >= 2 || self::$background) {
+                    throw $e;
+                }
+                sleep($attempt === 0 ? 2 : 5); // chờ rồi thử lại
+            }
+        }
+    }
+
+    private static function callOnce(string $method, string $url, array $headers, ?string $json): array
+    {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -201,8 +227,13 @@ final class TikTokAds
         if (!is_array($data)) {
             throw new TikTokAdsError('TikTok trả về dữ liệu không đọc được: ' . mb_substr(strip_tags((string) $raw), 0, 160));
         }
-        if ((int) ($data['code'] ?? -1) !== 0) {
-            throw new TikTokAdsError(self::explain((int) ($data['code'] ?? -1), (string) ($data['message'] ?? '')));
+        $code = (int) ($data['code'] ?? -1);
+        if ($code !== 0) {
+            $msg = strtolower((string) ($data['message'] ?? ''));
+            if ($code === 40100 || str_contains($msg, 'too frequent') || str_contains($msg, 'too many') || str_contains($msg, 'rate limit')) {
+                throw new TikTokAdsRateLimit('TikTok đang giới hạn số lần gọi, hệ thống tự lấy lại sau ít phút (số đang hiện là lần lấy gần nhất).');
+            }
+            throw new TikTokAdsError(self::explain($code, (string) ($data['message'] ?? '')));
         }
         return is_array($data['data'] ?? null) ? $data['data'] : [];
     }
@@ -415,12 +446,14 @@ final class TikTokAds
                     $warn = 'Chưa lấy được số liệu theo sản phẩm của ' . count($spuErr) . ' chiến dịch: ' . $spuErr[0];
                 }
             } catch (TikTokAdsError $e) {
-                $warn = 'Chưa lấy được số liệu theo sản phẩm: ' . $e->getMessage();
+                $warn = $e instanceof TikTokAdsRateLimit ? null : 'Chưa lấy được số liệu theo sản phẩm: ' . $e->getMessage();
             }
             self::db()->prepare('UPDATE tiktok_ads_accounts SET synced_at = ?, last_error = ? WHERE advertiser_id = ?')->execute([time(), $warn, $advertiserId]);
             return ['campaigns' => count($camps), 'hours' => $hours, 'spu' => $spuRows, 'warn' => $warn];
         } catch (TikTokAdsError $e) {
-            $err->execute([$e->getMessage(), $advertiserId]);
+            if (!$e instanceof TikTokAdsRateLimit) { // gọi quá dày: lần đồng bộ sau tự lấy lại, không báo lỗi tài khoản
+                $err->execute([$e->getMessage(), $advertiserId]);
+            }
             throw $e;
         }
     }
@@ -1048,6 +1081,7 @@ final class TikTokAds
 
     /** true khi đang trả trang cho người xem: không gọi TikTok trực tiếp, xếp hàng lấy nền (xem runQueue). */
     public static bool $background = false;
+    private static bool $skipCounts = false;
     /** Có phần chưa từng lấy (trang hiện "đang tải" và tự mở lại). */
     public static bool $pending = false;
     /** @var array<string,array{0:string,1:callable}> */
@@ -1116,12 +1150,22 @@ final class TikTokAds
         $save = self::db()->prepare('REPLACE INTO tiktok_ads_cache (k, campaign_id, data, error, fetched_at) VALUES (?, ?, ?, ?, ?)');
         try {
             self::$lastCounts = null;
+            self::$skipCounts = false;
+            if (str_starts_with($key, 'v')) { // đếm theo trạng thái tốn ~10 lần gọi: tối đa mỗi giờ 1 lần
+                $nq = self::db()->prepare('SELECT fetched_at FROM tiktok_ads_cache WHERE k = ?');
+                $nq->execute(['n' . $key]);
+                self::$skipCounts = (int) $nq->fetchColumn() > time() - 3600;
+            }
             $data = $fn();
             $save->execute([$key, $campaignId, json_encode($data, JSON_UNESCAPED_UNICODE), null, time()]);
-            if (str_starts_with($key, 'v')) { // số video đếm chính xác (khi danh sách bị cắt bớt)
+            if (str_starts_with($key, 'v') && !self::$skipCounts) { // số video đếm chính xác (khi danh sách bị cắt bớt)
                 $save->execute(['n' . $key, $campaignId, json_encode(self::$lastCounts), null, time()]);
             }
             return ['data' => $data, 'error' => null, 'at' => time()];
+        } catch (TikTokAdsRateLimit $e) {
+            // Gọi quá dày: giữ số cũ, không hiện lỗi, thử lại sau 2 phút
+            $save->execute([$key, $campaignId, $old !== null ? json_encode($old, JSON_UNESCAPED_UNICODE) : null, $old !== null ? null : $e->getMessage(), time() - max(0, $ttl - 120)]);
+            return ['data' => $old ?? [], 'error' => $old !== null ? null : $e->getMessage(), 'at' => $row ? (int) $row['fetched_at'] : 0];
         } catch (TikTokAdsError $e) {
             // Lỗi: giữ số cũ (nếu có) và thử lại sau 5 phút thay vì gọi TikTok mỗi lần mở trang.
             $save->execute([$key, $campaignId, $old !== null ? json_encode($old, JSON_UNESCAPED_UNICODE) : null, $e->getMessage(), time() - max(0, $ttl - 300)]);
@@ -1210,7 +1254,9 @@ final class TikTokAds
                     $total += self::$lastTotal;
                 }
                 // Đếm chính xác theo trạng thái (mỗi lần chỉ hỏi 1 dòng, rất nhẹ)
-                if (count($chunks) === 1 && $total > count($rows)) {
+                if (self::$skipCounts) {
+                    // giữ số đếm theo trạng thái lần trước (chưa quá 1 giờ)
+                } elseif (count($chunks) === 1 && $total > count($rows)) {
                     $cnt = static function (array $statuses) use ($adv, $tok, $stores, $from, $to, $cid, $chunks): ?int {
                         try {
                             $r = self::call('GET', '/gmv_max/report/get/', ['advertiser_id' => $adv, 'store_ids' => $stores, 'dimensions' => ['item_id'],
