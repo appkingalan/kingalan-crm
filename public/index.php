@@ -143,6 +143,18 @@ if ($page === 'game-api') {
     exit;
 }
 
+// Khu thư giãn chibi: đi giữa các khu, cử chỉ, ăn vặt, cà phê, trà đạo, trồng cây, nuôi cá, giá sách (POST + CSRF, theo tài khoản đang đăng nhập).
+if ($page === 'lounge-api') {
+    header('Content-Type: application/json; charset=utf-8');
+    if ($method !== 'POST' || !csrf_valid()) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'msg' => 'Phiên làm việc đã hết hạn, tải lại trang.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    echo json_encode(Lounge::act($user['username'], (string) ($_POST['action'] ?? ''), $_POST), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // Trung tâm điều hành: điểm danh chào cờ (POST + CSRF, theo tài khoản đang đăng nhập; mỗi ngày 1 lần) và danh sách đã điểm danh hôm nay.
 if ($page === 'chao-co-api') {
     header('Content-Type: application/json; charset=utf-8');

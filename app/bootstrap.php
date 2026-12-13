@@ -34,6 +34,7 @@ require APP_PATH . '/Office.php';
 require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Game.php';
+require APP_PATH . '/Lounge.php';
 require APP_PATH . '/Shopee.php';
 require APP_PATH . '/ShopeeAds.php';
 require APP_PATH . '/TikTokShop.php';

@@ -593,21 +593,29 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.
-2. Chơi ngay: 7 trò (Cờ caro, Cờ vua, Cờ tướng, Bóng bàn, Bida, Đua xe chibi, Lật thẻ). Bấm nhãn trò trên ảnh khu game hoặc trong danh sách Chơi ngay. Thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.
-3. Giải đấu: bấm "Tạo giải đấu", chọn trò chơi, ngày bắt đầu/kết thúc và giải nhất (KA COIN). Mọi người bấm "Tham gia" rồi chơi trò đó trong thời gian giải: thắng 3 điểm, hoà 1 điểm.
-4. Hết giải, quản lý hoặc người tạo giải bấm "Trao giải": người nhất được cộng KA COIN và nhận thông báo.
-5. Cửa hàng vật phẩm: Nhân sự bấm "Quản lý quà" để thêm quà, giá KA COIN và số lượng. Nhân viên bấm "Đổi" để đổi quà.
-6. Phiếu đổi quà: người quản lý nhận thông báo, trao quà rồi đổi trạng thái thành "Đã trao". Chọn "Đã huỷ (hoàn coin)" để trả lại KA COIN và số lượng quà.
+1. Bản đồ chibi: bấm vào một khu (Góc cà phê, Khu ăn vặt, Khu chơi game, Bể cá, Góc đọc sách, Bàn trà đạo, Vườn cây mini) hoặc nút tên khu bên dưới, nhân vật của bạn sẽ đi tới đó; đồng nghiệp đã vào khu thư giãn trong 3 giờ gần nhất hiện đúng chỗ họ đang ở. Trên điện thoại vuốt ngang bản đồ để xem hết.
+2. Cử chỉ: bấm 👋 🙌 👏 💃 ❤️ 😴 ở góc trên để nhân vật vẫy tay, cổ vũ, vỗ tay, nhảy, thả tim hoặc ngủ gật; mọi người đều thấy.
+3. Góc cà phê / Khu ăn vặt: chọn đồ uống hoặc món ăn, nhân vật cầm món đó và hiện bong bóng tên món.
+4. Bàn trà đạo: chọn loại trà, bấm "Bắt đầu pha trà" rồi làm đủ 5 bước (tráng ấm, cho trà, rót nước đợi ngấm, rót chén, mời trà): mỗi ngày +5 KA COIN. Chọn đồng nghiệp rồi "Gửi lời mời" để họ nhận thông báo mời trà.
+5. Vườn cây mini: chọn loại cây, đặt tên rồi "Gieo hạt"; tưới mỗi ngày một lần (+3 KA COIN). Đủ 14 lần tưới cây nở hoa, bấm "Thu hoạch" +30 KA COIN rồi gieo chậu mới. Bỏ 3 ngày không tưới cây sẽ héo.
+6. Bể cá: mỗi người thả một chú cá (chọn loại, đặt tên). "Cho cả đàn ăn" mỗi ngày một lần +3 KA COIN; cá lớn dần theo số bữa.
+7. Góc đọc sách: đặt cuốn sách bạn đang đọc lên giá chung, đồng nghiệp bấm "Đọc" để đọc cùng; bấm "Đọc xong" +20 KA COIN (tối đa 1 cuốn có thưởng/ngày).
+8. Bấm "Nhận 50 KA COIN hôm nay" mỗi ngày một lần.
+9. Chơi ngay: 7 trò (Cờ caro, Cờ vua, Cờ tướng, Bóng bàn, Bida, Đua xe chibi, Lật thẻ). Vào Khu chơi game trên bản đồ hoặc bấm trong danh sách Chơi ngay. Thắng/hoàn thành được cộng KA COIN (mỗi trò tối đa 10 ván có thưởng/ngày). Kết quả lưu theo tài khoản.
+10. Giải đấu: bấm "Tạo giải đấu", chọn trò chơi, ngày bắt đầu/kết thúc và giải nhất (KA COIN). Mọi người bấm "Tham gia" rồi chơi trò đó trong thời gian giải: thắng 3 điểm, hoà 1 điểm.
+11. Hết giải, quản lý hoặc người tạo giải bấm "Trao giải": người nhất được cộng KA COIN và nhận thông báo.
+12. Cửa hàng vật phẩm: Nhân sự bấm "Quản lý quà" để thêm quà, giá KA COIN và số lượng. Nhân viên bấm "Đổi" để đổi quà.
+13. Phiếu đổi quà: người quản lý nhận thông báo, trao quà rồi đổi trạng thái thành "Đã trao". Chọn "Đã huỷ (hoàn coin)" để trả lại KA COIN và số lượng quà.
 
 ### Hệ thống tự làm
 
+- Mọi hoạt động ở khu thư giãn (vị trí, món đã chọn, cây, cá, sách, trà) lưu theo tài khoản; khung "Hoạt động hôm nay" hiện việc thật của mọi người, bản đồ tự cập nhật mỗi 15 giây.
 - Đổi quà tự trừ KA COIN, giảm số lượng và báo cho quản trị/quản lý.
 - Bảng xếp hạng tháng tính theo KA COIN kiếm được (cá nhân và phòng ban).
 
 ### Lưu ý
 
-- Không ai tự cộng KA COIN tay được: KA COIN chỉ đến từ nhận hằng ngày, chơi game, trao giải và hoàn phiếu huỷ.
+- Không ai tự cộng KA COIN tay được: KA COIN chỉ đến từ nhận hằng ngày, chơi game, hoạt động khu thư giãn (tưới cây, cho cá ăn, trà đạo, đọc xong sách, thu hoạch), trao giải và hoàn phiếu huỷ.
 
 **Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn) · `/?p=ql&e=tournaments` (Giải đấu) · `/?p=ql&e=game_rewards` (Quà đổi KA COIN) · `/?p=ql&e=game_redemptions` (Phiếu đổi quà)
 
