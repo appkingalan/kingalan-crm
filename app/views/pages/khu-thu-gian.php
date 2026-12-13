@@ -12,36 +12,102 @@ $myRed = $db ? Game::myRedemptions($me) : [];
 $tours = $db ? Game::tournaments($me) : [];
 $isMgr = Perm::isManager();
 $canShop = Perm::can('nhan-su');
-// Vị trí nhãn (%) khớp với ảnh khu game. kind: play = mở trò chơi, link = mở trang.
-$games = [
-    ['Bida', 'gamepad', 18.2, 26.3, 'play', 'bida'], ['Cờ tướng', 'crown', 40.3, 21.6, 'play', 'co-tuong'], ['Cờ vua', 'crown', 61.9, 21.6, 'play', 'co-vua'],
-    ['Cờ caro', 'apps', 84.4, 21.6, 'play', 'caro'], ['Bóng bàn', 'activity', 14.6, 49.9, 'play', 'bong-ban'], ['Máy game arcade', 'gamepad', 89.1, 43.0, 'play', 'lat-the'],
-    ['Đua xe chibi', 'zap', 83.8, 68.2, 'play', 'dua-xe'], ['Góc cà phê', 'coffee', 18.2, 72.1, 'link', url('chat')], ['Khu đọc sách', 'book', 47.6, 76.5, 'link', url('tri-thuc')],
+$zone0 = isset(Lounge::ZONES[$_GET['khu'] ?? '']) ? $_GET['khu'] : '';
+$lstate = $db ? Lounge::state($me) : [];
+$colleagues = array_filter(Users::names(), static fn ($u) => $u !== $me, ARRAY_FILTER_USE_KEY);
+$zoneIcons = ['ca-phe' => 'coffee', 'an-vat' => 'gift', 'game' => 'gamepad', 'be-ca' => 'activity', 'doc-sach' => 'book', 'tra-dao' => 'leaf', 'trong-cay' => 'leaf'];
+$gameList = [
+    ['caro', 'apps', 'Đấu với máy · 5 quân liên tiếp thắng'], ['co-vua', 'crown', 'Cầm quân trắng đấu với máy · chiếu hết để thắng'],
+    ['co-tuong', 'crown', 'Cầm quân đỏ đấu với máy · đủ luật mã cản, pháo ngăn, lộ mặt tướng'], ['bong-ban', 'activity', 'Rê chuột / chạm để đỡ bóng · 5 điểm thắng'],
+    ['bida', 'gamepad', 'Đánh hết 6 bi trong 12 cơ'], ['dua-xe', 'zap', 'Né cọc, về nhất trong 4 xe'], ['lat-the', 'gamepad', 'Lật hết 8 cặp thẻ'],
 ];
 $tiles = [
     ['Trò chơi cá nhân', 'gamepad', 'href', '#choi-ngay'], ['Trò chơi đối kháng', 'zap', 'href', '#choi-ngay'], ['Trò chơi đồng đội', 'users', 'href', url('khu-thu-gian', ['bxh' => 'phong-ban']) . '#bxh'],
-    ['Giải đấu KINGALAN', 'trophy', 'href', '#giai-dau'], ['Cửa hàng vật phẩm', 'cart', 'href', '#cua-hang'], ['Góc thư giãn', 'coffee', 'href', url('chat')],
+    ['Giải đấu KINGALAN', 'trophy', 'href', '#giai-dau'], ['Cửa hàng vật phẩm', 'cart', 'href', '#cua-hang'], ['Bàn trà đạo', 'leaf', 'href', url('khu-thu-gian', ['khu' => 'tra-dao']) . '#lounge'],
     ['Sự kiện nội bộ', 'calendar', 'href', url('ql', ['e' => 'events', 'kind' => 'Sự kiện'])],
 ];
 $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} · Hoà {$stats[$g]['d']} · Thua {$stats[$g]['l']}" : 'Chưa chơi ván nào';
 ?>
 <div class="dash">
+    <section class="lounge" id="lounge" aria-label="Khu thư giãn chibi">
+        <header class="lounge-bar">
+            <div class="lounge-title"><?= icon('gamepad') ?><div><h1>Khu thư giãn</h1><small>KA GAME CENTER · bấm vào một khu để nhân vật của bạn đi tới</small></div></div>
+            <div class="lounge-emotes" role="group" aria-label="Cử chỉ">
+                <?php foreach (['wave' => '👋', 'cheer' => '🙌', 'clap' => '👏', 'dance' => '💃', 'heart' => '❤️', 'sleep' => '😴'] as $k => $em): ?>
+                    <button type="button" data-emote="<?= e($k) ?>" title="<?= e(Lounge::EMOTES[$k]) ?>" aria-label="<?= e(Lounge::EMOTES[$k]) ?>" <?= $db ? '' : 'disabled' ?>><?= $em ?></button>
+                <?php endforeach; ?>
+            </div>
+        </header>
+        <div class="lounge-stage"><svg id="lounge-svg" viewBox="0 0 1200 720" role="img" aria-label="Bản đồ khu thư giãn: 7 khu và đồng nghiệp đang ở đó"></svg></div>
+        <nav class="lounge-zones" aria-label="Các khu">
+            <?php foreach (Lounge::ZONES as $k => $z): ?>
+                <button type="button" data-zone="<?= e($k) ?>"><?= icon($zoneIcons[$k], 'ico sm') ?><?= e($z) ?><em data-count="<?= e($k) ?>"></em></button>
+            <?php endforeach; ?>
+        </nav>
+        <?php if (!$db): ?><p class="muted" style="padding:0 14px 14px">Chưa kết nối cơ sở dữ liệu nên chưa lưu được hoạt động.</p><?php endif; ?>
+        <div class="lounge-panels">
+            <div class="lz" data-zone-panel="ca-phe" hidden>
+                <h3><?= icon('coffee', 'ico sm') ?> Góc cà phê <small>chọn đồ uống, nhân vật của bạn sẽ ngồi quầy thưởng thức</small></h3>
+                <div class="lz-menu"><?php foreach (Lounge::DRINKS as $k => $n): ?><button type="button" data-la="coffee" data-item="<?= e($k) ?>"><i class="lz-ico d-<?= e($k) ?>"></i><?= e($n) ?></button><?php endforeach; ?></div>
+                <p class="lz-here" data-here="ca-phe"></p>
+            </div>
+            <div class="lz" data-zone-panel="an-vat" hidden>
+                <h3><?= icon('gift', 'ico sm') ?> Khu ăn vặt <small>lấy một món, ăn cùng đồng nghiệp</small></h3>
+                <div class="lz-menu"><?php foreach (Lounge::SNACKS as $k => $n): ?><button type="button" data-la="snack" data-item="<?= e($k) ?>"><i class="lz-ico s-<?= e($k) ?>"></i><?= e($n) ?></button><?php endforeach; ?></div>
+                <p class="lz-here" data-here="an-vat"></p>
+            </div>
+            <div class="lz" data-zone-panel="game" hidden>
+                <h3><?= icon('gamepad', 'ico sm') ?> Khu chơi game <small>thắng được cộng KA COIN, tối đa <?= Game::REWARDED_PER_DAY ?> ván có thưởng/trò/ngày</small></h3>
+                <div class="lz-menu games"><?php foreach ($gameList as [$k, $ic]): ?><button type="button" data-game="<?= e($k) ?>"><?= icon($ic, 'ico sm') ?><?= e(Game::GAMES[$k]['name']) ?></button><?php endforeach; ?></div>
+                <p class="lz-links"><a href="#giai-dau"><?= icon('trophy', 'ico sm') ?> Giải đấu</a> <a href="#cua-hang"><?= icon('store', 'ico sm') ?> Cửa hàng vật phẩm</a> <a href="#bxh"><?= icon('trophy', 'ico sm') ?> Bảng xếp hạng</a></p>
+                <p class="lz-here" data-here="game"></p>
+            </div>
+            <div class="lz" data-zone-panel="be-ca" hidden>
+                <h3><?= icon('activity', 'ico sm') ?> Bể cá chung <small>mỗi người nuôi một chú cá; cho cả đàn ăn mỗi ngày +<?= Lounge::COIN['feed'] ?> KA COIN</small></h3>
+                <div data-fish></div>
+                <form class="lz-form" data-adopt hidden>
+                    <select name="item" aria-label="Loại cá"><?php foreach (Lounge::FISH as $k => $n): ?><option value="<?= e($k) ?>"><?= e($n) ?></option><?php endforeach; ?></select>
+                    <input name="name" maxlength="40" placeholder="Đặt tên cá, vd: Lộc Vàng" required>
+                    <button type="submit" class="btn-gold sm"><?= icon('plus', 'ico sm') ?> Thả cá vào bể</button>
+                </form>
+            </div>
+            <div class="lz" data-zone-panel="doc-sach" hidden>
+                <h3><?= icon('book', 'ico sm') ?> Góc đọc sách <small>giá sách chung; đọc xong một cuốn +<?= Lounge::COIN['finish'] ?> KA COIN</small></h3>
+                <form class="lz-form" data-book-add>
+                    <input name="title" maxlength="150" placeholder="Tên sách bạn đang đọc" required>
+                    <input name="author" maxlength="100" placeholder="Tác giả (không bắt buộc)">
+                    <button type="submit" class="btn-gold sm"><?= icon('plus', 'ico sm') ?> Đặt lên giá</button>
+                </form>
+                <div data-books></div>
+                <p class="lz-links"><a href="<?= e(url('tri-thuc')) ?>"><?= icon('book', 'ico sm') ?> Kho tri thức công ty</a></p>
+            </div>
+            <div class="lz" data-zone-panel="tra-dao" hidden>
+                <h3><?= icon('leaf', 'ico sm') ?> Bàn trà đạo <small>pha trà đủ 5 bước, mỗi ngày +<?= Lounge::COIN['tea'] ?> KA COIN</small></h3>
+                <div class="lz-form">
+                    <select data-tea aria-label="Loại trà"><?php foreach (Lounge::TEAS as $k => $n): ?><option value="<?= e($k) ?>"><?= e($n) ?></option><?php endforeach; ?></select>
+                    <button type="button" class="btn-gold sm" data-tea-start><?= icon('leaf', 'ico sm') ?> Bắt đầu pha trà</button>
+                </div>
+                <ol class="tea-steps" data-tea-steps hidden></ol>
+                <div class="lz-form">
+                    <select data-invite aria-label="Mời đồng nghiệp"><option value="">Mời đồng nghiệp uống trà…</option><?php foreach ($colleagues as $u => $n): ?><option value="<?= e($u) ?>"><?= e($n) ?></option><?php endforeach; ?></select>
+                    <button type="button" class="btn-ghost sm" data-invite-send><?= icon('send', 'ico sm') ?> Gửi lời mời</button>
+                </div>
+                <p class="lz-here" data-here="tra-dao"></p>
+            </div>
+            <div class="lz" data-zone-panel="trong-cay" hidden>
+                <h3><?= icon('leaf', 'ico sm') ?> Vườn cây mini <small>tưới mỗi ngày (+<?= Lounge::COIN['water'] ?> KA COIN); nở hoa thì thu hoạch +<?= Lounge::COIN['harvest'] ?> KA COIN</small></h3>
+                <div data-plant></div>
+                <form class="lz-form" data-sow hidden>
+                    <select name="item" aria-label="Loại cây"><?php foreach (Lounge::PLANTS as $k => $n): ?><option value="<?= e($k) ?>"><?= e($n) ?></option><?php endforeach; ?></select>
+                    <input name="name" maxlength="60" placeholder="Tên chậu cây (không bắt buộc)">
+                    <button type="submit" class="btn-gold sm"><?= icon('plus', 'ico sm') ?> Gieo hạt</button>
+                </form>
+                <div data-garden></div>
+            </div>
+        </div>
+    </section>
     <div class="dash-grid wide-side">
         <div class="dash-col">
-            <section class="game-scene" aria-label="Khu thư giãn KA Game Center">
-                <picture>
-                    <source srcset="<?= e(asset('img/art/game-hero.webp')) ?>" type="image/webp">
-                    <img src="<?= e(asset('img/art/game-hero.jpg')) ?>" alt="Khu thư giãn KA Game Center" width="2216" height="1354">
-                </picture>
-                <div class="game-title"><?= icon('gamepad') ?><div><h1>Khu thư giãn</h1><strong>KA GAME CENTER</strong><small>Giải trí · Thư giãn · Kết nối</small></div></div>
-                <?php foreach ($games as [$g, $ic, $x, $y, $kind, $target]): $pos = "left:{$x}%;top:{$y}%"; ?>
-                    <?php if ($kind === 'play'): ?>
-                        <button type="button" class="game-spot play" style="<?= $pos ?>" data-game="<?= e($target) ?>"><?= icon($ic, 'ico sm') ?><?= e($g) ?></button>
-                    <?php elseif ($kind === 'link'): ?>
-                        <a class="game-spot" style="<?= $pos ?>" href="<?= e($target) ?>"><?= icon($ic, 'ico sm') ?><?= e($g) ?></a>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </section>
             <div class="game-bottom">
                 <?php foreach ($tiles as [$t, $ic, $kind, $href]): ?>
                     <a class="tile" href="<?= e($href) ?>"><?= icon($ic) ?><span><?= e(mb_strtoupper($t)) ?></span></a>
@@ -117,14 +183,14 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
                     <a href="#giai-dau"><?= icon('trophy', 'ico sm') ?><span>Giải đấu đang mở (<?= num(count(array_filter($tours, static fn ($t) => $t['phase'] !== 'Đã kết thúc'))) ?>)</span></a>
                 </div>
             </section>
+            <section class="panel" id="hoat-dong">
+                <?= ph('activity', 'Hoạt động hôm nay', '', 'ở khu thư giãn') ?>
+                <ul class="list lounge-log" data-lounge-log><li class="muted">Chưa có hoạt động nào hôm nay.</li></ul>
+            </section>
             <section class="panel" id="choi-ngay">
                 <?= ph('gamepad', 'Chơi ngay') ?>
                 <div class="play-list">
-                    <?php foreach ([
-                        ['caro', 'apps', 'Đấu với máy · 5 quân liên tiếp thắng'], ['co-vua', 'crown', 'Cầm quân trắng đấu với máy · chiếu hết để thắng'],
-                        ['co-tuong', 'crown', 'Cầm quân đỏ đấu với máy · đủ luật mã cản, pháo ngăn, lộ mặt tướng'], ['bong-ban', 'activity', 'Rê chuột / chạm để đỡ bóng · 5 điểm thắng'],
-                        ['bida', 'gamepad', 'Đánh hết 6 bi trong 12 cơ'], ['dua-xe', 'zap', 'Né cọc, về nhất trong 4 xe'], ['lat-the', 'gamepad', 'Lật hết 8 cặp thẻ'],
-                    ] as [$k, $ic, $desc]): $gm = Game::GAMES[$k]; ?>
+                    <?php foreach ($gameList as [$k, $ic, $desc]): $gm = Game::GAMES[$k]; ?>
                         <button type="button" data-game="<?= e($k) ?>"><?= icon($ic) ?><span><b><?= e($gm['name']) ?></b><small><?= e($desc) ?> · thắng +<?= $gm['win'] ?><?= $gm['draw'] ? ', hoà +' . $gm['draw'] : '' ?></small><small class="gold" data-stat="<?= e($k) ?>"><?= e($rec($k)) ?></small></span></button>
                     <?php endforeach; ?>
                 </div>
@@ -158,3 +224,5 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Thắng {$stats[$g]['w']} �
 <script type="application/json" id="game-data"><?= json_encode(['api' => url('game-api'), 'csrf' => csrf_token(), 'db' => $db], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) ?></script>
 <script src="<?= e(asset('js/game-more.js')) ?>" defer></script>
 <script src="<?= e(asset('js/game.js')) ?>" defer></script>
+<script type="application/json" id="lounge-data"><?= json_encode(['api' => url('lounge-api'), 'csrf' => csrf_token(), 'db' => $db, 'zone' => $zone0, 'state' => $lstate, 'zones' => Lounge::ZONES, 'snacks' => Lounge::SNACKS, 'drinks' => Lounge::DRINKS, 'teas' => Lounge::TEAS, 'plants' => Lounge::PLANTS, 'fish' => Lounge::FISH, 'emotes' => Lounge::EMOTES, 'stages' => Lounge::STAGES], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
+<script src="<?= e(asset('js/lounge.js')) ?>" defer></script>
