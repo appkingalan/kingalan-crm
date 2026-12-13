@@ -104,6 +104,12 @@ final class AutoSync
                     }
                 }
                 self::cover(date('Y-m-d', strtotime('-2 day')));
+                // Số video của chiến dịch (cho bảng danh sách): ít chiến dịch mỗi lượt, có giới hạn thời gian
+                foreach (TikTokAds::accounts() as $acc) {
+                    if (time() < $deadline - 40 && json_decode((string) ($acc['stores_json'] ?? ''), true)) {
+                        TikTokAds::refreshVideoCounts((string) $acc['advertiser_id'], 4, min(25, $deadline - time() - 30));
+                    }
+                }
             }
             if (Shopee::configured()) {
                 $out = array_merge($out, self::runShopee($deadline));
