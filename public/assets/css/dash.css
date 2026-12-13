@@ -1029,3 +1029,20 @@ a.tta-ico { text-decoration: none; }
 [data-vid-pane].is-loading .tta-wrap { opacity: .55; transition: opacity .15s; }
 .tta-upd { display: inline-flex; align-items: center; gap: 6px; color: var(--gold-2); font-size: 12px; margin-left: 8px; }
 .tta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+
+/* Gợi ý tối ưu video */
+.tta-ins { display: flex; flex-direction: column; gap: 18px; }
+.tta-ins-lead { margin: 0; }
+.tta-ins-box { border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px; background: rgba(255, 255, 255, .02); }
+.tta-ins-box h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tta-ins-box h3 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.tta-dist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+.tta-dist-i { position: relative; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.tta-dist-i b { font-size: 17px; }
+.tta-dist-i span { font-size: 12px; color: var(--muted); }
+.tta-dist-i i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--gold); }
+.tta-tips { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.55; }
+.tta-why { font-size: 12px; line-height: 1.45; display: inline-block; max-width: 280px; }
+.tta-why.ok { color: #7ee2a8; }
+.tta-why.bad { color: #ff9b8a; }
+.pill.xs { font-size: 10.5px; padding: 1px 6px; }

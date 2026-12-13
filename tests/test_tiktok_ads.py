@@ -147,6 +147,8 @@ f=get('?p=tiktok-ads&c='+C1+'&vf=ex&frag=vid'); ok('data-vid-pane' in f and 'Vid
 f=get('?p=tiktok-ads&c='+C1+'&vq=unbox&frag=vid'); ok('Unbox bông tẩy trang' in f and 'Video cũ đã loại' not in f,'video search server-side')
 f=get('?p=tiktok-ads&c='+C1+'&vs=title&vd=asc&frag=vid'); ok(f.find('Review serum')<f.find('Unbox') and f.find('Unbox')<f.find('Video cũ'),'video sort by title')
 ok('1–3 / 3 video' in h,'video pager summary')
+ok('Gợi ý tối ưu' in h and 'Phân phối kho video' in h and 'Video hiệu quả nên tăng cường' in h and 'Video không hiệu quả' in h,'optimization tab (good / bad videos, distribution)')
+open('/tmp/ins.html','w').write(h)
 ok('data-confirm=' in h and 'NGÂN SÁCH NGÀY' in h,'money changes ask for confirmation')
 ok('Kết nối lại' not in h,'no reconnect banner when write scope works')
 r,u=post('?p=tiktok-ads-video',{'campaign_id':C1,'c':C1,'action':'REMOVE','item[]':'7400000000000000001|P1,P2'},h)
