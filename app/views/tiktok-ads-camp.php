@@ -89,7 +89,8 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
                     <button class="btn-ghost sm" type="submit"><?= icon('refresh', 'ico sm') ?> Lấy số mới nhất</button>
                 </form>
             </div>
-            <small class="muted">Chi phí, doanh thu theo <?= $cd['hourly'] ? 'giờ' : 'ngày' ?>: tự cập nhật mỗi 10 phút. Sản phẩm, video: lấy từ TikTok <?= e($ago(max($cd['productsAt'], $cd['videosAt']))) ?> (tự lấy lại sau 20 phút). TikTok cập nhật số chậm khoảng 1–3 giờ.</small>
+            <small class="muted">Chi phí, doanh thu theo <?= $cd['hourly'] ? 'giờ' : 'ngày' ?>: tự cập nhật mỗi 10 phút. Sản phẩm, video: lấy từ TikTok <?= e($ago(max($cd['productsAt'], $cd['videosAt']))) ?> (tự lấy lại nền sau 10 phút). TikTok cập nhật số chậm khoảng 1–3 giờ.</small>
+            <?php if (!empty($cd['updating'])): ?><small class="tta-upd" data-tta-updating="<?= !empty($cd['pending']) ? 'pending' : 'stale' ?>"><span class="tta-dot"></span> Đang lấy số mới từ TikTok…</small><?php endif; ?>
         </section>
 
         <?php
@@ -163,7 +164,7 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
             </section>
         </div>
 
-        <?php $vids = $cd['videos']; $byS = $vc['by']; $exN = $byS['EXCLUDED'] ?? 0; ?>
+        <?php $vc = $cd['vcount']; ?>
         <section class="panel tta-panel">
             <nav class="tta-tabs" data-tta-tabs>
                 <button type="button" class="on" data-tab="vid"><?= icon('video', 'ico sm') ?> Video <b><?= num($vc['total']) ?></b></button>
@@ -171,89 +172,8 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
                 <button type="button" data-tab="hist"><?= icon('clock', 'ico sm') ?> Lịch sử sửa <b><?= num(count($cd['history'])) ?></b></button>
             </nav>
 
-            <div data-tab-pane="vid" data-tta-table="vid" data-page-size="20" data-unit="video">
-                <?php if ($cd['videosError']): ?><div class="alert warn"><?= e($cd['videosError']) ?></div><?php endif; ?>
-                <?php if ($c['type'] === 'LIVE_GMV_MAX'): ?>
-                    <p class="muted">Chiến dịch LIVE không có danh sách video sản phẩm. Xem số theo phiên live trong TikTok Ads Manager.</p>
-                <?php else: ?>
-                <?= $canEdit ? '<form method="post" action="' . e(url('tiktok-ads-video')) . '" data-video-form>' . $hidden('<input type="hidden" name="action" value="REMOVE">') : '<div>' ?>
-                    <header class="tta-head">
-                        <div class="tta-chips" data-tta-chips>
-                            <button type="button" class="on" data-f="all">Tất cả <?= num($vc['total']) ?></button>
-                            <button type="button" data-f="on">Đang chạy <?= num($vc['active']) ?></button>
-                            <button type="button" data-f="off">Không chạy <?= num($vc['total'] - $vc['active'] - $exN) ?></button>
-                            <?php if ($exN): ?><button type="button" data-f="ex">Đã loại <?= num($exN) ?></button><?php endif; ?>
-                        </div>
-                        <div class="tta-tools">
-                            <input type="search" class="tta-q" data-tta-q placeholder="Tìm tiêu đề, tài khoản, mã video…">
-                            <?php if ($canEdit): ?>
-                                <button class="btn-ghost sm" type="submit" name="action" value="REMOVE" data-bulk data-confirm="Loại {n} video đã chọn khỏi chiến dịch? TikTok sẽ không dùng các video này để chạy quảng cáo nữa (thêm lại được)."><?= icon('minus', 'ico sm') ?> Loại video đã chọn</button>
-                                <button class="btn-ghost sm" type="submit" name="action" value="ADD" data-bulk data-confirm="Thêm lại {n} video đã chọn vào chiến dịch?"><?= icon('plus', 'ico sm') ?> Thêm lại</button>
-                            <?php endif; ?>
-                        </div>
-                    </header>
-                    <?php if (($vc['shown'] ?? $vc['total']) < $vc['total']): ?>
-                        <p class="muted tta-note">Chiến dịch có <?= num($vc['total']) ?> video. Bảng đang hiện <?= num($vc['shown']) ?> video chi tiêu nhiều nhất trong khoảng ngày đã chọn (để trang mở nhanh); số đếm ở trên là tổng thật từ TikTok.</p>
-                    <?php endif; ?>
-                    <div class="tta-wrap">
-                        <table class="tbl tta-tbl tta-vid">
-                            <thead><tr>
-                                <?php if ($canEdit): ?><th class="tta-ck"><input type="checkbox" data-check-all aria-label="Chọn tất cả"></th><?php endif; ?>
-                                <th data-sort="s">Video</th>
-                                <th data-sort="s">Trạng thái</th>
-                                <th class="num" data-sort="n">Chi phí<small>/đơn</small></th>
-                                <th class="num" data-sort="n">Doanh thu gộp<small>đơn</small></th>
-                                <th class="num" data-sort="n">ROI</th>
-                                <th class="num" data-sort="n">Hiển thị SP<small>click · CTR</small></th>
-                                <th class="num" data-sort="n">Chuyển đổi<small>đơn ÷ click</small></th>
-                                <th class="num" data-sort="n">Xem 2s / 6s<small>tỉ lệ</small></th>
-                                <th class="num" data-sort="n">Xem hết<small>25% · 50%</small></th>
-                                <?php if ($canEdit): ?><th></th><?php endif; ?>
-                            </tr></thead>
-                            <tbody>
-                            <?php foreach ($vids as $x):
-                                [$sl, $st, $act] = TikTokAds::VIDEO_STATUS[$x['status']] ?? [$x['status'] ?: '—', 'info', false];
-                                $grp = $x['status'] === 'EXCLUDED' ? 'ex' : ($act ? 'on' : 'off');
-                                $title = $x['title'] !== '' ? $x['title'] : 'Video #' . substr($x['id'], -6);
-                                $val = $x['id'] . '|' . implode(',', $x['spu']); ?>
-                                <tr data-f="<?= $grp ?>" data-q="<?= e(mb_strtolower($title . ' ' . $x['account'] . ' ' . $x['id'] . ' ' . $sl)) ?>">
-                                    <?php if ($canEdit): ?><td class="tta-ck"><input type="checkbox" name="item[]" value="<?= e($val) ?>" aria-label="Chọn video"></td><?php endif; ?>
-                                    <td class="tta-name" data-v="<?= e($title) ?>">
-                                        <div class="tta-vt">
-                                            <?php if ($x['avatar'] !== ''): ?><img src="<?= e($x['avatar']) ?>" alt="" loading="lazy" referrerpolicy="no-referrer"><?php else: ?><span class="tta-av"><?= icon('video', 'ico sm') ?></span><?php endif; ?>
-                                            <div>
-                                                <a class="tta-clip" href="https://www.tiktok.com/@/video/<?= e($x['id']) ?>" target="_blank" rel="noopener" title="Mở video trên TikTok"><?= e($title) ?></a>
-                                                <small class="muted"><?= $x['account'] !== '' ? '@' . e($x['account']) . ' · ' : '' ?>#<?= e($x['id']) ?></small>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td data-l="Trạng thái" data-v="<?= e($sl) ?>"><span class="pill <?= $st ?>"><?= e($sl) ?></span></td>
-                                    <td class="num" data-l="Chi phí" data-v="<?= $x['cost'] ?>"><b><?= $money($x['cost']) ?></b><small><?= $x['cpo'] !== null ? $money($x['cpo']) . '/đơn' : '—' ?></small></td>
-                                    <td class="num" data-l="Doanh thu gộp" data-v="<?= $x['rev'] ?>"><?= $money($x['rev']) ?><small><?= num($x['orders']) ?> đơn</small></td>
-                                    <td class="num" data-l="ROI" data-v="<?= (float) ($x['roi'] ?? 0) ?>"><b class="gold-t"><?= $r2($x['roi']) ?></b></td>
-                                    <td class="num" data-l="Hiển thị SP" data-v="<?= $x['impr'] ?>"><?= num($x['impr']) ?><small><?= num($x['clicks']) ?> click · <?= $pc($x['ctr']) ?></small></td>
-                                    <td class="num" data-l="Chuyển đổi" data-v="<?= $x['ad_conversion_rate'] ?>"><?= $pc($x['ad_conversion_rate']) ?></td>
-                                    <td class="num" data-l="Xem 2s / 6s" data-v="<?= $x['ad_video_view_rate_2s'] ?>"><?= $pc($x['ad_video_view_rate_2s']) ?><small><?= $pc($x['ad_video_view_rate_6s']) ?></small></td>
-                                    <td class="num" data-l="Xem hết" data-v="<?= $x['ad_video_view_rate_p100'] ?>"><?= $pc($x['ad_video_view_rate_p100']) ?><small><?= $pc($x['ad_video_view_rate_p25']) ?> · <?= $pc($x['ad_video_view_rate_p50']) ?></small></td>
-                                    <?php if ($canEdit): ?>
-                                        <td class="tta-act">
-                                            <?php if ($x['status'] === 'EXCLUDED'): ?>
-                                                <button class="linkbtn" type="button" data-one="<?= e($val) ?>" data-act="ADD" data-confirm="Thêm lại video này vào chiến dịch?">Thêm lại</button>
-                                            <?php elseif (!in_array($x['status'], ['UNAVAILABLE', 'REJECTED'], true)): ?>
-                                                <button class="linkbtn" type="button" data-one="<?= e($val) ?>" data-act="REMOVE" data-confirm="Loại video &quot;<?= e(mb_strimwidth($title, 0, 60, '…')) ?>&quot; khỏi chiến dịch? TikTok sẽ ngừng dùng video này để chạy quảng cáo (thêm lại được).">Loại khỏi QC</button>
-                                            <?php endif; ?>
-                                        </td>
-                                    <?php endif; ?>
-                                </tr>
-                            <?php endforeach; ?>
-                            <?php if (!$vids): ?><tr><td colspan="11" class="tta-empty"><?= $cd['videosError'] ? 'Chưa lấy được danh sách video.' : 'Chưa có video nào trong khoảng ngày này.' ?></td></tr><?php endif; ?>
-                            <tr class="tta-none" hidden><td colspan="11" class="tta-empty">Không có video nào khớp bộ lọc.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="tta-foot"><small class="muted">Số theo video gồm cả đơn tự nhiên từ video đang chạy QC (cách TikTok tính GMV Max). Loại / thêm lại video: TikTok cập nhật trạng thái sau ~20 phút.</small><nav class="tta-pager" data-tta-pager hidden></nav></div>
-                <?= $canEdit ? '</form>' : '</div>' ?>
-                <?php endif; ?>
+            <div data-tab-pane="vid">
+                <?= view('_tta-videos', ['cd' => $cd, 'canEdit' => $canEdit, 'from' => $from, 'to' => $to]) ?>
             </div>
 
             <div data-tab-pane="prod" data-tta-table="prod" data-page-size="20" data-unit="sản phẩm" hidden>

@@ -259,8 +259,8 @@ TIKTOK_ADS_SECRET=</pre></li>
                                 <?php endif; ?>
                             </td>
                             <td class="num" data-l="Ngân sách · ROI mục tiêu" data-v="<?= (float) ($c['budget'] ?? 0) ?>">
-                                <span class="tta-ed"><?= $money($c['budget']) ?><?= $canEdit ? $edit($c, 'budget', 'Ngân sách ngày (đ)', $c['budget'] !== null ? num(round($c['budget'])) : '', 'numeric', $left) : '' ?></span>
-                                <span class="tta-ed sub">ROI <?= $r2($c['roas_bid']) ?><?= $canEdit ? $edit($c, 'roas_bid', 'ROI mục tiêu', $c['roas_bid'] !== null ? num($c['roas_bid'], 2) : '', 'decimal', $left) : '' ?></span>
+                                <span class="tta-ed"><?= $money($c['budget']) ?><?= $canEdit && !$idle ? $edit($c, 'budget', 'Ngân sách ngày (đ)', $c['budget'] !== null ? num(round($c['budget'])) : '', 'numeric', $left) : '' ?></span>
+                                <span class="tta-ed sub">ROI <?= $r2($c['roas_bid']) ?><?= $canEdit && !$idle ? $edit($c, 'roas_bid', 'ROI mục tiêu', $c['roas_bid'] !== null ? num($c['roas_bid'], 2) : '', 'decimal', $left) : '' ?></span>
                             </td>
                             <td class="num" data-l="Chi QC" data-v="<?= $c['cost'] ?>"><b><?= $money($c['cost']) ?></b><small><?= $pct($c['cost'], $c['payout']) ?></small></td>
                             <td class="num" data-l="TikTok báo" data-v="<?= $c['tt_rev'] ?>"><?= $money($c['tt_rev']) ?><small><?= num($c['tt_orders']) ?> đơn · ROI <b class="gold-t"><?= $r2($c['roi_tt']) ?></b></small></td>

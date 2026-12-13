@@ -405,14 +405,18 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 flash('tiktok-ads', 'ok|' . TikTokAds::updateVideos($cid, (string) ($_POST['action'] ?? ''), array_slice($items, 0, 2000, true)));
                 break;
             case 'tiktok-ads-refresh':
-                set_time_limit(90);
-                TikTokAds::$timeout = 15;
                 $cid = preg_replace('/\D/', '', (string) ($_POST['c'] ?? ''));
                 $f = (string) ($_POST['from'] ?? date('Y-m-d'));
                 $t = (string) ($_POST['to'] ?? date('Y-m-d'));
-                $dd = TikTokAds::campaignDetail($cid, $f, $t, true);
-                $e2 = $dd['videosError'] ?? $dd['productsError'];
-                flash('tiktok-ads', $e2 ? 'bad|' . $e2 : 'ok|Đã lấy số mới nhất từ TikTok.');
+                if (function_exists('fastcgi_finish_request')) {
+                    TikTokAds::expire($cid, $f, $t); // trang mở lại ngay, số mới lấy nền rồi tự hiện
+                    flash('tiktok-ads', 'ok|Đang lấy số mới nhất từ TikTok, trang tự cập nhật sau vài giây.');
+                } else {
+                    set_time_limit(90);
+                    $dd = TikTokAds::campaignDetail($cid, $f, $t, true);
+                    $e2 = $dd['videosError'] ?? $dd['productsError'];
+                    flash('tiktok-ads', $e2 ? 'bad|' . $e2 : 'ok|Đã lấy số mới nhất từ TikTok.');
+                }
                 break;
             case 'tiktok-ads-group':
                 if (!Perm::isManager() && !Perm::can('tmdt')) {
@@ -513,6 +517,8 @@ if ($page === 'tiktok-ads') {
             // Đọc TikTok có thể mất vài giây: nhả khoá phiên để các trang CRM khác của người dùng không bị treo theo,
             // và mỗi lần gọi TikTok tối đa 15 giây.
             session_write_close();
+            // Trang chỉ đọc số đã lưu trong DB (rất nhanh); thiếu / cũ thì lấy TikTok chạy nền sau khi trả trang.
+            TikTokAds::$background = function_exists('fastcgi_finish_request');
             TikTokAds::$timeout = 15;
             @set_time_limit(90);
             try {
@@ -521,8 +527,20 @@ if ($page === 'tiktok-ads') {
                 $data['error'] = $e->getMessage();
                 $data['cd'] = null;
             }
-            $content = view('tiktok-ads-camp', $shared + $data);
-            echo view('layout', $shared + ['title' => ($data['cd']['c']['name'] ?? 'Chiến dịch') . ' · Quảng cáo TikTok', 'active' => 'tiktok-ads', 'content' => $content, 'bodyClass' => 'is-module is-dash']);
+            if (($_GET['frag'] ?? '') === 'vid' && $data['cd']) { // lọc / tìm / sắp xếp / sang trang video: chỉ trả bảng
+                echo view('_tta-videos', $shared + $data);
+            } else {
+                $content = view('tiktok-ads-camp', $shared + $data);
+                echo view('layout', $shared + ['title' => ($data['cd']['c']['name'] ?? 'Chiến dịch') . ' · Quảng cáo TikTok', 'active' => 'tiktok-ads', 'content' => $content, 'bodyClass' => 'is-module is-dash']);
+            }
+            TikTokAds::$background = false;
+            if (TikTokAds::queued()) {
+                @fastcgi_finish_request();
+                ignore_user_abort(true);
+                @set_time_limit(200);
+                TikTokAds::$timeout = 40;
+                TikTokAds::runQueue(150);
+            }
             exit;
         }
         $data['d'] = TikTokAds::dashboard($from, $to);
