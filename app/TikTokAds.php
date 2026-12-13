@@ -422,7 +422,9 @@ final class TikTokAds
                     try {
                         $rows = self::report($advertiserId, $token, $storeIds, ['item_group_id', 'stat_time_day'], $from, date('Y-m-d'), [], ['campaign_ids' => [(string) $cid]]);
                     } catch (TikTokAdsError $e) { // 1 chiến dịch lỗi không làm hỏng các chiến dịch khác
-                        $spuErr[] = $e->getMessage();
+                        if (!$e instanceof TikTokAdsRateLimit) { // gọi quá dày: lần sau tự lấy, không báo lỗi
+                            $spuErr[] = $e->getMessage();
+                        }
                         continue;
                     }
                     $items = [];
