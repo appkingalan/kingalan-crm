@@ -13,7 +13,7 @@ return [
     ],
     'ka-ai' => [
         'title' => 'AI AGENT KA', 'icon' => 'brain', 'type' => 'ai',
-        'desc'  => '11 AI Agent làm việc bằng số liệu thật: báo cáo CEO, đối thủ, giá & khuyến mãi, quảng cáo, trả lời khách, khách cũ, đánh giá, nội dung SEO, livestream & KOC, tồn kho.',
+        'desc'  => '12 AI Agent tự chạy theo chuỗi mỗi sáng, tự lấy dữ liệu CRM + sàn + Google, chốt kết luận cho CEO: báo cáo CEO, đối thủ, giá & khuyến mãi, quảng cáo, trả lời khách, khách cũ, đánh giá, nội dung SEO, livestream & KOC, tồn kho.',
     ],
     'chat' => [
         'title' => 'Chat & Giao tiếp', 'icon' => 'chat', 'type' => 'chat',

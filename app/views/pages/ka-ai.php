@@ -31,14 +31,45 @@ if (Records::ready()) {
     } catch (Throwable) {
     }
 }
+$chain = [];
+$final = null;
+if (Records::ready() && Perm::isManager()) {
+    try {
+        $chain = Agents::chainStatus();
+        $final = Agents::lastOutput('tong-hop', PHP_INT_MAX, 3);
+    } catch (Throwable) {
+    }
+}
 $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_products WHERE status IS NULL OR status <> 'Ngừng' ORDER BY brand, name LIMIT 300") : [];
 ?>
 <div class="dash">
     <section class="panel agents-head">
         <div><h1 style="margin:0;font-size:22px"><?= icon('brain') ?> AI AGENT KA</h1>
-            <p class="muted" style="margin:4px 0 0">Đội 11 AI Agent làm việc bằng số liệu thật của CRM và Kho tri thức, đúng quyền của từng người. <?= $ready ? 'Đã kết nối mô hình AI.' : 'Chưa có khoá AI: Báo cáo sáng và Dự báo tồn kho vẫn chạy; các agent khác cần ANTHROPIC_API_KEY trong .env.' ?></p></div>
+            <p class="muted" style="margin:4px 0 0">Đội <?= count(Agents::LIST) ?> AI Agent TỰ CHẠY mỗi sáng từ 8:00, tự lấy dữ liệu từ CRM, sàn TMĐT, mạng xã hội và Google; agent sau đọc kết quả agent trước, cuối cùng chốt Kết luận cho CEO. <?= $ready ? 'Đã kết nối mô hình AI.' : 'Chưa có khoá AI: Báo cáo sáng, Dự báo tồn kho và Kết luận (bản ghép số liệu) vẫn chạy; các agent khác cần ANTHROPIC_API_KEY trong .env.' ?></p></div>
     </section>
     <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+
+    <?php if ($chain): ?>
+        <section class="panel agent-chain">
+            <?= ph('brain', 'Kết luận cho CEO', $final ? '<a class="more" href="' . e(url('ka-ai', ['run' => $final['id']])) . '">' . e(date('H:i d/m', strtotime($final['created_at']))) . '</a>' : '') ?>
+            <div class="chain-steps">
+                <?php foreach ($chain as $k => [$doneNow, $last]): $stt = $last['status'] ?? ''; $cls = $stt === 'running' ? 'info' : ($doneNow && $stt === 'done' ? 'ok' : ($doneNow && $stt === 'error' ? 'bad' : (Agents::needsKey($k) && !$ready ? 'off' : 'wait'))); ?>
+                    <a class="chain-step <?= $cls ?>" href="<?= e($last ? url('ka-ai', ['run' => $last['id']]) : url('ka-ai', ['agent' => $k]) . '#agent-form') ?>" title="<?= e(Agents::AUTO[$k][2]) ?>"><?= icon(Agents::LIST[$k][1], 'ico sm') ?> <?= e(Agents::name($k)) ?>
+                        <small><?= ['ok' => 'Xong', 'info' => 'Đang chạy', 'bad' => 'Lỗi', 'off' => 'Cần khoá AI', 'wait' => 'Chờ lượt'][$cls] ?></small></a>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($final): ?>
+                <pre class="agent-out" style="max-height:420px"><?= e((string) $final['output']) ?></pre>
+            <?php else: ?>
+                <p class="muted">Chưa có kết luận. Chuỗi tự chạy mỗi sáng từ 8:00 (mỗi 10 phút một agent), Kết luận cho CEO chạy sau cùng.</p>
+            <?php endif; ?>
+            <?php if (Perm::isAdmin()): ?>
+                <form method="post" action="<?= e(url('agent-chuoi')) ?>" style="margin-top:10px"><?= csrf_field() ?>
+                    <button class="btn-ghost sm" type="submit"><?= icon('refresh', 'ico sm') ?> Chạy lại cả chuỗi ngay</button>
+                    <small class="muted"> Mỗi lượt cron (10 phút) một agent, theo thứ tự trên.</small></form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <?php if ($run): $done = $run['status'] !== 'running'; ?>
         <section class="panel agent-run" id="agent-run">
@@ -66,7 +97,8 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                 <p class="muted"><?= icon('lock', 'ico sm') ?> Tài khoản chưa được dùng agent này (số liệu doanh số, quảng cáo, giá vốn chỉ CEO và quản lý).</p>
             <?php elseif ($agentKey === 'cskh'): ?>
                 <p>Mở <a href="<?= e(url('tin-nhan-kh')) ?>">Tin nhắn khách hàng</a>, chọn hội thoại rồi bấm <b>AI soạn</b> cạnh nút Gửi: agent đọc hội thoại, bảng giá thật và chính sách để soạn câu trả lời (tư vấn, báo giá, chốt đơn, xin SĐT / địa chỉ). Anh/chị xem lại rồi bấm Gửi.</p>
-                <p class="muted">Tự trả lời 24/7 không cần người duyệt sẽ bật ở giai đoạn sau, khi Facebook duyệt quyền nhắn tin và TikTok duyệt quyền Customer Service.</p>
+                <p>Tự động: cứ 10 phút agent đọc các tin khách nhắn chưa được trả lời (24 giờ qua) và <b>soạn sẵn</b> câu trả lời; mở hội thoại là thấy bản nháp trong ô trả lời.</p>
+                <p class="muted">Tự GỬI 24/7 không cần người duyệt sẽ bật ở giai đoạn sau, khi Facebook duyệt quyền nhắn tin và TikTok duyệt quyền Customer Service.</p>
             <?php else: ?>
                 <form class="form agent-form" method="post" action="<?= e(url('agent-chay')) ?>">
                     <?= csrf_field() ?><input type="hidden" name="agent" value="<?= e($agentKey) ?>">
@@ -85,8 +117,8 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                     <?php endforeach; ?>
                     <?php if (Agents::needsKey($agentKey) && !$ready): ?><p class="muted"><?= icon('lock', 'ico sm') ?> Cần khoá AI: <?= e((string) Ai::problem()) ?></p><?php endif; ?>
                     <div><button class="btn-gold" type="submit"<?= Agents::needsKey($agentKey) && !$ready ? ' disabled' : '' ?>><?= icon('sparkles', 'ico sm') ?> Chạy agent</button>
-                        <?php if ($agentKey === 'bao-cao'): ?><small class="muted"> Tự chạy mỗi sáng 8:00 và gửi thông báo cho CEO.</small><?php endif; ?>
-                        <?php if ($agentKey === 'doi-thu'): ?><small class="muted"> Danh sách được lưu; mỗi sáng agent tự quét lại và báo khi có biến động.</small><?php endif; ?></div>
+                        <?php if (isset(Agents::AUTO[$agentKey])): ?><small class="muted"> <?= e(Agents::AUTO[$agentKey][2]) ?>, không cần nhập gì. Các ô để trống thì agent tự tìm dữ liệu.</small><?php endif; ?>
+                        <?php if ($agentKey === 'doi-thu'): ?><small class="muted"> Danh sách được lưu cho lần quét tự động.</small><?php endif; ?></div>
                 </form>
             <?php endif; ?>
         </section>
@@ -101,6 +133,7 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                     <span class="agent-ic"><?= icon($ic) ?></span>
                     <b><?= e($n) ?></b>
                     <small><?= e($d) ?></small>
+                    <?php if (isset(Agents::AUTO[$k]) || $k === 'cskh'): ?><small class="agent-auto"><?= icon('clock', 'ico sm') ?> <?= e($k === 'cskh' ? 'Tự soạn sẵn trả lời mỗi 10 phút' : Agents::AUTO[$k][2]) ?></small><?php endif; ?>
                     <em class="pill <?= !$ok ? 'gray' : (Agents::needsKey($k) && !$ready ? 'gold' : 'green') ?>"><?= !$ok ? 'Chỉ CEO / quản lý' : (Agents::needsKey($k) && !$ready ? 'Cần khoá AI' : 'Sẵn sàng') ?></em>
                 </a>
             <?php endforeach; ?>

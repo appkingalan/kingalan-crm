@@ -207,10 +207,11 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                         <?php endforeach; ?>
                         <?php if (!$msgs): ?><p class="muted" style="text-align:center">Chưa tải tin nhắn của hội thoại này. Bấm "Tải tin mới / cũ hơn".</p><?php endif; ?>
                     </div>
-                    <?php if ((int) $cur['can_reply']): ?>
-                        <form method="post" action="<?= e(url('cs-gui')) ?>" style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line-soft)">
+                    <?php if ((int) $cur['can_reply']): $aiDraft = (int) $cur['last_from_buyer'] && Agents::can('cskh') ? Agents::savedDraft($tab, (string) $cur['account'], (string) $cur['id'], (int) $cur['last_time']) : null; ?>
+                        <?php if ($aiDraft): ?><p class="muted" style="margin:0;padding:8px 16px 0;border-top:1px solid var(--line-soft)"><?= icon('sparkles', 'ico sm') ?> AI AGENT KA đã soạn sẵn câu trả lời bên dưới. Anh/chị xem lại, sửa nếu cần rồi bấm Gửi.</p><?php endif; ?>
+                        <form method="post" action="<?= e(url('cs-gui')) ?>" style="display:flex;gap:8px;padding:12px 16px;<?= $aiDraft ? '' : 'border-top:1px solid var(--line-soft)' ?>">
                             <?= csrf_field() . $hidden ?>
-                            <textarea name="text" rows="2" maxlength="2000" required placeholder="Trả lời <?= e($cur['buyer_name'] ?: 'khách') ?>... (gửi thẳng qua <?= e(CsInbox::PLATFORMS[$tab]) ?>)" style="flex:1;resize:vertical;min-height:44px"></textarea>
+                            <textarea name="text" rows="<?= $aiDraft ? 4 : 2 ?>" maxlength="2000" required placeholder="Trả lời <?= e($cur['buyer_name'] ?: 'khách') ?>... (gửi thẳng qua <?= e(CsInbox::PLATFORMS[$tab]) ?>)" style="flex:1;resize:vertical;min-height:44px"><?= e((string) $aiDraft) ?></textarea>
                             <div style="display:flex;flex-direction:column;gap:6px">
                                 <?php if (Agents::can('cskh')): ?><button class="btn-ghost sm" type="button" data-agent-draft="<?= e(url('agent-cskh')) ?>" title="AI AGENT KA soạn câu trả lời: tư vấn, báo giá, chốt đơn, xin SĐT / địa chỉ. Anh/chị xem lại rồi bấm Gửi."><?= icon('sparkles', 'ico sm') ?> AI soạn</button><?php endif; ?>
                                 <button class="btn-gold" type="submit"><?= icon('send', 'ico sm') ?> Gửi</button>
