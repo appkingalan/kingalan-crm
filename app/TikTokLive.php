@@ -161,4 +161,32 @@ final class TikTokLive
         $st->execute([time() - $days * 86400]);
         return $st->fetchAll();
     }
+    /**
+     * Tổng hợp phiên LIVE trong khoảng ngày [from, to] (giờ VN) theo từng tài khoản TikTok, kèm tình trạng đồng bộ.
+     * Kênh chính = tài khoản có GMV LIVE lớn nhất trong kỳ.
+     */
+    public static function summary(string $from, string $to): array
+    {
+        $out = ['phien' => 0, 'gmv' => 0.0, 'gmv_24h' => 0.0, 'don' => 0, 'san_pham' => 0, 'khach' => 0, 'nguoi_xem' => 0, 'kenh' => [], 'state' => self::state()];
+        if (!TikTokShop::configured()) {
+            return $out;
+        }
+        $st = self::db()->prepare('SELECT username, COUNT(*) n, SUM(gmv) gmv, SUM(gmv_24h) g24, SUM(sku_orders) o, SUM(items_sold) it, SUM(customers) cu, SUM(viewers) v,
+            SUM(GREATEST(end_time - start_time, 0)) sec, MAX(start_time) last FROM tiktok_lives WHERE start_time >= ? AND start_time < ? GROUP BY username ORDER BY SUM(gmv) DESC');
+        $st->execute([strtotime($from . ' 00:00:00'), strtotime($to . ' 00:00:00 +1 day')]);
+        foreach ($st->fetchAll() as $r) {
+            $k = ['tai_khoan' => (string) $r['username'] !== '' ? '@' . $r['username'] : '(không rõ tài khoản)', 'phien' => (int) $r['n'], 'gmv' => round((float) $r['gmv']),
+                'gmv_24h' => round((float) $r['g24']), 'don' => (int) $r['o'], 'san_pham' => (int) $r['it'], 'khach' => (int) $r['cu'], 'nguoi_xem' => (int) $r['v'],
+                'gio_live' => round((int) $r['sec'] / 3600, 1), 'phien_gan_nhat' => date('d/m H:i', (int) $r['last'])];
+            $out['kenh'][] = $k;
+            $out['phien'] += $k['phien'];
+            $out['gmv'] += $k['gmv'];
+            $out['gmv_24h'] += $k['gmv_24h'];
+            $out['don'] += $k['don'];
+            $out['san_pham'] += $k['san_pham'];
+            $out['khach'] += $k['khach'];
+            $out['nguoi_xem'] += $k['nguoi_xem'];
+        }
+        return $out;
+    }
 }

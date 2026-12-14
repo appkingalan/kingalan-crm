@@ -20,8 +20,9 @@ final class AiOffline
         self::$used = [];
         $n = self::plain($q);
         try {
-            foreach (['approvals', 'calendar', 'myTasks', 'topProducts', 'kol', 'inbox', 'sales', 'stock', 'docs', 'entity', 'knowledge'] as $fn) {
+            foreach (['approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock', 'docs', 'entity', 'knowledge'] as $fn) {
                 $r = self::$fn($n, $q);
+                self::$used = array_values(array_unique(self::$used));
                 if ($r !== null) {
                     return $r;
                 }
@@ -119,6 +120,25 @@ final class AiOffline
         return null;
     }
 
+    /**
+     * Các kỳ trong một câu hỏi, theo thứ tự nhắc tới, VD "tháng trước tổng bao nhiêu và hôm nay bao nhiêu" => [tháng trước, hôm nay].
+     * @return array<int, array{0:string,1:string,2:string}>
+     */
+    public static function periods(string $n): array
+    {
+        $out = [];
+        foreach (preg_split('/\s*(?:,|;|\bva\b|\bcon\b|\bvoi\b|\bso voi\b|\bso\b)\s*/', $n) ?: [] as $part) {
+            $p = $part !== '' ? self::period($part) : null;
+            if ($p !== null && !in_array($p, $out, true)) {
+                $out[] = $p;
+            }
+        }
+        if (!$out && ($p = self::period($n)) !== null) {
+            $out[] = $p;
+        }
+        return array_slice($out, 0, 4);
+    }
+
     private static function words(string $n): array
     {
         $w = preg_split('/[^a-z0-9]+/', $n, -1, PREG_SPLIT_NO_EMPTY);
@@ -204,6 +224,69 @@ final class AiOffline
             . "\nTổng " . num($r['so_sku_co_ban']) . ' SKU có bán, doanh thu ' . vnd($r['tong_doanh_thu']) . '.';
     }
 
+    private static function live(string $n): ?string
+    {
+        if (!preg_match('/\blive\b|livestream|phat truc tiep/', $n) || preg_match('/kich ban|lich live|tuyen|luong|team live|setup|nhan su|ca live nao|khung gio/', $n)
+            || !preg_match('/doanh thu|doanh so|\bgmv\b|ban duoc|bao nhieu|\bdon\b|tien|nguoi xem|ket qua|phien|kenh|thuc nhan|ve vi/', $n)) {
+            return null;
+        }
+        $ps = self::periods($n) ?: [[date('Y-m-01'), date('Y-m-d'), 'tháng này']];
+        $parts = [];
+        foreach ($ps as $p) {
+            $r = AiTools::data('doanh_thu_live', ['tu_ngay' => $p[0], 'den_ngay' => $p[1]]);
+            $parts[] = self::liveText($r, $p);
+        }
+        self::$used[] = 'doanh_thu_live';
+        return implode("\n\n", $parts);
+    }
+
+    private static function liveText(array $r, array $p): string
+    {
+        $out = 'Doanh thu LIVE TikTok ' . self::ky($p[0], $p[1], $p[2]) . ':';
+        $s = $r['phien_live_shop'];
+        if ($s['kenh']) {
+            foreach ($s['kenh'] as $i => $k) {
+                $out .= "\n• " . ($i === 0 ? 'Kênh chính ' : 'Kênh ') . $k['tai_khoan'] . ': ' . num($k['phien']) . ' phiên, GMV ' . vnd($k['gmv']) . ', ' . num($k['don']) . ' đơn, '
+                    . num($k['san_pham']) . ' sp, ' . num($k['nguoi_xem']) . ' người xem, ' . num($k['gio_live'], 1) . ' giờ live';
+            }
+            if (count($s['kenh']) > 1) {
+                $out .= "\n• Tổng LIVE của shop: " . num($s['phien']) . ' phiên, GMV ' . vnd($s['gmv']) . ', ' . num($s['don']) . ' đơn';
+            }
+        } elseif (!empty($s['loi_dong_bo'])) {
+            $out .= "\n• Phiên LIVE của shop: CHƯA có số vì " . (preg_match('/quyền|scope/u', $s['loi_dong_bo'])
+                ? 'shop chưa cấp cho CRM quyền xem số liệu LIVE (TikTok Shop Analytics). Cần huỷ ủy quyền app CRM trong Seller Center rồi bấm "Kết nối thêm shop" để cấp lại.'
+                : mb_substr($s['loi_dong_bo'], 0, 200));
+        } else {
+            $out .= "\n• Phiên LIVE của shop: không có phiên nào trong kỳ"
+                . ($s['so_lieu_moi_nhat_den'] !== '' && $s['so_lieu_moi_nhat_den'] < $p[1] ? ' (TikTok mới có số liệu LIVE đến ' . date('d/m', strtotime($s['so_lieu_moi_nhat_den'])) . ', phiên đang/vừa live có số sau khi kết thúc)' : '') . '.';
+        }
+        $g = $r['gmv_max_live'] ?? null;
+        if (is_array($g)) {
+            $out .= "\n• QC GMV Max LIVE: chi " . vnd($g['chi_qc']) . ', TikTok báo doanh thu ' . vnd($g['doanh_thu_tiktok_bao']) . ', ' . num($g['don']) . ' đơn'
+                . ($g['roi'] !== null ? ', ROI ' . num($g['roi'], 2) : '');
+        } elseif (is_string($g)) {
+            $out .= "\n• QC GMV Max LIVE: " . $g;
+        }
+        $a = $r['kol_koc_affiliate'] ?? null;
+        if (is_array($a)) {
+            $lab = ['live' => 'qua LIVE', 'video' => 'qua video', 'the_san_pham_showcase' => 'qua thẻ sản phẩm'];
+            $bits = [];
+            foreach ($a as $k => $v) {
+                $bits[] = ($lab[$k] ?? $k) . ' ' . vnd($v['gmv']) . ' (' . num($v['don']) . ' đơn)';
+            }
+            $out .= "\n• KOL/KOC affiliate: " . implode(', ', $bits);
+        }
+        $t = $r['toan_shop_tiktok'] ?? null;
+        if (is_array($t)) {
+            $out .= "\n• Toàn shop TikTok cùng kỳ: khách trả " . vnd($t['doanh_thu_khach_tra']) . ' (' . num($t['don_hop_le']) . ' đơn), thực nhận về ví ' . vnd($t['tien_ve_vi'])
+                . ', huỷ ' . num($t['don_huy']) . ' đơn' . (isset($t['gia_tri_don_huy']) ? ' (' . vnd($t['gia_tri_don_huy']) . ')' : '');
+            if ($s['gmv'] > 0 && $t['doanh_thu_khach_tra'] > 0) {
+                $out .= "\n• LIVE của shop ≈ " . num($s['gmv'] / $t['doanh_thu_khach_tra'] * 100, 1) . '% doanh thu TikTok (GMV LIVE là số TikTok báo, chưa trừ huỷ/hoàn)';
+            }
+        }
+        return $out;
+    }
+
     private static function kol(string $n): ?string
     {
         if (!preg_match('/\bkol\b|\bkoc\b|affiliate|creator|nha sang tao|tiep thi lien ket|hoa hong/', $n)) {
@@ -238,11 +321,16 @@ final class AiOffline
     private static function sales(string $n): ?string
     {
         $isProfit = (bool) preg_match('/loi nhuan|\blai (thang|tuan|hom|nam|quy|bao|gop|rong|lo|\d)|\blai$|tien lai|lai lo|\blo lai/', $n);
-        if (!$isProfit && !preg_match('/doanh thu|doanh so|ban duoc|\bgmv\b|don hang|bao nhieu don|so don|tien ve|ve vi|chi phi quang cao|tien quang cao|\bads\b|\broas\b|ket qua ban|ban hang/', $n)) {
+        if (!$isProfit && !preg_match('/doanh thu|doanh so|ban duoc|\bgmv\b|don hang|bao nhieu don|so don|tien ve|ve vi|chi phi quang cao|tien quang cao|\bads\b|\broas\b|ket qua ban|ban hang|thuc nhan|thuc te nhan|hoan huy/', $n)) {
             return null;
         }
-        $p = self::period($n);
-        if (($p === null && !$isProfit) || ($p !== null && $p[0] === $p[1] && $p[0] === date('Y-m-d') && !$isProfit)) {
+        $ps = self::periods($n);
+        $wantsNet = (bool) preg_match('/thuc nhan|thuc te nhan|ve vi|hoan|huy|tra hang|\bphi\b/', $n);
+        if (count($ps) > 1) {
+            return implode("\n\n", array_map(static fn ($p) => self::salesPeriod($p, $isProfit), $ps));
+        }
+        $p = $ps[0] ?? null;
+        if (($p === null && !$isProfit && !$wantsNet) || ($p !== null && $p[0] === $p[1] && $p[0] === date('Y-m-d') && !$isProfit && !$wantsNet)) {
             $l = AiTools::data('ban_hang_trong_ngay', ['ngay' => date('Y-m-d')]);
             self::$used[] = 'ban_hang_trong_ngay';
             $out = 'Bán hàng trên sàn hôm nay ' . date('d/m') . ' (đến ' . date('H:i') . '): ' . vnd($l['tong']['doanh_thu']) . ', ' . num($l['tong']['don']) . ' đơn, ' . num($l['tong']['san_pham_ban']) . ' sản phẩm'
@@ -256,20 +344,25 @@ final class AiOffline
             }
             return $out . "\n(Hỏi \"doanh thu tháng này\", \"lãi tháng trước\", \"doanh thu 7 ngày qua\"... để xem kỳ khác.)";
         }
-        $p ??= [date('Y-m-01'), date('Y-m-d'), 'tháng này'];
+        return self::salesPeriod($p ?? [date('Y-m-01'), date('Y-m-d'), 'tháng này'], $isProfit);
+    }
+
+    private static function salesPeriod(array $p, bool $isProfit): string
+    {
         $r = AiTools::data('doanh_thu_san', ['tu_ngay' => $p[0], 'den_ngay' => $p[1]]);
         self::$used[] = 'doanh_thu_san';
         $out = ($isProfit ? 'Lãi & doanh thu ' : 'Doanh thu ') . self::ky($p[0], $p[1], $p[2]) . ':';
         if (!empty($r['tong_cac_san'])) {
             $t = $r['tong_cac_san'];
             $prev = $r['ky_truoc_de_so_sanh'] ?? null;
-            $out .= "\n• Tổng các sàn: " . vnd($t['doanh_thu_khach_tra']) . ' khách trả, ' . num($t['don']) . ' đơn' . ($prev ? self::pct($t['doanh_thu_khach_tra'], $prev['doanh_thu_khach_tra']) : '')
-                . "\n• Tiền về ví " . vnd($t['tien_ve_vi']) . ', quảng cáo ' . vnd($t['chi_phi_quang_cao']) . ', giá vốn ' . vnd($t['gia_von']) . "\n• Lãi: " . vnd($t['lai'])
+            $out .= "\n• Tổng doanh thu các sàn: " . vnd($t['doanh_thu_khach_tra']) . ' khách trả, ' . num($t['don']) . ' đơn' . ($prev ? self::pct($t['doanh_thu_khach_tra'], $prev['doanh_thu_khach_tra']) : '')
+                . "\n• Đơn huỷ: " . num($t['don_huy'] ?? 0) . ' đơn, trị giá ' . vnd($t['gia_tri_don_huy'] ?? 0) . ' (đã loại khỏi doanh thu)'
+                . "\n• Thực nhận (tiền về ví sau phí sàn, hoàn/trả hàng): " . vnd($t['tien_ve_vi']) . "\n• Quảng cáo " . vnd($t['chi_phi_quang_cao']) . ', giá vốn ' . vnd($t['gia_von']) . "\n• Lãi: " . vnd($t['lai'])
                 . ($prev ? ' (kỳ trước ' . self::dm(explode(' → ', $prev['ky'])[0]) . ' – ' . self::dm(explode(' → ', $prev['ky'])[1]) . ': ' . vnd($prev['doanh_thu_khach_tra']) . ', lãi ' . vnd($prev['lai']) . ')' : '');
         }
         foreach ($r['cac_san'] as $c) {
             $out .= "\n• " . $c['kenh'] . ': ' . (isset($c['doanh_thu_khach_tra'])
-                ? vnd($c['doanh_thu_khach_tra']) . ', ' . num($c['don_hop_le']) . ' đơn (huỷ ' . num($c['don_huy']) . '), về ví ' . vnd($c['tien_ve_vi']) . ', QC ' . vnd($c['chi_phi_quang_cao']) . ', lãi ' . vnd($c['lai'])
+                ? vnd($c['doanh_thu_khach_tra']) . ', ' . num($c['don_hop_le']) . ' đơn (huỷ ' . num($c['don_huy']) . (isset($c['gia_tri_don_huy']) ? ' = ' . vnd($c['gia_tri_don_huy']) : '') . '), thực nhận về ví ' . vnd($c['tien_ve_vi']) . ', QC ' . vnd($c['chi_phi_quang_cao']) . ', lãi ' . vnd($c['lai'])
                     . ($c['sku_thieu_gia_von'] ? ' (' . num($c['sku_thieu_gia_von']) . ' SKU chưa có giá vốn)' : '')
                 : $c['trang_thai']);
         }

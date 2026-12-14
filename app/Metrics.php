@@ -27,6 +27,32 @@ final class Metrics
         return $v;
     }
 
+    /** Đơn huỷ (kể cả đang huỷ) trong khoảng ngày theo từng sàn: [kênh => ['don' => n, 'gia_tri' => giá bán × SL]]. */
+    public static function cancelled(string $from, string $to): array
+    {
+        $pdo = Users::pdo();
+        $out = [];
+        foreach (self::SOURCES as $ch => [$table]) {
+            try {
+                $st = $pdo ? $pdo->prepare("SELECT items_json FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status IN ('CANCELLED','IN_CANCEL')") : null;
+                if (!$st) {
+                    continue;
+                }
+                $st->execute([strtotime($from . ' 00:00:00'), strtotime($to . ' 00:00:00 +1 day')]);
+                $n = 0;
+                $v = 0.0;
+                foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $j) {
+                    $n++;
+                    $v += self::orderValue($j);
+                }
+                $out[$ch] = ['don' => $n, 'gia_tri' => round($v)];
+            } catch (Throwable) {
+                // bảng chưa tồn tại
+            }
+        }
+        return $out;
+    }
+
     /** Đơn có doanh thu của 1 sàn từ thời điểm $fromTs: [[create_time, giá trị], ...]. Bảng chưa có => []. */
     private static function orders(string $channel, int $fromTs): array
     {
