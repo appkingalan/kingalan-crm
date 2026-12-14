@@ -149,6 +149,8 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                                 <select name="<?= e($k) ?>"><?php foreach ($hint as $v => $l): ?><option value="<?= e((string) $v) ?>"><?= e($l) ?></option><?php endforeach; ?></select>
                             <?php elseif ($type === 'textarea'): ?>
                                 <textarea name="<?= e($k) ?>" rows="<?= $k === 'danh_gia' ? 8 : 3 ?>" placeholder="<?= e($k === 'danh_sach' ? 'VD: Shop bông tẩy trang Ipek, Silcot Official, Jomi...' : (string) $hint) ?>"><?= $k === 'danh_sach' ? e((string) $hint) : '' ?></textarea>
+                            <?php elseif ($type === 'number'): ?>
+                                <input type="number" step="any" name="<?= e($k) ?>" value="<?= e((string) $hint) ?>">
                             <?php else: ?>
                                 <input type="<?= $type === 'date' ? 'date' : 'text' ?>" name="<?= e($k) ?>" <?= $type === 'date' ? 'value="' . e((string) $hint) . '"' : 'placeholder="' . e((string) $hint) . '"' ?>>
                             <?php endif; ?>

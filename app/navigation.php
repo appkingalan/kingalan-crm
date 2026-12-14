@@ -77,6 +77,11 @@ return [
                 ['label' => 'Hiệu quả quảng cáo (ROAS, CPA, CTR)', 'page' => 'bao-cao-quang-cao'],
                 ['label' => 'Đối soát sàn', 'page' => 'ql', 'q' => ['e' => 'ecom_settlements']],
             ]],
+            ['page' => 'studio-live', 'label' => 'Studio Live KA', 'icon' => 'video', 'sub' => [
+                ['label' => 'Tổng quan studio', 'page' => 'studio-live'],
+                ['label' => 'Nhật ký phiên live', 'page' => 'ql', 'q' => ['e' => 'live_sessions']],
+                ['label' => 'Phương án team live (AI)', 'page' => 'ka-ai', 'q' => ['agent' => 'team-live']],
+            ]],
             ['page' => 'thuong-hieu', 'label' => 'Thương hiệu & Sản phẩm', 'icon' => 'package', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'thuong-hieu'],
                 ['label' => 'Thương hiệu', 'page' => 'thuong-hieu', 'q' => ['tab' => 'thuong-hieu']],

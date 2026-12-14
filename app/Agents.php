@@ -23,6 +23,7 @@ final class Agents
         'khach-cu' => ['Chăm sóc khách cũ', 'users', 'Lọc khách đã mua 1–2 tháng trước (sắp dùng hết bông) và khách thân thiết, soạn tin nhắc mua lại kèm ưu đãi.', 'Khách hàng'],
         'danh-gia' => ['Đánh giá & phản hồi', 'star', 'Đọc đánh giá trên sàn, tổng hợp khách khen / chê gì, soạn câu trả lời cho từng đánh giá.', 'Khách hàng'],
         'noi-dung' => ['Nội dung & SEO', 'file', 'Viết bài Facebook, mô tả sản phẩm, tiêu đề chuẩn SEO cho Shopee / TikTok Shop / Lazada từ thông tin sản phẩm thật.', 'Marketing'],
+        'team-live' => ['Setup team Live', 'users', 'Chọn khung giờ vàng từ đơn thật theo giờ, xếp ca live (3 ca × 4 tiếng, ca đêm ngày sale), số host / tương tác (2 tương tác giờ hot), chia quỹ lương và KPI từng vị trí. Chỉnh thông số rồi chạy lại.', 'Marketing'],
         'live-koc' => ['Livestream & KOC', 'video', 'Viết kịch bản livestream bán hàng, soạn tin nhắn mời KOC / affiliate review sản phẩm.', 'Marketing'],
         'ton-kho' => ['Dự báo tồn kho', 'package', 'Tính tốc độ bán từng SKU, cảnh báo sắp hết hàng trước các mùa sale lớn (ngày đôi, 11.11, 12.12, Tết).', 'Vận hành'],
     ];
@@ -86,9 +87,22 @@ final class Agents
             'noi-dung' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn SP bán chạy / sắp ra mắt)', ''], ['loai', 'select', 'Loại nội dung', self::CONTENT_TYPES], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: dịp Tết, nhấn mạnh combo 2 hộp']],
             'live-koc' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn)', ''], ['loai', 'select', 'Cần soạn', ['live' => 'Kịch bản livestream 60 phút', 'koc' => 'Tin nhắn mời KOC / affiliate', 'ca-hai' => 'Cả hai']], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: live tối thứ 6, có flash sale 20h']],
             'tang-truong' => [['ghi_chu', 'textarea', 'Bối cảnh / mục tiêu thêm (để trống: agent tự phân tích)', 'VD: tháng 1 muốn ra mắt bông tẩy trang 200 miếng, giữ lãi ≥ 25%']],
+            'team-live' => self::liveFields(),
             'ton-kho', 'tong-hop' => [],
             default => [],
         };
+    }
+
+    /** Thông số Setup team Live (giá trị lưu lần trước). */
+    private static function liveFields(): array
+    {
+        $c = LiveTeam::cfg();
+        return [['so_ca', 'number', 'Số ca live / ngày', $c['so_ca']], ['gio_moi_ca', 'number', 'Số tiếng mỗi ca', $c['gio_moi_ca']],
+            ['quy_luong', 'number', 'Quỹ lương team / tháng (đ)', $c['quy_luong']], ['luong_lead', 'number', 'Lương leader (đ)', $c['luong_lead']],
+            ['tuong_tac_gio_hot', 'number', 'Số bạn tương tác giờ hot', $c['tuong_tac_gio_hot']], ['dem_sale_thang', 'number', 'Số đêm sale / tháng (ca 23h–2h)', $c['dem_sale_thang']],
+            ['phu_cap_dem_sale', 'number', 'Phụ cấp ca đêm sale / người (đ)', $c['phu_cap_dem_sale']], ['luong_toi_thieu', 'number', 'Lương tối thiểu vùng (đ)', $c['luong_toi_thieu']],
+            ['ca_som_nhat', 'number', 'Ca sớm nhất bắt đầu lúc (giờ)', $c['ca_som_nhat']], ['ty_le_kpi', 'number', 'Phần lương theo KPI (%)', $c['ty_le_kpi']],
+            ['ghi_chu', 'textarea', 'Ghi chú thêm cho AI (tuỳ chọn)', 'VD: phòng live chỉ có 1 bộ máy, ưu tiên host nữ biết makeup']];
     }
 
     public static function name(string $key): string
@@ -105,14 +119,14 @@ final class Agents
             'noi-dung', 'live-koc' => Perm::can('marketing') || Perm::can('tmdt') || Perm::can('thuong-hieu') || Perm::isManager(),
             'danh-gia' => Perm::can('tmdt') || Perm::can('kinh-doanh') || Perm::isManager(),
             'khach-cu' => Perm::can('kinh-doanh') || Perm::isManager(),
-            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong' => Perm::isManager(),
+            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong', 'team-live' => Perm::isManager(),
             default => false,
         };
     }
 
     public static function needsKey(string $key): bool
     {
-        return !in_array($key, ['bao-cao', 'ton-kho', 'tong-hop'], true);
+        return !in_array($key, ['bao-cao', 'ton-kho', 'tong-hop', 'team-live'], true);
     }
 
     private static function db(): PDO
@@ -206,6 +220,7 @@ final class Agents
             $text = match ($row['agent']) {
                 'tong-hop' => self::finalText($id),
                 'tang-truong' => self::growthRun($id, $in, $up),
+                'team-live' => self::liveTeamRun($in),
                 'bao-cao' => self::dailyText((string) ($in['ngay'] ?? date('Y-m-d', strtotime('-1 day'))), true),
                 'noi-dung' => self::ask(self::contentPrompt($in) . $up, 8, ['web_uses' => 5]),
                 'danh-gia' => self::ask(self::reviewPrompt($in), 10, ['web_uses' => trim((string) ($in['danh_gia'] ?? '')) === '' ? 12 : 4, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
@@ -655,6 +670,26 @@ final class Agents
             return '';
         }
         return implode("\n", array_map(static fn ($m) => '• [' . (CsInbox::PLATFORMS[$m['platform']] ?? $m['platform']) . ' ' . date('d/m', (int) $m['create_time']) . '] ' . mb_substr(preg_replace('/\s+/u', ' ', (string) $m['content']), 0, 220), $rows));
+    }
+
+    /** Setup team Live: phương án tính bằng số liệu thật (lưu thông số), có khoá AI thì nhận xét thêm. */
+    private static function liveTeamRun(array $in): string
+    {
+        $c = LiveTeam::cfg($in);
+        LiveTeam::save($c);
+        $plan = LiveTeam::plan($c);
+        $text = LiveTeam::text($plan);
+        if (Ai::ready()) {
+            try {
+                $j = json_encode(['ca' => $plan['ca'], 'gio_hot' => $plan['gio_hot'], 'nhan_su' => $plan['nhan_su'], 'canh_bao' => $plan['canh_bao']], JSON_UNESCAPED_UNICODE);
+                $text .= "\n\n6) NHẬN XÉT CỦA AI\n" . self::ask("Bạn là AGENT LIVESTREAM của King Alan (Q.P Cosmétique bông tẩy trang, mục tiêu số 1). Dưới đây là phương án team live hệ thống đã tính từ đơn thật theo giờ:\n$text\nDữ liệu: $j\n"
+                    . 'Ghi chú của CEO: ' . (trim((string) ($in['ghi_chu'] ?? '')) ?: '(không có)')
+                    . "\nHãy nhận xét ngắn (văn bản thường): phương án hợp lý chưa, rủi ro (kiệt sức host, đứt ca, chi phí), so lương với mặt bằng thị trường host / trợ live TP.HCM (dùng web_search, nêu nguồn), đề xuất chỉnh cụ thể nếu cần, và kịch bản khung giờ cho từng ca. Không lặp lại bảng.", 6, ['web_uses' => 4]);
+            } catch (Throwable $e) {
+                $text .= "\n\n(AI chưa nhận xét được: " . $e->getMessage() . ')';
+            }
+        }
+        return $text;
     }
 
     /** Agent tăng trưởng Q.P: phân tích + tách các dòng VIỆC|... thành danh sách việc hôm nay. */
