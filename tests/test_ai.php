@@ -244,5 +244,16 @@ $asUser($admin);
 $ok(!$err && (Records::query('SELECT status, progress FROM ka_tasks WHERE id = ?', [$tid])[0]['progress'] ?? 0) == 100, 'agent updates task (done => 100%)');
 $r = Ai::converse([['role' => 'user', 'content' => 'TOOL:tao_lich:{"noi_dung":"Họp mock AGENT","bat_dau":"2027-01-05 09:00"}']]);
 $ok(in_array('tao_lich', $r['tools'], true) && str_contains((string) $r['text'], 'KQ:'), 'chat agent performs action via tool loop');
+// 13. Agent đối thủ quét các sàn + Google (tìm web nhiều lần + đọc trang)
+$r = Ai::converse([['role' => 'user', 'content' => 'quét đối thủ']], 3, ['web_uses' => 20, 'fetch' => true]);
+$sent = json_decode((string) file_get_contents(sys_get_temp_dir() . '/ka_mock_anthropic_last.json'), true);
+$byName = array_column($sent['tools'] ?? [], null, 'name');
+$ok($r['error'] === null && ($byName['web_search']['max_uses'] ?? 0) === 20 && ($byName['web_fetch']['type'] ?? '') === 'web_fetch_20260318', 'competitor scan sends web_search x20 + web_fetch');
+$r = Ai::converse([['role' => 'user', 'content' => 'NOFETCH quét']], 3, ['web_uses' => 20, 'fetch' => true]);
+$sent = json_decode((string) file_get_contents(sys_get_temp_dir() . '/ka_mock_anthropic_last.json'), true);
+$names = array_column($sent['tools'] ?? [], 'name');
+$ok($r['error'] === null && in_array('web_search', $names, true) && !in_array('web_fetch', $names, true), 'web_fetch disabled on account => retries with search only');
+$cp = Agents::competitorPrompt([]);
+$ok(str_contains($cp, 'site:shopee.vn') && str_contains($cp, 'TikTok Shop') && str_contains($cp, 'site:lazada.vn') && str_contains($cp, 'Google') && str_contains($cp, 'TỰ TÌM'), 'competitor prompt scans Shopee, TikTok Shop, Lazada, Google; auto-discovers without list');
 echo $fails ? "FAILS: $fails\n" : "KA AI OK\n";
 exit($fails ? 1 : 0);
