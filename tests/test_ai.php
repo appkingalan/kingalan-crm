@@ -184,6 +184,34 @@ $a = Ai::ask('Top 10 sản phẩm bán chạy 7 ngày qua?');
 $ok(($a['tools'] ?? []) === ['san_pham_ban_chay'] && (str_contains($a['text'], 'Top') || str_contains($a['text'], 'Chưa có đơn')), 'offline: top products answered from CRM');
 $a = Ai::ask('Lãi tháng này');
 $ok(($a['tools'] ?? []) === ['doanh_thu_san'] && str_contains($a['text'], 'Đơn tay'), 'offline: profit this month');
+// Câu hỏi nhiều kỳ + LIVE + thực nhận sau huỷ/hoàn (số thật từ CRM / TikTok)
+$q = 'doanh thu live trên kênh chính tháng trước tổng bao nhiêu và hôm nay bao nhiêu, tổng doanh thu và tổng thực tế nhận sau hoàn hủy';
+$ps = AiOffline::periods(AiOffline::plain($q));
+$ok(count($ps) === 2 && $ps[0][2] === 'tháng trước' && $ps[1][2] === 'hôm nay', 'periods: tháng trước + hôm nay');
+$_ENV['TIKTOK_API_HOST'] = 'http://127.0.0.1:8092';
+$_ENV['TIKTOK_APP_KEY'] = 'k';
+$_ENV['TIKTOK_APP_SECRET'] = 's';
+$ok(TikTokShop::configured(), 'tiktok configured for LIVE test');
+if (TikTokShop::configured()) {
+    TikTokShop::db()->exec("DELETE FROM tiktok_lives WHERE id LIKE 'AITEST%'");
+    TikTokLive::save('AITESTSHOP', [
+        ['id' => 'AITEST1', 'title' => 'Live sáng', 'username' => 'qp_chinh', 'start_time' => strtotime('today 09:00'), 'end_time' => strtotime('today 11:00'),
+            'sales_performance' => ['gmv' => ['amount' => '1234000'], 'sku_orders' => 12, 'items_sold' => 15], 'interaction_performance' => ['viewers' => 900]],
+        ['id' => 'AITEST2', 'title' => 'Live phụ', 'username' => 'qp_phu', 'start_time' => strtotime('today 14:00'), 'end_time' => strtotime('today 15:00'),
+            'sales_performance' => ['gmv' => ['amount' => '100000'], 'sku_orders' => 1, 'items_sold' => 1], 'interaction_performance' => ['viewers' => 50]],
+    ]);
+}
+$a = Ai::ask($q);
+$ok(($a['tools'] ?? []) === ['doanh_thu_live'] && str_contains($a['text'], 'Doanh thu LIVE TikTok tháng trước') && str_contains($a['text'], 'Doanh thu LIVE TikTok hôm nay'), 'offline: LIVE revenue for 2 periods');
+if (TikTokShop::configured()) {
+    $ok(str_contains($a['text'], 'Kênh chính @qp_chinh: 1 phiên, GMV 1.234.000') && str_contains($a['text'], 'Tổng LIVE của shop: 2 phiên'), 'offline: main LIVE channel = biggest GMV, totals');
+    $ok(str_contains($a['text'], 'thực nhận về ví'), 'offline: LIVE answer shows whole-shop received money');
+    TikTokShop::db()->exec("DELETE FROM tiktok_lives WHERE id LIKE 'AITEST%'");
+}
+$a = Ai::ask('Tổng doanh thu tháng trước và hôm nay, thực nhận sau hoàn huỷ bao nhiêu');
+$ok(($a['tools'] ?? []) === ['doanh_thu_san'] && substr_count($a['text'], 'Doanh thu ') >= 2 && str_contains($a['text'], 'Đơn huỷ') && str_contains($a['text'], 'Thực nhận'), 'offline: gross vs received after cancels, 2 periods');
+[$j, $err] = AiTools::run('doanh_thu_live', ['tu_ngay' => date('Y-m-01'), 'den_ngay' => date('Y-m-d')]);
+$ok(!$err && str_contains($j, 'phien_live_shop') && str_contains($j, 'kol_koc_affiliate'), 'tool doanh_thu_live returns JSON');
 $a = Ai::ask('Doanh thu hôm nay');
 $ok(($a['tools'] ?? []) === ['ban_hang_trong_ngay'] && str_contains($a['text'], 'hôm nay'), 'offline: sales today');
 $a = Ai::ask('KOL ra đơn tháng này');

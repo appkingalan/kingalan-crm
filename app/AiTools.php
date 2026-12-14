@@ -24,6 +24,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['tu_ngay' => $date, 'den_ngay' => $date], 'required' => ['tu_ngay', 'den_ngay']],
             ],
             [
+                'name' => 'doanh_thu_live',
+                'description' => 'Doanh thu bán qua LIVE trên TikTok Shop trong khoảng ngày: (1) từng phiên LIVE của tài khoản chính thức/marketing của shop (GMV, đơn, người xem, theo tài khoản; kênh chính = GMV lớn nhất), (2) GMV Max LIVE (chi QC, doanh thu TikTok báo, ROI), (3) KOL/KOC bán qua LIVE vs video vs thẻ sản phẩm (affiliate), cùng tổng doanh thu và tiền về ví của cả shop để so tỷ trọng. Dùng cho mọi câu hỏi về doanh thu live, phiên live, kênh live.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['tu_ngay' => $date, 'den_ngay' => $date], 'required' => ['tu_ngay', 'den_ngay']],
+            ],
+            [
                 'name' => 'ban_hang_trong_ngay',
                 'description' => 'Bảng bán hàng trực tiếp của một ngày: doanh thu và số đơn so với hôm trước cùng giờ, theo từng giờ, xếp hạng shop và top SKU bán chạy trong ngày, 7 ngày gần nhất.',
                 'inputSchema' => ['type' => 'object', 'properties' => ['ngay' => $date], 'required' => ['ngay']],
@@ -154,6 +159,7 @@ final class AiTools
     {
         return match ($name) {
             'doanh_thu_san' => self::revenue($in),
+            'doanh_thu_live' => self::liveRevenue($in),
             'ban_hang_trong_ngay' => self::liveDay($in),
             'san_pham_ban_chay' => self::topSkus($in),
             'tra_cuu_du_lieu' => self::lookup($in),
@@ -231,20 +237,87 @@ final class AiTools
                 'lai' => self::money((float) $c['profit']), 'don_chua_co_so_ve_vi' => (int) $c['fin_none'], 'sku_thieu_gia_von' => (int) $c['missing_cost'],
             ];
         }
+        $cancel = Metrics::cancelled($from, $to);
+        $cv = 0.0;
+        foreach ($ch as &$c) {
+            if (isset($c['don_hop_le'], $cancel[$c['kenh']])) {
+                $c['gia_tri_don_huy'] = $cancel[$c['kenh']]['gia_tri'];
+                $cv += $c['gia_tri_don_huy'];
+            }
+        }
+        unset($c);
         $off = Metrics::offline($from, $to);
         $out = ['ky' => "$from → $to", 'cac_san' => $ch,
             'don_tay_dai_ly_si' => ['don' => $off['orders'], 'doanh_thu' => self::money($off['rev']), 'da_thu' => self::money($off['paid']), 'don_huy' => $off['cancelled']],
-            'ghi_chu' => 'Doanh thu khách trả = giá bán × số lượng, không tính đơn huỷ/chưa thanh toán. Lãi = tiền về ví − VAT − giá vốn − quảng cáo. Đơn tay không có giá vốn/lãi.'];
+            'ghi_chu' => 'Doanh thu khách trả = giá bán × số lượng, không tính đơn huỷ/chưa thanh toán. Tiền về ví = số TikTok/Shopee thực trả cho shop sau phí sàn, affiliate, vận chuyển và hoàn tiền trả hàng (đơn chưa quyết toán dùng số sàn ước tính). Lãi = tiền về ví − VAT − giá vốn − quảng cáo. Đơn tay không có giá vốn/lãi.'];
         if ($m['total']) {
             $t = $m['total'];
             $out['tong_cac_san'] = ['don' => (int) $t['orders'], 'doanh_thu_khach_tra' => self::money($t['rev']), 'tien_ve_vi' => self::money($t['payout']),
-                'chi_phi_quang_cao' => self::money($t['cost']), 'gia_von' => self::money($t['cogs']), 'lai' => self::money($t['profit'])];
+                'chi_phi_quang_cao' => self::money($t['cost']), 'gia_von' => self::money($t['cogs']), 'lai' => self::money($t['profit']),
+                'don_huy' => (int) $t['cancelled'], 'gia_tri_don_huy' => self::money($cv)];
         }
         [$pf, $pt] = Metrics::prevPeriod($from, $to);
         $prev = Metrics::marketplace($pf, $pt)['total'];
         if ($prev) {
             $out['ky_truoc_de_so_sanh'] = ['ky' => "$pf → $pt", 'don' => (int) $prev['orders'], 'doanh_thu_khach_tra' => self::money($prev['rev']), 'lai' => self::money($prev['profit'])];
         }
+        return $out;
+    }
+
+    private static function liveRevenue(array $in): array
+    {
+        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt')), 'doanh thu LIVE (chỉ CEO / quản lý)');
+        [$from, $to] = self::range($in);
+        $out = ['ky' => "$from → $to"];
+        // 1) Phiên LIVE của tài khoản shop (TikTok Shop Analytics)
+        $s = TikTokLive::summary($from, $to);
+        $state = $s['state'];
+        unset($s['state']);
+        $s['gmv'] = self::money($s['gmv']);
+        $s['gmv_24h'] = self::money($s['gmv_24h']);
+        if ($state['error'] !== '') {
+            $s['loi_dong_bo'] = $state['error'];
+        }
+        $s['dong_bo_luc'] = $state['at'] ? date('d/m H:i', $state['at']) : 'chưa';
+        $s['so_lieu_moi_nhat_den'] = $state['latest'];
+        $out['phien_live_shop'] = $s;
+        // 2) GMV Max LIVE + toàn shop (đúng số trang Quảng cáo / Tổng quan)
+        if (TikTokShop::configured() && TikTokShop::shops()) {
+            try {
+                AutoSync::ensureAds($from);
+                $d = TikTokAds::dashboard($from, $to);
+                $lv = $d['byType']['live'];
+                $pr = $d['byType']['product'];
+                $out['gmv_max_live'] = $d['liveKnown'] ? ['chien_dich_chay' => $lv['running'], 'chi_qc' => self::money($lv['cost']), 'doanh_thu_tiktok_bao' => self::money($lv['rev']),
+                    'don' => (int) $lv['orders'], 'roi' => $lv['roi'] !== null ? round($lv['roi'], 2) : null] : 'Chưa phân loại được chiến dịch LIVE (chưa đồng bộ QC).';
+                $out['gmv_max_san_pham'] = ['chi_qc' => self::money($pr['cost']), 'doanh_thu_tiktok_bao' => self::money($pr['rev']), 'don' => (int) $pr['orders']];
+                $sh = $d['shop'];
+                $out['toan_shop_tiktok'] = ['don_hop_le' => (int) $sh['orders'], 'doanh_thu_khach_tra' => self::money($sh['rev']), 'tien_ve_vi' => self::money($sh['payout']), 'don_huy' => (int) $sh['cancelled'],
+                    'gia_tri_don_huy' => (Metrics::cancelled($from, $to)['TikTok Shop'] ?? ['gia_tri' => 0])['gia_tri']];
+            } catch (Throwable $e) {
+                $out['gmv_max_live'] = 'Lỗi đọc số quảng cáo: ' . mb_substr($e->getMessage(), 0, 160);
+            }
+        } else {
+            $out['toan_shop_tiktok'] = 'Chưa kết nối shop TikTok';
+        }
+        // 3) KOL/KOC (affiliate) theo loại nội dung
+        try {
+            $st = TikTokShop::db()->prepare('SELECT content_type t, COUNT(DISTINCT order_id) o, SUM(gmv) g, SUM(returned) r, SUM(comm_est) c, COUNT(DISTINCT creator) n
+                FROM tiktok_aff_orders WHERE create_time >= ? AND create_time < ? GROUP BY content_type');
+            $st->execute([strtotime($from . ' 00:00:00'), strtotime($to . ' 00:00:00 +1 day')]);
+            $names = ['LIVE' => 'live', 'VIDEO' => 'video', 'SHOWCASE' => 'the_san_pham_showcase'];
+            $aff = [];
+            foreach ($st->fetchAll() as $r) {
+                $aff[$names[strtoupper((string) $r['t'])] ?? (strtolower((string) $r['t']) ?: 'khac')] = ['don' => (int) $r['o'], 'gmv' => self::money((float) $r['g']),
+                    'dong_bi_tra_hang' => (int) $r['r'], 'hoa_hong_uoc_tinh' => self::money((float) $r['c']), 'creator' => (int) $r['n']];
+            }
+            $out['kol_koc_affiliate'] = $aff ?: 'Không có đơn affiliate trong kỳ';
+        } catch (Throwable) {
+            $out['kol_koc_affiliate'] = 'Chưa có dữ liệu affiliate';
+        }
+        $out['ghi_chu'] = 'Phiên LIVE shop: TikTok chỉ trả số liệu SAU khi phiên kết thúc (cập nhật theo ngày, có độ trễ), chỉ cho tài khoản chính thức/marketing đã liên kết shop; GMV phiên = số TikTok báo (chưa trừ huỷ/hoàn). '
+            . 'GMV Max LIVE = doanh thu TikTok gán cho QC LIVE. Tiền về ví/huỷ chỉ có ở mức toàn shop (TikTok không gắn nguồn LIVE/video vào từng đơn của shop). '
+            . 'Nếu phien_live_shop có loi_dong_bo thì shop chưa cấp quyền xem số liệu LIVE: nói rõ, không tự suy ra số.';
         return $out;
     }
 
