@@ -7,7 +7,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thao tác chung (dùng ở mọi phân hệ)](#chung)
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
-- [AI AGENT KA (13 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [AI AGENT KA (14 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)](#studio-live)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
@@ -116,7 +117,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="ka-ai"></a>
 
-## AI AGENT KA (13 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)
+## AI AGENT KA (14 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)
 
 **Ai dùng:** Mọi người dùng
 
@@ -150,6 +151,31 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Agent trả lời khách hiện soạn sẵn để nhân viên xem lại rồi gửi; tự gửi 24/7 không cần người duyệt sẽ bật khi Facebook duyệt quyền nhắn tin (App Review) và TikTok duyệt quyền Customer Service. Agent đánh giá tự gom tin nhắn khách trong CRM và đánh giá công khai tìm được trên web; đọc trực tiếp toàn bộ đánh giá trong Seller Center cần quyền đọc đánh giá của TikTok Shop / Shopee. Tắt tự chạy: KA_AGENT_AUTO=0 (cả chuỗi), KA_AGENT_CSKH=0 (soạn sẵn tin), KA_AGENT_DOI_THU=0 (quét đối thủ) trong .env.
 
 **Mở nhanh:** `/?p=ka-ai` (Trợ lý KA AI) · `/?p=ql&e=prompts` (Thư viện Prompt) · `/?p=tu-dong-hoa` (Tự động hoá)
+
+<a id="studio-live"></a>
+
+## Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)
+
+**Ai dùng:** Phòng TMĐT, Kinh doanh; lương và doanh thu chỉ CEO / quản lý xem
+
+**Dùng để:** Quản lý team livestream: khung giờ vàng tính từ đơn thật theo giờ (TikTok Shop + Shopee 60 ngày), lịch 3 ca mỗi ngày và ca đêm 23h–2h ngày sale, nhân sự (leader, host, tương tác; giờ hot 2 tương tác), quỹ lương, KPI từng vị trí và hiệu quả từng ca / host từ nhật ký phiên live.
+
+### Các bước
+
+1. Mở Kinh doanh > Studio Live KA. Khối "Lịch ca mỗi ngày" và biểu đồ "Khung giờ vàng" (vàng = giờ đang live, đỏ = giờ hot) cho biết ca nào live lúc nào và cần mấy bạn tương tác.
+2. Sau mỗi ca bấm "Ghi phiên live": ngày, ca, chủ đề, host, các bạn tương tác, thời lượng, lượt xem, người xem cao nhất, thời gian xem TB, số đơn (doanh thu do quản lý nhập). Khối "Hiệu quả theo ca" và "Xếp hạng host" tự tính 30 ngày.
+3. CEO / quản lý bấm "Chỉnh phương án (AI)" (hoặc AI AGENT KA > Setup team Live) để đổi số ca, số tiếng mỗi ca, quỹ lương, lương leader, số tương tác giờ hot, số đêm sale, phụ cấp, lương tối thiểu vùng, phần lương KPI rồi bấm "Chạy agent": hệ thống tính lại lịch ca, số người, lương từng vị trí, KPI và lưu thông số; có khoá AI thì AI nhận xét thêm và so lương thị trường.
+
+### Hệ thống tự làm
+
+- Khung giờ ca được chọn tự động: 3 ca không chồng nhau có doanh thu cao nhất (bắt đầu từ 7:00). Giờ hot = giờ có doanh thu ≥ 1,25 lần trung bình các giờ live.
+- Lương chia theo hệ số host 1,5 / tương tác 1, không thấp hơn lương tối thiểu vùng; tương tác làm 2 ca / ngày, host 1 ca live + chuẩn bị nội dung, leader lên live thay ngày host nghỉ.
+
+### Lưu ý
+
+- Số liệu phiên live hiện nhập tay; tự lấy số liệu phiên live từ TikTok cần quyền API Live của TikTok Shop.
+
+**Mở nhanh:** `/?p=studio-live` (Studio Live KA) · `/?p=ql&e=live_sessions` (Nhật ký phiên live) · `/?p=ka-ai&agent=team-live` (Setup team Live)
 
 <a id="quan-tri-chien-luoc"></a>
 

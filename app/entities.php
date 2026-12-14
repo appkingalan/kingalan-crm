@@ -600,6 +600,27 @@ return [
         'filters' => ['status', 'kind', 'channel', 'assignee'], 'search' => ['code', 'title', 'customer_name', 'phone', 'order_ref', 'result'],
         'own' => ['assignee'],
     ],
+    'live_sessions' => [
+        'title' => 'Phiên live (Studio Live KA)', 'one' => 'phiên live', 'icon' => 'video', 'module' => 'tmdt', 'page' => 'studio-live', 'label' => 'title',
+        'fields' => [
+            'live_date' => $f('Ngày live', 'date', ['required' => true, 'default' => 'today']),
+            'shift' => $f('Ca', 'select', ['options' => ['Ca 1', 'Ca 2', 'Ca 3', 'Ca đêm sale (23h–2h)', 'Ca thêm'], 'default' => 'Ca 1', 'required' => true]),
+            'title' => $f('Chủ đề / chương trình', 'text', ['required' => true, 'hint' => 'VD: Flash sale bông tẩy trang 12.12']),
+            'platform' => $f('Nền tảng', 'select', ['options' => ['TikTok Shop', 'Shopee Live', 'Facebook'], 'default' => 'TikTok Shop']),
+            'host' => $f('Host', 'user'),
+            'assistants' => $f('Tương tác / trợ live', 'text', ['hint' => 'Tên các bạn tương tác trong ca']),
+            'duration_min' => $f('Thời lượng (phút)', 'number'),
+            'viewers' => $f('Lượt xem', 'number'),
+            'peak_viewers' => $f('Người xem cao nhất cùng lúc', 'number'),
+            'avg_watch_sec' => $f('Thời gian xem TB (giây)', 'number'),
+            'orders' => $f('Số đơn', 'number'),
+            'revenue' => $f('Doanh thu (đ)', 'money', ['private' => true, 'hint' => 'Chỉ CEO / quản lý xem được']),
+            'note' => $f('Ghi chú / bài học', 'textarea'),
+        ],
+        'list' => ['live_date', 'shift', 'title', 'host', 'duration_min', 'viewers', 'orders', 'revenue'],
+        'order' => 'live_date DESC, shift',
+        'filters' => ['shift', 'platform', 'host'], 'search' => ['title', 'assistants', 'note'],
+    ],
     'work_reports' => [
         'title' => 'Báo cáo công việc', 'one' => 'báo cáo', 'icon' => 'file', 'module' => 'cong-viec', 'page' => 'cong-viec', 'label' => 'title',
         'fields' => [
