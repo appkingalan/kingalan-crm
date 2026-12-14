@@ -21,8 +21,104 @@ if (Records::ready()) {
     } catch (Throwable) {
     }
 }
+$agentKey = isset(Agents::LIST[$_GET['agent'] ?? '']) ? (string) $_GET['agent'] : '';
+$run = null;
+$runs = [];
+if (Records::ready()) {
+    try {
+        $run = isset($_GET['run']) ? Agents::run((int) $_GET['run']) : null;
+        $runs = Agents::recent('', 10);
+    } catch (Throwable) {
+    }
+}
+$prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_products WHERE status IS NULL OR status <> 'Ngừng' ORDER BY brand, name LIMIT 300") : [];
 ?>
 <div class="dash">
+    <section class="panel agents-head">
+        <div><h1 style="margin:0;font-size:22px"><?= icon('brain') ?> AI AGENT KA</h1>
+            <p class="muted" style="margin:4px 0 0">Đội 11 AI Agent làm việc bằng số liệu thật của CRM và Kho tri thức, đúng quyền của từng người. <?= $ready ? 'Đã kết nối mô hình AI.' : 'Chưa có khoá AI: Báo cáo sáng và Dự báo tồn kho vẫn chạy; các agent khác cần ANTHROPIC_API_KEY trong .env.' ?></p></div>
+    </section>
+    <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+
+    <?php if ($run): $done = $run['status'] !== 'running'; ?>
+        <section class="panel agent-run" id="agent-run">
+            <?= ph(Agents::LIST[$run['agent']][1] ?? 'bot', e($run['title'] ?: Agents::name($run['agent'])), '<span class="muted">' . e(date('H:i d/m/Y', strtotime($run['created_at']))) . ($run['ms'] ? ' · ' . num($run['ms'] / 1000, 1) . ' giây' : '') . '</span>') ?>
+            <?php if (!$done): ?>
+                <p class="muted"><?= icon('sparkles', 'ico sm') ?> Agent đang làm việc (thường 20–90 giây). Trang tự cập nhật khi xong.</p>
+                <script>setTimeout(function () { location.reload(); }, 5000);</script>
+            <?php elseif ($run['status'] === 'error'): ?>
+                <p class="bad"><?= icon('shield', 'ico sm') ?> <?= e((string) $run['error']) ?></p>
+            <?php else: ?>
+                <pre class="agent-out"><?= e((string) $run['output']) ?></pre>
+                <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0">
+                    <button type="button" class="btn-ghost sm" data-copy-agent><?= icon('file', 'ico sm') ?> Sao chép</button>
+                    <a class="btn-ghost sm" href="<?= e(url('ka-ai', ['agent' => $run['agent']])) ?>"><?= icon('refresh', 'ico sm') ?> Chạy lại</a>
+                </p>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($agentKey !== ''): [$an, $ai, $ad] = Agents::LIST[$agentKey]; ?>
+        <section class="panel agent-form-panel" id="agent-form">
+            <?= ph($ai, e($an), '<a class="more" href="' . e(url('ka-ai')) . '">Tất cả agent</a>') ?>
+            <p class="muted" style="margin-top:0"><?= e($ad) ?></p>
+            <?php if (!Agents::can($agentKey)): ?>
+                <p class="muted"><?= icon('lock', 'ico sm') ?> Tài khoản chưa được dùng agent này (số liệu doanh số, quảng cáo, giá vốn chỉ CEO và quản lý).</p>
+            <?php elseif ($agentKey === 'cskh'): ?>
+                <p>Mở <a href="<?= e(url('tin-nhan-kh')) ?>">Tin nhắn khách hàng</a>, chọn hội thoại rồi bấm <b>AI soạn</b> cạnh nút Gửi: agent đọc hội thoại, bảng giá thật và chính sách để soạn câu trả lời (tư vấn, báo giá, chốt đơn, xin SĐT / địa chỉ). Anh/chị xem lại rồi bấm Gửi.</p>
+                <p class="muted">Tự trả lời 24/7 không cần người duyệt sẽ bật ở giai đoạn sau, khi Facebook duyệt quyền nhắn tin và TikTok duyệt quyền Customer Service.</p>
+            <?php else: ?>
+                <form class="form agent-form" method="post" action="<?= e(url('agent-chay')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="agent" value="<?= e($agentKey) ?>">
+                    <?php foreach (Agents::fields($agentKey) as [$k, $type, $label, $hint]): ?>
+                        <label><span><?= e($label) ?></span>
+                            <?php if ($type === 'product'): ?>
+                                <select name="<?= e($k) ?>"><option value="">(Không chọn)</option><?php foreach ($prodOpts as $p): ?><option value="<?= (int) $p['id'] ?>"><?= e(($p['brand'] ? $p['brand'] . ' · ' : '') . $p['name']) ?></option><?php endforeach; ?></select>
+                            <?php elseif ($type === 'select'): ?>
+                                <select name="<?= e($k) ?>"><?php foreach ($hint as $v => $l): ?><option value="<?= e((string) $v) ?>"><?= e($l) ?></option><?php endforeach; ?></select>
+                            <?php elseif ($type === 'textarea'): ?>
+                                <textarea name="<?= e($k) ?>" rows="<?= $k === 'danh_gia' ? 8 : 3 ?>" placeholder="<?= e($k === 'danh_sach' ? 'VD: Shop bông tẩy trang Ipek, Silcot Official, Jomi...' : (string) $hint) ?>"><?= $k === 'danh_sach' ? e((string) $hint) : '' ?></textarea>
+                            <?php else: ?>
+                                <input type="<?= $type === 'date' ? 'date' : 'text' ?>" name="<?= e($k) ?>" <?= $type === 'date' ? 'value="' . e((string) $hint) . '"' : 'placeholder="' . e((string) $hint) . '"' ?>>
+                            <?php endif; ?>
+                        </label>
+                    <?php endforeach; ?>
+                    <?php if (Agents::needsKey($agentKey) && !$ready): ?><p class="muted"><?= icon('lock', 'ico sm') ?> Cần khoá AI: <?= e((string) Ai::problem()) ?></p><?php endif; ?>
+                    <div><button class="btn-gold" type="submit"<?= Agents::needsKey($agentKey) && !$ready ? ' disabled' : '' ?>><?= icon('sparkles', 'ico sm') ?> Chạy agent</button>
+                        <?php if ($agentKey === 'bao-cao'): ?><small class="muted"> Tự chạy mỗi sáng 8:00 và gửi thông báo cho CEO.</small><?php endif; ?>
+                        <?php if ($agentKey === 'doi-thu'): ?><small class="muted"> Danh sách được lưu; mỗi sáng agent tự quét lại và báo khi có biến động.</small><?php endif; ?></div>
+                </form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php $groups = []; foreach (Agents::LIST as $k => $a) { $groups[$a[3]][$k] = $a; } ?>
+    <?php foreach ($groups as $g => $items): ?>
+        <h3 class="agent-group"><?= e($g) ?></h3>
+        <div class="agent-grid">
+            <?php foreach ($items as $k => [$n, $ic, $d]): $ok = Agents::can($k); ?>
+                <a class="panel agent-card<?= $ok ? '' : ' locked' ?><?= $k === $agentKey ? ' on' : '' ?>" href="<?= e($k === 'cskh' && $ok ? url('tin-nhan-kh') : url('ka-ai', ['agent' => $k]) . '#agent-form') ?>">
+                    <span class="agent-ic"><?= icon($ic) ?></span>
+                    <b><?= e($n) ?></b>
+                    <small><?= e($d) ?></small>
+                    <em class="pill <?= !$ok ? 'gray' : (Agents::needsKey($k) && !$ready ? 'gold' : 'green') ?>"><?= !$ok ? 'Chỉ CEO / quản lý' : (Agents::needsKey($k) && !$ready ? 'Cần khoá AI' : 'Sẵn sàng') ?></em>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
+
+    <?php if ($runs): ?>
+        <section class="panel">
+            <?= ph('clock', 'Việc agent đã làm gần đây') ?>
+            <ul class="list">
+                <?php foreach ($runs as $r): ?>
+                    <li><?= icon(Agents::LIST[$r['agent']][1] ?? 'bot') ?><a class="t" href="<?= e(url('ka-ai', ['run' => $r['id']])) ?>"><?= e($r['title'] ?: Agents::name($r['agent'])) ?></a>
+                        <span class="muted"><?= e(date('H:i d/m', strtotime($r['created_at']))) ?></span><?= cell_html(($r['status'] === 'done' ? 'ok' : ($r['status'] === 'error' ? 'bad' : 'info')) . '|' . (['done' => 'Xong', 'error' => 'Lỗi', 'running' => 'Đang chạy'][$r['status']] ?? $r['status'])) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
     <div class="row top-ai">
         <section class="hero" style="min-height:0">
             <img src="<?= e(asset('img/art/ai-hero.jpg')) ?>" alt="Trung tâm KA AI: KA Kinh doanh, KA Marketing, KA Tài chính, KA Nhân sự, KA Vận hành" style="width:100%;height:100%;object-fit:cover;display:block">
@@ -30,14 +126,14 @@ if (Records::ready()) {
         <section class="panel ai-chat">
             <header class="ai-side-head">
                 <img src="<?= e(asset('img/art/robot2.jpg')) ?>" alt="" class="ai-robot" style="width:56px;height:56px">
-                <div style="flex:1"><strong>Trợ lý KA AI</strong>
+                <div style="flex:1"><strong>Agent điều hành (chat)</strong>
                     <?php if ($ready): ?><small class="ai-status"><i class="online" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)"></i> Đã kết nối <?= e(Ai::MODEL) ?> · dùng số liệu thật</small>
-                    <?php else: ?><small class="ai-status off"><?= icon('lock', 'ico xs') ?> Chưa kết nối mô hình AI: <?= e(Ai::problem()) ?> Em vẫn trả lời được doanh thu, lịch, việc cần duyệt, tồn kho bằng số liệu thật.</small><?php endif; ?></div>
+                    <?php else: ?><small class="ai-status off"><?= icon('lock', 'ico xs') ?> Chưa kết nối mô hình AI: <?= e(Ai::problem()) ?> Em vẫn trả lời các câu hỏi số liệu thường gặp bằng dữ liệu thật.</small><?php endif; ?></div>
                 <a class="btn-ghost" href="<?= e(url('ql', ['e' => 'prompts'])) ?>" title="Prompt mẫu đã lưu"><?= icon('sparkles', 'ico sm') ?> Thư viện Prompt</a>
                 <button type="button" class="btn-ghost" data-ai-reset title="Bắt đầu cuộc trò chuyện mới"><?= icon('plus', 'ico sm') ?> Mới</button>
             </header>
             <div class="ai-messages" data-ai-inline>
-                <div class="msg bot"><?= e(greeting()) ?>, <?= e($user['name']) ?>! Em là KA AI.
+                <div class="msg bot"><?= e(greeting()) ?>, <?= e($user['name']) ?>! Em là AI AGENT KA. Em trả lời bằng số liệu thật và làm việc thay anh/chị: giao việc, đặt lịch họp, lưu tài liệu, gửi thông báo cho đồng nghiệp.
                     <?php if ($m['has']): ?>Hôm nay TMĐT đạt <?= e(vnd($m['revenue_today'])) ?> với <?= num($m['orders_today']) ?> đơn (dữ liệu thật TikTok/Shopee).<?php endif; ?>
                     Anh/chị muốn tổng hợp tình hình kinh doanh, xem lịch, việc cần duyệt hay nhờ em soạn nội dung?</div>
             </div>
@@ -46,10 +142,11 @@ if (Records::ready()) {
                 <button type="button" data-ai-ask="Lịch làm việc hôm nay của tôi?">Lịch hôm nay</button>
                 <button type="button" data-ai-ask="Có gì cần tôi phê duyệt?">Việc cần duyệt</button>
                 <button type="button" data-ai-ask="Sản phẩm nào sắp hết hàng?">Tồn kho</button>
-                <button type="button" data-ai-ask="Soạn caption Tết cho Q.P">Soạn caption</button>
+                <button type="button" data-ai-ask="Đặt lịch họp giao ban 9h sáng mai ở phòng họp">Đặt lịch họp</button>
+                <button type="button" data-ai-ask="Tạo việc cho tôi: kiểm tra tồn kho bông tẩy trang trước 17h hôm nay">Giao việc</button>
             </div>
             <form class="ai-input" data-ai-form>
-                <input type="text" name="q" placeholder="Nhập câu hỏi hoặc yêu cầu cho KA AI..." autocomplete="off">
+                <input type="text" name="q" placeholder="Hỏi hoặc giao việc cho AI AGENT KA, VD: giao chị Vy làm báo cáo công nợ trước 17h mai..." autocomplete="off">
                 <button type="submit" class="btn-gold icon-only" aria-label="Gửi"><?= icon('send') ?></button>
             </form>
         </section>
@@ -92,7 +189,7 @@ if (Records::ready()) {
     </div>
 
     <?= tiles([
-        ['ka-ai', 'KA AI Trung tâm', 'apps'], ['kinh-doanh', 'KA Kinh doanh', 'cart'], ['marketing', 'KA Marketing', 'megaphone'],
+        ['ka-ai', 'AI AGENT KA', 'apps'], ['kinh-doanh', 'KA Kinh doanh', 'cart'], ['marketing', 'KA Marketing', 'megaphone'],
         ['tai-chinh', 'KA Tài chính', 'coins'], ['nhan-su', 'KA Nhân sự', 'users'], ['kho', 'KA Vận hành', 'settings'],
         ['tri-thuc', 'Thư viện Prompt', 'book'], ['cong-viec', 'Tự động hóa', 'zap'], ['bao-cao', 'Báo cáo AI', 'chart'], ['cai-dat', 'Cài đặt KA AI', 'settings'],
     ], 'ka-ai') ?>

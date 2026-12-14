@@ -1287,3 +1287,17 @@ a.tta-ico { text-decoration: none; }
 .lounge-cam span { font-size: 11px; color: #f3e2b5; font-weight: 700; }
 .lounge-cam-hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; background: rgba(10, 8, 4, .85); color: #ffe7a3; font-size: 13px; font-weight: 700; pointer-events: none; }
 @media (max-width: 640px) { .lounge-stage svg { height: min(64vh, 540px); } .lounge-cam { right: 8px; bottom: 8px; flex-direction: row; } .lounge-cam button { width: 32px; height: 32px; font-size: 17px; } .lounge-cam span { display: none; } }
+/* AI AGENT KA */
+.agents-head { padding: 16px 20px; }
+.agent-group { margin: 18px 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-2); }
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.agent-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; text-decoration: none; color: inherit; transition: transform .15s, border-color .15s; }
+.agent-card:hover, .agent-card.on { transform: translateY(-2px); border-color: rgba(231, 182, 74, .6); }
+.agent-card.locked { opacity: .6; }
+.agent-card .agent-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(231, 182, 74, .14); color: var(--gold-2); }
+.agent-card small { color: var(--muted, #9aa6c3); line-height: 1.45; flex: 1; }
+.agent-card .pill { align-self: flex-start; font-style: normal; }
+.pill.gray { background: rgba(255, 255, 255, .08); color: #b8c0d6; border: 1px solid rgba(255, 255, 255, .15); }
+.agent-form { display: grid; gap: 10px; max-width: 760px; }
+.agent-form label { display: grid; gap: 4px; }
+.agent-out { white-space: pre-wrap; word-break: break-word; font: inherit; line-height: 1.6; margin: 0; max-height: 70vh; overflow: auto; }

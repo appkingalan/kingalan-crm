@@ -73,8 +73,63 @@ final class AiTools
                     'id' => ['type' => 'integer', 'description' => 'Đọc trọn một tài liệu theo id (lấy từ kết quả tìm hoặc mục lục)'],
                 ]],
             ],
+            // ---------------- AI Agent: hành động trong CRM (đúng quyền người yêu cầu, ghi nhật ký, xoá được qua Thùng rác)
+            [
+                'name' => 'tao_cong_viec',
+                'description' => 'HÀNH ĐỘNG: tạo / giao một công việc trong CRM (người được giao nhận thông báo). Dùng khi người dùng yêu cầu giao việc, nhắc việc, tạo task.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'tieu_de' => ['type' => 'string'],
+                    'giao_cho' => ['type' => 'string', 'description' => 'Tên đăng nhập hoặc họ tên người nhận; bỏ trống = chính người yêu cầu'],
+                    'han' => ['type' => 'string', 'description' => 'Hạn hoàn thành YYYY-MM-DD HH:MM (giờ Việt Nam)'],
+                    'uu_tien' => ['type' => 'string', 'enum' => ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp']],
+                    'mo_ta' => ['type' => 'string', 'description' => 'Mô tả, kết quả cần đạt'],
+                ], 'required' => ['tieu_de']],
+            ],
+            [
+                'name' => 'cap_nhat_cong_viec',
+                'description' => 'HÀNH ĐỘNG: cập nhật trạng thái / tiến độ / hạn của một công việc theo id (lấy id bằng tra_cuu_du_lieu loai=tasks).',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'id' => ['type' => 'integer'],
+                    'trang_thai' => ['type' => 'string', 'enum' => ['Cần làm', 'Đang làm', 'Chờ duyệt', 'Hoàn thành', 'Tạm dừng']],
+                    'tien_do' => ['type' => 'integer', 'description' => '0-100'],
+                    'han' => ['type' => 'string', 'description' => 'YYYY-MM-DD HH:MM'],
+                ], 'required' => ['id']],
+            ],
+            [
+                'name' => 'tao_lich',
+                'description' => 'HÀNH ĐỘNG: đặt lịch họp / sự kiện / livestream / đào tạo trong Lịch làm việc.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'noi_dung' => ['type' => 'string'],
+                    'bat_dau' => ['type' => 'string', 'description' => 'YYYY-MM-DD HH:MM'],
+                    'ket_thuc' => ['type' => 'string', 'description' => 'YYYY-MM-DD HH:MM'],
+                    'dia_diem' => ['type' => 'string'],
+                    'loai' => ['type' => 'string', 'enum' => ['Họp', 'Gặp đối tác', 'Sự kiện', 'Livestream', 'Đào tạo', 'Cá nhân', 'Khác']],
+                    'nguoi_tham_du' => ['type' => 'string'],
+                    'ghi_chu' => ['type' => 'string'],
+                ], 'required' => ['noi_dung', 'bat_dau']],
+            ],
+            [
+                'name' => 'tao_tai_lieu',
+                'description' => 'HÀNH ĐỘNG: lưu một tài liệu / quy trình / biên bản / nội dung đã soạn vào Kho tri thức.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'tieu_de' => ['type' => 'string'],
+                    'noi_dung' => ['type' => 'string'],
+                    'danh_muc' => ['type' => 'string', 'enum' => ['Quy trình (SOP)', 'Chính sách', 'Sản phẩm', 'Đào tạo', 'Mẫu biểu', 'Kịch bản bán hàng', 'Thương hiệu', 'Kế hoạch dự án', 'Khác']],
+                ], 'required' => ['tieu_de', 'noi_dung']],
+            ],
+            [
+                'name' => 'gui_thong_bao',
+                'description' => 'HÀNH ĐỘNG: gửi thông báo nội bộ (chuông thông báo trong CRM) cho một đồng nghiệp.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'nguoi_nhan' => ['type' => 'string', 'description' => 'Tên đăng nhập hoặc họ tên'],
+                    'noi_dung' => ['type' => 'string'],
+                ], 'required' => ['nguoi_nhan', 'noi_dung']],
+            ],
         ];
     }
+
+    /** Công cụ làm thay đổi dữ liệu (để giao diện hiện "Đã thực hiện"). */
+    public const ACTIONS = ['tao_cong_viec', 'cap_nhat_cong_viec', 'tao_lich', 'tao_tai_lieu', 'gui_thong_bao'];
 
     /** Chạy một công cụ. @return array{0: string, 1: bool} [nội dung, có lỗi] */
     public static function run(string $name, array $in): array
@@ -106,6 +161,11 @@ final class AiTools
             'kol_affiliate' => self::affiliate($in),
             'hop_thu_khach_hang' => self::inbox(),
             'tim_tai_lieu' => self::docs($in),
+            'tao_cong_viec' => self::newTask($in),
+            'cap_nhat_cong_viec' => self::updateTask($in),
+            'tao_lich' => self::newEvent($in),
+            'tao_tai_lieu' => self::newDoc($in),
+            'gui_thong_bao' => self::notify($in),
             default => throw new AiToolError('Không có công cụ ' . $name),
         };
     }
@@ -412,6 +472,120 @@ final class AiTools
                 'muc_luc' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'ten' => $r['title'], 'danh_muc' => $r['category'], 'trang_thai' => $r['review'] ?: 'Đã duyệt'], $all['rows'])];
         }
         return ['tim' => $q, 'so_tai_lieu' => $res['total'], 'tai_lieu' => array_map(static fn ($r) => $fmt($r, 3000), $res['rows'])];
+    }
+
+    // ------------------------------------------------------------------ AI Agent: hành động
+
+    /** Tìm tài khoản theo tên đăng nhập / họ tên (không phân biệt dấu). */
+    private static function who(string $q): string
+    {
+        $names = Users::names();
+        $q = trim($q);
+        if ($q === '' || in_array(mb_strtolower($q), ['tôi', 'toi', 'em', 'mình', 'minh', 'tao'], true)) {
+            return Perm::me()['username'];
+        }
+        if (isset($names[$q]) || isset($names[strtolower($q)])) {
+            return isset($names[$q]) ? $q : strtolower($q);
+        }
+        $p = AiOffline::plain($q);
+        $hit = array_keys(array_filter($names, static fn ($n) => AiOffline::plain((string) $n) === $p));
+        if (!$hit) {
+            $hit = array_keys(array_filter($names, static fn ($n) => str_contains(AiOffline::plain((string) $n), $p)));
+        }
+        if (count($hit) === 1) {
+            return (string) $hit[0];
+        }
+        if (!$hit) {
+            throw new AiToolError("Không tìm thấy tài khoản '$q'. Hỏi lại người dùng tên đăng nhập hoặc họ tên đầy đủ.");
+        }
+        throw new AiToolError("Có nhiều người khớp '$q': " . implode(', ', array_map(static fn ($u) => $names[$u] . " ($u)", array_slice($hit, 0, 8))) . '. Hỏi lại người dùng là ai.');
+    }
+
+    private static function when(?string $v, string $what): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        $t = strtotime(str_replace('T', ' ', $v));
+        if ($t === false || !preg_match('/^\d{4}-\d{2}-\d{2}/', $v)) {
+            throw new AiToolError("$what '$v' không hợp lệ, cần dạng YYYY-MM-DD HH:MM.");
+        }
+        return date('Y-m-d H:i', $t);
+    }
+
+    /** @return array kết quả + link bản ghi */
+    private static function saved(string $key, array $row, ?int $id = null): array
+    {
+        $d = Records::def($key);
+        self::need(Perm::can($d['module']), $d['title']);
+        [$newId, $err] = Records::save($key, $row, $id);
+        if ($err) {
+            throw new AiToolError('CRM từ chối: ' . $err);
+        }
+        return ['da_thuc_hien' => true, 'id' => (int) $newId, 'link' => url('ql', ['e' => $key, 'id' => (int) $newId])];
+    }
+
+    private static function newTask(array $in): array
+    {
+        $to = self::who((string) ($in['giao_cho'] ?? ''));
+        $r = self::saved('tasks', ['title' => trim((string) $in['tieu_de']), 'assignee' => $to, 'deadline' => self::when($in['han'] ?? null, 'Hạn'),
+            'priority' => $in['uu_tien'] ?? 'Bình thường', 'status' => 'Cần làm', 'description' => (string) ($in['mo_ta'] ?? '')]);
+        return $r + ['viec' => trim((string) $in['tieu_de']), 'giao_cho' => Users::names()[$to] ?? $to];
+    }
+
+    private static function updateTask(array $in): array
+    {
+        $d = Records::def('tasks');
+        $row = Records::find('tasks', (int) ($in['id'] ?? 0));
+        if (!$row) {
+            throw new AiToolError('Không có công việc #' . (int) ($in['id'] ?? 0) . '.');
+        }
+        self::need(Perm::canEdit($d, $row), 'quyền sửa công việc này (chỉ người được giao hoặc quản lý)');
+        $new = [];
+        foreach ($d['fields'] as $c => $f) {
+            $new[$c] = $row[$c] ?? null;
+        }
+        if (!empty($in['trang_thai'])) {
+            $new['status'] = $in['trang_thai'];
+        }
+        if (isset($in['tien_do'])) {
+            $new['progress'] = max(0, min(100, (int) $in['tien_do']));
+        }
+        if (!empty($in['han'])) {
+            $new['deadline'] = self::when($in['han'], 'Hạn');
+        }
+        if (($new['status'] ?? '') === 'Hoàn thành') {
+            $new['progress'] = 100;
+        }
+        return self::saved('tasks', $new, (int) $row['id']) + ['viec' => $row['title'], 'trang_thai' => $new['status'], 'tien_do' => $new['progress']];
+    }
+
+    private static function newEvent(array $in): array
+    {
+        $start = self::when($in['bat_dau'] ?? null, 'Giờ bắt đầu') ?? throw new AiToolError('Cần giờ bắt đầu.');
+        $r = self::saved('events', ['title' => trim((string) $in['noi_dung']), 'start_at' => $start, 'end_at' => self::when($in['ket_thuc'] ?? null, 'Giờ kết thúc'),
+            'location' => (string) ($in['dia_diem'] ?? ''), 'kind' => $in['loai'] ?? 'Họp', 'attendees' => (string) ($in['nguoi_tham_du'] ?? ''), 'note' => (string) ($in['ghi_chu'] ?? '')]);
+        return $r + ['lich' => trim((string) $in['noi_dung']), 'luc' => $start];
+    }
+
+    private static function newDoc(array $in): array
+    {
+        $r = self::saved('docs', ['title' => trim((string) $in['tieu_de']), 'content' => (string) $in['noi_dung'], 'category' => $in['danh_muc'] ?? 'Khác',
+            'access' => 'Nội bộ', 'review' => 'Chờ duyệt', 'source' => 'Soạn bởi AI AGENT KA theo yêu cầu của ' . Perm::me()['name']]);
+        return $r + ['tai_lieu' => trim((string) $in['tieu_de'])];
+    }
+
+    private static function notify(array $in): array
+    {
+        $to = self::who((string) ($in['nguoi_nhan'] ?? ''));
+        $body = trim((string) ($in['noi_dung'] ?? ''));
+        if ($body === '') {
+            throw new AiToolError('Thiếu nội dung thông báo.');
+        }
+        Notify::send($to, 'bell', Perm::me()['name'] . ' (qua AI AGENT KA): ' . mb_substr($body, 0, 500), url('ka-ai'));
+        Records::log('tao', 'notifications', 0, 'AI AGENT KA gửi thông báo cho ' . (Users::names()[$to] ?? $to) . ': ' . mb_substr($body, 0, 150));
+        return ['da_thuc_hien' => true, 'nguoi_nhan' => Users::names()[$to] ?? $to];
     }
 }
 

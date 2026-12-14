@@ -12,8 +12,8 @@ return [
         'desc'  => 'Bức tranh toàn tập đoàn hôm nay: doanh thu, đơn hàng, công việc và nhân sự.',
     ],
     'ka-ai' => [
-        'title' => 'Trung tâm KA AI', 'icon' => 'brain', 'type' => 'ai',
-        'desc'  => 'Trợ lý AI điều hành của KINGALAN: hỏi số liệu, soạn nội dung, tóm tắt cuộc họp.',
+        'title' => 'AI AGENT KA', 'icon' => 'brain', 'type' => 'ai',
+        'desc'  => '11 AI Agent làm việc bằng số liệu thật: báo cáo CEO, đối thủ, giá & khuyến mãi, quảng cáo, trả lời khách, khách cũ, đánh giá, nội dung SEO, livestream & KOC, tồn kho.',
     ],
     'chat' => [
         'title' => 'Chat & Giao tiếp', 'icon' => 'chat', 'type' => 'chat',

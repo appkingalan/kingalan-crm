@@ -78,7 +78,8 @@
       if (j.tools && j.tools.length) {
         const s = document.createElement('small');
         s.className = 'ai-src';
-        s.textContent = 'Số liệu tra trực tiếp từ CRM lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const acted = j.tools.some((n) => /^(tao_|gui_|cap_nhat_)/.test(n));
+        s.textContent = (acted ? 'AI AGENT KA đã thực hiện trong CRM lúc ' : 'Số liệu tra trực tiếp từ CRM lúc ') + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
         t.appendChild(s);
       }
     } catch (e) {
@@ -173,3 +174,35 @@
     }));
   }
 })();
+
+// AI AGENT KA: soạn câu trả lời khách trong hộp thư CSKH (nhân viên xem lại rồi mới bấm Gửi)
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-agent-draft]');
+  if (!b) return;
+  const form = b.closest('form');
+  const ta = form && form.querySelector('textarea[name="text"]');
+  if (!ta || b.disabled) return;
+  b.disabled = true;
+  const old = b.innerHTML;
+  b.textContent = 'Đang soạn...';
+  try {
+    const fd = new FormData(form);
+    fd.delete('text');
+    const r = await fetch(b.dataset.agentDraft, { method: 'POST', body: fd, credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({ error: 'Máy chủ trả lời không hợp lệ (mã ' + r.status + ').' }));
+    if (j.text) { ta.value = j.text; ta.focus(); } else { alert(j.error || 'Không soạn được.'); }
+  } catch (e) {
+    alert('Không kết nối được máy chủ.');
+  } finally {
+    b.disabled = false;
+    b.innerHTML = old;
+  }
+});
+
+// AI AGENT KA: sao chép kết quả agent
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-copy-agent]');
+  if (!b) return;
+  const pre = document.querySelector('.agent-out');
+  if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(() => { b.textContent = 'Đã sao chép'; });
+});

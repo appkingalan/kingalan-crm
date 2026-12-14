@@ -211,7 +211,10 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                         <form method="post" action="<?= e(url('cs-gui')) ?>" style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line-soft)">
                             <?= csrf_field() . $hidden ?>
                             <textarea name="text" rows="2" maxlength="2000" required placeholder="Trả lời <?= e($cur['buyer_name'] ?: 'khách') ?>... (gửi thẳng qua <?= e(CsInbox::PLATFORMS[$tab]) ?>)" style="flex:1;resize:vertical;min-height:44px"></textarea>
-                            <button class="btn-gold" type="submit"><?= icon('send', 'ico sm') ?> Gửi</button>
+                            <div style="display:flex;flex-direction:column;gap:6px">
+                                <?php if (Agents::can('cskh')): ?><button class="btn-ghost sm" type="button" data-agent-draft="<?= e(url('agent-cskh')) ?>" title="AI AGENT KA soạn câu trả lời: tư vấn, báo giá, chốt đơn, xin SĐT / địa chỉ. Anh/chị xem lại rồi bấm Gửi."><?= icon('sparkles', 'ico sm') ?> AI soạn</button><?php endif; ?>
+                                <button class="btn-gold" type="submit"><?= icon('send', 'ico sm') ?> Gửi</button>
+                            </div>
                         </form>
                     <?php else: ?>
                         <p class="muted" style="margin:0;padding:12px 16px;border-top:1px solid var(--line-soft)"><?= icon('bell', 'ico sm') ?> <?= e(CsInbox::PLATFORMS[$tab]) ?> không cho shop nhắn hội thoại này lúc này (khách lâu không tương tác). Chỉ xem được tin.</p>

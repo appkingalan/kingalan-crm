@@ -8,7 +8,7 @@ return [
         ['page' => 'cong-viec', 'label' => 'Công việc',       'icon' => 'tasks'],
         ['page' => 'du-an',     'label' => 'Dự án',           'icon' => 'layers'],
         ['page' => 'chat',      'label' => 'Trò chuyện',      'icon' => 'chat'],
-        ['page' => 'ka-ai',     'label' => 'KA AI',           'icon' => 'bot'],
+        ['page' => 'ka-ai',     'label' => 'AI AGENT KA',     'icon' => 'bot'],
         ['page' => 'bao-cao',   'label' => 'Báo cáo',         'icon' => 'chart'],
         ['page' => 'ung-dung',  'label' => 'Ứng dụng',        'icon' => 'apps'],
     ],
@@ -27,8 +27,8 @@ return [
                 ['label' => 'Dashboard CEO', 'page' => 'tong-quan'],
                 ['label' => 'Báo cáo nhanh', 'page' => 'bao-cao'],
             ]],
-            ['page' => 'ka-ai', 'label' => 'Trung tâm KA AI', 'icon' => 'brain', 'sub' => [
-                ['label' => 'Trợ lý KA AI', 'page' => 'ka-ai'],
+            ['page' => 'ka-ai', 'label' => 'AI AGENT KA', 'icon' => 'brain', 'sub' => [
+                ['label' => 'Các AI Agent', 'page' => 'ka-ai'],
                 ['label' => 'Thư viện Prompt', 'page' => 'ql', 'q' => ['e' => 'prompts']],
                 ['label' => 'Tự động hoá', 'page' => 'tu-dong-hoa'],
             ]],
