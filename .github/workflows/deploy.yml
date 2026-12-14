@@ -119,6 +119,10 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/kb-import.php ]; then
             $PHPCLI bin/kb-import.php 2>&1 | tail -n 20 || echo "::warning::Nhập gói tri thức lỗi."
           fi
+          # Studio Live KA: kiểm tra quyền Analytics + lấy số liệu phiên LIVE TikTok
+          if [ -n "$PHPCLI" ] && [ -f bin/live-check.php ]; then
+            timeout 120 $PHPCLI bin/live-check.php 2>&1 | tail -n 12 || echo "::warning::Kiểm tra LIVE TikTok lỗi."
+          fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
           rc=$?
