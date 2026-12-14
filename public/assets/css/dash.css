@@ -1327,3 +1327,19 @@ a.tta-ico { text-decoration: none; }
 .growth-list .g-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .growth-list .g-form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .growth-list .g-form input[type=text] { flex: 1 1 220px; min-width: 0; }
+
+/* GMV Max sản phẩm / LIVE */
+.tta-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tta-type { text-align: left; cursor: pointer; border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 14px; background: rgba(255, 255, 255, .03); color: var(--text); font: inherit; display: flex; flex-direction: column; gap: 8px; }
+.tta-type:hover, .tta-type.on { border-color: rgba(231, 182, 74, .6); background: rgba(231, 182, 74, .07); }
+.tta-type-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tta-type-h small { color: var(--muted); }
+.tta-type-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.tta-type-g span { display: flex; flex-direction: column; min-width: 0; }
+.tta-type-g small { font-size: 11px; color: var(--muted); }
+.tta-type-g strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tta-type em { font-size: 11.5px; font-style: normal; }
+@media (max-width: 760px) {
+  .tta-types { grid-template-columns: 1fr; }
+  .tta-type-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

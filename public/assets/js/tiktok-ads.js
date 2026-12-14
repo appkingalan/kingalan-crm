@@ -9,13 +9,14 @@
     var rows = Array.prototype.filter.call(tbody.rows, function (r) { return r.cells.length > 1 && !r.classList.contains('tta-none') && !r.querySelector('.tta-empty'); });
     var pageSize = parseInt(panel.getAttribute('data-page-size') || '0', 10);
     var pager = panel.querySelector('[data-tta-pager]');
-    var state = { f: 'all', q: '', page: 1 };
+    var state = { f: 'all', q: '', page: 1, t: 'all' };
 
     function render() {
       var shown = rows.filter(function (r) {
         var okF = state.f === 'all' ? r.getAttribute('data-f') !== 'idle' : r.getAttribute('data-f') === state.f;
         var okQ = !state.q || (r.getAttribute('data-q') || r.textContent.toLowerCase()).indexOf(state.q) !== -1;
-        return okF && okQ;
+        var okT = state.t === 'all' || r.getAttribute('data-t') === state.t;
+        return okF && okQ && okT;
       });
       var pages = pageSize ? Math.max(1, Math.ceil(shown.length / pageSize)) : 1;
       if (state.page > pages) state.page = pages;
@@ -46,6 +47,27 @@
       chips.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
       state.f = b.getAttribute('data-f'); state.page = 1; render();
     });
+    // Lọc loại GMV Max: sản phẩm / LIVE (cả từ 2 thẻ tổng phía trên)
+    var types = panel.querySelector('[data-tta-types]');
+    function pickType(t) {
+      state.t = t; state.page = 1;
+      if (types) types.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-t') === t); });
+      document.querySelectorAll('[data-type-pick]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-type-pick') === t); });
+      render();
+    }
+    if (types) {
+      types.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-t]');
+        if (b) pickType(b.getAttribute('data-t'));
+      });
+      document.querySelectorAll('[data-type-pick]').forEach(function (x) {
+        x.addEventListener('click', function () {
+          var t = x.getAttribute('data-type-pick');
+          pickType(state.t === t ? 'all' : t);
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
     // Tìm kiếm
     var q = panel.querySelector('[data-tta-q]');
     if (q) q.addEventListener('input', function () { state.q = q.value.trim().toLowerCase(); state.page = 1; render(); });

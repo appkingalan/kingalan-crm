@@ -51,8 +51,8 @@ ok('Serum Hana Heal 20ml' in r and 'Bông tẩy trang Dermapad' in r,'SPU table 
 import datetime as _dt
 # Bảng theo giờ chỉ hiện tới giờ hiện tại của hôm nay: trước 8h sáng thì dòng 8h chưa có
 ok(('>8h<' in r and '4,00' in r) if _dt.datetime.now().hour >= 8 else ('>8h<' not in r),'hourly table ROI 400/100')
-ok('Đang chạy 2' in r and 'Đang lỗ 1' in r and 'Nên tăng 1' in r and 'Không chạy 1' in r,'filter chip counts (idle hidden)')
-ok(re.search(r'<tr data-f="idle"[^>]*hidden>',r) is not None,'idle campaign row hidden by default')
+ok('Đang chạy 3' in r and 'Đang lỗ 1' in r and 'LIVE: đánh giá theo ROI TikTok' in r and 'Nên tăng 1' in r and 'Không chạy 1' in r and 'LIVE 1' in r and 'Sản phẩm 2' in r,'filter chip counts (idle hidden, LIVE campaign included)')
+ok(re.search(r'<tr data-t="\w+" data-f="idle"[^>]*hidden>',r) is not None,'idle campaign row hidden by default')
 ok(not bad(r),'no PHP errors')
 # Dashboard CEO: số sàn thật, cùng định nghĩa và khớp trang Quảng cáo
 import datetime
@@ -134,6 +134,7 @@ ok('Chỉ quản lý' in r and 'creative/update' not in open(LOG).read(),'staff 
 # Chi tiết chiến dịch giống TikTok Ads Manager: biểu đồ, sản phẩm, video, sửa quảng cáo
 login('hoang','matkhau123')
 h=get('?p=tiktok-ads'); ok('tiktok-ads&amp;c='+C1 in h and 'Phân tích &amp; chỉnh' in h,'campaign list links to detail page')
+ok('GMV Max sản phẩm' in h and 'GMV Max LIVE' in h and 'Live tối 2010' in h and 'data-t="live"' in h and 'data-t="product"' in h,'product vs LIVE GMV Max split, LIVE campaign synced')
 h=get('?p=tiktok-ads&c='+C1); ok(not bad(h) and 'Hana_2610' in h,'detail page renders')
 ok('6.966.000đ' in h and '21.060.000đ' in h,'detail totals cost + gross revenue (USD->VND)')
 ok('data-kc="tta-trend"' in h,'trend chart')

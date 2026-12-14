@@ -40,6 +40,15 @@ switch ($path) {
         $dims = json_decode($q['dimensions'] ?? '[]', true);
         if (json_decode($q['store_ids'] ?? '[]', true) !== ['7494000000000001']) { $out([], 40002, 'store_ids required'); }
         $list = [];
+        $ptypes = json_decode($q['filtering'] ?? '{}', true)['gmv_max_promotion_types'] ?? null;
+        if ($ptypes === ['LIVE']) { // giống TikTok: lọc riêng chiến dịch LIVE GMV Max
+            if ($dims === ['campaign_id']) {
+                $list[] = ['dimensions' => ['campaign_id' => '1890000000000001'], 'metrics' => ['cost' => '40', 'gross_revenue' => '200', 'orders' => '2', 'campaign_name' => 'Live tối 2010', 'operation_status' => 'ENABLE']];
+            } elseif ($dims === ['campaign_id', 'stat_time_hour'] && $q['start_date'] === $today) {
+                $list[] = ['dimensions' => ['campaign_id' => '1890000000000001', 'stat_time_hour' => $today . ' 09:00:00'], 'metrics' => ['cost' => '40', 'gross_revenue' => '200', 'orders' => '2']];
+            }
+            $out(['list' => $list, 'page_info' => ['page' => 1, 'total_page' => 1]]);
+        }
         if ($dims === ['campaign_id', 'stat_time_hour'] && $q['start_date'] === $today) {
             foreach ([[8, 100, 400, 4], [9, 100, 300, 3], [10, 58, 80, 1]] as [$h, $c, $r, $o]) {
                 $list[] = ['dimensions' => ['campaign_id' => '1880085452773394', 'stat_time_hour' => sprintf('%s %02d:00:00', $today, $h)], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o]];
