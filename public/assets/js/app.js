@@ -188,6 +188,7 @@ document.addEventListener('click', async (ev) => {
   try {
     const fd = new FormData(form);
     fd.delete('text');
+    if (ta.value.trim() !== '') fd.set('moi', '1'); // đã có bản soạn => soạn bản mới
     const r = await fetch(b.dataset.agentDraft, { method: 'POST', body: fd, credentials: 'same-origin' });
     const j = await r.json().catch(() => ({ error: 'Máy chủ trả lời không hợp lệ (mã ' + r.status + ').' }));
     if (j.text) { ta.value = j.text; ta.focus(); } else { alert(j.error || 'Không soạn được.'); }

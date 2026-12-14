@@ -1301,3 +1301,15 @@ a.tta-ico { text-decoration: none; }
 .agent-form { display: grid; gap: 10px; max-width: 760px; }
 .agent-form label { display: grid; gap: 4px; }
 .agent-out { white-space: pre-wrap; word-break: break-word; font: inherit; line-height: 1.6; margin: 0; max-height: 70vh; overflow: auto; }
+
+/* AI AGENT KA: chuỗi tự chạy + kết luận cho CEO */
+.agent-card .agent-auto { flex: 0 0 auto; color: var(--gold-2); opacity: .85; font-size: 11px; display: flex; gap: 4px; align-items: center; }
+.agent-chain .chain-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.chain-step { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 12px; text-decoration: none; color: inherit;
+  border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .03); }
+.chain-step small { opacity: .75; font-size: 10.5px; }
+.chain-step.ok { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .1); }
+.chain-step.info { border-color: rgba(96, 165, 250, .55); background: rgba(96, 165, 250, .12); }
+.chain-step.bad { border-color: rgba(248, 113, 113, .55); background: rgba(248, 113, 113, .1); }
+.chain-step.off { opacity: .55; }
+.chain-step + .chain-step::before { content: '›'; margin-right: 4px; opacity: .5; }

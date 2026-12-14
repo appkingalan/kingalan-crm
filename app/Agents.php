@@ -12,6 +12,7 @@ final class Agents
      * Trường nhập (form) xem fields().
      */
     public const LIST = [
+        'tong-hop' => ['Tổng hợp cho CEO (kết luận cuối)', 'brain', 'Chạy sau cùng mỗi sáng: đọc kết quả của tất cả agent (doanh số, đối thủ, giá, quảng cáo, tồn kho, khách hàng, nội dung) rồi chốt một kết luận: tình hình, 5 việc ưu tiên hôm nay, ai làm, đo bằng gì.', 'Điều hành'],
         'bao-cao' => ['Báo cáo sáng cho CEO', 'chart', 'Mỗi sáng 8:00 tự gửi CEO: doanh số hôm qua, kênh / shop nào tăng giảm, sản phẩm bán chạy, tồn kho và 3 việc nên làm hôm nay.', 'Điều hành'],
         'chien-luoc' => ['Chiến lược & phân tích đối thủ', 'crown', 'Tìm thông tin đối thủ trên web, đặt cạnh số liệu thật của mình, tư vấn CEO chiến lược cụ thể có bước làm và KPI.', 'Điều hành'],
         'doi-thu' => ['Theo dõi đối thủ', 'eye', 'Quét Shopee, TikTok Shop, Lazada và Google: giá, khuyến mãi, sản phẩm mới của các shop bông tẩy trang đối thủ (tự tìm đối thủ nếu chưa có danh sách); tự chạy mỗi sáng, báo khi có biến động.', 'Điều hành'],
@@ -30,22 +31,58 @@ final class Agents
         'mo-ta' => 'Mô tả sản phẩm (dùng chung các sàn)',
         'seo' => 'Tiêu đề chuẩn SEO cho Shopee, TikTok Shop, Lazada',
         'tat-ca' => 'Cả 3 loại trên',
+        'tuan' => 'Gói nội dung tuần: 3 bài Facebook + mô tả + tiêu đề SEO 3 sàn',
     ];
+
+    /**
+     * Lịch tự chạy, theo đúng thứ tự chuỗi (agent sau đọc kết quả agent trước). [chu kỳ ngay|tuan, giờ bắt đầu, nhãn]
+     * Cron 10 phút chạy MỘT agent đến hạn mỗi lượt => cả chuỗi xong trong khoảng 1–2 giờ từ 8:00.
+     */
+    public const AUTO = [
+        'bao-cao' => ['ngay', 8, 'Tự chạy mỗi sáng 8:00'],
+        'ton-kho' => ['ngay', 8, 'Tự chạy mỗi sáng'],
+        'doi-thu' => ['ngay', 8, 'Tự quét mỗi sáng'],
+        'quang-cao' => ['ngay', 8, 'Tự chạy mỗi sáng (7 ngày qua)'],
+        'gia-km' => ['ngay', 8, 'Tự chạy mỗi sáng, dùng giá đối thủ vừa quét'],
+        'khach-cu' => ['tuan', 8, 'Tự chạy sáng thứ Hai hằng tuần'],
+        'danh-gia' => ['tuan', 8, 'Tự gom đánh giá + tin nhắn khách, thứ Hai hằng tuần'],
+        'noi-dung' => ['tuan', 8, 'Tự soạn gói nội dung tuần, thứ Hai'],
+        'live-koc' => ['tuan', 8, 'Tự soạn kịch bản live + mời KOC, thứ Hai'],
+        'chien-luoc' => ['tuan', 8, 'Tự chạy thứ Hai, dùng kết quả các agent khác'],
+        'tong-hop' => ['ngay', 8, 'Chạy sau cùng mỗi sáng: kết luận cuối cho CEO'],
+    ];
+
+    /** Agent nào đọc kết quả của agent nào (chuỗi liên kết). */
+    public const UPSTREAM = [
+        'quang-cao' => ['bao-cao'],
+        'gia-km' => ['doi-thu', 'ton-kho', 'bao-cao'],
+        'khach-cu' => ['gia-km'],
+        'noi-dung' => ['danh-gia', 'doi-thu', 'gia-km'],
+        'live-koc' => ['noi-dung', 'gia-km', 'ton-kho'],
+        'chien-luoc' => ['bao-cao', 'doi-thu', 'gia-km', 'quang-cao', 'danh-gia', 'khach-cu', 'ton-kho'],
+        'tong-hop' => ['bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'khach-cu', 'danh-gia', 'noi-dung', 'live-koc', 'chien-luoc'],
+    ];
+
+    /** Kết quả tự chạy của các agent này nhân viên có quyền cũng xem được (không chứa doanh thu / quảng cáo / giá vốn). */
+    public const SHARED = ['noi-dung', 'live-koc', 'danh-gia', 'khach-cu'];
+
+    /** Tên người chạy của lượt tự động. */
+    public const AUTO_USER = 'tu-dong';
 
     /** Trường nhập của từng agent: [tên, kiểu (product|select|text|textarea), nhãn, gợi ý / lựa chọn] */
     public static function fields(string $key): array
     {
         return match ($key) {
             'bao-cao' => [['ngay', 'date', 'Ngày báo cáo', date('Y-m-d', strtotime('-1 day'))]],
-            'chien-luoc' => [['doi_thu', 'text', 'Đối thủ / chủ đề', 'VD: Bông tẩy trang Ipek, Jomi, Silcot trên TikTok Shop'], ['cau_hoi', 'textarea', 'Câu hỏi / bối cảnh của CEO', 'VD: Làm sao tăng 30% doanh thu Q.P trong quý 1?']],
+            'chien-luoc' => [['doi_thu', 'text', 'Đối thủ / chủ đề (để trống: agent tự xác định)', 'VD: Bông tẩy trang Ipek, Jomi, Silcot trên TikTok Shop'], ['cau_hoi', 'textarea', 'Câu hỏi / bối cảnh của CEO (để trống: tự đánh giá tuần qua và đề xuất 30 ngày tới)', 'VD: Làm sao tăng 30% doanh thu Q.P trong quý 1?']],
             'doi-thu' => [['danh_sach', 'textarea', 'Shop / thương hiệu đối thủ cần theo dõi (mỗi dòng một tên hoặc link). Để trống: agent tự tìm đối thủ trên Shopee, TikTok Shop, Lazada và Google', Settings::get('agent_doi_thu_ds') ?? '']],
             'gia-km' => [['product_id', 'product', 'Sản phẩm (bỏ trống = cả danh mục bán chạy)', ''], ['ghi_chu', 'textarea', 'Mục tiêu / giá đối thủ biết được', 'VD: chuẩn bị 1.1, muốn tăng đơn nhưng giữ lãi ≥ 15%']],
             'quang-cao' => [['so_ngay', 'select', 'Khoảng thời gian', ['7' => '7 ngày qua', '14' => '14 ngày qua', '30' => '30 ngày qua']], ['ghi_chu', 'textarea', 'Ghi chú (số liệu Facebook Ads nếu có)', 'Dán số liệu Facebook Ads nếu muốn phân tích cùng']],
             'khach-cu' => [['ghi_chu', 'textarea', 'Ưu đãi muốn gửi (nếu có)', 'VD: giảm 10% cho đơn mua lại trong 7 ngày']],
-            'danh-gia' => [['product_id', 'product', 'Sản phẩm', ''], ['danh_gia', 'textarea', 'Dán các đánh giá của khách (mỗi dòng một đánh giá, kèm số sao nếu có)', '']],
-            'noi-dung' => [['product_id', 'product', 'Sản phẩm', ''], ['loai', 'select', 'Loại nội dung', self::CONTENT_TYPES], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: dịp Tết, nhấn mạnh combo 2 hộp']],
-            'live-koc' => [['product_id', 'product', 'Sản phẩm', ''], ['loai', 'select', 'Cần soạn', ['live' => 'Kịch bản livestream 60 phút', 'koc' => 'Tin nhắn mời KOC / affiliate', 'ca-hai' => 'Cả hai']], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: live tối thứ 6, có flash sale 20h']],
-            'ton-kho' => [],
+            'danh-gia' => [['product_id', 'product', 'Sản phẩm (để trống: tất cả)', ''], ['danh_gia', 'textarea', 'Đánh giá của khách (để trống: agent tự gom từ tin nhắn khách trong CRM + tìm đánh giá trên sàn, Google)', '']],
+            'noi-dung' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn SP bán chạy / sắp ra mắt)', ''], ['loai', 'select', 'Loại nội dung', self::CONTENT_TYPES], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: dịp Tết, nhấn mạnh combo 2 hộp']],
+            'live-koc' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn)', ''], ['loai', 'select', 'Cần soạn', ['live' => 'Kịch bản livestream 60 phút', 'koc' => 'Tin nhắn mời KOC / affiliate', 'ca-hai' => 'Cả hai']], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: live tối thứ 6, có flash sale 20h']],
+            'ton-kho', 'tong-hop' => [],
             default => [],
         };
     }
@@ -64,14 +101,14 @@ final class Agents
             'noi-dung', 'live-koc' => Perm::can('marketing') || Perm::can('tmdt') || Perm::can('thuong-hieu') || Perm::isManager(),
             'danh-gia' => Perm::can('tmdt') || Perm::can('kinh-doanh') || Perm::isManager(),
             'khach-cu' => Perm::can('kinh-doanh') || Perm::isManager(),
-            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho' => Perm::isManager(),
+            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop' => Perm::isManager(),
             default => false,
         };
     }
 
     public static function needsKey(string $key): bool
     {
-        return !in_array($key, ['bao-cao', 'ton-kho'], true);
+        return !in_array($key, ['bao-cao', 'ton-kho', 'tong-hop'], true);
     }
 
     private static function db(): PDO
@@ -84,16 +121,20 @@ final class Agents
                 title VARCHAR(255) NULL, input MEDIUMTEXT NULL, output MEDIUMTEXT NULL, status VARCHAR(20) NOT NULL DEFAULT \'running\',
                 error VARCHAR(500) NULL, ms INT UNSIGNED NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, done_at DATETIME NULL,
                 KEY agent_at (agent, created_at)) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // PR 150: ref = khoá hội thoại CSKH (nền|tài khoản|hội thoại) để AI soạn sẵn trả lời
+            if (!$pdo->query("SHOW COLUMNS FROM ka_agent_runs LIKE 'ref'")->fetch()) {
+                $pdo->exec("ALTER TABLE ka_agent_runs ADD COLUMN ref VARCHAR(200) NOT NULL DEFAULT '', ADD KEY agent_ref (agent, ref)");
+            }
             $made = true;
         }
         return $pdo;
     }
 
-    public static function start(string $agent, string $title, array $input): int
+    public static function start(string $agent, string $title, array $input, string $ref = ''): int
     {
         $pdo = self::db();
-        $pdo->prepare('INSERT INTO ka_agent_runs (agent, username, title, input) VALUES (?, ?, ?, ?)')
-            ->execute([$agent, Perm::me()['username'] ?: 'he-thong', mb_substr($title, 0, 250), json_encode($input, JSON_UNESCAPED_UNICODE)]);
+        $pdo->prepare('INSERT INTO ka_agent_runs (agent, username, title, input, ref) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$agent, Perm::me()['username'] ?: 'he-thong', mb_substr($title, 0, 250), json_encode($input, JSON_UNESCAPED_UNICODE), mb_substr($ref, 0, 200)]);
         return (int) $pdo->lastInsertId();
     }
 
@@ -108,10 +149,16 @@ final class Agents
         $r = self::db()->prepare('SELECT * FROM ka_agent_runs WHERE id = ?');
         $r->execute([$id]);
         $row = $r->fetch() ?: null;
-        if (!$row || (!Perm::isManager() && $row['username'] !== Perm::me()['username'])) {
+        if (!$row || (!Perm::isManager() && $row['username'] !== Perm::me()['username'] && !self::sharedAuto($row))) {
             return null;
         }
         return $row;
+    }
+
+    /** Lượt tự chạy của agent dùng chung, người xem có quyền dùng agent đó. */
+    private static function sharedAuto(array $row): bool
+    {
+        return $row['username'] === self::AUTO_USER && in_array($row['agent'], self::SHARED, true) && self::can((string) $row['agent']);
     }
 
     /** Lượt chạy gần đây (quản lý thấy của mọi người, nhân viên thấy của mình). */
@@ -124,7 +171,8 @@ final class Agents
             $p[] = $agent;
         }
         if (!Perm::isManager()) {
-            $w[] = 'username = ?';
+            $mine = array_values(array_filter(self::SHARED, [self::class, 'can']));
+            $w[] = '(username = ?' . ($mine ? " OR (username = '" . self::AUTO_USER . "' AND agent IN ('" . implode("','", $mine) . "'))" : '') . ')';
             $p[] = Perm::me()['username'];
         }
         $st = self::db()->prepare('SELECT id, agent, username, title, status, error, created_at, done_at, ms FROM ka_agent_runs'
@@ -143,16 +191,25 @@ final class Agents
         $in = (json_decode((string) $row['input'], true) ?: []) + ['_id' => $id];
         $t0 = microtime(true);
         try {
+            // Không chọn sản phẩm => agent tự chọn (bán chạy / sắp ra mắt, xoay vòng để không lặp)
+            if (in_array($row['agent'], ['noi-dung', 'live-koc'], true) && (int) ($in['product_id'] ?? 0) <= 0 && ($pid = self::autoProduct((string) $row['agent'], $id))) {
+                $in['product_id'] = (string) $pid;
+                $keep = $in;
+                unset($keep['_id']);
+                self::db()->prepare('UPDATE ka_agent_runs SET input = ? WHERE id = ?')->execute([json_encode($keep, JSON_UNESCAPED_UNICODE), $id]);
+            }
+            $up = self::upstream((string) $row['agent'], $id);
             $text = match ($row['agent']) {
+                'tong-hop' => self::finalText($id),
                 'bao-cao' => self::dailyText((string) ($in['ngay'] ?? date('Y-m-d', strtotime('-1 day'))), true),
-                'noi-dung' => self::ask(self::contentPrompt($in)),
-                'danh-gia' => self::ask(self::reviewPrompt($in)),
-                'chien-luoc' => self::ask(self::strategyPrompt($in), 10, ['web_uses' => 10, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
+                'noi-dung' => self::ask(self::contentPrompt($in) . $up, 8, ['web_uses' => 5]),
+                'danh-gia' => self::ask(self::reviewPrompt($in), 10, ['web_uses' => trim((string) ($in['danh_gia'] ?? '')) === '' ? 12 : 4, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
+                'chien-luoc' => self::ask(self::strategyPrompt($in) . $up, 10, ['web_uses' => 10, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
                 'doi-thu' => self::ask(self::competitorPrompt($in), 14, ['web_uses' => 20, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 14000]),
-                'gia-km' => self::ask(self::pricePrompt($in)),
-                'quang-cao' => self::ask(self::adsPrompt($in)),
-                'khach-cu' => self::ask(self::returningPrompt($in)),
-                'live-koc' => self::ask(self::livePrompt($in)),
+                'gia-km' => self::ask(self::pricePrompt($in) . $up, 8, ['web_uses' => 6]),
+                'quang-cao' => self::ask(self::adsPrompt($in) . $up),
+                'khach-cu' => self::ask(self::returningPrompt($in) . $up),
+                'live-koc' => self::ask(self::livePrompt($in) . $up),
                 'ton-kho' => self::stockText(true),
                 default => throw new RuntimeException('Agent không chạy được ở đây.'),
             };
@@ -197,6 +254,8 @@ final class Agents
             . "- Bài Facebook: mở đầu gây chú ý, 3–5 ý lợi ích, kêu gọi nhắn tin / đặt hàng, 5–8 hashtag, có emoji vừa phải.\n"
             . "- Mô tả sản phẩm: đoạn giới thiệu, đặc điểm nổi bật dạng gạch đầu dòng, thông số / quy cách, hướng dẫn dùng, cam kết & đổi trả theo chính sách thật.\n"
             . "- Tiêu đề SEO: mỗi sàn 3 phương án, theo cấu trúc [Thương hiệu] + [Tên SP] + [Đặc điểm chính] + [Quy cách], Shopee ≤ 120 ký tự, TikTok Shop ≤ 255 ký tự (nên 60–100), Lazada ≤ 255 ký tự; có từ khoá khách hay tìm; không viết hoa toàn bộ, không ký tự đặc biệt.\n"
+            . "- Gói nội dung tuần: 3 bài Facebook (3 góc khác nhau: lợi ích, câu chuyện khách / đánh giá thật, ưu đãi), 1 mô tả sản phẩm, tiêu đề SEO 3 sàn, gợi ý lịch đăng.\n"
+            . "Có thể dùng web_search xem khách đang tìm từ khoá gì / đối thủ đang viết gì cho loại sản phẩm này (không chép nội dung của họ).\n"
             . 'Trả về nội dung sẵn để copy, chia rõ từng phần.';
     }
 
@@ -204,8 +263,15 @@ final class Agents
 
     public static function reviewPrompt(array $in): string
     {
-        return "Bạn đang làm AGENT ĐÁNH GIÁ & PHẢN HỒI của King Alan.\n" . self::productBrief((int) ($in['product_id'] ?? 0))
-            . "\nDanh sách đánh giá khách (mỗi dòng một đánh giá, có thể kèm số sao):\n" . mb_substr(trim((string) ($in['danh_gia'] ?? '')), 0, 20000)
+        $pasted = trim((string) ($in['danh_gia'] ?? ''));
+        $brief = self::productBrief((int) ($in['product_id'] ?? 0));
+        $src = $pasted !== '' ? "Danh sách đánh giá khách (mỗi dòng một đánh giá, có thể kèm số sao):\n" . mb_substr($pasted, 0, 20000)
+            : "Chưa ai dán đánh giá: TỰ GOM.\n(a) Tin nhắn khách gửi shop 14 ngày qua (TikTok Shop / Shopee / Facebook, dữ liệu thật CRM), dùng làm \"tiếng nói khách hàng\":\n"
+                . (self::buyerVoices() ?: '(chưa có tin nhắn)')
+                . "\n(b) Dùng web_search tìm đánh giá công khai về sản phẩm " . ($brief !== '' ? 'trên' : 'Q.P Cosmétique / ALAN Farm / King Alan trên')
+                . " Shopee, TikTok Shop, Lazada, Google, Facebook, bài review (đọc bằng web_fetch khi được; trang sàn chặn thì dùng đoạn trích kết quả tìm kiếm và ghi rõ). Nêu nguồn.\n"
+                . "Phần trả lời mẫu: soạn cho các đánh giá / phàn nàn tiêu biểu tìm được.";
+        return "Bạn đang làm AGENT ĐÁNH GIÁ & PHẢN HỒI của King Alan.\n" . $brief . "\n" . $src
             . "\n\nHãy: 1) tổng hợp khách KHEN gì và CHÊ gì (nhóm theo chủ đề, đếm số lượt), 2) 3 việc cần cải thiện ưu tiên, "
             . "3) soạn câu trả lời ngắn, lịch sự, xưng shop – bạn/chị cho từng đánh giá (đánh giá xấu: xin lỗi, đưa hướng xử lý theo chính sách đổi trả thật, mời nhắn shop).";
     }
@@ -214,8 +280,10 @@ final class Agents
 
     public static function strategyPrompt(array $in): string
     {
-        return "Bạn đang làm AGENT CHIẾN LƯỢC & ĐỐI THỦ, cố vấn trực tiếp cho CEO King Alan.\nĐối thủ / chủ đề cần phân tích: " . trim((string) ($in['doi_thu'] ?? ''))
-            . "\nBối cảnh / câu hỏi của CEO: " . trim((string) ($in['cau_hoi'] ?? '(không có)'))
+        $rival = trim((string) ($in['doi_thu'] ?? '')) ?: (trim((string) Settings::get('agent_doi_thu_ds')) ?: 'TỰ XÁC ĐỊNH 3–5 đối thủ chính của Q.P Cosmétique, ALAN Farm, King Alan Home (dựa vào kết quả agent Theo dõi đối thủ nếu có, hoặc web_search)');
+        $q = trim((string) ($in['cau_hoi'] ?? '')) ?: 'Đánh giá tình hình kinh doanh tuần / tháng qua và đề xuất chiến lược tăng doanh thu, giữ lãi trong 30 ngày tới.';
+        return "Bạn đang làm AGENT CHIẾN LƯỢC & ĐỐI THỦ, cố vấn trực tiếp cho CEO King Alan.\nĐối thủ / chủ đề cần phân tích: " . $rival
+            . "\nBối cảnh / câu hỏi của CEO: " . $q
             . "\nCách làm: (1) dùng web_search tìm thông tin công khai mới về đối thủ (sản phẩm, giá, kênh bán, khuyến mãi, nội dung, KOL, đánh giá), nêu nguồn; "
             . "(2) gọi công cụ CRM lấy số liệu thật của mình (doanh thu sàn 30 ngày, sản phẩm bán chạy, KOL) để so sánh; "
             . "(3) phân tích điểm mạnh / yếu / cơ hội / rủi ro so với mình; (4) đề xuất 3–5 chiến lược CỤ THỂ, mỗi chiến lược có: mục tiêu, các bước làm trong 30 ngày, người/phòng phụ trách gợi ý, ngân sách ước tính, chỉ số đo (KPI). "
@@ -254,25 +322,6 @@ final class Agents
             . "• So với Q.P: mình rẻ hơn / đắt hơn ở đâu, đối thủ đang làm gì tốt hơn\n• 3 việc nên làm ngay\n• Nền tảng nào không quét được và lý do\nKhông bịa giá; không xác minh được thì ghi \"chưa xác minh\".";
     }
 
-    /** Cron: mỗi sáng sau báo cáo, quét đối thủ một lần nếu đã có danh sách theo dõi. */
-    private static function competitorCron(string $today): ?string
-    {
-        $list = trim((string) Settings::get('agent_doi_thu_ds'));
-        // Không có danh sách thì agent tự tìm đối thủ trên các sàn + Google; tắt bằng KA_AGENT_DOI_THU=0
-        if (env('KA_AGENT_DOI_THU', '1') === '0' || !Ai::ready() || Settings::get('agent_doi_thu_ngay') === $today) {
-            return null;
-        }
-        Settings::set('agent_doi_thu_ngay', $today);
-        $id = self::start('doi-thu', 'Quét đối thủ ' . date('d/m/Y') . ' (tự động)', ['danh_sach' => $list]);
-        self::execute($id);
-        $out = (string) (self::run($id)['output'] ?? '');
-        $moved = $out !== '' && !preg_match('/không có (gì|biến động)|chưa có biến động/ui', mb_substr($out, 0, 400));
-        foreach (Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1") as $u) {
-            Notify::send($u['username'], 'eye', $moved ? 'Đối thủ có biến động giá / khuyến mãi hôm nay (AI AGENT KA).' : 'Đã quét đối thủ hôm nay: chưa thấy biến động.', url('ka-ai', ['run' => $id]));
-        }
-        return 'Agent đối thủ: #' . $id;
-    }
-
     // ------------------------------------------------------------------ Giá & khuyến mãi
 
     private static function json(array $a): string
@@ -287,7 +336,8 @@ final class Agents
         return "Bạn đang làm AGENT TỐI ƯU GIÁ & KHUYẾN MÃI cho CEO King Alan.\n" . self::productBrief((int) ($in['product_id'] ?? 0))
             . "\nSKU bán chạy 30 ngày (số lượng, doanh thu, giá vốn – số liệu thật): " . self::json($top['sku'])
             . "\nBảng giá hiện tại (giá lẻ, giá sỉ, giá vốn): " . self::json($prices)
-            . "\nGhi chú / mục tiêu: " . trim((string) ($in['ghi_chu'] ?? '(không có)'))
+            . "\nGhi chú / mục tiêu: " . (trim((string) ($in['ghi_chu'] ?? '')) ?: '(tự đặt: tăng đơn nhưng giữ lãi)')
+            . "\nMùa sale sắp tới: " . implode(', ', array_map(static fn ($d) => $d[1] . ' (' . $d[0] . ')', self::saleDays()))
             . "\nNếu cần, dùng web_search xem giá đối thủ cùng quy cách (nêu nguồn). Đề xuất cụ thể: giá bán từng SKU chính, 2–3 combo (giá, lãi gộp ước tính / combo), voucher (mức, điều kiện), flash sale (khung giờ, giá, số lượng). "
             . 'Mỗi đề xuất ghi lãi gộp ước tính = giá − giá vốn − phí sàn ước 20–37% (nói rõ giả định). Không đề xuất bán lỗ trừ khi nói rõ mục đích kéo traffic.';
     }
@@ -368,7 +418,7 @@ final class Agents
     {
         $what = ['live' => 'kịch bản livestream bán hàng 60 phút', 'koc' => 'tin nhắn mời KOC / affiliate review sản phẩm', 'ca-hai' => 'kịch bản livestream 60 phút VÀ tin nhắn mời KOC / affiliate'][$in['loai'] ?? 'live'] ?? 'kịch bản livestream';
         return "Bạn đang làm AGENT LIVESTREAM & KOC của King Alan. Soạn $what.\n" . self::productBrief((int) ($in['product_id'] ?? 0))
-            . "\nYêu cầu thêm: " . trim((string) ($in['ghi_chu'] ?? '(không có)'))
+            . "\nYêu cầu thêm: " . (trim((string) ($in['ghi_chu'] ?? '')) ?: '(không có; tự chọn khung giờ live và ưu đãi hợp lý theo kết quả agent giá & KM nếu có)')
             . "\n- Kịch bản live: chia theo phút (mở màn giữ chân, giới thiệu, demo thật, chốt đơn, flash sale, xử lý câu hỏi thường gặp, kêu gọi), câu thoại mẫu cho host, gợi ý ghim sản phẩm / voucher.\n"
             . '- Mời KOC: 2 mẫu tin nhắn (KOC nhỏ và KOC lớn), nêu quyền lợi (hoa hồng, gửi mẫu), gợi ý tiêu chí chọn KOC; nếu người hỏi có quyền thì gọi kol_affiliate để gợi ý các creator đang ra đơn tốt. Không hứa mức hoa hồng không có trong dữ liệu.';
     }
@@ -530,43 +580,285 @@ final class Agents
         return $prev > 0 ? ' · ' . (($cur - $prev) >= 0 ? '+' : '') . number_format(($cur - $prev) / $prev * 100, 1, ',', '.') . '%' : '';
     }
 
-    /** Cron (mỗi 10 phút): từ 8:00 sáng tạo báo cáo hôm qua một lần, gửi thông báo cho CEO / quản trị. */
+    // ------------------------------------------------------------------ Chuỗi agent: đọc kết quả của nhau
+
+    /** Kết quả gần nhất (đã xong) của một agent, trong $days ngày. */
+    public static function lastOutput(string $agent, int $beforeId = PHP_INT_MAX, int $days = 8): ?array
+    {
+        $st = self::db()->prepare("SELECT id, title, output, created_at FROM ka_agent_runs WHERE agent = ? AND status = 'done' AND ref = '' AND id < ? AND output IS NOT NULL AND created_at >= ? ORDER BY id DESC LIMIT 1");
+        $st->execute([$agent, $beforeId, date('Y-m-d H:i:s', strtotime("-$days day"))]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Phần "kết quả của các agent khác" gắn vào cuối đề bài (chuỗi liên kết). */
+    public static function upstream(string $agent, int $beforeId = PHP_INT_MAX, int $each = 3500): string
+    {
+        $parts = [];
+        foreach (self::UPSTREAM[$agent] ?? [] as $a) {
+            if (!self::canUse($a) || !($r = self::lastOutput($a, $beforeId))) {
+                continue;
+            }
+            $parts[] = '=== ' . self::name($a) . ' (' . date('H:i d/m', strtotime($r['created_at'])) . ") ===\n" . mb_substr(trim((string) $r['output']), 0, $each);
+        }
+        return $parts ? "\n\nKẾT QUẢ MỚI NHẤT CỦA CÁC AGENT KHÁC (dùng làm đầu vào, không cần làm lại; nếu mâu thuẫn với số liệu CRM thì tin CRM):\n" . implode("\n\n", $parts) : '';
+    }
+
+    /** Người đang chạy có được xem kết quả agent đó không (để không lộ doanh thu cho nhân viên qua chuỗi). */
+    private static function canUse(string $agent): bool
+    {
+        return Perm::isManager() || in_array($agent, self::SHARED, true);
+    }
+
+    /** Agent tự chọn sản phẩm: sắp ra mắt trước, rồi bán chạy 30 ngày; bỏ các SP vừa làm ở 3 lượt trước. */
+    public static function autoProduct(string $agent, int $beforeId = PHP_INT_MAX): int
+    {
+        $used = [];
+        $st = self::db()->prepare('SELECT input FROM ka_agent_runs WHERE agent = ? AND id < ? ORDER BY id DESC LIMIT 3');
+        $st->execute([$agent, $beforeId]);
+        foreach ($st->fetchAll() as $r) {
+            $used[(int) ((json_decode((string) $r['input'], true) ?: [])['product_id'] ?? 0)] = true;
+        }
+        $cands = [];
+        try {
+            foreach (Records::query("SELECT id FROM ka_products WHERE status IN ('Chuẩn bị ra mắt','Đang phát triển') AND launch_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 60 DAY ORDER BY launch_date") as $p) {
+                $cands[] = (int) $p['id'];
+            }
+        } catch (Throwable) {
+        }
+        foreach (array_slice(Metrics::productRanking(date('Y-m-d', strtotime('-29 day')), date('Y-m-d'), '', false)['rows'], 0, 10) as $r) {
+            if (!empty($r['pid'])) {
+                $cands[] = (int) $r['pid'];
+            }
+        }
+        foreach (Records::query("SELECT id FROM ka_products WHERE (status IS NULL OR status = 'Đang bán') AND price > 0 ORDER BY id LIMIT 50") as $p) {
+            $cands[] = (int) $p['id'];
+        }
+        foreach ($cands as $id) {
+            if (!isset($used[$id])) {
+                return $id;
+            }
+        }
+        return $cands[0] ?? 0;
+    }
+
+    /** Tin nhắn khách gửi shop 14 ngày qua (văn bản), làm "tiếng nói khách hàng". */
+    public static function buyerVoices(int $limit = 150): string
+    {
+        try {
+            $rows = Records::query("SELECT platform, content, create_time FROM cs_msgs WHERE from_buyer = 1 AND type = 'TEXT' AND create_time > ? AND CHAR_LENGTH(content) >= 8 ORDER BY create_time DESC LIMIT " . max(1, min(400, $limit)), [time() - 14 * 86400]);
+        } catch (Throwable) {
+            return '';
+        }
+        return implode("\n", array_map(static fn ($m) => '• [' . (CsInbox::PLATFORMS[$m['platform']] ?? $m['platform']) . ' ' . date('d/m', (int) $m['create_time']) . '] ' . mb_substr(preg_replace('/\s+/u', ' ', (string) $m['content']), 0, 220), $rows));
+    }
+
+    /** Agent tổng hợp: kết luận cuối cho CEO từ kết quả các agent (không có khoá AI thì ghép phần chính). */
+    public static function finalText(int $id): string
+    {
+        $up = self::upstream('tong-hop', $id, 5000);
+        if (!Ai::ready()) {
+            $base = self::dailyText(date('Y-m-d', strtotime('-1 day'))) . "\n\n" . self::stockText();
+            return "KẾT LUẬN HÔM NAY (chưa có khoá AI nên chỉ ghép số liệu; có khoá AI sẽ phân tích và chốt việc ưu tiên)\n\n" . $base;
+        }
+        if ($up === '') {
+            throw new RuntimeException('Chưa có agent nào chạy xong trong 8 ngày qua để tổng hợp.');
+        }
+        return self::ask("Bạn là AGENT TỔNG HỢP của AI AGENT KA, báo cáo trực tiếp CEO King Alan. Hôm nay " . date('d/m/Y') . ".\n"
+            . "Dưới đây là kết quả các agent chuyên trách vừa làm. Nhiệm vụ: nối chúng lại thành MỘT kết luận cuối cùng, ngắn, quyết đoán, để CEO đọc 2 phút là biết làm gì.\n"
+            . "TRẢ VỀ (văn bản thường, không markdown):\n1) TÌNH HÌNH: 3–5 dòng (doanh số, xu hướng, điểm nóng)\n"
+            . "2) 5 VIỆC ƯU TIÊN HÔM NAY: mỗi việc ghi lý do (dẫn kết quả agent nào), phòng / người làm gợi ý, hạn, chỉ số đo\n"
+            . "3) RỦI RO CẦN THEO DÕI (tồn kho, đối thủ, quảng cáo lỗ, khách phàn nàn)\n4) QUYẾT ĐỊNH CẦN CEO DUYỆT (nếu có)\n"
+            . "5) Agent nào thiếu dữ liệu / chưa chạy và cần kết nối gì.\nCó thể gọi công cụ CRM để kiểm lại số liệu quan trọng. Không bịa số." . $up, 8, ['max_tokens' => 8000]);
+    }
+
+    /** Đầu vào khi agent tự chạy (không ai nhập). */
+    public static function autoInput(string $agent): array
+    {
+        return match ($agent) {
+            'bao-cao' => ['ngay' => date('Y-m-d', strtotime('-1 day'))],
+            'doi-thu' => ['danh_sach' => trim((string) Settings::get('agent_doi_thu_ds'))],
+            'quang-cao' => ['so_ngay' => '7', 'ghi_chu' => ''],
+            'gia-km' => ['product_id' => '', 'ghi_chu' => ''],
+            'noi-dung' => ['product_id' => '', 'loai' => 'tuan', 'ghi_chu' => ''],
+            'live-koc' => ['product_id' => '', 'loai' => 'ca-hai', 'ghi_chu' => ''],
+            'danh-gia' => ['product_id' => '', 'danh_gia' => ''],
+            'chien-luoc' => ['doi_thu' => '', 'cau_hoi' => ''],
+            default => [],
+        };
+    }
+
+    /** Khoá chu kỳ đã chạy (giữ khoá cũ của báo cáo / đối thủ để không chạy trùng sau khi cập nhật). */
+    private static function periodKey(string $agent): array
+    {
+        $freq = self::AUTO[$agent][0] ?? 'ngay';
+        return match ($agent) {
+            'bao-cao' => ['agent_bao_cao_ngay', date('Y-m-d', strtotime('-1 day'))],
+            'doi-thu' => ['agent_doi_thu_ngay', date('Y-m-d')],
+            default => ['agent_auto_' . str_replace('-', '_', $agent), $freq === 'tuan' ? date('o-\WW') : date('Y-m-d')],
+        };
+    }
+
+    /** Agent đến hạn tự chạy tiếp theo (theo thứ tự chuỗi), hoặc null. */
+    public static function nextDue(): ?string
+    {
+        if (env('KA_AGENT_AUTO', '1') === '0') {
+            return null;
+        }
+        foreach (self::AUTO as $agent => [$freq, $hour]) {
+            [$k, $v] = self::periodKey($agent);
+            // "Chạy cả chuỗi ngay" (quản trị bấm) => không chờ giờ
+            if (((int) date('G') < $hour && Settings::get('agent_chuoi_ngay') !== date('Y-m-d')) || Settings::get($k) === $v) {
+                continue;
+            }
+            if ($agent === 'doi-thu' && env('KA_AGENT_DOI_THU', '1') === '0') {
+                continue;
+            }
+            if (self::needsKey($agent) && !Ai::ready()) {
+                continue;
+            }
+            if ($agent === 'tong-hop') {
+                // Chờ các agent khác chạy xong (cron có thể chồng lượt) trước khi chốt kết luận
+                $busy = (int) self::db()->query("SELECT COUNT(*) FROM ka_agent_runs WHERE status = 'running' AND ref = '' AND created_at > NOW() - INTERVAL 15 MINUTE")->fetchColumn();
+                if ($busy > 0) {
+                    return null;
+                }
+            }
+            return $agent;
+        }
+        return null;
+    }
+
+    /** Quản trị bấm "Chạy cả chuỗi ngay": xoá dấu đã chạy, cron chạy lần lượt từng agent từ lượt kế tiếp. */
+    public static function restartChain(): void
+    {
+        foreach (array_keys(self::AUTO) as $agent) {
+            Settings::set(self::periodKey($agent)[0], '');
+        }
+        Settings::set('agent_chuoi_ngay', date('Y-m-d'));
+    }
+
+    /** Trạng thái chuỗi hôm nay: agent => [đã chạy chu kỳ này?, lượt tự động gần nhất]. */
+    public static function chainStatus(): array
+    {
+        $out = [];
+        foreach (array_keys(self::AUTO) as $agent) {
+            [$k, $v] = self::periodKey($agent);
+            $st = self::db()->prepare("SELECT id, status, created_at FROM ka_agent_runs WHERE agent = ? AND username = ? AND ref = '' ORDER BY id DESC LIMIT 1");
+            $st->execute([$agent, self::AUTO_USER]);
+            $out[$agent] = [Settings::get($k) === $v, $st->fetch() ?: null];
+        }
+        return $out;
+    }
+
+    /** Chạy dưới tên hệ thống: quyền quản trị cho agent điều hành, quyền nhân viên cho agent dùng chung (không đọc doanh thu). */
+    private static function actAs(string $agent): void
+    {
+        $shared = in_array($agent, self::SHARED, true);
+        (new ReflectionProperty(Perm::class, 'me'))->setValue(null, ['username' => self::AUTO_USER, 'name' => 'AI AGENT KA (tự động)', 'role' => '', 'initials' => 'KA',
+            'level' => $shared ? 'staff' : 'admin', 'modules' => array_keys(Perm::MODULES), 'department_id' => null, 'active' => 1, 'id' => 0]);
+    }
+
+    /** Chạy ngay một agent ở chế độ tự động (cron hoặc nút "Chạy cả chuỗi"). */
+    public static function autoRun(string $agent): array
+    {
+        [$k, $v] = self::periodKey($agent);
+        Settings::set($k, $v);
+        self::actAs($agent);
+        $title = match ($agent) {
+            'bao-cao' => 'Báo cáo ngày ' . date('d/m/Y', strtotime('-1 day')),
+            'doi-thu' => 'Quét đối thủ ' . date('d/m/Y'),
+            'tong-hop' => 'Kết luận cho CEO ' . date('d/m/Y'),
+            default => self::name($agent) . ' ' . date('d/m/Y'),
+        } . ' (tự động)';
+        $id = self::start($agent, $title, self::autoInput($agent));
+        self::execute($id);
+        $row = self::db()->query('SELECT * FROM ka_agent_runs WHERE id = ' . $id)->fetch() ?: [];
+        $out = (string) ($row['output'] ?? '');
+        $msg = match ($agent) {
+            'bao-cao' => 'Báo cáo ngày ' . date('d/m', strtotime('-1 day')) . ' đã sẵn sàng (AI AGENT KA).',
+            'doi-thu' => $out !== '' && !preg_match('/không có (gì|biến động)|chưa có biến động/ui', mb_substr($out, 0, 400)) ? 'Đối thủ có biến động giá / khuyến mãi hôm nay (AI AGENT KA).' : 'Đã quét đối thủ hôm nay: chưa thấy biến động.',
+            'tong-hop' => 'Kết luận hôm nay cho CEO đã sẵn sàng: tình hình + 5 việc ưu tiên (AI AGENT KA).',
+            default => null,
+        };
+        if ($msg && ($row['status'] ?? '') === 'done') {
+            foreach (Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1") as $u) {
+                Notify::send($u['username'], self::LIST[$agent][1], $msg, url('ka-ai', ['run' => $id]));
+            }
+        }
+        return ['id' => $id, 'status' => $row['status'] ?? '?', 'error' => $row['error'] ?? null];
+    }
+
+    /** Cron (mỗi 10 phút): chạy MỘT agent đến hạn theo thứ tự chuỗi + soạn sẵn trả lời tin khách. */
     public static function dailyCron(): ?string
     {
-        if ((int) date('G') < 8 || !Records::ready()) {
+        if (!Records::ready() || !Records::query("SELECT id FROM users WHERE level = 'admin' AND active = 1 LIMIT 1")) {
             return null;
         }
-        $day = date('Y-m-d', strtotime('-1 day'));
-        if (Settings::get('agent_bao_cao_ngay') === $day) {
+        $lines = [];
+        if ($agent = self::nextDue()) {
+            $r = self::autoRun($agent);
+            $lines[] = 'Agent ' . $agent . ': ' . $r['status'] . ' #' . $r['id'] . ($r['error'] ? ' (' . mb_substr((string) $r['error'], 0, 120) . ')' : '');
+        }
+        if ($n = self::cskhCron()) {
+            $lines[] = 'Agent trả lời khách: soạn sẵn ' . $n . ' tin';
+        }
+        return $lines ? implode(' · ', $lines) : null;
+    }
+
+    /** Hội thoại khách nhắn chưa được trả lời (24 giờ qua) mà AI chưa soạn sẵn => soạn tối đa $max tin mỗi lượt. */
+    public static function cskhCron(int $max = 3): int
+    {
+        if (env('KA_AGENT_AUTO', '1') === '0' || env('KA_AGENT_CSKH', '1') === '0' || !Ai::ready()) {
+            return 0;
+        }
+        try {
+            self::db();
+            $rows = Records::query("SELECT c.platform, c.account, c.id FROM cs_convs c WHERE c.last_from_buyer = 1 AND c.can_reply = 1 AND c.last_time > ?
+                AND NOT EXISTS (SELECT 1 FROM ka_agent_runs r WHERE r.agent = 'cskh' AND r.ref = CONCAT(c.platform, '|', c.account, '|', c.id) AND UNIX_TIMESTAMP(r.created_at) >= c.last_time)
+                ORDER BY c.last_time DESC LIMIT " . max(1, $max), [time() - 86400]);
+        } catch (Throwable) {
+            return 0;
+        }
+        self::actAs('cskh');
+        $n = 0;
+        foreach ($rows as $c) {
+            if (!isset(CsInbox::PLATFORMS[$c['platform']])) {
+                continue;
+            }
+            $r = self::draftReply((string) $c['platform'], (string) $c['account'], (string) $c['id'], true);
+            $n += isset($r['text']) ? 1 : 0;
+        }
+        return $n;
+    }
+
+    /** Bản AI đã soạn sẵn cho hội thoại (mới hơn tin cuối của khách), hoặc null. */
+    public static function savedDraft(string $pf, string $acc, string $conv, int $lastTime): ?string
+    {
+        try {
+            $st = self::db()->prepare("SELECT output FROM ka_agent_runs WHERE agent = 'cskh' AND ref = ? AND username = ? AND status = 'done' AND UNIX_TIMESTAMP(created_at) >= ? ORDER BY id DESC LIMIT 1");
+            $st->execute([$pf . '|' . $acc . '|' . $conv, self::AUTO_USER, $lastTime]);
+            $v = $st->fetchColumn();
+            return $v !== false && trim((string) $v) !== '' ? trim((string) $v) : null;
+        } catch (Throwable) {
             return null;
         }
-        Settings::set('agent_bao_cao_ngay', $day);
-        $admin = Records::query("SELECT username, name FROM users WHERE level = 'admin' AND active = 1 ORDER BY id LIMIT 1")[0] ?? null;
-        if (!$admin) {
-            return null;
-        }
-        (new ReflectionProperty(Perm::class, 'me'))->setValue(null, ['username' => $admin['username'], 'name' => $admin['name'], 'role' => '', 'initials' => 'KA',
-            'level' => 'admin', 'modules' => array_keys(Perm::MODULES), 'department_id' => null, 'active' => 1, 'id' => 0]);
-        $id = self::start('bao-cao', 'Báo cáo ngày ' . date('d/m/Y', strtotime($day)) . ' (tự động)', ['ngay' => $day]);
-        self::execute($id);
-        $run = self::run($id);
-        foreach (Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1") as $u) {
-            Notify::send($u['username'], 'chart', 'Báo cáo ngày ' . date('d/m', strtotime($day)) . ' đã sẵn sàng (AI AGENT KA).', url('ka-ai', ['run' => $id]));
-        }
-        return 'Agent báo cáo: ' . ($run['status'] ?? '?') . ' #' . $id . (($c = self::competitorCron(date('Y-m-d'))) ? ' · ' . $c : '');
     }
 
     // ------------------------------------------------------------------ Agent trả lời khách (soạn nháp trong hộp thư CSKH)
 
     /** Soạn câu trả lời cho hội thoại; nhân viên xem lại rồi bấm Gửi. */
-    public static function draftReply(string $pf, string $acc, string $conv): array
+    public static function draftReply(string $pf, string $acc, string $conv, bool $auto = false, bool $fresh = false): array
     {
-        if (!Ai::ready()) {
-            return ['error' => 'Agent trả lời khách cần mô hình AI: ' . Ai::problem()];
-        }
         $c = CsInbox::conversation($pf, $acc, $conv);
         if (!$c) {
             return ['error' => 'Không tìm thấy hội thoại.'];
+        }
+        // Đã soạn sẵn (tự động) sau tin cuối của khách => trả ngay
+        if (!$auto && !$fresh && ($saved = self::savedDraft($pf, $acc, $conv, (int) ($c['last_time'] ?? 0)))) {
+            return ['text' => $saved, 'saved' => true];
+        }
+        if (!Ai::ready()) {
+            return ['error' => 'Agent trả lời khách cần mô hình AI: ' . Ai::problem()];
         }
         $hist = [];
         foreach (array_slice(CsInbox::messages($pf, $acc, $conv, 40), -25) as $m) {
@@ -586,7 +878,7 @@ final class Agents
         if ($r['error']) {
             return ['error' => $r['error']];
         }
-        $id = self::start('cskh', 'Soạn trả lời ' . ($c['buyer_name'] ?: 'khách') . ' · ' . CsInbox::PLATFORMS[$pf], ['pf' => $pf, 'acc' => $acc, 'conv' => $conv]);
+        $id = self::start('cskh', 'Soạn trả lời ' . ($c['buyer_name'] ?: 'khách') . ' · ' . CsInbox::PLATFORMS[$pf] . ($auto ? ' (tự động)' : ''), ['pf' => $pf, 'acc' => $acc, 'conv' => $conv], $pf . '|' . $acc . '|' . $conv);
         self::finish($id, (string) $r['text'], null, (int) ((microtime(true) - $t0) * 1000));
         Records::log('ai', 'ai', $id, 'Agent trả lời khách soạn tin cho ' . ($c['buyer_name'] ?: 'khách'));
         return ['text' => trim((string) $r['text'])];

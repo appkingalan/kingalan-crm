@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -752,7 +752,7 @@ switch ($page) {
         foreach (Agents::fields($ag) as [$k]) {
             $in[$k] = mb_substr(trim((string) ($_POST[$k] ?? '')), 0, 20000);
         }
-        if ($ag === 'doi-thu' && $in['danh_sach'] !== '') {
+        if ($ag === 'doi-thu') {
             Settings::set('agent_doi_thu_ds', $in['danh_sach']); // dùng cho lần quét tự động mỗi sáng
         }
         $title = $in['doi_thu'] ?? '';
@@ -761,14 +761,22 @@ switch ($page) {
         }
         $runId = Agents::start($ag, trim(Agents::name($ag) . ($title !== '' ? ': ' . $title : '')), $in);
         redirect_then(url('ka-ai', ['run' => $runId]), static fn () => Agents::execute($runId));
-    case 'agent-cskh':
+    case 'agent-chuoi':
+        if ($method !== 'POST' || !Perm::isAdmin()) {
+            deny($shared, 'Chỉ quản trị được chạy lại cả chuỗi agent.');
+        }
+        Agents::restartChain();
+        Records::log('ai', 'ai', 0, 'Chạy lại cả chuỗi AI AGENT KA');
+        flash('rec', 'ok|Đã xếp lịch chạy cả chuỗi: từ lượt cron kế tiếp (≤ 10 phút), mỗi lượt một agent theo thứ tự, cuối cùng là Kết luận cho CEO. Trang này hiện tiến độ.');
+        redirect(url('ka-ai'));
+
         if ($method !== 'POST' || !Agents::can('cskh')) {
             json_out(['error' => 'Tài khoản chưa được cấp quyền Chăm sóc khách hàng.'], 403);
         }
         @set_time_limit(150);
         session_write_close();
         json_out(Agents::draftReply(array_key_exists($_POST['pf'] ?? '', CsInbox::PLATFORMS) ? (string) $_POST['pf'] : 'tiktok',
-            preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['acc'] ?? '')), mb_substr((string) ($_POST['conv'] ?? ''), 0, 80)));
+            preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['acc'] ?? '')), mb_substr((string) ($_POST['conv'] ?? ''), 0, 80), false, !empty($_POST['moi'])));
     case 'tri-thuc-nhap':
         if ($method !== 'POST' || !Perm::isManager() || !Perm::can('tri-thuc')) {
             deny($shared, 'Chỉ Quản trị / Quản lý được nhập bộ tri thức.');

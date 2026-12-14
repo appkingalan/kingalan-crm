@@ -7,7 +7,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thao tác chung (dùng ở mọi phân hệ)](#chung)
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
-- [AI AGENT KA (11 AI Agent, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [AI AGENT KA (12 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
@@ -116,7 +116,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="ka-ai"></a>
 
-## AI AGENT KA (11 AI Agent, chat điều hành, Thư viện Prompt, Tự động hoá)
+## AI AGENT KA (12 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)
 
 **Ai dùng:** Mọi người dùng
 
@@ -127,15 +127,17 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Bấm nút tròn "KA AI" ở giữa thanh dưới màn hình văn phòng 3D (hình robot KA AI) để mở khung chat ở mọi trang; hoặc mở "Trung tâm KA AI" > "Trợ lý KA AI". Gõ câu hỏi rồi bấm Gửi. Bấm "Mới" để bắt đầu cuộc trò chuyện mới.
 2. Hỏi được: thông tin King Alan Group, Q.P Cosmétique, ALAN Farm, King Alan Home (giới thiệu, sản phẩm, chính sách, liên hệ); số liệu CRM như doanh thu / đơn / lãi / chi phí quảng cáo các sàn theo kỳ bất kỳ, bán hàng trong ngày theo giờ, sản phẩm bán chạy, giá và tồn kho, KOL/KOC affiliate, tin nhắn khách chưa trả lời, công việc, dự án, lịch, phê duyệt, nhân sự, thu chi, tài liệu trong Kho tri thức.
 3. Các AI Agent: mở "AI AGENT KA", bấm vào thẻ agent, điền thông tin (sản phẩm, đối thủ, đánh giá...) rồi bấm "Chạy agent". Agent làm việc ở nền 20–90 giây, trang tự hiện kết quả; bấm "Sao chép" để dùng. Danh sách "Việc agent đã làm gần đây" lưu lại mọi lượt chạy.
-4. Agent có sẵn: Báo cáo sáng cho CEO (tự chạy 8:00, gửi thông báo), Chiến lược & phân tích đối thủ, Theo dõi đối thủ (tự tìm kiếm trên Shopee, TikTok Shop, Lazada và Google, đọc trang khi được; lưu danh sách nếu anh/chị nhập, tự quét mỗi sáng, báo khi có biến động; trang sàn cần đăng nhập thì lấy từ kết quả tìm kiếm và ghi rõ), Tối ưu giá & khuyến mãi, Phân tích quảng cáo (chiến dịch lỗ nên tắt, chiến dịch tốt nên tăng ngân sách), Trả lời khách (nút "AI soạn" trong Tin nhắn khách hàng), Chăm sóc khách cũ, Đánh giá & phản hồi, Nội dung & SEO, Livestream & KOC, Dự báo tồn kho trước mùa sale.
-5. Giao việc bằng chat: gõ yêu cầu như "giao chị Vy làm báo cáo công nợ trước 17h mai", "đặt lịch họp giao ban 9h sáng thứ Hai", "lưu biên bản này vào Kho tri thức", "nhắc anh Tuấn gửi báo giá". AI AGENT KA tự tạo công việc / lịch / tài liệu / thông báo đúng quyền của anh/chị và gửi link.
-6. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
-7. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
+4. Agent có sẵn: Báo cáo sáng cho CEO (tự chạy 8:00, gửi thông báo), Chiến lược & phân tích đối thủ, Theo dõi đối thủ (tự tìm kiếm trên Shopee, TikTok Shop, Lazada và Google, đọc trang khi được; lưu danh sách nếu anh/chị nhập, tự quét mỗi sáng, báo khi có biến động; trang sàn cần đăng nhập thì lấy từ kết quả tìm kiếm và ghi rõ), Tối ưu giá & khuyến mãi, Phân tích quảng cáo (chiến dịch lỗ nên tắt, chiến dịch tốt nên tăng ngân sách), Trả lời khách (nút "AI soạn" trong Tin nhắn khách hàng), Chăm sóc khách cũ, Đánh giá & phản hồi, Nội dung & SEO, Livestream & KOC, Dự báo tồn kho trước mùa sale, Tổng hợp cho CEO (kết luận cuối).
+5. Tự chạy theo chuỗi: mỗi sáng từ 8:00, cứ 10 phút hệ thống chạy một agent theo thứ tự Báo cáo sáng → Dự báo tồn kho → Theo dõi đối thủ → Phân tích quảng cáo → Tối ưu giá & khuyến mãi → (thứ Hai: Chăm sóc khách cũ → Đánh giá & phản hồi → Nội dung & SEO → Livestream & KOC → Chiến lược) → Tổng hợp cho CEO. Agent tự lấy dữ liệu (CRM, tin nhắn khách, sàn TMĐT, mạng xã hội, Google) và đọc kết quả của agent trước (VD giá & khuyến mãi dùng giá đối thủ vừa quét; chiến lược dùng kết quả tất cả agent). Khối "Kết luận cho CEO" đầu trang hiện tiến độ từng bước và kết luận cuối: tình hình, 5 việc ưu tiên, rủi ro, việc cần CEO duyệt. Quản trị bấm "Chạy lại cả chuỗi ngay" để chạy lại bất cứ lúc nào. Chạy tay vẫn được: các ô để trống thì agent tự tìm dữ liệu.
+6. Trả lời khách tự động: cứ 10 phút agent soạn sẵn câu trả lời cho tin khách nhắn chưa được trả lời (24 giờ qua); mở hội thoại trong Tin nhắn khách hàng là thấy bản nháp trong ô trả lời, xem lại rồi bấm Gửi. Bấm "AI soạn" khi ô đã có chữ để soạn bản mới.
+7. Giao việc bằng chat: gõ yêu cầu như "giao chị Vy làm báo cáo công nợ trước 17h mai", "đặt lịch họp giao ban 9h sáng thứ Hai", "lưu biên bản này vào Kho tri thức", "nhắc anh Tuấn gửi báo giá". AI AGENT KA tự tạo công việc / lịch / tài liệu / thông báo đúng quyền của anh/chị và gửi link.
+8. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
+9. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
 
 ### Hệ thống tự làm
 
 - Lịch sử trò chuyện được lưu theo từng tài khoản.
-- Agent dùng số liệu doanh số, quảng cáo, giá vốn (Báo cáo, Chiến lược, Đối thủ, Giá & khuyến mãi, Quảng cáo, Tồn kho) chỉ CEO / quản lý chạy được. Mỗi việc agent làm được ghi Nhật ký; công việc / lịch / tài liệu agent tạo có thể xoá và khôi phục từ Thùng rác.
+- Agent dùng số liệu doanh số, quảng cáo, giá vốn (Báo cáo, Chiến lược, Đối thủ, Giá & khuyến mãi, Quảng cáo, Tồn kho, Tổng hợp cho CEO) chỉ CEO / quản lý chạy và xem được; kết quả tự chạy của Nội dung, Livestream & KOC, Đánh giá, Khách cũ thì nhân viên có quyền cũng xem được (các agent này tự chạy với quyền nhân viên nên không chứa doanh thu). Mỗi việc agent làm được ghi Nhật ký; công việc / lịch / tài liệu agent tạo có thể xoá và khôi phục từ Thùng rác.
 - KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương, giá vốn, doanh số / doanh thu và số liệu quảng cáo chỉ CEO / quản lý hỏi được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.
 - Câu hỏi cần thông tin công khai mới (tin tức thương hiệu, đối thủ, xu hướng, chính sách sàn) thì KA AI tự tìm trên web và nêu nguồn.
 - Muốn KA AI biết thêm quy trình, chính sách, kịch bản bán hàng nội bộ: thêm tài liệu vào Kho tri thức, KA AI sẽ tự đọc khi được hỏi.
@@ -144,7 +146,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - KA AI dùng mô hình Claude. Khi máy chủ chưa có khoá ANTHROPIC_API_KEY, KA AI vẫn hiểu các câu hỏi thường gặp theo từ khoá và trả lời bằng số liệu thật: doanh thu / lãi / đơn theo kỳ (hôm nay, hôm qua, 7 ngày qua, tuần này, tháng này, tháng trước, tháng 11, quý, năm, từ ngày đến ngày), sản phẩm bán chạy, KOL, tin nhắn khách, tồn kho, việc cần duyệt, lịch, việc của tôi, số lượng khách hàng / dự án / nhân sự..., và trích đoạn phù hợp trong Kho tri thức và thông tin công ty (có ghi nguồn). Câu hỏi tự do cần khoá API.
 - Chưa có chức năng tự tạo quy tắc tự động mới trên giao diện.
-- Agent trả lời khách hiện soạn sẵn để nhân viên xem lại rồi gửi; tự gửi 24/7 không cần người duyệt sẽ bật khi Facebook duyệt quyền nhắn tin (App Review) và TikTok duyệt quyền Customer Service. Agent đánh giá hiện đọc đánh giá do anh/chị dán vào; tự lấy đánh giá từ sàn cần quyền đọc đánh giá của TikTok Shop / Shopee.
+- Agent trả lời khách hiện soạn sẵn để nhân viên xem lại rồi gửi; tự gửi 24/7 không cần người duyệt sẽ bật khi Facebook duyệt quyền nhắn tin (App Review) và TikTok duyệt quyền Customer Service. Agent đánh giá tự gom tin nhắn khách trong CRM và đánh giá công khai tìm được trên web; đọc trực tiếp toàn bộ đánh giá trong Seller Center cần quyền đọc đánh giá của TikTok Shop / Shopee. Tắt tự chạy: KA_AGENT_AUTO=0 (cả chuỗi), KA_AGENT_CSKH=0 (soạn sẵn tin), KA_AGENT_DOI_THU=0 (quét đối thủ) trong .env.
 
 **Mở nhanh:** `/?p=ka-ai` (Trợ lý KA AI) · `/?p=ql&e=prompts` (Thư viện Prompt) · `/?p=tu-dong-hoa` (Tự động hoá)
 
