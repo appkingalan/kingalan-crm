@@ -354,8 +354,39 @@ final class TikTokAds
                 }
             }
 
+            // Chiến dịch LIVE: báo cáo lọc riêng loại LIVE (báo cáo mặc định có thể chỉ gồm GMV Max sản phẩm)
+            $liveIds = [];
+            $liveOk = false;
+            try {
+                $from31 = date('Y-m-d', strtotime('-30 day'));
+                try {
+                    $lrows = self::report($advertiserId, $token, $storeIds, ['campaign_id'], $from31, date('Y-m-d'), self::ATTRS, self::LIVE_FILTER);
+                } catch (TikTokAdsRateLimit $e) {
+                    throw $e;
+                } catch (TikTokAdsError) {
+                    $lrows = self::report($advertiserId, $token, $storeIds, ['campaign_id', 'stat_time_day'], $from31, date('Y-m-d'), [], self::LIVE_FILTER);
+                }
+                $liveOk = true;
+                foreach ($lrows as $r) {
+                    $lid = (string) ($r['dimensions']['campaign_id'] ?? '');
+                    if ($lid === '') {
+                        continue;
+                    }
+                    $liveIds[$lid] = true;
+                    $m = $r['metrics'] ?? [];
+                    $camps[$lid] = ($camps[$lid] ?? []) + array_filter([
+                        'campaign_name' => $m['campaign_name'] ?? null, 'operation_status' => $m['operation_status'] ?? null,
+                        'roas_bid' => $m['roas_bid'] ?? null, 'budget' => $m['target_roi_budget'] ?? $m['max_delivery_budget'] ?? $m['budget'] ?? null,
+                    ], static fn ($v) => $v !== null && $v !== '' && $v !== '-');
+                }
+            } catch (TikTokAdsRateLimit) {
+                // lần sau
+            } catch (TikTokAdsError $e) {
+                error_log('TikTokAds LIVE report: ' . $e->getMessage());
+            }
+
             $up = self::db()->prepare('INSERT INTO tiktok_ads_campaigns (campaign_id, advertiser_id, campaign_name, promotion_type, operation_status, secondary_status, store_id, budget, roas_bid, item_group_ids)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE campaign_name = VALUES(campaign_name), promotion_type = VALUES(promotion_type),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE campaign_name = VALUES(campaign_name), promotion_type = IF(VALUES(promotion_type) = \'\', promotion_type, VALUES(promotion_type)),
                 operation_status = VALUES(operation_status), secondary_status = VALUES(secondary_status), store_id = VALUES(store_id),
                 budget = VALUES(budget), roas_bid = VALUES(roas_bid), item_group_ids = VALUES(item_group_ids)');
             $infoOk = true;
@@ -381,7 +412,8 @@ final class TikTokAds
                 $items = array_values(array_unique(array_map('strval', $info['item_group_ids'] ?? [])));
                 $up->execute([
                     $id, $advertiserId, mb_substr((string) ($c['campaign_name'] ?? $info['campaign_name'] ?? self::storedName($id) ?? $id), 0, 255),
-                    (string) ($c['gmv_max_promotion_type'] ?? $info['gmv_max_promotion_type'] ?? $c['promotion_type'] ?? ''),
+                    (string) ($c['gmv_max_promotion_type'] ?? $info['gmv_max_promotion_type'] ?? $c['promotion_type']
+                        ?? (isset($liveIds[$id]) ? 'LIVE_GMV_MAX' : ($liveOk ? 'PRODUCT_GMV_MAX' : ''))),
                     (string) ($c['operation_status'] ?? $info['operation_status'] ?? ''), (string) ($c['secondary_status'] ?? ''),
                     (string) ($info['store_id'] ?? ''), isset($info['budget']) ? (float) $info['budget'] : null,
                     isset($info['roas_bid']) ? (float) $info['roas_bid'] : null, json_encode($items),
@@ -400,7 +432,17 @@ final class TikTokAds
             $sIns = self::db()->prepare('REPLACE INTO tiktok_ads_spu (campaign_id, item_group_id, stat_date, advertiser_id, cost, revenue, orders) VALUES (?, ?, ?, ?, ?, ?, ?)');
             for ($i = max(1, min(31, $days)) - 1; $i >= 0; $i--) {
                 $day = date('Y-m-d', strtotime("-$i day"));
-                foreach (self::report($advertiserId, $token, $storeIds, ['campaign_id', 'stat_time_hour'], $day, $day) as $r) {
+                $hrows = self::report($advertiserId, $token, $storeIds, ['campaign_id', 'stat_time_hour'], $day, $day);
+                if ($liveOk) { // số theo giờ của chiến dịch LIVE (trùng thì ghi đè cùng dòng, không cộng hai lần)
+                    try {
+                        $hrows = array_merge($hrows, self::report($advertiserId, $token, $storeIds, ['campaign_id', 'stat_time_hour'], $day, $day, [], self::LIVE_FILTER));
+                    } catch (TikTokAdsRateLimit $e) {
+                        throw $e;
+                    } catch (TikTokAdsError $e) {
+                        error_log('TikTokAds LIVE hourly: ' . $e->getMessage());
+                    }
+                }
+                foreach ($hrows as $r) {
                     $d = $r['dimensions'] ?? [];
                     $m = $r['metrics'] ?? [];
                     if (empty($d['campaign_id']) || empty($d['stat_time_hour'])) {
@@ -419,6 +461,9 @@ final class TikTokAds
                 $spent->execute([$advertiserId, $from . ' 00:00:00']);
                 $spuErr = [];
                 foreach ($spent->fetchAll(PDO::FETCH_COLUMN) as $cid) {
+                    if (isset($liveIds[(string) $cid])) {
+                        continue; // LIVE không có số theo sản phẩm
+                    }
                     try {
                         $rows = self::report($advertiserId, $token, $storeIds, ['item_group_id', 'stat_time_day'], $from, date('Y-m-d'), [], ['campaign_ids' => [(string) $cid]]);
                     } catch (TikTokAdsError $e) { // 1 chiến dịch lỗi không làm hỏng các chiến dịch khác
@@ -507,6 +552,9 @@ final class TikTokAds
     }
 
     /** Báo cáo GMV Max (tự lật trang). */
+    /** Lọc báo cáo GMV Max chỉ lấy chiến dịch LIVE (báo cáo dùng PRODUCT / LIVE, khác danh sách chiến dịch dùng *_GMV_MAX). */
+    private const LIVE_FILTER = ['gmv_max_promotion_types' => ['LIVE']];
+
     private const ATTRS = ['campaign_name', 'operation_status', 'roas_bid', 'target_roi_budget', 'max_delivery_budget'];
 
     private static function storedName(string $id): ?string
@@ -974,7 +1022,30 @@ final class TikTokAds
             $hourly[$i]['has'] = true;
         }
 
+        // GMV Max sản phẩm vs GMV Max LIVE (số TikTok báo)
+        $byType = [];
+        foreach (['product', 'live'] as $t) {
+            $byType[$t] = ['cost' => 0.0, 'rev' => 0.0, 'orders' => 0, 'running' => 0, 'all' => 0, 'budget' => 0.0];
+        }
+        foreach ($camps as $c) {
+            $t = $c['type'] === 'LIVE_GMV_MAX' ? 'live' : 'product';
+            $byType[$t]['all']++;
+            $byType[$t]['cost'] += $c['cost'];
+            $byType[$t]['rev'] += $c['tt_rev'];
+            $byType[$t]['orders'] += $c['tt_orders'];
+            if ($c['cost'] > 0) {
+                $byType[$t]['running']++;
+                $byType[$t]['budget'] += (float) ($c['budget'] ?? 0);
+            }
+        }
+        foreach ($byType as &$b) {
+            $b['roi'] = $b['cost'] > 0 ? $b['rev'] / $b['cost'] : null;
+            $b['cpo'] = $b['orders'] > 0 ? $b['cost'] / $b['orders'] : null;
+        }
+        unset($b);
+
         return [
+            'byType' => $byType, 'liveKnown' => (bool) $db->query("SELECT 1 FROM tiktok_ads_campaigns WHERE promotion_type <> '' LIMIT 1")->fetchColumn(),
             'campaigns' => array_values($camps), 'counts' => $counts, 'sum' => $sum, 'spu' => $spu, 'hasSpu' => $hasSpu,
             'hourly' => $hourly, 'groups' => $groups, 'settings' => $set, 'rateError' => $rateError,
             'fin' => $finCount, 'avgRatio' => $avgRatio, 'finError' => $finErr, 'finAt' => $finAt,
@@ -1036,6 +1107,16 @@ final class TikTokAds
                 $suggest = null;
                 $tip = 'Chưa có ' . implode(' và ', $missing) . ' nên lãi đang cao hơn thực tế; nhập đủ rồi hãy chỉnh ROI.';
             }
+        }
+        // LIVE: đơn từ livestream không gắn được vào nhóm sản phẩm => doanh thu thực đã nằm trong các chiến dịch sản phẩm.
+        // Đánh giá LIVE theo ROI TikTok báo so với ROI mục tiêu, không tính lỗ ảo.
+        if (($c['type'] ?? '') === 'LIVE_GMV_MAX' && $real <= 0 && $c['cost'] > 0) {
+            $roiTt = $c['tt_rev'] / $c['cost'];
+            $target = $c['roas_bid'] ?? null;
+            $verdict = $target === null ? 'thin' : ($roiTt >= $target ? 'good' : ($roiTt < $target * 0.7 ? 'loss' : 'thin'));
+            $tip = 'LIVE: đánh giá theo ROI TikTok báo ' . num($roiTt, 2) . ($target !== null ? ' so với mục tiêu ' . num($target, 2) : '')
+                . '. Tiền về ví của đơn livestream đã tính chung trong doanh thu shop.';
+            $suggest = null;
         }
         return ['profit' => $profit, 'profit_pct' => $real > 0 ? $profit / $real * 100 : null, 'roas_real' => $roasReal, 'breakeven' => $breakeven,
             'roi_tt' => $c['cost'] > 0 ? $c['tt_rev'] / $c['cost'] : null, 'roi_need' => $roiNeed,

@@ -187,6 +187,23 @@ TIKTOK_ADS_SECRET=</pre></li>
             ['wallet', 'Lãi sau phí, vốn, QC, VAT', $money($s['profit']), $pct($s['profit'], $s['payout']) . ' tiền về ví', $s['profit'] >= 0 ? 'pos' : 'neg'],
         ];
         ?>
+        <?php $bt = $d['byType']; ?>
+        <div class="tta-types">
+            <?php foreach (['product' => ['package', 'GMV Max sản phẩm', 'Quảng cáo sản phẩm qua video / thẻ sản phẩm'], 'live' => ['video', 'GMV Max LIVE', 'Quảng cáo phiên livestream']] as $tk => [$tic, $tlb, $tsub]): $b = $bt[$tk]; ?>
+                <button type="button" class="tta-type" data-type-pick="<?= $tk ?>" title="Bấm để chỉ xem chiến dịch <?= e($tlb) ?> trong bảng">
+                    <span class="tta-type-h"><?= icon($tic, 'ico sm') ?> <b><?= e($tlb) ?></b> <small><?= num($b['running']) ?> chiến dịch đang chạy / <?= num($b['all']) ?></small></span>
+                    <span class="tta-type-g">
+                        <span><small>Chi QC</small><strong><?= $money($b['cost']) ?></strong></span>
+                        <span><small>Doanh thu TikTok báo</small><strong><?= $money($b['rev']) ?></strong></span>
+                        <span><small>Đơn</small><strong><?= num($b['orders']) ?></strong></span>
+                        <span><small>ROI</small><strong class="gold-t"><?= $r2($b['roi']) ?></strong></span>
+                        <span><small>Chi phí / đơn</small><strong><?= $money($b['cpo']) ?></strong></span>
+                    </span>
+                    <?php if ($tk === 'live' && !$b['all']): ?><em class="muted"><?= $d['liveKnown'] ? 'Chưa có chiến dịch LIVE nào trong 30 ngày qua.' : 'Đang phân loại chiến dịch LIVE ở lượt đồng bộ tới (10 phút).' ?></em><?php else: ?><em class="muted"><?= e($tsub) ?></em><?php endif; ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+
         <div class="tta-kpis">
             <?php foreach ($cards as [$ic, $lb, $val, $note, $tone]): ?>
                 <div class="tta-kpi <?= $tone ?>">
@@ -203,6 +220,11 @@ TIKTOK_ADS_SECRET=</pre></li>
             <header class="tta-head">
                 <h2><?= icon('megaphone') ?> Chiến dịch đang chạy</h2>
                 <div class="tta-tools">
+                    <div class="tta-chips" data-tta-types>
+                        <button type="button" class="on" data-t="all">Tất cả</button>
+                        <button type="button" data-t="product">Sản phẩm <?= num($bt['product']['running']) ?></button>
+                        <button type="button" data-t="live">LIVE <?= num($bt['live']['running']) ?></button>
+                    </div>
                     <div class="tta-chips" data-tta-chips>
                         <button type="button" class="on" data-f="all">Đang chạy <?= $d['counts']['all'] ?></button>
                         <button type="button" data-f="loss">Đang lỗ <?= $d['counts']['loss'] ?></button>
@@ -232,7 +254,7 @@ TIKTOK_ADS_SECRET=</pre></li>
                         [$vl, $vt] = $verdicts[$c['verdict']]; $on = $c['status'] === 'ENABLE'; $left = TikTokAds::MAX_EDITS_PER_DAY - $c['edits'];
                         $idle = $c['verdict'] === 'idle';
                         $name = trim((string) $c['name']) !== '' && $c['name'] !== $c['id'] ? $c['name'] : 'Chiến dịch #' . substr((string) $c['id'], -6); ?>
-                        <tr data-f="<?= e($c['verdict']) ?>" data-q="<?= e(mb_strtolower($name . ' ' . $c['id'] . ' ' . implode(' ', array_keys($c['groups'])))) ?>"<?= $idle ? ' hidden' : '' ?>>
+                        <tr data-t="<?= $c['type'] === 'LIVE_GMV_MAX' ? 'live' : 'product' ?>" data-f="<?= e($c['verdict']) ?>" data-q="<?= e(mb_strtolower($name . ' ' . $c['id'] . ' ' . implode(' ', array_keys($c['groups'])))) ?>"<?= $idle ? ' hidden' : '' ?>>
                             <td class="tta-name" data-v="<?= e($name) ?>">
                                 <div class="tta-n1">
                                     <a class="tta-link" href="<?= e(url('tiktok-ads', ['c' => $c['id'], 'from' => $from, 'to' => $to])) ?>" title="Xem chi tiết: biểu đồ, sản phẩm, video · #<?= e($c['id']) ?>"><b><?= e($name) ?></b></a>
