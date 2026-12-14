@@ -15,3 +15,11 @@ set_time_limit(600);
 foreach (AutoSync::run(540, true) as $line) {
     printf("[%s] %s\n", date('Y-m-d H:i'), $line);
 }
+// AI AGENT KA: báo cáo sáng cho CEO (8:00) + quét đối thủ hằng ngày
+try {
+    if ($line = Agents::dailyCron()) {
+        printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Agent báo cáo lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
