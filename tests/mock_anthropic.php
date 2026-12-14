@@ -25,6 +25,12 @@ if ($hasWeb && str_contains(json_encode($msgs, JSON_UNESCAPED_UNICODE), 'NOWEB')
     echo json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'web_search is not enabled for this organization']]);
     exit;
 }
+// Giả lập tài khoản chưa bật web fetch: NOFETCH + công cụ web_fetch => lỗi 400
+if (in_array('web_fetch', array_column($body['tools'] ?? [], 'name'), true) && str_contains(json_encode($msgs, JSON_UNESCAPED_UNICODE), 'NOFETCH')) {
+    http_response_code(400);
+    echo json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'web_fetch is not enabled for this organization']]);
+    exit;
+}
 // Kết quả công cụ trả về => trả lời bằng chính kết quả đó
 if (is_array($last['content'] ?? null)) {
     $parts = [];

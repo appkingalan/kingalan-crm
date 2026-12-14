@@ -318,7 +318,11 @@ TXT;
      * Hội thoại có công cụ: Claude tự gọi AiTools để lấy số liệu thật rồi trả lời.
      * @return array{text: ?string, error: ?string, tokens_in: int, tokens_out: int, ms: int, model: ?string, tools: string[]}
      */
-    public static function converse(array $messages, int $maxSteps = 8): array
+    /**
+     * @param array{web_uses?:int,fetch?:bool,max_tokens?:int,timeout?:float} $opt
+     *  web_uses = số lần tìm web tối đa (mặc định 4); fetch = cho đọc trang web (web_fetch) để xem giá / khuyến mãi trên trang
+     */
+    public static function converse(array $messages, int $maxSteps = 8, array $opt = []): array
     {
         $out = ['text' => null, 'error' => null, 'tokens_in' => 0, 'tokens_out' => 0, 'ms' => 0, 'model' => null, 'tools' => []];
         if ($p = self::problem()) {
@@ -334,28 +338,44 @@ TXT;
         // Tìm kiếm web (Anthropic chạy) cho thông tin công khai mới: tin tức, thị trường, website thương hiệu.
         // Tài khoản Anthropic chưa bật web search => tự gọi lại không có công cụ này.
         $web = env('KA_AI_WEB', '1') !== '0';
-        $webTool = ['type' => 'web_search_20260318', 'name' => 'web_search', 'maxUses' => 4, 'userLocation' => ['type' => 'approximate', 'country' => 'VN', 'timezone' => 'Asia/Ho_Chi_Minh']];
+        $webTool = ['type' => 'web_search_20260318', 'name' => 'web_search', 'maxUses' => max(1, min(30, (int) ($opt['web_uses'] ?? 4))), 'userLocation' => ['type' => 'approximate', 'country' => 'VN', 'timezone' => 'Asia/Ho_Chi_Minh']];
+        $fetch = $web && !empty($opt['fetch']);
+        $fetchTool = ['type' => 'web_fetch_20260318', 'name' => 'web_fetch', 'maxUses' => 10, 'maxContentTokens' => 20000];
         try {
-            $client = self::client(90);
+            $client = self::client((float) ($opt['timeout'] ?? 90));
             for ($step = 0; $step < $maxSteps; $step++) {
-                $req = static fn (bool $withWeb) => $client->beta->messages->create(
+                $req = static fn (bool $withWeb, bool $withFetch = false) => $client->beta->messages->create(
                     model: self::MODEL,
-                    maxTokens: 8000,
+                    maxTokens: (int) ($opt['max_tokens'] ?? 8000),
                     system: $system,
                     messages: $messages,
-                    tools: $withWeb ? [...$tools, $webTool] : $tools,
+                    tools: $withWeb ? ($withFetch ? [...$tools, $webTool, $fetchTool] : [...$tools, $webTool]) : $tools,
                     outputConfig: ['effort' => 'low'],
                     fallbacks: 'default',
                     betas: ['server-side-fallback-2026-07-01'],
                 );
                 try {
-                    $msg = $req($web);
+                    $msg = $req($web, $fetch);
                 } catch (APIStatusException $e) {
-                    if (!$web || (int) $e->status !== 400 || !str_contains(mb_strtolower((string) ($e->getAPIMessage() ?? $e->getMessage())), 'web_search')) {
-                        throw $e;
+                    $em = mb_strtolower((string) ($e->getAPIMessage() ?? $e->getMessage()));
+                    if ($fetch && (int) $e->status === 400 && str_contains($em, 'web_fetch')) { // tài khoản chưa bật đọc trang web
+                        $fetch = false;
+                        $msg = null;
+                        try {
+                            $msg = $req($web);
+                        } catch (APIStatusException $e2) {
+                            $e = $e2;
+                            $em = mb_strtolower((string) ($e->getAPIMessage() ?? $e->getMessage()));
+                        }
                     }
-                    $web = false;
-                    $msg = $req(false);
+                    if (!isset($msg)) {
+                        if (!$web || (int) $e->status !== 400 || !str_contains($em, 'web_search')) {
+                            throw $e;
+                        }
+                        $web = false;
+                        $fetch = false;
+                        $msg = $req(false);
+                    }
                 }
                 $out['tokens_in'] += (int) $msg->usage->inputTokens + (int) ($msg->usage->cacheReadInputTokens ?? 0) + (int) ($msg->usage->cacheCreationInputTokens ?? 0);
                 $out['tokens_out'] += (int) $msg->usage->outputTokens;
@@ -380,7 +400,7 @@ TXT;
                 }
                 foreach ($msg->content as $block) {
                     if ($block->type === 'server_tool_use') {
-                        $out['tools'][] = 'web_search';
+                        $out['tools'][] = (string) ($block->name ?? 'web_search');
                     }
                 }
                 if ($msg->stopReason !== 'tool_use' || !$calls) {

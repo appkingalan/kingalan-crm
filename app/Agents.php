@@ -14,7 +14,7 @@ final class Agents
     public const LIST = [
         'bao-cao' => ['Báo cáo sáng cho CEO', 'chart', 'Mỗi sáng 8:00 tự gửi CEO: doanh số hôm qua, kênh / shop nào tăng giảm, sản phẩm bán chạy, tồn kho và 3 việc nên làm hôm nay.', 'Điều hành'],
         'chien-luoc' => ['Chiến lược & phân tích đối thủ', 'crown', 'Tìm thông tin đối thủ trên web, đặt cạnh số liệu thật của mình, tư vấn CEO chiến lược cụ thể có bước làm và KPI.', 'Điều hành'],
-        'doi-thu' => ['Theo dõi đối thủ', 'eye', 'Quét giá, khuyến mãi, sản phẩm mới của các shop bông tẩy trang đối thủ; tự chạy mỗi sáng và báo khi có biến động.', 'Điều hành'],
+        'doi-thu' => ['Theo dõi đối thủ', 'eye', 'Quét Shopee, TikTok Shop, Lazada và Google: giá, khuyến mãi, sản phẩm mới của các shop bông tẩy trang đối thủ (tự tìm đối thủ nếu chưa có danh sách); tự chạy mỗi sáng, báo khi có biến động.', 'Điều hành'],
         'gia-km' => ['Tối ưu giá & khuyến mãi', 'coins', 'Gợi ý mức giá, combo, voucher, flash sale từ doanh số thật và giá đối thủ.', 'Bán hàng'],
         'quang-cao' => ['Phân tích quảng cáo', 'megaphone', 'Đọc hiệu quả từng chiến dịch quảng cáo (lãi / lỗ thật), chỉ ra chiến dịch cần tắt và chiến dịch nên tăng ngân sách.', 'Bán hàng'],
         'cskh' => ['Trả lời khách', 'headset', 'Tư vấn sản phẩm, báo giá, chốt đơn, xin SĐT / địa chỉ cho tin nhắn Fanpage, TikTok Shop, Shopee: bấm "AI soạn trả lời" trong hộp thư CSKH.', 'Khách hàng'],
@@ -38,7 +38,7 @@ final class Agents
         return match ($key) {
             'bao-cao' => [['ngay', 'date', 'Ngày báo cáo', date('Y-m-d', strtotime('-1 day'))]],
             'chien-luoc' => [['doi_thu', 'text', 'Đối thủ / chủ đề', 'VD: Bông tẩy trang Ipek, Jomi, Silcot trên TikTok Shop'], ['cau_hoi', 'textarea', 'Câu hỏi / bối cảnh của CEO', 'VD: Làm sao tăng 30% doanh thu Q.P trong quý 1?']],
-            'doi-thu' => [['danh_sach', 'textarea', 'Shop / thương hiệu đối thủ cần theo dõi (mỗi dòng một tên hoặc link)', Settings::get('agent_doi_thu_ds') ?? '']],
+            'doi-thu' => [['danh_sach', 'textarea', 'Shop / thương hiệu đối thủ cần theo dõi (mỗi dòng một tên hoặc link). Để trống: agent tự tìm đối thủ trên Shopee, TikTok Shop, Lazada và Google', Settings::get('agent_doi_thu_ds') ?? '']],
             'gia-km' => [['product_id', 'product', 'Sản phẩm (bỏ trống = cả danh mục bán chạy)', ''], ['ghi_chu', 'textarea', 'Mục tiêu / giá đối thủ biết được', 'VD: chuẩn bị 1.1, muốn tăng đơn nhưng giữ lãi ≥ 15%']],
             'quang-cao' => [['so_ngay', 'select', 'Khoảng thời gian', ['7' => '7 ngày qua', '14' => '14 ngày qua', '30' => '30 ngày qua']], ['ghi_chu', 'textarea', 'Ghi chú (số liệu Facebook Ads nếu có)', 'Dán số liệu Facebook Ads nếu muốn phân tích cùng']],
             'khach-cu' => [['ghi_chu', 'textarea', 'Ưu đãi muốn gửi (nếu có)', 'VD: giảm 10% cho đơn mua lại trong 7 ngày']],
@@ -147,8 +147,8 @@ final class Agents
                 'bao-cao' => self::dailyText((string) ($in['ngay'] ?? date('Y-m-d', strtotime('-1 day'))), true),
                 'noi-dung' => self::ask(self::contentPrompt($in)),
                 'danh-gia' => self::ask(self::reviewPrompt($in)),
-                'chien-luoc' => self::ask(self::strategyPrompt($in), 10),
-                'doi-thu' => self::ask(self::competitorPrompt($in), 10),
+                'chien-luoc' => self::ask(self::strategyPrompt($in), 10, ['web_uses' => 10, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
+                'doi-thu' => self::ask(self::competitorPrompt($in), 14, ['web_uses' => 20, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 14000]),
                 'gia-km' => self::ask(self::pricePrompt($in)),
                 'quang-cao' => self::ask(self::adsPrompt($in)),
                 'khach-cu' => self::ask(self::returningPrompt($in)),
@@ -164,12 +164,12 @@ final class Agents
     }
 
     /** Hỏi Claude có công cụ CRM + web (đúng quyền người chạy). */
-    private static function ask(string $prompt, int $steps = 8): string
+    private static function ask(string $prompt, int $steps = 8, array $opt = []): string
     {
         if (!Ai::ready()) {
             throw new RuntimeException('Agent này cần mô hình AI: ' . Ai::problem());
         }
-        $r = Ai::converse([['role' => 'user', 'content' => $prompt]], $steps);
+        $r = Ai::converse([['role' => 'user', 'content' => $prompt]], $steps, $opt);
         if ($r['error']) {
             throw new RuntimeException($r['error']);
         }
@@ -224,24 +224,42 @@ final class Agents
 
     // ------------------------------------------------------------------ Theo dõi đối thủ
 
+    /** Nơi agent quét: từng sàn + Google / web. */
+    public const SCAN_PLATFORMS = [
+        'Shopee' => 'site:shopee.vn',
+        'TikTok Shop' => 'TikTok Shop / tiktok.com',
+        'Lazada' => 'site:lazada.vn',
+        'Google & web' => 'Google, website thương hiệu, báo, review, Facebook fanpage',
+    ];
+
     public static function competitorPrompt(array $in): string
     {
         $list = trim((string) ($in['danh_sach'] ?? ''));
         $prev = self::db()->prepare("SELECT output, created_at FROM ka_agent_runs WHERE agent = 'doi-thu' AND status = 'done' AND id < ? ORDER BY id DESC LIMIT 1");
         $prev->execute([(int) ($in['_id'] ?? PHP_INT_MAX)]);
         $old = $prev->fetch();
-        return "Bạn đang làm AGENT THEO DÕI ĐỐI THỦ cho Q.P Cosmétique (bông tẩy trang, mỹ phẩm làm sạch) của King Alan.\nDanh sách đối thủ cần quét:\n" . ($list !== '' ? $list : 'Các shop / thương hiệu bông tẩy trang bán chạy trên TikTok Shop, Shopee, Lazada tại Việt Nam (tự tìm 5 shop lớn nhất).')
-            . "\nDùng web_search để lấy thông tin công khai mới nhất: giá bán từng quy cách, khuyến mãi / voucher / flash sale đang chạy, sản phẩm mới, combo, quà tặng. Nêu nguồn và ngày thấy.\n"
-            . 'Gọi tra_cuu_du_lieu loai=products để có giá của mình và so sánh theo giá / miếng.' . "\n"
-            . ($old ? "KẾT QUẢ LẦN QUÉT TRƯỚC (" . $old['created_at'] . "):\n" . mb_substr((string) $old['output'], 0, 6000) . "\n\nHãy mở đầu bằng mục \"BIẾN ĐỘNG SO VỚI LẦN TRƯỚC\" (giá tăng / giảm, khuyến mãi mới, sản phẩm mới); không có gì đổi thì ghi rõ.\n" : '')
-            . 'Sau đó bảng tóm tắt từng đối thủ và 3 việc mình nên làm ngay để phản ứng. Không bịa giá; không tìm được thì ghi "chưa xác minh".';
+        $mine = Records::query("SELECT name, unit, price FROM ka_products WHERE brand LIKE 'Q.P%' AND (status IS NULL OR status = 'Đang bán') AND price > 0 ORDER BY name LIMIT 30");
+        return "Bạn đang làm AGENT THEO DÕI ĐỐI THỦ cho Q.P Cosmétique (bông tẩy trang, nước tẩy trang, sữa rửa mặt) của King Alan.\n"
+            . ($list !== '' ? "Đối thủ anh CEO chỉ định (quét kỹ các shop này):\n$list\nNgoài ra tự tìm thêm tối đa 3 đối thủ mới nổi.\n"
+                : "Chưa có danh sách: TỰ TÌM 6–8 shop / thương hiệu bông tẩy trang bán chạy nhất trên TikTok Shop, Shopee, Lazada tại Việt Nam (VD tìm \"bông tẩy trang bán chạy\", \"bông tẩy trang chính hãng mall\").\n")
+            . "QUY TRÌNH QUÉT (dùng web_search nhiều lần, mỗi nền tảng ít nhất 2 truy vấn; dùng web_fetch đọc trang sản phẩm / trang shop khi đọc được):\n"
+            . "1) Shopee: tìm \"bông tẩy trang\" + tên đối thủ kèm site:shopee.vn, xem giá, quy cách, số đã bán, voucher, Shopee Mall.\n"
+            . "2) TikTok Shop: tìm \"tiktok shop bông tẩy trang\" + tên đối thủ, video / live đang đẩy, giá, combo.\n"
+            . "3) Lazada: site:lazada.vn \"bông tẩy trang\" + tên đối thủ.\n"
+            . "4) Google & web: website chính thức, bài báo / PR, review, Facebook fanpage, tin sản phẩm mới, chương trình khuyến mãi (11.11, 12.12, Tết).\n"
+            . "Trang sàn thường cần đăng nhập hoặc chặn máy đọc: khi đó dùng thông tin trong kết quả tìm kiếm (tiêu đề, đoạn trích, giá hiện trong kết quả) và ghi rõ \"từ kết quả tìm kiếm, chưa mở được trang\".\n"
+            . "Giá Q.P hiện tại (CRM) để so sánh theo giá / miếng: " . self::json($mine) . "\n"
+            . ($old ? "\nKẾT QUẢ LẦN QUÉT TRƯỚC (" . $old['created_at'] . "):\n" . mb_substr((string) $old['output'], 0, 6000) . "\n\nMở đầu bằng mục \"BIẾN ĐỘNG SO VỚI LẦN TRƯỚC\" (giá tăng / giảm, khuyến mãi mới, sản phẩm mới, đối thủ mới); không có gì đổi thì ghi rõ \"Không có biến động\".\n" : '')
+            . "\nTRẢ VỀ (văn bản thường, không markdown):\n• BIẾN ĐỘNG (nếu có lần trước)\n• Bảng từng đối thủ: nền tảng · sản phẩm / quy cách · giá · giá / miếng · khuyến mãi đang chạy · điểm nổi bật · nguồn (link) · ngày thấy\n"
+            . "• So với Q.P: mình rẻ hơn / đắt hơn ở đâu, đối thủ đang làm gì tốt hơn\n• 3 việc nên làm ngay\n• Nền tảng nào không quét được và lý do\nKhông bịa giá; không xác minh được thì ghi \"chưa xác minh\".";
     }
 
     /** Cron: mỗi sáng sau báo cáo, quét đối thủ một lần nếu đã có danh sách theo dõi. */
     private static function competitorCron(string $today): ?string
     {
         $list = trim((string) Settings::get('agent_doi_thu_ds'));
-        if ($list === '' || !Ai::ready() || Settings::get('agent_doi_thu_ngay') === $today) {
+        // Không có danh sách thì agent tự tìm đối thủ trên các sàn + Google; tắt bằng KA_AGENT_DOI_THU=0
+        if (env('KA_AGENT_DOI_THU', '1') === '0' || !Ai::ready() || Settings::get('agent_doi_thu_ngay') === $today) {
             return null;
         }
         Settings::set('agent_doi_thu_ngay', $today);
