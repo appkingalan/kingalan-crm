@@ -31,6 +31,31 @@ if (Records::ready()) {
     } catch (Throwable) {
     }
 }
+$tt = [];
+$ttState = null;
+$ttShift = [];
+try {
+    if (TikTokShop::configured()) {
+        $ttState = TikTokLive::state();
+        $tt = TikTokLive::recent(30);
+        foreach ($tt as $r) {
+            $k = TikTokLive::shiftOf((int) $r['start_time'], $plan['ca'] ?? []);
+            $ttShift[$k] ??= ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0, 'viewers' => 0];
+            $ttShift[$k]['n']++;
+            $ttShift[$k]['min'] += max(0, (int) $r['end_time'] - (int) $r['start_time']) / 60;
+            $ttShift[$k]['rev'] += (float) $r['gmv'];
+            $ttShift[$k]['orders'] += (int) $r['sku_orders'];
+            $ttShift[$k]['viewers'] += (int) $r['viewers'];
+        }
+        if ($tt) {
+            // Có số liệu TikTok thật => dùng cho các chỉ số đầu trang (đè số nhập tay)
+            $sess = ['n' => count($tt), 'min' => array_sum(array_column($ttShift, 'min')), 'rev' => array_sum(array_column($ttShift, 'rev')),
+                'orders' => array_sum(array_column($ttShift, 'orders')), 'viewers' => array_sum(array_column($ttShift, 'viewers'))];
+            $byShift = $ttShift;
+        }
+    }
+} catch (Throwable) {
+}
 $names = Records::ready() ? Users::names() : [];
 $perHour = static fn (array $x) => $x['min'] > 0 ? $x['rev'] / ($x['min'] / 60) : 0;
 $hh = static fn (int $h) => sprintf('%02d:00', $h % 24);
@@ -52,6 +77,27 @@ $mgr = Perm::isManager();
         ['Doanh thu / giờ live', $mgr ? vnd($perHour($sess)) : '—', 'Từ nhật ký phiên live', ''],
         ['Lượt xem 30 ngày', num($sess['viewers']), $sess['viewers'] > 0 ? num($sess['orders'] / $sess['viewers'] * 100, 2) . '% xem → đơn' : 'Chưa có số liệu', ''],
     ], ['video', 'coins', 'trending', 'users']) ?>
+
+    <?php if ($ttState !== null): ?>
+        <section class="panel">
+            <?= ph('video', 'Phiên LIVE TikTok (tự động)', '<span class="muted">' . ($ttState['at'] ? 'cập nhật ' . e(date('H:i d/m', $ttState['at'])) : 'chưa đồng bộ') . ($ttState['latest'] ? ' · TikTok có số liệu đến ' . e(date('d/m', strtotime($ttState['latest']))) : '') . '</span>') ?>
+            <?php if ($ttState['error'] !== '' && !$tt): ?>
+                <p class="bad" style="margin-top:0"><?= icon('lock', 'ico sm') ?> <?= e($ttState['error']) ?></p>
+            <?php elseif (!$tt): ?>
+                <p class="muted" style="margin-top:0">Hệ thống tự lấy số liệu từng phiên LIVE của shop TikTok mỗi 2 giờ (sau khi phiên kết thúc). Chưa có phiên nào trong 30 ngày, hoặc app CRM chưa được TikTok cấp quyền Analytics.</p>
+            <?php else: ?>
+                <div class="table-wrap"><table class="table">
+                    <thead><tr><th>Bắt đầu</th><th>Ca</th><th>Phiên</th><th>Thời lượng</th><th>Người xem</th><th>Đỉnh</th><th>Xem TB</th><th>Click SP</th><th>Đơn</th><?php if ($mgr): ?><th>GMV</th><?php endif; ?></tr></thead>
+                    <tbody><?php foreach (array_slice($tt, 0, 20) as $r): $dur = max(0, (int) $r['end_time'] - (int) $r['start_time']); ?>
+                        <tr><td><?= e(date('H:i d/m', (int) $r['start_time'])) ?></td><td><?= e(TikTokLive::shiftOf((int) $r['start_time'], $plan['ca'] ?? [])) ?></td>
+                            <td><?= e(mb_substr((string) $r['title'], 0, 60)) ?><br><small class="muted">@<?= e((string) $r['username']) ?></small></td>
+                            <td><?= intdiv($dur, 3600) ?>h<?= sprintf('%02d', intdiv($dur % 3600, 60)) ?></td><td><?= num((int) $r['viewers']) ?></td><td><?= num((int) $r['pcu']) ?></td>
+                            <td><?= (int) $r['avg_view_sec'] ?>s</td><td><?= num((int) $r['product_clicks']) ?></td><td><?= num((int) $r['sku_orders']) ?></td><?php if ($mgr): ?><td><?= vnd((float) $r['gmv']) ?></td><?php endif; ?></tr>
+                    <?php endforeach; ?></tbody>
+                </table></div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <?php if ($plan): ?>
         <div class="grid-2">
@@ -107,7 +153,7 @@ $mgr = Perm::isManager();
 
     <div class="grid-2">
         <section class="panel">
-            <?= ph('chart', 'Hiệu quả theo ca (30 ngày)', '<a class="more" href="' . e(url('ql', ['e' => 'live_sessions'])) . '">Nhật ký</a>') ?>
+            <?= ph('chart', 'Hiệu quả theo ca (30 ngày' . ($tt ? ', số liệu TikTok' : ', nhật ký') . ')', '<a class="more" href="' . e(url('ql', ['e' => 'live_sessions'])) . '">Nhật ký</a>') ?>
             <?php if (!$byShift): ?><p class="muted">Chưa có phiên live nào. Sau mỗi ca, host / tương tác bấm "Ghi phiên live" để nhập thời lượng, lượt xem, đơn, doanh thu.</p><?php else: ?>
                 <ul class="list"><?php ksort($byShift); foreach ($byShift as $k => $x): ?>
                     <li><?= icon('clock') ?><span class="t"><b><?= e($k) ?></b><br><small class="muted"><?= (int) $x['n'] ?> phiên · <?= num($x['min'] / 60, 1) ?> giờ · <?= num($x['orders']) ?> đơn</small></span><?php if ($mgr): ?><b class="gold"><?= vnd($perHour($x)) ?>/giờ</b><?php endif; ?></li>

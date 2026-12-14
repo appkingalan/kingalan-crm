@@ -101,7 +101,7 @@ return [
             'CEO / quản lý bấm "Chỉnh phương án (AI)" (hoặc AI AGENT KA > Setup team Live) để đổi số ca, số tiếng mỗi ca, quỹ lương, lương leader, số tương tác giờ hot, số đêm sale, phụ cấp, lương tối thiểu vùng, phần lương KPI rồi bấm "Chạy agent": hệ thống tính lại lịch ca, số người, lương từng vị trí, KPI và lưu thông số; có khoá AI thì AI nhận xét thêm và so lương thị trường.',
         ],
         'auto' => ['Khung giờ ca được chọn tự động: 3 ca không chồng nhau có doanh thu cao nhất (bắt đầu từ 7:00). Giờ hot = giờ có doanh thu ≥ 1,25 lần trung bình các giờ live.', 'Lương chia theo hệ số host 1,5 / tương tác 1, không thấp hơn lương tối thiểu vùng; tương tác làm 2 ca / ngày, host 1 ca live + chuẩn bị nội dung, leader lên live thay ngày host nghỉ.'],
-        'note' => ['Số liệu phiên live hiện nhập tay; tự lấy số liệu phiên live từ TikTok cần quyền API Live của TikTok Shop.'],
+        'note' => ['Phiên LIVE TikTok được lấy tự động mỗi 2 giờ (sau khi phiên kết thúc; TikTok cập nhật theo ngày) khi app CRM có quyền data.shop_analytics.public.read (gói "TikTok Shop Analytics") và tài khoản đang live là tài khoản chính thức / marketing liên kết với shop. Chưa có quyền thì khối "Phiên LIVE TikTok" báo lỗi kèm hướng dẫn; nhật ký nhập tay vẫn dùng được (Shopee Live, Facebook).'],
         'links' => [['Studio Live KA', 'studio-live', []], ['Nhật ký phiên live', 'ql', ['e' => 'live_sessions']], ['Setup team Live', 'ka-ai', ['agent' => 'team-live']]],
     ],
     'quan-tri-chien-luoc' => [

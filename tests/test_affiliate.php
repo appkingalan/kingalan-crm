@@ -159,6 +159,17 @@ $e = TikTokAffiliate::state('AF')['errors'];
 $ok(!$r['done'] && str_contains($e['orders'] ?? '', 'quyền Affiliate') && str_contains($e['orders'] ?? '', 'Kết nối thêm shop'), 'missing scope explained');
 $ok(in_array($e['orders'], TikTokAffiliate::status()['errors'], true), 'status exposes error to page');
 
+// Phiên LIVE TikTok (Studio Live KA)
+$db->exec("UPDATE tiktok_shops SET access_token = 'fin-tok' WHERE shop_id = 'AF'");
+Settings::set('tt_live_ver', '');
+Settings::set('tt_live_at', '0');
+$db->exec('DROP TABLE IF EXISTS tiktok_lives');
+$lr = TikTokLive::sync(true);
+$lv = $db->query("SELECT * FROM tiktok_lives WHERE shop_id = 'AF' ORDER BY id")->fetchAll();
+$ok(count($lv) === 2 && (float) $lv[0]['gmv'] === 3200000.0 && (int) $lv[0]['viewers'] === 1800 && (int) $lv[0]['avg_view_sec'] === 52 && Settings::get('tt_live_ver') === '202609', 'live sessions synced (old API version falls back): ' . $lr);
+$ok(TikTokLive::shiftOf((int) $lv[0]['start_time'], [['ten' => 'Ca 3', 'tu' => 19, 'den' => 23]]) === 'Ca 3' && TikTokLive::shiftOf(strtotime('today 23:30'), []) === 'Ca đêm sale', 'live session mapped to shift');
+$ok(str_contains(TikTokLive::explain('TikTok Shop báo lỗi 105005: Access denied, scope not authorized'), 'data.shop_analytics.public.read'), 'missing scope explained with exact permission');
+$ok(TikTokLive::sync() === null, 'live sync waits 2 hours between runs');
 foreach (['tiktok_aff_orders', 'tiktok_aff_samples', 'tiktok_aff_targets', 'tiktok_aff_state', 'tiktok_aff_convs', 'tiktok_aff_msgs', 'tiktok_aff_products', 'tiktok_shops'] as $t) { $db->exec("DELETE FROM $t WHERE shop_id = 'AF'"); }
 echo $fails ? "FAILS: $fails\n" : "AFFILIATE OK\n";
 exit($fails ? 1 : 0);

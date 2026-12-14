@@ -66,6 +66,18 @@ switch ($path) {
         $out(['next_page_token' => '', 'messages' => []]);
     case '/customer_service/202309/conversations/TC1/messages/read':
         $out([]);
+    case '/analytics/202509/shop_lives/performance':
+        $out([], 36009009, 'API not found'); // giả lập phiên bản cũ không còn => CRM thử bản khác
+    case '/analytics/202609/shop_lives/performance':
+        $live = static fn (string $id, int $ago, string $gmv, int $orders, int $viewers) => ['id' => $id, 'title' => 'Live bông tẩy trang ' . $id, 'username' => 'qpcosmetique',
+            'start_time' => (string) (strtotime('today 20:00') - $ago * 86400), 'end_time' => (string) (strtotime('today 23:30') - $ago * 86400),
+            'sales_performance' => ['gmv' => $m($gmv), 'sku_orders' => $orders, 'items_sold' => $orders + 2, 'customers' => $orders - 1, 'click_to_order_rate' => '9%', '24h_live_gmv' => $m($gmv)],
+            'interaction_performance' => ['acu' => 40, 'pcu' => 320, 'viewers' => $viewers, 'views' => $viewers * 2, 'avg_viewing_duration' => '52', 'comments' => 210, 'likes' => 3000,
+                'shares' => 12, 'new_followers' => 30, 'product_impressions' => 5000, 'product_clicks' => 800, 'click_through_rate' => '16%']];
+        if (($q['page_token'] ?? '') === 'L2') {
+            $out(['live_stream_sessions' => [$live('LV2', 2, '1500000', 12, 900)], 'next_page_token' => '', 'total_count' => 2, 'latest_available_date' => date('Y-m-d', strtotime('-1 day'))]);
+        }
+        $out(['live_stream_sessions' => [$live('LV1', 1, '3200000', 25, 1800)], 'next_page_token' => 'L2', 'total_count' => 2, 'latest_available_date' => date('Y-m-d', strtotime('-1 day'))]);
     case '/affiliate_seller/202410/orders/search':
         if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') === 'fin-tok' && ($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
         if (empty($body['create_time_ge']) || $body['create_time_lt'] - $body['create_time_ge'] > 90 * 86400) { $out([], 36009005, 'time range must be <= 3 months'); }

@@ -27,6 +27,7 @@ require APP_PATH . '/AiOffline.php';
 require APP_PATH . '/Agents.php';
 require APP_PATH . '/Growth.php';
 require APP_PATH . '/LiveTeam.php';
+require APP_PATH . '/TikTokLive.php';
 require APP_PATH . '/Knowledge.php';
 require APP_PATH . '/Ideas.php';
 require APP_PATH . '/Playbooks.php';
