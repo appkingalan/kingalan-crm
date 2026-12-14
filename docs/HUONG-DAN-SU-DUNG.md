@@ -7,7 +7,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thao tác chung (dùng ở mọi phân hệ)](#chung)
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
-- [AI AGENT KA (12 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [AI AGENT KA (13 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
@@ -116,7 +116,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="ka-ai"></a>
 
-## AI AGENT KA (12 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)
+## AI AGENT KA (13 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)
 
 **Ai dùng:** Mọi người dùng
 
@@ -129,10 +129,11 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. Các AI Agent: mở "AI AGENT KA", bấm vào thẻ agent, điền thông tin (sản phẩm, đối thủ, đánh giá...) rồi bấm "Chạy agent". Agent làm việc ở nền 20–90 giây, trang tự hiện kết quả; bấm "Sao chép" để dùng. Danh sách "Việc agent đã làm gần đây" lưu lại mọi lượt chạy.
 4. Agent có sẵn: Báo cáo sáng cho CEO (tự chạy 8:00, gửi thông báo), Chiến lược & phân tích đối thủ, Theo dõi đối thủ (tự tìm kiếm trên Shopee, TikTok Shop, Lazada và Google, đọc trang khi được; lưu danh sách nếu anh/chị nhập, tự quét mỗi sáng, báo khi có biến động; trang sàn cần đăng nhập thì lấy từ kết quả tìm kiếm và ghi rõ), Tối ưu giá & khuyến mãi, Phân tích quảng cáo (chiến dịch lỗ nên tắt, chiến dịch tốt nên tăng ngân sách), Trả lời khách (nút "AI soạn" trong Tin nhắn khách hàng), Chăm sóc khách cũ, Đánh giá & phản hồi, Nội dung & SEO, Livestream & KOC, Dự báo tồn kho trước mùa sale, Tổng hợp cho CEO (kết luận cuối).
 5. Tự chạy theo chuỗi: mỗi sáng từ 8:00, cứ 10 phút hệ thống chạy một agent theo thứ tự Báo cáo sáng → Dự báo tồn kho → Theo dõi đối thủ → Phân tích quảng cáo → Tối ưu giá & khuyến mãi → (thứ Hai: Chăm sóc khách cũ → Đánh giá & phản hồi → Nội dung & SEO → Livestream & KOC → Chiến lược) → Tổng hợp cho CEO. Agent tự lấy dữ liệu (CRM, tin nhắn khách, sàn TMĐT, mạng xã hội, Google) và đọc kết quả của agent trước (VD giá & khuyến mãi dùng giá đối thủ vừa quét; chiến lược dùng kết quả tất cả agent). Khối "Kết luận cho CEO" đầu trang hiện tiến độ từng bước và kết luận cuối: tình hình, 5 việc ưu tiên, rủi ro, việc cần CEO duyệt. Quản trị bấm "Chạy lại cả chuỗi ngay" để chạy lại bất cứ lúc nào. Chạy tay vẫn được: các ô để trống thì agent tự tìm dữ liệu.
-6. Trả lời khách tự động: cứ 10 phút agent soạn sẵn câu trả lời cho tin khách nhắn chưa được trả lời (24 giờ qua); mở hội thoại trong Tin nhắn khách hàng là thấy bản nháp trong ô trả lời, xem lại rồi bấm Gửi. Bấm "AI soạn" khi ô đã có chữ để soạn bản mới.
-7. Giao việc bằng chat: gõ yêu cầu như "giao chị Vy làm báo cáo công nợ trước 17h mai", "đặt lịch họp giao ban 9h sáng thứ Hai", "lưu biên bản này vào Kho tri thức", "nhắc anh Tuấn gửi báo giá". AI AGENT KA tự tạo công việc / lịch / tài liệu / thông báo đúng quyền của anh/chị và gửi link.
-8. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
-9. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
+6. Tăng trưởng Q.P (CEO / quản lý): khối "Tăng trưởng Q.P: việc anh cần làm hôm nay" ở đầu trang. Mỗi sáng Agent Tăng trưởng phân tích từng SKU Q.P (bán 30 ngày so với 30 ngày trước, giá bán, giá vốn, lãi gộp, kênh, tồn), sản phẩm mới, thị trường và đối thủ (tìm trên web), rồi giao 5–7 việc cụ thể để Q.P bán tốt hơn và lãi hơn mà không dựa vào book KOL / quảng cáo. Mỗi 2 giờ (8:00–22:00) hệ thống tự theo dõi doanh số Q.P và thêm việc gấp khi doanh số tụt so với cùng giờ hôm qua, SKU chủ lực bán chậm hẳn hoặc sắp hết hàng (có thông báo). Làm xong bấm "Đã làm" và ghi kết quả (hoặc "Bỏ qua"); hôm sau agent đọc lại để đánh giá việc nào hiệu quả. Đầu khối có doanh số Q.P hôm nay so với cùng giờ hôm qua, 7 ngày so với 7 ngày trước và tỉ lệ hoàn thành việc.
+7. Trả lời khách tự động: cứ 10 phút agent soạn sẵn câu trả lời cho tin khách nhắn chưa được trả lời (24 giờ qua); mở hội thoại trong Tin nhắn khách hàng là thấy bản nháp trong ô trả lời, xem lại rồi bấm Gửi. Bấm "AI soạn" khi ô đã có chữ để soạn bản mới.
+8. Giao việc bằng chat: gõ yêu cầu như "giao chị Vy làm báo cáo công nợ trước 17h mai", "đặt lịch họp giao ban 9h sáng thứ Hai", "lưu biên bản này vào Kho tri thức", "nhắc anh Tuấn gửi báo giá". AI AGENT KA tự tạo công việc / lịch / tài liệu / thông báo đúng quyền của anh/chị và gửi link.
+9. Thư viện Prompt: bấm "Thêm prompt", đặt tên, chọn nhóm, viết nội dung (có thể để chỗ trống dạng [tên sản phẩm]). Mở prompt và bấm "Gửi cho KA AI" để dùng.
+10. Tự động hoá: xem các việc hệ thống tự làm và số lần đã chạy.
 
 ### Hệ thống tự làm
 
