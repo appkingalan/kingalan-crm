@@ -13,7 +13,7 @@ return [
     ],
     'ka-ai' => [
         'title' => 'AI AGENT KA', 'icon' => 'brain', 'type' => 'ai',
-        'desc'  => '12 AI Agent tự chạy theo chuỗi mỗi sáng, tự lấy dữ liệu CRM + sàn + Google, chốt kết luận cho CEO: báo cáo CEO, đối thủ, giá & khuyến mãi, quảng cáo, trả lời khách, khách cũ, đánh giá, nội dung SEO, livestream & KOC, tồn kho.',
+        'desc'  => '13 AI Agent tự chạy theo chuỗi mỗi sáng (có Agent Tăng trưởng Q.P giao việc CEO hằng ngày), tự lấy dữ liệu CRM + sàn + Google, chốt kết luận cho CEO: báo cáo CEO, đối thủ, giá & khuyến mãi, quảng cáo, trả lời khách, khách cũ, đánh giá, nội dung SEO, livestream & KOC, tồn kho.',
     ],
     'chat' => [
         'title' => 'Chat & Giao tiếp', 'icon' => 'chat', 'type' => 'chat',

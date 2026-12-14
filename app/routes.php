@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -761,7 +761,15 @@ switch ($page) {
         }
         $runId = Agents::start($ag, trim(Agents::name($ag) . ($title !== '' ? ': ' . $title : '')), $in);
         redirect_then(url('ka-ai', ['run' => $runId]), static fn () => Agents::execute($runId));
-    case 'agent-chuoi':
+    case 'tt-viec':
+        if ($method !== 'POST' || !Perm::isManager()) {
+            deny($shared, 'Chỉ CEO / quản lý cập nhật việc tăng trưởng.');
+        }
+        if (Growth::setStatus((int) ($_POST['id'] ?? 0), (string) ($_POST['status'] ?? ''), (string) ($_POST['note'] ?? ''), $user['username'])) {
+            Records::log('ai', 'ai', (int) $_POST['id'], 'Việc tăng trưởng Q.P: ' . (string) $_POST['status']);
+        }
+        redirect(url('ka-ai') . '#tang-truong');
+
         if ($method !== 'POST' || !Perm::isAdmin()) {
             deny($shared, 'Chỉ quản trị được chạy lại cả chuỗi agent.');
         }

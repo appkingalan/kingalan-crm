@@ -13,6 +13,7 @@ final class Agents
      */
     public const LIST = [
         'tong-hop' => ['Tổng hợp cho CEO (kết luận cuối)', 'brain', 'Chạy sau cùng mỗi sáng: đọc kết quả của tất cả agent (doanh số, đối thủ, giá, quảng cáo, tồn kho, khách hàng, nội dung) rồi chốt một kết luận: tình hình, 5 việc ưu tiên hôm nay, ai làm, đo bằng gì.', 'Điều hành'],
+        'tang-truong' => ['Tăng trưởng Q.P (số 1 bông tẩy trang)', 'trending', 'Trực 24/7: phân tích từng SKU (bán, lãi, giá vốn, tồn), sản phẩm mới, thị trường và đối thủ; mỗi ngày giao CEO 5–7 việc cụ thể để tăng doanh số và lợi nhuận không dựa vào KOL / quảng cáo, rồi đo hiệu quả việc đã làm.', 'Điều hành'],
         'bao-cao' => ['Báo cáo sáng cho CEO', 'chart', 'Mỗi sáng 8:00 tự gửi CEO: doanh số hôm qua, kênh / shop nào tăng giảm, sản phẩm bán chạy, tồn kho và 3 việc nên làm hôm nay.', 'Điều hành'],
         'chien-luoc' => ['Chiến lược & phân tích đối thủ', 'crown', 'Tìm thông tin đối thủ trên web, đặt cạnh số liệu thật của mình, tư vấn CEO chiến lược cụ thể có bước làm và KPI.', 'Điều hành'],
         'doi-thu' => ['Theo dõi đối thủ', 'eye', 'Quét Shopee, TikTok Shop, Lazada và Google: giá, khuyến mãi, sản phẩm mới của các shop bông tẩy trang đối thủ (tự tìm đối thủ nếu chưa có danh sách); tự chạy mỗi sáng, báo khi có biến động.', 'Điều hành'],
@@ -44,6 +45,7 @@ final class Agents
         'doi-thu' => ['ngay', 8, 'Tự quét mỗi sáng'],
         'quang-cao' => ['ngay', 8, 'Tự chạy mỗi sáng (7 ngày qua)'],
         'gia-km' => ['ngay', 8, 'Tự chạy mỗi sáng, dùng giá đối thủ vừa quét'],
+        'tang-truong' => ['ngay', 8, 'Phân tích mỗi sáng + theo dõi doanh số Q.P mỗi 2 giờ'],
         'khach-cu' => ['tuan', 8, 'Tự chạy sáng thứ Hai hằng tuần'],
         'danh-gia' => ['tuan', 8, 'Tự gom đánh giá + tin nhắn khách, thứ Hai hằng tuần'],
         'noi-dung' => ['tuan', 8, 'Tự soạn gói nội dung tuần, thứ Hai'],
@@ -59,8 +61,9 @@ final class Agents
         'khach-cu' => ['gia-km'],
         'noi-dung' => ['danh-gia', 'doi-thu', 'gia-km'],
         'live-koc' => ['noi-dung', 'gia-km', 'ton-kho'],
-        'chien-luoc' => ['bao-cao', 'doi-thu', 'gia-km', 'quang-cao', 'danh-gia', 'khach-cu', 'ton-kho'],
-        'tong-hop' => ['bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'khach-cu', 'danh-gia', 'noi-dung', 'live-koc', 'chien-luoc'],
+        'tang-truong' => ['bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'danh-gia', 'khach-cu'],
+        'chien-luoc' => ['tang-truong', 'bao-cao', 'doi-thu', 'gia-km', 'quang-cao', 'danh-gia', 'khach-cu', 'ton-kho'],
+        'tong-hop' => ['tang-truong', 'bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'khach-cu', 'danh-gia', 'noi-dung', 'live-koc', 'chien-luoc'],
     ];
 
     /** Kết quả tự chạy của các agent này nhân viên có quyền cũng xem được (không chứa doanh thu / quảng cáo / giá vốn). */
@@ -82,6 +85,7 @@ final class Agents
             'danh-gia' => [['product_id', 'product', 'Sản phẩm (để trống: tất cả)', ''], ['danh_gia', 'textarea', 'Đánh giá của khách (để trống: agent tự gom từ tin nhắn khách trong CRM + tìm đánh giá trên sàn, Google)', '']],
             'noi-dung' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn SP bán chạy / sắp ra mắt)', ''], ['loai', 'select', 'Loại nội dung', self::CONTENT_TYPES], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: dịp Tết, nhấn mạnh combo 2 hộp']],
             'live-koc' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn)', ''], ['loai', 'select', 'Cần soạn', ['live' => 'Kịch bản livestream 60 phút', 'koc' => 'Tin nhắn mời KOC / affiliate', 'ca-hai' => 'Cả hai']], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: live tối thứ 6, có flash sale 20h']],
+            'tang-truong' => [['ghi_chu', 'textarea', 'Bối cảnh / mục tiêu thêm (để trống: agent tự phân tích)', 'VD: tháng 1 muốn ra mắt bông tẩy trang 200 miếng, giữ lãi ≥ 25%']],
             'ton-kho', 'tong-hop' => [],
             default => [],
         };
@@ -101,7 +105,7 @@ final class Agents
             'noi-dung', 'live-koc' => Perm::can('marketing') || Perm::can('tmdt') || Perm::can('thuong-hieu') || Perm::isManager(),
             'danh-gia' => Perm::can('tmdt') || Perm::can('kinh-doanh') || Perm::isManager(),
             'khach-cu' => Perm::can('kinh-doanh') || Perm::isManager(),
-            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop' => Perm::isManager(),
+            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong' => Perm::isManager(),
             default => false,
         };
     }
@@ -201,6 +205,7 @@ final class Agents
             $up = self::upstream((string) $row['agent'], $id);
             $text = match ($row['agent']) {
                 'tong-hop' => self::finalText($id),
+                'tang-truong' => self::growthRun($id, $in, $up),
                 'bao-cao' => self::dailyText((string) ($in['ngay'] ?? date('Y-m-d', strtotime('-1 day'))), true),
                 'noi-dung' => self::ask(self::contentPrompt($in) . $up, 8, ['web_uses' => 5]),
                 'danh-gia' => self::ask(self::reviewPrompt($in), 10, ['web_uses' => trim((string) ($in['danh_gia'] ?? '')) === '' ? 12 : 4, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
@@ -652,6 +657,14 @@ final class Agents
         return implode("\n", array_map(static fn ($m) => '• [' . (CsInbox::PLATFORMS[$m['platform']] ?? $m['platform']) . ' ' . date('d/m', (int) $m['create_time']) . '] ' . mb_substr(preg_replace('/\s+/u', ' ', (string) $m['content']), 0, 220), $rows));
     }
 
+    /** Agent tăng trưởng Q.P: phân tích + tách các dòng VIỆC|... thành danh sách việc hôm nay. */
+    private static function growthRun(int $id, array $in, string $up): string
+    {
+        $text = self::ask(Growth::prompt($in, $up), 14, ['web_uses' => 10, 'fetch' => true, 'timeout' => 300, 'max_tokens' => 16000]);
+        $n = Growth::parseActions($text, $id);
+        return Growth::stripActions($text) . "\n\n→ Đã thêm $n việc vào danh sách \"Việc anh cần làm hôm nay\" trên trang AI AGENT KA.";
+    }
+
     /** Agent tổng hợp: kết luận cuối cho CEO từ kết quả các agent (không có khoá AI thì ghép phần chính). */
     public static function finalText(int $id): string
     {
@@ -678,6 +691,7 @@ final class Agents
             'bao-cao' => ['ngay' => date('Y-m-d', strtotime('-1 day'))],
             'doi-thu' => ['danh_sach' => trim((string) Settings::get('agent_doi_thu_ds'))],
             'quang-cao' => ['so_ngay' => '7', 'ghi_chu' => ''],
+            'tang-truong' => ['ghi_chu' => ''],
             'gia-km' => ['product_id' => '', 'ghi_chu' => ''],
             'noi-dung' => ['product_id' => '', 'loai' => 'tuan', 'ghi_chu' => ''],
             'live-koc' => ['product_id' => '', 'loai' => 'ca-hai', 'ghi_chu' => ''],
@@ -778,6 +792,7 @@ final class Agents
             'bao-cao' => 'Báo cáo ngày ' . date('d/m', strtotime('-1 day')) . ' đã sẵn sàng (AI AGENT KA).',
             'doi-thu' => $out !== '' && !preg_match('/không có (gì|biến động)|chưa có biến động/ui', mb_substr($out, 0, 400)) ? 'Đối thủ có biến động giá / khuyến mãi hôm nay (AI AGENT KA).' : 'Đã quét đối thủ hôm nay: chưa thấy biến động.',
             'tong-hop' => 'Kết luận hôm nay cho CEO đã sẵn sàng: tình hình + 5 việc ưu tiên (AI AGENT KA).',
+            'tang-truong' => 'Tăng trưởng Q.P: đã có danh sách việc anh cần làm hôm nay (AI AGENT KA).',
             default => null,
         };
         if ($msg && ($row['status'] ?? '') === 'done') {
@@ -798,6 +813,13 @@ final class Agents
         if ($agent = self::nextDue()) {
             $r = self::autoRun($agent);
             $lines[] = 'Agent ' . $agent . ': ' . $r['status'] . ' #' . $r['id'] . ($r['error'] ? ' (' . mb_substr((string) $r['error'], 0, 120) . ')' : '');
+        }
+        try {
+            if ($g = Growth::watch()) {
+                $lines[] = 'Theo dõi tăng trưởng Q.P: thêm ' . $g . ' việc';
+            }
+        } catch (Throwable $e) {
+            $lines[] = 'Theo dõi tăng trưởng lỗi: ' . $e->getMessage();
         }
         if ($n = self::cskhCron()) {
             $lines[] = 'Agent trả lời khách: soạn sẵn ' . $n . ' tin';

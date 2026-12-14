@@ -1313,3 +1313,17 @@ a.tta-ico { text-decoration: none; }
 .chain-step.bad { border-color: rgba(248, 113, 113, .55); background: rgba(248, 113, 113, .1); }
 .chain-step.off { opacity: .55; }
 .chain-step + .chain-step::before { content: '›'; margin-right: 4px; opacity: .5; }
+
+/* Tăng trưởng Q.P: việc CEO hôm nay */
+.growth-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.growth-kpi > div { border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; background: rgba(255, 255, 255, .03); }
+.growth-kpi small, .growth-kpi em { color: var(--muted, #9aa6c3); font-size: 12px; font-style: normal; }
+.growth-kpi b { font-size: 18px; color: var(--gold-2); }
+.growth-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.growth-list li { border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; }
+.growth-list li p { margin: 6px 0 0; line-height: 1.5; }
+.growth-list li.g-done { opacity: .6; border-color: rgba(52, 211, 153, .45); }
+.growth-list li.g-skip { opacity: .45; }
+.growth-list .g-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.growth-list .g-form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.growth-list .g-form input[type=text] { flex: 1 1 220px; min-width: 0; }

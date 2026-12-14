@@ -40,6 +40,15 @@ if (Records::ready() && Perm::isManager()) {
     } catch (Throwable) {
     }
 }
+$gBoard = [];
+$gKpi = null;
+if (Records::ready() && Perm::isManager()) {
+    try {
+        $gBoard = Growth::board();
+        $gKpi = Growth::kpi();
+    } catch (Throwable) {
+    }
+}
 $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_products WHERE status IS NULL OR status <> 'Ngừng' ORDER BY brand, name LIMIT 300") : [];
 ?>
 <div class="dash">
@@ -48,6 +57,36 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
             <p class="muted" style="margin:4px 0 0">Đội <?= count(Agents::LIST) ?> AI Agent TỰ CHẠY mỗi sáng từ 8:00, tự lấy dữ liệu từ CRM, sàn TMĐT, mạng xã hội và Google; agent sau đọc kết quả agent trước, cuối cùng chốt Kết luận cho CEO. <?= $ready ? 'Đã kết nối mô hình AI.' : 'Chưa có khoá AI: Báo cáo sáng, Dự báo tồn kho và Kết luận (bản ghép số liệu) vẫn chạy; các agent khác cần ANTHROPIC_API_KEY trong .env.' ?></p></div>
     </section>
     <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+
+    <?php if ($gKpi !== null): $gDelta = static fn (float $a, float $b) => $b > 0 ? (($a - $b) >= 0 ? '+' : '') . number_format(($a - $b) / $b * 100, 1, ',', '.') . '%' : '–'; ?>
+        <section class="panel growth" id="tang-truong">
+            <?= ph('trending', 'Tăng trưởng Q.P: việc anh cần làm hôm nay', '<a class="more" href="' . e(url('ka-ai', ['agent' => 'tang-truong'])) . '#agent-form">Phân tích lại</a>') ?>
+            <p class="muted" style="margin-top:0">Mục tiêu: Q.P số 1 bông tẩy trang. Việc do Agent Tăng trưởng giao mỗi sáng (phân tích SKU, lãi, sản phẩm mới, thị trường; không dựa KOL / quảng cáo) và hệ thống theo dõi doanh số mỗi 2 giờ tự thêm khi có biến động. Đánh dấu Đã làm + ghi kết quả để agent đo hiệu quả hôm sau.</p>
+            <div class="growth-kpi">
+                <div><small>Q.P hôm nay (đến <?= date('H:i') ?>)</small><b><?= vnd((float) $gKpi['today']['rev']) ?></b><em><?= e($gDelta((float) $gKpi['today']['rev'], (float) $gKpi['ysame']['rev'])) ?> so với cùng giờ hôm qua</em></div>
+                <div><small>Q.P 7 ngày qua</small><b><?= vnd($gKpi['week']['rev']) ?></b><em><?= e($gDelta($gKpi['week']['rev'], $gKpi['prevWeek']['rev'])) ?> so với 7 ngày trước</em></div>
+                <div><small>Việc đã làm 7 ngày</small><b><?= (int) $gKpi['done'] ?>/<?= (int) $gKpi['total'] ?></b><em><?= $gKpi['total'] ? round($gKpi['done'] / $gKpi['total'] * 100) . '% hoàn thành' : 'chưa có việc' ?></em></div>
+            </div>
+            <?php if (!$gBoard): ?>
+                <p class="muted"><?= $ready ? 'Chưa có việc hôm nay. Agent Tăng trưởng chạy mỗi sáng trong chuỗi; bấm "Phân tích lại" để chạy ngay.' : 'Theo dõi doanh số mỗi 2 giờ đang chạy (sẽ thêm việc khi doanh số tụt hoặc sắp hết hàng). Phân tích chiến lược và giao việc hằng ngày cần ANTHROPIC_API_KEY.' ?></p>
+            <?php else: ?>
+                <ol class="growth-list">
+                    <?php foreach ($gBoard as $g): ?>
+                        <li class="g-<?= $g['status'] === 'Đã làm' ? 'done' : ($g['status'] === 'Bỏ qua' ? 'skip' : 'todo') ?>">
+                            <div class="g-head"><span class="pill <?= (int) $g['priority'] === 1 ? 'red' : ((int) $g['priority'] === 2 ? 'gold' : 'gray') ?>">Ưu tiên <?= (int) $g['priority'] ?></span>
+                                <b><?= e($g['title']) ?></b><?= $g['day'] !== date('Y-m-d') ? ' <small class="muted">(từ ' . e(date('d/m', strtotime($g['day']))) . ')</small>' : '' ?><?= $g['source'] === 'theo-doi' ? ' <small class="muted">· theo dõi tự động</small>' : '' ?></div>
+                            <?php if ($g['detail']): ?><p><?= nl2br(e((string) $g['detail'])) ?></p><?php endif; ?>
+                            <?php if ($g['metric']): ?><p class="muted"><?= icon('target', 'ico sm') ?> Đo bằng: <?= e((string) $g['metric']) ?></p><?php endif; ?>
+                            <form method="post" action="<?= e(url('tt-viec')) ?>" class="g-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $g['id'] ?>">
+                                <input type="text" name="note" maxlength="500" placeholder="Kết quả / ghi chú (VD: đã đổi tiêu đề, đơn tăng 20%)" value="<?= e((string) $g['note']) ?>">
+                                <?php foreach (Growth::STATUSES as $stt): ?><button class="<?= $g['status'] === $stt ? 'btn-gold' : 'btn-ghost' ?> sm" type="submit" name="status" value="<?= e($stt) ?>"><?= e($stt) ?></button><?php endforeach; ?>
+                            </form>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <?php if ($chain): ?>
         <section class="panel agent-chain">
