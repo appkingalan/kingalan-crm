@@ -72,6 +72,9 @@ final class AutoSync
                         }
                     }
                     TikTokShop::rebuildSkuStats(); // số bán 30 ngày từng SKU cho Sản phẩm / SKU
+                    if (time() < $deadline - 30 && ($lv = TikTokLive::sync())) { // số liệu phiên LIVE (Studio Live KA), 2 giờ / lần
+                        $out[] = $lv;
+                    }
                     ProductImages::apply(); // ảnh mới lấy từ TikTok => gán cho sản phẩm
                 } catch (Throwable $e) {
                     $out[] = 'Thống kê SKU LỖI: ' . $e->getMessage();

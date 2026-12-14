@@ -173,7 +173,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
-- Số liệu phiên live hiện nhập tay; tự lấy số liệu phiên live từ TikTok cần quyền API Live của TikTok Shop.
+- Phiên LIVE TikTok được lấy tự động mỗi 2 giờ (sau khi phiên kết thúc; TikTok cập nhật theo ngày) khi app CRM có quyền data.shop_analytics.public.read (gói "TikTok Shop Analytics") và tài khoản đang live là tài khoản chính thức / marketing liên kết với shop. Chưa có quyền thì khối "Phiên LIVE TikTok" báo lỗi kèm hướng dẫn; nhật ký nhập tay vẫn dùng được (Shopee Live, Facebook).
 
 **Mở nhanh:** `/?p=studio-live` (Studio Live KA) · `/?p=ql&e=live_sessions` (Nhật ký phiên live) · `/?p=ka-ai&agent=team-live` (Setup team Live)
 
