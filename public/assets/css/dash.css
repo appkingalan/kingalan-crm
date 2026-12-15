@@ -1369,3 +1369,14 @@ a.tta-ico { text-decoration: none; }
   background: rgba(255, 255, 255, .06); color: #7d879c; }
 .tta-days i.bad { background: rgba(255, 92, 92, .25); color: #ffb3b3; }
 .tta-days i.ok { background: rgba(70, 200, 130, .22); color: #9ff0c4; }
+/* Tạo chiến dịch GMV Max */
+.tta-new .tta-ins-box { margin-bottom: 14px; }
+.tta-new label { display: inline-flex; gap: 6px; align-items: center; margin: 4px 14px 4px 0; }
+.tta-newp { max-height: 460px; overflow: auto; }
+.tta-ids { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tta-id { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.tta-id img { width: 28px; height: 28px; border-radius: 50%; }
+.tta-id span { display: grid; }
+.tta-id.off { opacity: .45; }
+.tta-new-money { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.tta-new-money .tta-q { width: 180px; }

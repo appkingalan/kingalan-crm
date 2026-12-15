@@ -234,3 +234,58 @@
     });
   });
 })();
+// Tạo chiến dịch GMV Max / sửa sản phẩm
+(function () {
+  var f = document.querySelector('form[data-tta-new]');
+  if (!f) return;
+  function type() { var r = f.querySelector('[data-new-type]:checked'); return r ? r.value : 'PRODUCT'; }
+  function sync() {
+    var t = type();
+    f.querySelectorAll('[data-new-only]').forEach(function (el) { el.hidden = el.getAttribute('data-new-only') !== t; });
+    f.querySelectorAll('.tta-id').forEach(function (l) {
+      var ok = l.getAttribute(t === 'LIVE' ? 'data-id-live' : 'data-id-product') === '1';
+      l.classList.toggle('off', !ok);
+      var i = l.querySelector('input'); i.disabled = !ok; if (!ok) i.checked = false;
+    });
+    var n = f.querySelectorAll('[data-new-spu]:checked').length;
+    var c = f.querySelector('[data-new-count]'); if (c) c.textContent = n + ' đã chọn';
+  }
+  f.addEventListener('change', function (ev) {
+    if (ev.target.matches('[data-new-id]') && type() === 'LIVE' && ev.target.checked) {
+      f.querySelectorAll('[data-new-id]').forEach(function (x) { if (x !== ev.target) x.checked = false; });
+    }
+    sync();
+  });
+  var q = f.querySelector('[data-new-q]');
+  if (q) q.addEventListener('input', function () {
+    var s = q.value.trim().toLowerCase();
+    f.querySelectorAll('[data-new-row]').forEach(function (r) { r.hidden = s && r.getAttribute('data-new-row').indexOf(s) < 0; });
+  });
+  var b = f.querySelector('[data-new-budget]');
+  if (b) b.addEventListener('input', function () { var v = b.value.replace(/\D/g, ''); b.value = v ? parseInt(v, 10).toLocaleString('vi-VN') : ''; });
+  var sg = f.querySelector('[data-new-suggest]');
+  if (sg) sg.addEventListener('click', function () {
+    var p = new URLSearchParams();
+    p.set('adv', f.querySelector('[name=adv]').value); p.set('type', type());
+    f.querySelectorAll('[data-new-spu]:checked').forEach(function (x) { p.append('spu[]', x.value); });
+    var id = f.querySelector('[data-new-id]:checked'); if (id) p.set('identity', id.value);
+    var h = f.querySelector('[data-new-hint]'); h.textContent = 'Đang hỏi TikTok…';
+    fetch(sg.getAttribute('data-url') + '&' + p.toString(), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.error) { h.textContent = j.error; return; }
+      if (j.roi) f.querySelector('[data-new-roi]').value = String(j.roi).replace('.', ',');
+      if (j.budget) b.value = Math.round(j.budget).toLocaleString('vi-VN');
+      h.textContent = 'TikTok gợi ý ROI ' + (j.roi || '—') + ', ngân sách ' + (j.budget ? Math.round(j.budget).toLocaleString('vi-VN') + 'đ' : '—') + '/ngày (theo ngành hàng và chi tiêu 14 ngày). Có thể sửa lại trước khi tạo.';
+    }).catch(function () { h.textContent = 'Không lấy được gợi ý, nhập tay.'; });
+  });
+  f.addEventListener('submit', function (ev) {
+    var t = type();
+    if (!f.querySelector('[name=campaign_id]') && t === 'LIVE' && !f.querySelector('[data-new-id]:checked')) { ev.preventDefault(); window.alert('Chọn 1 tài khoản phát LIVE.'); return; }
+    if ((t === 'PRODUCT' || f.querySelector('[name=campaign_id]')) && !f.querySelector('[data-new-spu]:checked')) { ev.preventDefault(); window.alert('Chọn ít nhất 1 sản phẩm.'); return; }
+    var msg = f.getAttribute('data-confirm')
+      .replace('{name}', (f.querySelector('[name=name]') || {}).value || '')
+      .replace('{budget}', ((b || {}).value || '') + 'đ')
+      .replace('{roi}', (f.querySelector('[data-new-roi]') || {}).value || '');
+    if (!window.confirm(msg)) ev.preventDefault();
+  });
+  sync();
+})();

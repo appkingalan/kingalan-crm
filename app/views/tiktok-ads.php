@@ -51,6 +51,7 @@ $edit = static function (array $c, string $field, string $label, string $val, st
         </div>
         <div class="tta-top-r">
             <?= $accounts ? data_tag(true, 'Dữ liệu thật từ TikTok') : '<span class="data-tag">Chưa kết nối tài khoản QC</span>' ?>
+            <?php if ($canEdit && $accounts): ?><a class="btn-gold sm" href="<?= e(url('tiktok-ads', ['tao' => 1])) ?>"><?= icon('plus', 'ico sm') ?> Tạo chiến dịch</a><?php endif; ?>
             <a class="btn-ghost sm" href="<?= e(url('tiktok')) ?>"><?= icon('cart', 'ico sm') ?> Đơn TikTok Shop</a>
         </div>
     </header>

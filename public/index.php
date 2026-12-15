@@ -336,6 +336,23 @@ if ($page === 'tiktok') {
 }
 
 // ---- Quảng cáo TikTok Shop (GMV Max) ----
+if ($page === 'tiktok-ads-goi-y') { // ROI + ngân sách TikTok gợi ý khi tạo chiến dịch (JSON)
+    header('Content-Type: application/json; charset=utf-8');
+    if (!Perm::canPage('tiktok-ads') || !Perm::isManager()) {
+        echo json_encode(['error' => 'Không có quyền.']);
+        exit;
+    }
+    session_write_close();
+    try {
+        $spus = array_map(static fn ($x) => preg_replace('/\D/', '', (string) $x), (array) ($_GET['spu'] ?? []));
+        echo json_encode(TikTokAds::bidRecommend(preg_replace('/\D/', '', (string) ($_GET['adv'] ?? '')), (string) ($_GET['type'] ?? 'PRODUCT'),
+            array_values(array_filter($spus)), preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_GET['identity'] ?? ''))));
+    } catch (Throwable $e) {
+        echo json_encode(['error' => $e instanceof TikTokAdsError ? $e->getMessage() : 'Lỗi: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
 if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
     $back = static function (): string {
         $q = [];
@@ -360,7 +377,7 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
         redirect(url());
     }
     // Đổi cấu hình / sửa chiến dịch: chỉ quản lý trở lên.
-    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add', 'tiktok-ads-video'], true) && !Perm::isManager()) {
+    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add', 'tiktok-ads-video', 'tiktok-ads-create', 'tiktok-ads-products'], true) && !Perm::isManager()) {
         flash('tiktok-ads', 'bad|Chỉ quản lý / quản trị mới được sửa quảng cáo và cài đặt.');
         redirect($back());
     }
@@ -404,6 +421,17 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 }
                 flash('tiktok-ads', 'ok|' . TikTokAds::update($cid, $field, $value));
                 break;
+            case 'tiktok-ads-create':
+                $newId = TikTokAds::createCampaign(['adv' => (string) ($_POST['adv'] ?? ''), 'type' => (string) ($_POST['type'] ?? 'PRODUCT'),
+                    'name' => (string) ($_POST['name'] ?? ''), 'budget' => (float) preg_replace('/\D/', '', (string) ($_POST['budget'] ?? '')),
+                    'roi' => (float) str_replace(',', '.', (string) ($_POST['roi'] ?? '')), 'spus' => (array) ($_POST['spu'] ?? []),
+                    'identities' => (array) ($_POST['identity'] ?? []), 'affiliate' => !empty($_POST['affiliate']), 'fast' => !empty($_POST['fast'])]);
+                flash('tiktok-ads', 'ok|Đã tạo chiến dịch mới trên TikTok (#' . $newId . '). Số liệu hiện sau khi chiến dịch bắt đầu chi tiền (TikTok chậm 1–3 giờ).');
+                redirect(url('tiktok-ads', ['c' => $newId]));
+            case 'tiktok-ads-products':
+                $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
+                flash('tiktok-ads', 'ok|' . TikTokAds::updateProducts($cid, (array) ($_POST['spu'] ?? [])));
+                redirect(url('tiktok-ads', ['c' => $cid]));
             case 'tiktok-ads-video':
                 $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
                 $items = [];
@@ -457,6 +485,12 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
             session_start();
         }
         flash('tiktok-ads', 'bad|' . ($e instanceof TikTokAdsError ? $e->getMessage() : 'Lỗi: ' . $e->getMessage()));
+        if ($page === 'tiktok-ads-create') {
+            redirect(url('tiktok-ads', ['tao' => 1, 'adv' => preg_replace('/\D/', '', (string) ($_POST['adv'] ?? ''))]));
+        }
+        if ($page === 'tiktok-ads-products') {
+            redirect(url('tiktok-ads', ['tao' => 1, 'sua' => preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''))]));
+        }
     }
     redirect($back());
 }
@@ -522,6 +556,37 @@ if ($page === 'tiktok-ads') {
     try {
         $data['accounts'] = TikTokAds::accounts();
         $data['shops'] = TikTokShop::shops();
+        if (!empty($_GET['tao']) && Perm::isManager()) {
+            // Tạo chiến dịch / sửa sản phẩm: đọc thẳng TikTok (shop, sản phẩm, tài khoản TikTok)
+            session_write_close();
+            @set_time_limit(90);
+            $nw = ['adv' => '', 'accounts' => TikTokAds::gmvAccounts(), 'store' => null, 'products' => [], 'identities' => [], 'edit' => null, 'error' => null];
+            try {
+                $sua = preg_replace('/\D/', '', (string) ($_GET['sua'] ?? ''));
+                if ($sua !== '') {
+                    $ec = TikTokAds::campaign($sua) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch.');
+                    $nw['edit'] = ['id' => $sua, 'name' => (string) $ec['campaign_name'], 'spus' => json_decode((string) ($ec['item_group_ids'] ?? '[]'), true) ?: []];
+                    $nw['adv'] = (string) $ec['advertiser_id'];
+                } else {
+                    $want = preg_replace('/\D/', '', (string) ($_GET['adv'] ?? ''));
+                    $advs = array_map('strval', array_column($nw['accounts'], 'advertiser_id'));
+                    $nw['adv'] = in_array($want, $advs, true) ? $want : ($advs[0] ?? '');
+                }
+                if ($nw['adv'] === '') {
+                    throw new TikTokAdsError('Chưa có tài khoản quảng cáo nào gắn shop chạy GMV Max.');
+                }
+                $nw['store'] = TikTokAds::storeInfo($nw['adv']);
+                $nw['products'] = TikTokAds::storeProducts($nw['adv'], $nw['store']);
+                if (!$nw['edit']) {
+                    $nw['identities'] = TikTokAds::identities($nw['adv'], $nw['store']);
+                }
+            } catch (TikTokAdsError $e) {
+                $nw['error'] = $e->getMessage();
+            }
+            $content = view('tiktok-ads-new', $shared + $data + ['nw' => $nw]);
+            echo view('layout', $shared + ['title' => ($nw['edit'] ? 'Sửa sản phẩm' : 'Tạo chiến dịch') . ' · Quảng cáo TikTok', 'active' => 'tiktok-ads', 'content' => $content, 'bodyClass' => 'is-module is-dash']);
+            exit;
+        }
         AutoSync::ensureAds($from); // ngày chưa có số liệu => tải từ TikTok, lưu DB
         $cid = preg_replace('/\D/', '', (string) ($_GET['c'] ?? ''));
         if ($cid !== '') {
