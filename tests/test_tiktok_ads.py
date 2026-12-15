@@ -150,7 +150,7 @@ f=get('?p=tiktok-ads&c='+C1+'&vs=title&vd=asc&frag=vid'); ok(f.find('Review seru
 ok('1–3 / 3 video' in h,'video pager summary')
 ok('Trạng thái TikTok:' in h and 'Không dùng được 1' in h and 'Đang phân phối 1' in h and 'Không phân phối 1' in h and 'Đánh giá 7 ngày:' in h,'status chips with exact counts')
 ok('tta-rs' in h and 'tín hiệu sớm yếu' in h,'each video shows why it has its status')
-f=get('?p=tiktok-ads&c='+C1+'&vf=unavailable&frag=vid'); ok('Video sản phẩm ngừng bán' in f and 'Review serum' not in f and 'Vì sao:' in f and 'Nên làm:' in f and 'hết hàng' in f,'status chip lists videos missing from main list, with reason + action')
+f=get('?p=tiktok-ads&c='+C1+'&vf=unavailable&frag=vid'); ok('Video sản phẩm ngừng bán' in f and 'Review serum' not in f and 'Vì sao:' in f and 'Nên làm:' in f and 'hết hàng' in f and 'Video KOC affiliate' in f,'status chip lists videos missing from main list, with reason + action + source hint')
 f=get('?p=tiktok-ads&c='+C1+'&vf=not_delivering&frag=vid'); ok('Unbox bông tẩy trang' in f and 'Review serum' not in f,'status chip filters main list')
 f=get('?p=tiktok-ads&c='+C1+'&vf=star&frag=vid'); ok('Review serum Hana cực đỉnh' in f and 'doanh thu video 7 ngày' in f and 'Video cũ đã loại' not in f,'star chip lists standout videos with reason')
 ok('data-tab="star"' in h and 'Video nổi bật' in h and 'data-tab="good"' in h and 'data-tab="bad"' in h and 'Phân phối kho video' in h and 'Video hiệu quả nên tăng cường' in h and 'Video không hiệu quả' in h,'optimization tab (good / bad videos, distribution)')

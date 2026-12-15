@@ -1162,6 +1162,16 @@ final class TikTokAds
         'UNAVAILABLE' => ['Không dùng được', 'bad', false], 'REJECTED' => ['Bị từ chối', 'bad', false], 'NOT_ACTIVE' => ['Ngừng (cũ, 30 ngày không bán)', 'info', false],
     ];
 
+    /** Nguồn video theo kiểu ủy quyền TikTok trả về (giúp đoán lý do video không dùng được / cần ủy quyền). */
+    public const AUTH_SOURCE = [
+        'AFFILIATE' => 'Video KOC affiliate: thường do hết hợp tác / creator ẩn, xoá video',
+        'AUTH_CODE' => 'Video dùng mã ủy quyền: thường do mã hết hạn hoặc creator huỷ ủy quyền',
+        'TTS_TT' => 'Video tài khoản shop: thường do video bị ẩn / xoá / để riêng tư',
+        'BC_AUTH_TT' => 'Video tài khoản liên kết BC: thường do video bị ẩn / xoá hoặc gỡ liên kết',
+        'OFFICIAL_ACCOUNT' => 'Video tài khoản chính thức: thường do video bị ẩn / xoá / để riêng tư',
+        'MARKETING_ACCOUNT' => 'Video tài khoản marketing: thường do video bị ẩn / xoá / để riêng tư',
+    ];
+
     /** Vì sao video ở trạng thái này + nên làm gì (hiện dưới mỗi video và khi bấm lọc theo trạng thái). */
     public const STATUS_INFO = [
         'DELIVERING' => ['TikTok đang chi tiền chạy video này vì tín hiệu tốt (người xem dừng lại, bấm, ra đơn).', 'Giữ nguyên. Video ROI tốt thì đặt thêm video cùng kiểu.'],
@@ -1739,6 +1749,8 @@ final class TikTokAds
         }
         $rate = self::rateFor((string) $c['currency']);
         $spu = array_values(array_unique(array_map('strval', json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [])));
+        // Trạng thái là trạng thái hiện tại: xem 1 ngày thì vẫn lấy theo 7 ngày (báo cáo 1 ngày chỉ có video xuất hiện hôm đó)
+        $from = min($from, date('Y-m-d', strtotime($to . ' -6 day')));
         $before = self::$pending;
         self::$pending = false;
         $r = self::cached('ts:' . $campaignId . ':' . $status . ':' . $from . ':' . $to, $campaignId, self::ttlFor($to),

@@ -203,7 +203,10 @@ $cols = $canEdit ? 11 : 9;
                         </td>
                         <td data-l="Trạng thái" class="tta-st">
                             <span class="pill <?= $x['_st'] ?>"><?= e($sl) ?></span>
-                            <?php if (isset(TikTokAds::STATUS_INFO[$x['status']])): ?><small class="tta-rs" title="<?= e(TikTokAds::STATUS_INFO[$x['status']][1]) ?>"><?= e(TikTokAds::STATUS_INFO[$x['status']][0]) ?></small><?php endif; ?>
+                            <?php if (in_array($x['status'], ['UNAVAILABLE', 'AUTHORIZATION_NEEDED', 'NOT_ACTIVE'], true) && ($x['auth'] ?? '') !== ''): ?>
+                                <small class="tta-rs"><b><?= e(TikTokAds::AUTH_SOURCE[$x['auth']] ?? ('Nguồn video: ' . $x['auth'])) ?></b></small>
+                            <?php endif; ?>
+                            <?php if ($stF === null && isset(TikTokAds::STATUS_INFO[$x['status']])): ?><small class="tta-rs" title="<?= e(TikTokAds::STATUS_INFO[$x['status']][1]) ?>"><?= e(TikTokAds::STATUS_INFO[$x['status']][0]) ?></small><?php endif; ?>
                             <?php if (isset($tag[$x['id']])): $tg = $tag[$x['id']]; ?>
                                 <span class="pill <?= $TAGS[$tg['t']][1] ?> tta-tg"><?= e($TAGS[$tg['t']][0]) ?></span>
                                 <small class="tta-rs"><?= e(implode(' · ', $tg['why'])) ?></small><?= $tg['t'] === 'bad' ? tta_days($tg['x'], $money) : '' ?>
