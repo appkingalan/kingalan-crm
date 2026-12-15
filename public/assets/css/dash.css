@@ -1351,3 +1351,16 @@ a.tta-ico { text-decoration: none; }
 .agent-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; margin: 4px 0 2px; }
 .agent-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13.5px; }
 @media (max-width: 760px) { .agent-tabs { flex-wrap: nowrap; } }
+/* Lọc video theo đánh giá / trạng thái TikTok + lý do */
+.tta-fgroups { display: grid; gap: 8px; margin: 2px 0 10px; }
+.tta-chips-s { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tta-chips-s > span { font-size: 12px; margin-right: 4px; }
+.tta-chips-s a { height: 28px; font-size: 12px; }
+.tta-chips-s a.st-bad:not(.on) { color: #ff9b9b; }
+.tta-chips-s a.st-warn:not(.on) { color: #f3c969; }
+.tta-chips-s a.st-ok:not(.on) { color: #7fe0a8; }
+.tta-why-box { border: 1px solid rgba(231, 182, 74, .25); background: rgba(231, 182, 74, .06); border-radius: 12px; padding: 10px 14px; margin: 0 0 10px; font-size: 13px; }
+.tta-why-box p { margin: 4px 0 0; }
+.tta-st { min-width: 190px; max-width: 280px; }
+.tta-st .tta-rs { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.35; color: #9aa6bd; white-space: normal; }
+.tta-st .tta-tg { margin-top: 6px; display: inline-block; }

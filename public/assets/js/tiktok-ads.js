@@ -155,8 +155,16 @@
     }
   });
   // Lọc / sắp xếp / sang trang / tìm video: lấy bảng mới tại chỗ (máy chủ chỉ trả 20 dòng)
-  var pending = null;
-  function loadVid(href, push) {
+  var pending = null, waitN = 0, waitT = null;
+  // Đang lấy đủ video của 1 trạng thái: tự lấy lại bảng vài lần
+  function watchWait(href) {
+    clearTimeout(waitT);
+    if (!document.querySelector('[data-vid-wait]') || waitN >= 10) return;
+    waitN++;
+    waitT = setTimeout(function () { loadVid(href || location.href, false, true); }, 4000);
+  }
+  function loadVid(href, push, auto) {
+    if (!auto) waitN = 0;
     var pane = document.querySelector('[data-vid-pane]');
     if (!pane) { location.href = href; return; }
     if (pending) pending.abort();
@@ -173,6 +181,7 @@
         pane.replaceWith(fresh);
         if (focusQ) { var q = fresh.querySelector('input[name=vq]'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
         if (push) history.replaceState(null, '', href);
+        watchWait(href);
       })
       .catch(function (e) { if (e.name !== 'AbortError') location.href = href; });
   }
@@ -182,6 +191,7 @@
     ev.preventDefault();
     loadVid(a.getAttribute('href'), true);
   });
+  watchWait();
   var qTimer = null;
   function searchUrl(f) {
     var p = new URLSearchParams(new FormData(f));

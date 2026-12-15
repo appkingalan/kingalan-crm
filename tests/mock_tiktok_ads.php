@@ -85,6 +85,17 @@ switch ($path) {
                     $list[] = $vid('P1', '7400000000000000002', 'Unbox bông tẩy trang', 'qp.official', 'NOT_DELIVERING', 50, 100, 1, 3000, 30);
                     $list[] = $vid('P2', '7400000000000000003', 'Video cũ đã loại', 'qp.official', 'EXCLUDED', 0, 0, 0, 0, 0);
                     $list[] = ['dimensions' => ['item_group_id' => 'P1', 'item_id' => '-1'], 'metrics' => ['shop_content_type' => 'PRODUCT_CARD', 'cost' => '1', 'gross_revenue' => '0', 'orders' => '0']];
+                    // Giống TikTok thật: video không tiêu tiền nằm ngoài danh sách chính (bị cắt), chỉ thấy khi lọc theo trạng thái
+                    $sts = json_decode($q['filtering'] ?? '{}', true)['creative_delivery_statuses'] ?? null;
+                    if ($sts !== null) {
+                        $list[] = $vid('P1', '7400000000000000009', 'Video sản phẩm ngừng bán', 'koc.an', 'UNAVAILABLE', 0, 0, 0, 0, 0);
+                        $list = array_values(array_filter($list, static fn ($r) => in_array($r['metrics']['creative_delivery_status'] ?? '', $sts, true)));
+                    }
+                    if ((int) ($q['page_size'] ?? 0) === 1) {
+                        $ids = array_unique(array_map(static fn ($r) => $r['dimensions']['item_id'], $list));
+                        $out(['list' => [], 'page_info' => ['page' => 1, 'total_page' => 1, 'total_number' => count($ids)]]);
+                    }
+                    $hidden = $sts === null && $dims === ['item_id'] ? 1 : 0; // 1 video UNAVAILABLE không có trong danh sách chính
                     if ($dims === ['item_id']) { // theo video: gộp các SPU, kèm tên video
                         $by = [];
                         foreach ($list as $row) {
@@ -117,7 +128,11 @@ switch ($path) {
                 }
             }
         }
-        $out(['list' => $list, 'page_info' => ['page' => 1, 'total_page' => 1]]);
+        $pi = ['page' => 1, 'total_page' => 1];
+        if (isset($hidden) && $dims === ['item_id']) {
+            $pi['total_number'] = count($list) + $hidden; // như TikTok: tính cả dòng thẻ sản phẩm
+        }
+        $out(['list' => $list, 'page_info' => $pi]);
     case '/campaign/gmv_max/update/':
     case '/campaign/status/update/':
     case '/campaign/gmv_max/creative/update/':

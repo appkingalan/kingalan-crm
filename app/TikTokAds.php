@@ -1162,6 +1162,19 @@ final class TikTokAds
         'UNAVAILABLE' => ['Không dùng được', 'bad', false], 'REJECTED' => ['Bị từ chối', 'bad', false], 'NOT_ACTIVE' => ['Ngừng (cũ, 30 ngày không bán)', 'info', false],
     ];
 
+    /** Vì sao video ở trạng thái này + nên làm gì (hiện dưới mỗi video và khi bấm lọc theo trạng thái). */
+    public const STATUS_INFO = [
+        'DELIVERING' => ['TikTok đang chi tiền chạy video này vì tín hiệu tốt (người xem dừng lại, bấm, ra đơn).', 'Giữ nguyên. Video ROI tốt thì đặt thêm video cùng kiểu.'],
+        'LEARNING' => ['Video mới được chọn, TikTok đang chi thử để học xem có ra đơn không (thường 2–3 ngày).', 'Chưa đánh giá, chưa loại trong lúc đang học.'],
+        'IN_QUEUE' => ['Video đã vào chiến dịch, đang xếp hàng chờ TikTok lấy ra chạy thử.', 'Không cần làm gì. Ngân sách thấp / ROI mục tiêu cao thì chờ lâu hơn.'],
+        'NOT_DELIVERING' => ['TikTok đã thử nhưng tín hiệu sớm yếu (3 giây đầu, lượt bấm, ít đơn) nên hiện không chi tiền.', 'Không tốn tiền, không cần loại. Làm video mới có mở đầu mạnh hơn.'],
+        'AUTHORIZATION_NEEDED' => ['Video của creator / KOC chưa cấp mã ủy quyền quảng cáo nên TikTok không được dùng để chạy.', 'Nhắn creator gửi mã ủy quyền quảng cáo (hoặc bật ủy quyền khi đăng).'],
+        'UNAVAILABLE' => ['Video không dùng được: bị ẩn / xoá / để riêng tư, hết hạn ủy quyền, hoặc sản phẩm gắn trong video hết hàng / ngừng bán.', 'Kiểm tra video còn công khai, sản phẩm còn bán, gia hạn ủy quyền nếu là video KOC.'],
+        'REJECTED' => ['Video không qua kiểm duyệt quảng cáo của TikTok (vi phạm chính sách quảng cáo).', 'Xem lý do trong TikTok Ads Manager, sửa hoặc dùng video khác.'],
+        'NOT_ACTIVE' => ['Video cũ: 30 ngày liền không ra đơn nên TikTok cho ngừng.', 'Không tốn tiền, không cần loại. Cần đăng thêm video mới.'],
+        'EXCLUDED' => ['Video đã bị loại khỏi chiến dịch (từ CRM hoặc TikTok Ads Manager).', 'Bấm "Thêm lại" nếu muốn chạy lại.'],
+    ];
+
     /** true khi đang trả trang cho người xem: không gọi TikTok trực tiếp, xếp hàng lấy nền (xem runQueue). */
     public static bool $background = false;
     private static bool $skipCounts = false;
@@ -1308,19 +1321,20 @@ final class TikTokAds
      * Video (bài đăng TikTok) trong chiến dịch: gộp theo item_id, kèm danh sách SPU của video (cần để loại / thêm lại video).
      * TikTok cho xem theo video khi lọc 1 chiến dịch; thử kiểu SPU + video trước, không được thì lọc theo danh sách SPU.
      */
-    private static function fetchCreatives(array $c, string $from, string $to, array $spuIds): array
+    private static function fetchCreatives(array $c, string $from, string $to, array $spuIds, array $statuses = []): array
     {
         self::$maxPages = 6; // tối đa 6.000 video tốn tiền nhất (lấy nền); tổng thật vẫn đếm riêng
         self::$lastCounts = null;
         try {
-            return self::fetchCreativesInner($c, $from, $to, $spuIds);
+            return self::fetchCreativesInner($c, $from, $to, $spuIds, $statuses);
         } finally {
             self::$maxPages = 20;
         }
     }
 
-    private static function fetchCreativesInner(array $c, string $from, string $to, array $spuIds): array
+    private static function fetchCreativesInner(array $c, string $from, string $to, array $spuIds, array $statuses = []): array
     {
+        $sf = $statuses ? ['creative_delivery_statuses' => array_values($statuses)] : [];
         $adv = (string) $c['advertiser_id'];
         $tok = (string) $c['access_token'];
         $stores = self::storeIdsOf($c);
@@ -1336,11 +1350,11 @@ final class TikTokAds
                 foreach ($chunks as $chunk) {
                     // Lấy video tốn tiền nhất trước: nếu quá giới hạn dòng thì phần bị cắt là video không tiêu tiền
                     $rows = array_merge($rows, self::report($adv, $tok, $stores, ['item_id'], $from, $to, self::CREATIVE_METRICS,
-                        ['campaign_ids' => [$cid], 'item_group_ids' => $chunk], ['sort_field' => 'cost', 'sort_type' => 'DESC']));
+                        ['campaign_ids' => [$cid], 'item_group_ids' => $chunk] + $sf, ['sort_field' => 'cost', 'sort_type' => 'DESC']));
                     $total += self::$lastTotal;
                 }
                 // Đếm chính xác theo trạng thái (mỗi lần chỉ hỏi 1 dòng, rất nhẹ)
-                if (self::$skipCounts) {
+                if (self::$skipCounts || $sf) {
                     // giữ số đếm theo trạng thái lần trước (chưa quá 1 giờ)
                 } elseif (count($chunks) === 1 && $total > count($rows)) {
                     $cnt = static function (array $statuses) use ($adv, $tok, $stores, $from, $to, $cid, $chunks): ?int {
@@ -1374,7 +1388,7 @@ final class TikTokAds
         // SPU của từng video (cần khi loại / thêm lại video); không có danh sách SPU thì lấy luôn số theo kiểu này
         $map = [];
         try {
-            $pairs = self::report($adv, $tok, $stores, ['item_group_id', 'item_id'], $from, $to, $rows === null ? self::CREATIVE_METRICS : [], ['campaign_ids' => [$cid]]);
+            $pairs = self::report($adv, $tok, $stores, ['item_group_id', 'item_id'], $from, $to, $rows === null ? self::CREATIVE_METRICS : [], ['campaign_ids' => [$cid]] + $sf);
             foreach ($pairs as $r) {
                 $iid = (string) ($r['dimensions']['item_id'] ?? '');
                 $gid = (string) ($r['dimensions']['item_group_id'] ?? '');
@@ -1608,6 +1622,40 @@ final class TikTokAds
     /**
      * Mọi số liệu cho trang chi tiết chiến dịch trong khoảng ngày [from, to] (tiền đã đổi sang đồng).
      */
+    /** Đổi tiền sang đồng + tính ROI, chi phí/đơn, CTR cho 1 video. */
+    private static function deriveVideo(array $x, float $rate): array
+    {
+        $x['cost'] *= $rate;
+        $x['rev'] *= $rate;
+        $x['roi'] = $x['cost'] > 0 ? $x['rev'] / $x['cost'] : null;
+        $x['cpo'] = $x['orders'] > 0 ? $x['cost'] / $x['orders'] : null;
+        $x['ctr'] = $x['impr'] > 0 ? $x['clicks'] / $x['impr'] * 100 : null;
+        return $x;
+    }
+
+    /**
+     * Toàn bộ video của 1 trạng thái (vd. Không dùng được, Cần ủy quyền): danh sách chính chỉ giữ 6.000 video tốn tiền nhất,
+     * video không tiêu tiền phần lớn nằm ngoài. Lấy riêng theo trạng thái (chạy nền, lưu như số khác).
+     * @return array{data:array, error:?string, pending:bool}
+     */
+    public static function videosByStatus(string $campaignId, string $from, string $to, string $status): array
+    {
+        $c = self::campaign($campaignId);
+        if (!$c || !isset(self::VIDEO_STATUS[$status]) || $c['promotion_type'] === 'LIVE_GMV_MAX') {
+            return ['data' => [], 'error' => null, 'pending' => false];
+        }
+        $rate = self::rateFor((string) $c['currency']);
+        $spu = array_values(array_unique(array_map('strval', json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [])));
+        $before = self::$pending;
+        self::$pending = false;
+        $r = self::cached('ts:' . $campaignId . ':' . $status . ':' . $from . ':' . $to, $campaignId, self::ttlFor($to),
+            static fn () => self::fetchCreatives($c, $from, $to, $spu, [$status]));
+        $pend = self::$pending;
+        self::$pending = $before || $pend;
+        $rows = array_values(array_filter($r['data'], static fn ($x) => $x['status'] === $status));
+        return ['data' => array_map(static fn ($x) => self::deriveVideo($x, $rate), $rows), 'error' => $r['error'], 'pending' => $pend];
+    }
+
     public static function campaignDetail(string $campaignId, string $from, string $to, bool $force = false): array
     {
         $c = self::campaign($campaignId) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch #' . $campaignId . '.');
@@ -1947,6 +1995,7 @@ final class TikTokAds
         $tips[] = 'Giữ chế độ tự chọn video (Auto-select) và bật nguồn video affiliate trong chiến dịch: TikTok tự thử mọi video mới, không giới hạn số lượng.';
 
         return [
+            'goodAll' => $good, 'badAll' => $bad,
             'target' => $target, 'roi7' => $roi7, 'cpo7' => $cpo7, 'good' => array_slice($good, 0, 30), 'goodN' => count($good),
             'bad' => array_slice($bad, 0, 60), 'badN' => count($bad), 'weakN' => $nWeak, 'badCost' => $badCost,
             'by' => $by, 'total' => $vc['total'], 'active' => $vc['active'], 'exactBy' => !empty($vc['exactBy']), 'tips' => $tips,

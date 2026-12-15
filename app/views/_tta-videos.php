@@ -15,7 +15,9 @@ $perPage = 20;
 // Trạng thái bảng từ địa chỉ trang
 $sorts = ['title' => 's', 'status' => 's', 'cost' => 'n', 'rev' => 'n', 'roi' => 'n', 'impr' => 'n', 'cvr' => 'n', 'v2s' => 'n', 'p100' => 'n'];
 $g = static fn (string $k): string => is_string($_GET[$k] ?? null) ? $_GET[$k] : '';
-$vf = in_array($g('vf'), ['on', 'off', 'ex'], true) ? $g('vf') : 'all';
+$ins = $cd['insights'] ?? null;
+$stKeys = array_map('strtolower', array_keys(TikTokAds::STATUS_INFO));
+$vf = in_array($g('vf'), array_merge(['on', 'off', 'ex', 'star', 'good', 'bad'], $stKeys), true) ? $g('vf') : 'all';
 $vq = mb_substr(trim($g('vq')), 0, 80);
 $vs = isset($sorts[$g('vs')]) ? $g('vs') : 'cost';
 $vd = $g('vd') === 'asc' ? 'asc' : 'desc';
@@ -26,12 +28,45 @@ $vurl = static function (array $over = []) use ($c, $from, $to, $vf, $vq, $vs, $
     return url('tiktok-ads', $q);
 };
 
+// Đánh giá 7 ngày của từng video (nổi bật / hiệu quả / không hiệu quả) kèm lý do
+$tag = [];
+foreach ([['bad', $ins['badAll'] ?? []], ['good', $ins['goodAll'] ?? []], ['star', $ins['stars'] ?? []]] as [$t, $list]) {
+    foreach ($list as $x) {
+        $why = $t === 'star' ? ['Tạo ' . num($x['share'] ?? 0, 1) . '% doanh thu video 7 ngày (' . num(round($x['rev'])) . 'đ, ' . num($x['orders']) . ' đơn)'] : ($x['why'] ?? []);
+        $tag[$x['id']] = ['t' => $t, 'why' => $why]; // nổi bật ghi đè hiệu quả / không hiệu quả
+    }
+}
+$TAGS = ['star' => ['Nổi bật', 'gold'], 'good' => ['Hiệu quả', 'ok'], 'bad' => ['Không hiệu quả', 'bad']];
+$stF = in_array($vf, $stKeys, true) ? strtoupper($vf) : null;
+$src = $cd['videos'];
+$srcNote = '';
+$waitStatus = false;
+if (isset($TAGS[$vf])) {
+    // Đánh giá dựa trên số 7 ngày gần nhất: lấy đúng các video đó (số 7 ngày)
+    $src = match ($vf) { 'star' => $ins['stars'] ?? [], 'good' => $ins['goodAll'] ?? [], default => $ins['badAll'] ?? [] };
+    $srcNote = 'Đánh giá theo số 7 ngày gần nhất (số trong bảng là 7 ngày).';
+} elseif ($stF !== null) {
+    $inList = count(array_filter($cd['videos'], static fn ($x) => $x['status'] === $stF));
+    $exactN = (int) ($vc['by'][$stF] ?? 0);
+    if ($exactN > $inList) {
+        // Danh sách chính chỉ có video tốn tiền nhiều nhất: lấy riêng đủ video của trạng thái này
+        $bs = TikTokAds::videosByStatus((string) $c['id'], $from, $to, $stF);
+        if ($bs['data'] || !$bs['pending']) {
+            $seen = array_flip(array_column($bs['data'], 'id'));
+            $src = array_merge($bs['data'], array_filter($cd['videos'], static fn ($x) => !isset($seen[$x['id']])));
+        }
+        $waitStatus = $bs['pending'];
+    }
+}
 $rows = [];
 $needle = mb_strtolower($vq);
-foreach ($cd['videos'] as $x) {
+foreach ($src as $x) {
     [$sl, $st, $act] = TikTokAds::VIDEO_STATUS[$x['status']] ?? [$x['status'] ?: '—', 'info', false];
     $grp = $x['status'] === 'EXCLUDED' ? 'ex' : ($act ? 'on' : 'off');
-    if ($vf !== 'all' && $grp !== $vf) {
+    if (in_array($vf, ['on', 'off', 'ex'], true) && $grp !== $vf) {
+        continue;
+    }
+    if ($stF !== null && $x['status'] !== $stF && !($stF === 'NOT_DELIVERING' && $x['status'] === 'NOT_DELIVERYING')) {
         continue;
     }
     $title = $x['title'] !== '' ? $x['title'] : 'Video #' . substr($x['id'], -6);
@@ -85,7 +120,48 @@ $cols = $canEdit ? 11 : 9;
             <input type="search" name="vq" class="tta-q" value="<?= e($vq) ?>" placeholder="Tìm tiêu đề, tài khoản, mã video…" aria-label="Tìm video">
         </form>
     </header>
-    <?php if (($vc['shown'] ?? $vc['total']) < $vc['total']): ?>
+    <?php
+    $by = $vc['by'] ?? [];
+    $order = ['DELIVERING', 'LEARNING', 'IN_QUEUE', 'NOT_DELIVERING', 'AUTHORIZATION_NEEDED', 'UNAVAILABLE', 'REJECTED', 'NOT_ACTIVE', 'EXCLUDED'];
+    ?>
+    <div class="tta-fgroups">
+        <?php if ($ins): ?>
+            <div class="tta-chips tta-chips-a tta-chips-s"><span class="muted">Đánh giá 7 ngày:</span>
+                <?= $chip('star', '★ Nổi bật', count($ins['stars'] ?? [])) ?>
+                <?= $chip('good', 'Hiệu quả', (int) ($ins['goodN'] ?? 0)) ?>
+                <?= $chip('bad', 'Không hiệu quả', (int) ($ins['badN'] ?? 0)) ?>
+            </div>
+        <?php endif; ?>
+        <div class="tta-chips tta-chips-a tta-chips-s"><span class="muted">Trạng thái TikTok:</span>
+            <?php foreach ($order as $s0): $n0 = (int) ($by[$s0] ?? 0); if ($n0 <= 0 && $vf !== strtolower($s0)) { continue; } ?>
+                <a class="<?= $vf === strtolower($s0) ? 'on' : '' ?> st-<?= e(TikTokAds::VIDEO_STATUS[$s0][1]) ?>" href="<?= e($vurl(['vf' => strtolower($s0), 'vp' => 1])) ?>" data-vnav title="<?= e(TikTokAds::STATUS_INFO[$s0][0]) ?>"><?= e(TikTokAds::VIDEO_STATUS[$s0][0]) ?> <?= num($n0) ?></a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php if (isset($TAGS[$vf]) || $stF !== null): ?>
+        <div class="tta-why-box">
+            <?php if ($stF !== null): $inf = TikTokAds::STATUS_INFO[$stF]; ?>
+                <b><?= e(TikTokAds::VIDEO_STATUS[$stF][0]) ?> · <?= num((int) ($by[$stF] ?? $found)) ?> video</b>
+                <p><span class="muted">Vì sao:</span> <?= e($inf[0]) ?></p>
+                <p><span class="muted">Nên làm:</span> <?= e($inf[1]) ?></p>
+                <?php if ($waitStatus): ?><p class="muted" data-vid-wait>Đang lấy đủ danh sách video trạng thái này từ TikTok… bảng tự cập nhật sau vài giây.</p>
+                <?php elseif ($found < (int) ($by[$stF] ?? 0)): ?><p class="muted">Bảng liệt kê <?= num($found) ?> / <?= num((int) $by[$stF]) ?> video (TikTok trả tối đa 6.000 video mỗi trạng thái).</p><?php endif; ?>
+            <?php else: ?>
+                <b><?= e($TAGS[$vf][0]) ?> · <?= num($found) ?> video</b>
+                <p><span class="muted">Vì sao:</span> <?= e(match ($vf) {
+                    'star' => 'Số ít video tạo ra phần lớn doanh thu video 7 ngày (cộng dồn tới 60%, tối đa 20 video).',
+                    'good' => 'Có đơn đều, ROI ≥ mục tiêu, chi tiêu và lượt hiển thị đủ lớn so với các video khác của chiến dịch (ngưỡng lấy từ số thật, xem tab Video hiệu quả).',
+                    default => 'Tiêu tiền nhiều mà ROI thấp kéo dài / chưa ra đơn, hoặc đang chạy mà hiển thị và tỉ lệ xem 2s thuộc nhóm thấp nhất.',
+                }) ?> Lý do riêng ghi dưới từng video.</p>
+                <p><span class="muted">Nên làm:</span> <?= e(match ($vf) {
+                    'star' => 'Làm thêm video cùng kiểu mở đầu / cùng creator; không loại, không đổi ROI liên tục.',
+                    'good' => 'Giữ chạy; video đang bị loại hoặc không phân phối thì thêm lại / đặt thêm video tương tự.',
+                    default => 'Cân nhắc loại video ROI thấp kéo dài để dồn tiền cho video tốt (TikTok khuyên không loại chỉ vì ROI thấp vài ngày đầu).',
+                }) ?></p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php if ($vf === 'all' && ($vc['shown'] ?? $vc['total']) < $vc['total']): ?>
         <p class="muted tta-note">Chiến dịch có <?= num($vc['total']) ?> video (tổng thật từ TikTok). Bảng liệt kê <?= num($vc['shown']) ?> video chi tiêu nhiều nhất trong khoảng ngày đã chọn; các video còn lại không tiêu tiền.</p>
     <?php endif; ?>
     <?= $canEdit ? '<form method="post" action="' . e(url('tiktok-ads-video')) . '" data-video-form>' . $hidden('<input type="hidden" name="action" value="REMOVE">') : '<div>' ?>
@@ -125,7 +201,14 @@ $cols = $canEdit ? 11 : 9;
                                 </div>
                             </div>
                         </td>
-                        <td data-l="Trạng thái"><span class="pill <?= $x['_st'] ?>"><?= e($sl) ?></span></td>
+                        <td data-l="Trạng thái" class="tta-st">
+                            <span class="pill <?= $x['_st'] ?>"><?= e($sl) ?></span>
+                            <?php if (isset(TikTokAds::STATUS_INFO[$x['status']])): ?><small class="tta-rs" title="<?= e(TikTokAds::STATUS_INFO[$x['status']][1]) ?>"><?= e(TikTokAds::STATUS_INFO[$x['status']][0]) ?></small><?php endif; ?>
+                            <?php if (isset($tag[$x['id']])): $tg = $tag[$x['id']]; ?>
+                                <span class="pill <?= $TAGS[$tg['t']][1] ?> tta-tg"><?= e($TAGS[$tg['t']][0]) ?></span>
+                                <small class="tta-rs"><?= e(implode(' · ', $tg['why'])) ?></small>
+                            <?php endif; ?>
+                        </td>
                         <td class="num" data-l="Chi phí"><b><?= $money($x['cost']) ?></b><small><?= $x['cpo'] !== null ? $money($x['cpo']) . '/đơn' : '—' ?></small></td>
                         <td class="num" data-l="Doanh thu gộp"><?= $money($x['rev']) ?><small><?= num($x['orders']) ?> đơn</small></td>
                         <td class="num" data-l="ROI"><b class="gold-t"><?= $r2($x['roi']) ?></b></td>
