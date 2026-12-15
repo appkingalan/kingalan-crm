@@ -499,7 +499,7 @@ final class Agents
     {
         $top = AiTools::data('san_pham_ban_chay', ['tu_ngay' => date('Y-m-d', strtotime('-29 day')), 'den_ngay' => date('Y-m-d'), 'so_luong' => 50]);
         $stock = [];
-        foreach (Records::query("SELECT p.name, p.sku, p.tiktok_sku, p.shopee_sku, p.min_stock, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock FROM ka_products p") as $p) {
+        foreach (Records::query("SELECT p.id, p.name, p.sku, p.tiktok_sku, p.shopee_sku, p.min_stock, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock FROM ka_products p") as $p) {
             foreach ([$p['sku'], $p['tiktok_sku'], $p['shopee_sku']] as $k) {
                 if ((string) $k !== '') {
                     $stock[(string) $k] = $p;
@@ -516,7 +516,8 @@ final class Agents
             $days = $left !== null && $perDay > 0 ? $left / $perDay : null;
             $untilSale = $next ? (strtotime($next[0]) - strtotime(date('Y-m-d'))) / 86400 : null;
             $need = $untilSale !== null ? (int) ceil($perDay * ($untilSale + 14) * 1.5 - (float) ($left ?? 0)) : null; // đủ bán tới sale + 2 tuần, mùa sale bán gấp rưỡi
-            $rows[] = ['ten' => $s['ten'] . ($s['phan_loai'] ? ' (' . $s['phan_loai'] . ')' : ''), 'ban_30_ngay' => $s['so_luong'], 'ban_moi_ngay' => round($perDay, 1),
+            $rows[] = ['ten' => $s['ten'] . ($s['phan_loai'] ? ' (' . $s['phan_loai'] . ')' : ''), 'sku' => (string) $s['sku'], 'kenh' => (string) ($s['kenh'] ?? ''),
+                'san_pham_crm' => $p['name'] ?? null, 'product_id' => $p ? (int) $p['id'] : null, 'ban_30_ngay' => $s['so_luong'], 'ban_moi_ngay' => round($perDay, 1),
                 'ton_crm' => $left, 'con_du_ngay' => $days !== null ? (int) floor($days) : null,
                 'muc' => $left === null ? 'Chưa khớp SKU trong kho CRM' : ($days < 7 ? 'Nguy cơ hết hàng' : ($untilSale !== null && $days < $untilSale + 14 ? 'Cần nhập trước ' . $next[1] : 'Đủ hàng')),
                 'nen_nhap_them' => $need !== null && $need > 0 && $left !== null ? $need : 0];

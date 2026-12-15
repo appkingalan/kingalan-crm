@@ -14,7 +14,12 @@ if (Records::ready()) {
         if ($n) { $alerts[] = ['tasks', $n . ' việc của anh/chị đã quá hạn.', url('cong-viec'), 'Xem việc', 'red']; }
         if (Perm::can('kho')) {
             $n = (int) Live::stockNumbers()['low'];
-            if ($n) { $alerts[] = ['package', $n . ' sản phẩm dưới mức tồn tối thiểu.', url('kho'), 'Xử lý', 'gold']; }
+            if ($n) {
+                $lowRows = Records::query("SELECT p.name, p.sku, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock, COALESCE(p.min_stock,0) min_stock FROM ka_products p
+                    WHERE (p.status IS NULL OR p.status = 'Đang bán') HAVING stock <= min_stock ORDER BY stock, p.name LIMIT 8");
+                $alerts[] = ['package', $n . ' sản phẩm trong Kho CRM đang dưới mức tồn tối thiểu:', url('ql', ['e' => 'products']), 'Xem kho', 'gold',
+                    array_map(static fn ($r) => $r['name'] . ($r['sku'] ? ' · SKU ' . $r['sku'] : '') . ': còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')', $lowRows) + ($n > 8 ? [8 => '… và ' . ($n - 8) . ' sản phẩm khác'] : [])];
+            }
         }
         $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_tasks WHERE status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < NOW()");
         if ($n && Perm::isManager()) { $alerts[] = ['trending', 'Toàn công ty có ' . $n . ' việc quá hạn.', url('ql', ['e' => 'tasks']), 'Xem', 'gold']; }
@@ -85,11 +90,15 @@ if (!isset($tabs[$tab])) {
     </nav>
 
     <?php if ($tab === 'viec'): ?>
+        <?php // Việc "nhập hàng" kiểu cũ (ghi tắt) => tính lại ngay để ghi rõ sản phẩm, SKU, kho
+        if (Perm::isManager() && Settings::get('growth_stock_fix') !== date('Y-m-d') && array_filter($gBoard, static fn ($g) => $g['status'] === 'Chưa làm' && str_starts_with((string) $g['title'], 'Nhập hàng gấp:'))) {
+            try { Settings::set('growth_stock_fix', date('Y-m-d')); Growth::watch(true); $gBoard = Growth::board(); } catch (Throwable) {}
+        } ?>
         <section class="panel">
             <?= ph('shield', 'Cảnh báo & việc cần chú ý', $alerts ? '<span class="pill red">' . count($alerts) . '</span>' : '') ?>
             <ul class="list alert-list">
-                <?php foreach ($alerts as [$ic, $t, $href, $cta, $tone]): ?>
-                    <li><?= icon($ic) ?><span class="t" style="white-space:normal"><?= e($t) ?></span><a class="pill <?= $tone ?>" href="<?= e($href) ?>"><?= e($cta) ?></a></li>
+                <?php foreach ($alerts as $al): [$ic, $t, $href, $cta, $tone] = $al; ?>
+                    <li><?= icon($ic) ?><span class="t" style="white-space:normal"><?= e($t) ?><?php if (!empty($al[5])): ?><ul class="alert-sub"><?php foreach ($al[5] as $x): ?><li><?= e($x) ?></li><?php endforeach; ?></ul><?php endif; ?></span><a class="pill <?= $tone ?>" href="<?= e($href) ?>"><?= e($cta) ?></a></li>
                 <?php endforeach; ?>
                 <?php if (!$alerts): ?><li class="muted">Không có cảnh báo nào lúc này.</li><?php endif; ?>
             </ul>

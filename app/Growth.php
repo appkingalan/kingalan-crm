@@ -41,6 +41,63 @@ final class Growth
         return $st->rowCount() > 0;
     }
 
+    /** Cập nhật lại nội dung việc theo dõi tự động còn "Chưa làm" (cùng khoá) để luôn hiện số mới nhất. */
+    private static function refresh(string $key, string $title, string $detail): void
+    {
+        self::db()->prepare("UPDATE ka_growth_actions SET title = ?, detail = ? WHERE ukey = ? AND status = 'Chưa làm' AND day >= CURDATE() - INTERVAL 3 DAY")
+            ->execute([mb_substr($title, 0, 300), mb_substr($detail, 0, 4000), $key]);
+    }
+
+    /** Tồn kho chi tiết của một SKU: từng kho CRM + tồn trên sàn (TikTok Shop, Shopee). */
+    public static function stockDetail(?int $productId, string $sku): array
+    {
+        $out = ['kho' => [], 'tong_kho' => null, 'san' => []];
+        if ($productId) {
+            $out['kho'] = Records::query('SELECT COALESCE(w.name, \'(chưa ghi kho)\') kho, SUM(m.qty) sl FROM ka_stock_moves m LEFT JOIN ka_warehouses w ON w.id = m.warehouse_id
+                WHERE m.product_id = ? GROUP BY m.warehouse_id, w.name ORDER BY sl DESC', [$productId]);
+            $out['tong_kho'] = array_sum(array_map(static fn ($r) => (float) $r['sl'], $out['kho']));
+        }
+        if ($sku !== '') {
+            foreach (['TikTok Shop' => 'tiktok_products', 'Shopee' => 'shopee_products'] as $name => $table) {
+                try {
+                    $r = Records::query("SELECT COUNT(*) n, SUM(stock) sl FROM $table WHERE seller_sku = ? AND stock IS NOT NULL", [$sku])[0] ?? null;
+                    if ($r && (int) $r['n'] > 0) {
+                        $out['san'][$name] = (int) $r['sl'];
+                    }
+                } catch (Throwable) {
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** Việc "nhập hàng gấp" viết dễ đọc: hết hàng gì, SKU gì, ở kho nào, trên sàn còn bao nhiêu. @return array{0:string,1:string} */
+    public static function stockTask(array $s): array
+    {
+        $name = trim((string) ($s['san_pham_crm'] ?? '')) ?: trim((string) $s['ten']);
+        $variant = trim((string) $s['ten']) !== $name ? trim((string) $s['ten']) : '';
+        $d = self::stockDetail($s['product_id'] ?? null, (string) ($s['sku'] ?? ''));
+        $left = $d['tong_kho'] ?? (float) ($s['ton_crm'] ?? 0);
+        $days = (int) ($s['con_du_ngay'] ?? 0);
+        $title = ($left <= 0 ? 'Hết hàng trong kho' : 'Sắp hết hàng (đủ ~' . $days . ' ngày)') . ': ' . $name . (($s['sku'] ?? '') !== '' ? ' · SKU ' . $s['sku'] : '');
+        $l = ['• Sản phẩm: ' . $name . ($variant !== '' ? ' (bán trên sàn với tên: ' . $variant . ')' : '')];
+        $l[] = '• Mã SKU: ' . (($s['sku'] ?? '') !== '' ? $s['sku'] : '(chưa có)');
+        if (!$d['kho']) {
+            $l[] = '• Tồn kho CRM: 0 (chưa có phiếu nhập / xuất nào của sản phẩm này trong Kho CRM' . (($s['product_id'] ?? null) ? '' : '; SKU này chưa khớp với sản phẩm nào trong danh mục CRM') . ')';
+        } else {
+            $l[] = '• Tồn kho CRM theo kho: ' . implode('; ', array_map(static fn ($r) => $r['kho'] . ': ' . num((float) $r['sl']), $d['kho'])) . ' → tổng ' . num((float) $left);
+        }
+        if ($d['san']) {
+            $l[] = '• Tồn đang khai trên sàn: ' . implode('; ', array_map(static fn ($k, $v) => $k . ': ' . num((float) $v), array_keys($d['san']), $d['san']));
+            if ($left <= 0 && array_sum($d['san']) > 0) {
+                $l[] = '  (Trên sàn vẫn còn hàng nhưng Kho CRM = 0: kiểm tra lại tồn thật, có thể kho chưa nhập phiếu vào CRM.)';
+            }
+        }
+        $l[] = '• Tốc độ bán: ~' . num((float) $s['ban_moi_ngay'], 1) . ' cái/ngày (' . num((float) ($s['ban_30_ngay'] ?? 0)) . ' cái trong 30 ngày' . (($s['kenh'] ?? '') !== '' ? ', kênh: ' . $s['kenh'] : '') . ')';
+        $l[] = '• Đề xuất: nhập thêm ' . num((float) ($s['nen_nhap_them'] ?? 0)) . ' cái (đủ bán tới mùa sale tới + 2 tuần). Hết hàng làm sản phẩm tụt vị trí tìm kiếm trên sàn.';
+        return [$title, implode("\n", $l)];
+    }
+
     /** Đọc các dòng "VIỆC|ưu tiên|tiêu đề|cách làm|chỉ số đo" trong kết quả agent => việc hôm nay. */
     public static function parseActions(string $text, ?int $runId = null): int
     {
@@ -204,11 +261,13 @@ final class Growth
         }
         foreach (Agents::stockForecast()['sku'] as $s) {
             if (($s['con_du_ngay'] ?? 999) < 7 && $s['ban_moi_ngay'] > 0 && trim((string) $s['ten']) !== '') {
-                if (self::add('Nhập hàng gấp: ' . $s['ten'] . ((int) $s['con_du_ngay'] <= 0 ? ' đã hết hàng trong kho CRM' : ' chỉ đủ ' . $s['con_du_ngay'] . ' ngày'),
-                    'Bán ' . $s['ban_moi_ngay'] . '/ngày, tồn CRM ' . $s['ton_crm'] . '. Đề xuất nhập thêm ' . $s['nen_nhap_them'] . '. Hết hàng làm mất vị trí tìm kiếm trên sàn.',
-                    'Không đứt hàng SKU này', 1, 'theo-doi', null, 'stock-' . md5($s['ten']))) {
+                [$title, $detail] = self::stockTask($s);
+                $key = 'stock-' . md5($s['ten']);
+                if (self::add($title, $detail, 'Không đứt hàng SKU này', 1, 'theo-doi', null, $key)) {
                     $n++;
-                    $urgent[] = 'Sắp hết hàng ' . $s['ten'];
+                    $urgent[] = $title;
+                } else {
+                    self::refresh($key, $title, $detail);
                 }
             }
         }
