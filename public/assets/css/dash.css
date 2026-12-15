@@ -1364,3 +1364,8 @@ a.tta-ico { text-decoration: none; }
 .tta-st { min-width: 190px; max-width: 280px; }
 .tta-st .tta-rs { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.35; color: #9aa6bd; white-space: normal; }
 .tta-st .tta-tg { margin-top: 6px; display: inline-block; }
+.tta-days { display: flex; gap: 3px; margin-top: 6px; }
+.tta-days i { font-style: normal; width: 22px; height: 18px; border-radius: 4px; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; cursor: help;
+  background: rgba(255, 255, 255, .06); color: #7d879c; }
+.tta-days i.bad { background: rgba(255, 92, 92, .25); color: #ffb3b3; }
+.tta-days i.ok { background: rgba(70, 200, 130, .22); color: #9ff0c4; }

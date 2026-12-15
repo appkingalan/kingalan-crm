@@ -33,7 +33,7 @@ $tag = [];
 foreach ([['bad', $ins['badAll'] ?? []], ['good', $ins['goodAll'] ?? []], ['star', $ins['stars'] ?? []]] as [$t, $list]) {
     foreach ($list as $x) {
         $why = $t === 'star' ? ['Tạo ' . num($x['share'] ?? 0, 1) . '% doanh thu video 7 ngày (' . num(round($x['rev'])) . 'đ, ' . num($x['orders']) . ' đơn)'] : ($x['why'] ?? []);
-        $tag[$x['id']] = ['t' => $t, 'why' => $why]; // nổi bật ghi đè hiệu quả / không hiệu quả
+        $tag[$x['id']] = ['t' => $t, 'why' => $why, 'x' => $x]; // nổi bật ghi đè hiệu quả / không hiệu quả
     }
 }
 $TAGS = ['star' => ['Nổi bật', 'gold'], 'good' => ['Hiệu quả', 'ok'], 'bad' => ['Không hiệu quả', 'bad']];
@@ -206,7 +206,7 @@ $cols = $canEdit ? 11 : 9;
                             <?php if (isset(TikTokAds::STATUS_INFO[$x['status']])): ?><small class="tta-rs" title="<?= e(TikTokAds::STATUS_INFO[$x['status']][1]) ?>"><?= e(TikTokAds::STATUS_INFO[$x['status']][0]) ?></small><?php endif; ?>
                             <?php if (isset($tag[$x['id']])): $tg = $tag[$x['id']]; ?>
                                 <span class="pill <?= $TAGS[$tg['t']][1] ?> tta-tg"><?= e($TAGS[$tg['t']][0]) ?></span>
-                                <small class="tta-rs"><?= e(implode(' · ', $tg['why'])) ?></small>
+                                <small class="tta-rs"><?= e(implode(' · ', $tg['why'])) ?></small><?= $tg['t'] === 'bad' ? tta_days($tg['x'], $money) : '' ?>
                             <?php endif; ?>
                         </td>
                         <td class="num" data-l="Chi phí"><b><?= $money($x['cost']) ?></b><small><?= $x['cpo'] !== null ? $money($x['cpo']) . '/đơn' : '—' ?></small></td>

@@ -419,3 +419,18 @@ function ka_chart(string $id, array $cfg, int $height = 300): string
 
 /** Màu thương hiệu cho biểu đồ (thứ tự dùng chung mọi trang). */
 const KA_COLORS = ['#f2c351', '#4c8dff', '#3ecf8e', '#b06bff', '#ff7a59', '#35d0c8', '#9aa6c2'];
+
+/** Dải 7 ô theo ngày của 1 video quảng cáo (đỏ = kém, xanh = đạt mục tiêu, xám = không chi tiền), rê chuột xem số ngày đó. */
+function tta_days(array $x, callable $money): string
+{
+    if (empty($x['days']['line'])) {
+        return '';
+    }
+    $h = '<span class="tta-days" aria-label="7 ngày gần nhất">';
+    foreach ($x['days']['line'] as $d) {
+        $tip = date('d/m', strtotime($d['d'])) . ': ' . ($d['k'] === 'none' ? 'không chi tiền'
+            : 'chi ' . $money($d['cost']) . ', doanh thu ' . $money($d['rev']) . ', ' . num($d['o']) . ' đơn' . ($d['cost'] > 0 ? ', ROI ' . num($d['rev'] / $d['cost'], 2) : ''));
+        $h .= '<i class="' . $d['k'] . '" title="' . e($tip) . '">' . (int) date('j', strtotime($d['d'])) . '</i>';
+    }
+    return $h . '</span>';
+}

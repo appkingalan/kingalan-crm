@@ -61,6 +61,12 @@ switch ($path) {
             foreach (['1880085452773394' => ['Hana_2610', 258], '1865786474782033' => ['Sp lẻ - 2105', 1], '1824004281170946' => ['Hana Auto 1402', 0]] as $id => [$n, $c]) {
                 $list[] = ['dimensions' => ['campaign_id' => $id], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => '0', 'orders' => '0', 'campaign_name' => $n, 'operation_status' => 'ENABLE']];
             }
+        } elseif ($dims === ['item_id', 'stat_time_day']) {
+            // Video × ngày (cho "kém bao nhiêu ngày"): video 0002 chi 3 ngày gần nhất, chỉ ngày giữa có đơn
+            foreach ([[2, 20, 0, 0], [1, 15, 100, 1], [0, 15, 0, 0]] as [$ago, $c, $r, $o]) {
+                $list[] = ['dimensions' => ['item_id' => '7400000000000000002', 'stat_time_day' => date('Y-m-d', strtotime("-$ago day")) . ' 00:00:00'],
+                    'metrics' => ['cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o]];
+            }
         } elseif ($dims === ['item_group_id'] || $dims === ['item_group_id', 'item_id'] || $dims === ['item_id']) {
             // Chi tiết chiến dịch: theo sản phẩm (tên, ảnh) và theo video
             $cids = json_decode($q['filtering'] ?? '{}', true)['campaign_ids'] ?? [];
@@ -82,7 +88,7 @@ switch ($path) {
                         'ad_video_view_rate_p25' => '15.00', 'ad_video_view_rate_p50' => '8.00', 'ad_video_view_rate_p75' => '4.00', 'ad_video_view_rate_p100' => '2.00']];
                     $list[] = $vid('P1', '7400000000000000001', 'Review serum Hana cực đỉnh', 'hana.review', 'DELIVERING', 150, 600, 6, 10000, 200);
                     $list[] = $vid('P2', '7400000000000000001', 'Review serum Hana cực đỉnh', 'hana.review', 'DELIVERING', 8, 0, 0, 500, 5);
-                    $list[] = $vid('P1', '7400000000000000002', 'Unbox bông tẩy trang', 'qp.official', 'NOT_DELIVERING', 50, 100, 1, 3000, 30);
+                    $list[] = $vid('P1', '7400000000000000002', 'Unbox bông tẩy trang', 'qp.official', 'NOT_DELIVERING', 80, 100, 1, 3000, 30);
                     $list[] = $vid('P2', '7400000000000000003', 'Video cũ đã loại', 'qp.official', 'EXCLUDED', 0, 0, 0, 0, 0);
                     $list[] = ['dimensions' => ['item_group_id' => 'P1', 'item_id' => '-1'], 'metrics' => ['shop_content_type' => 'PRODUCT_CARD', 'cost' => '1', 'gross_revenue' => '0', 'orders' => '0']];
                     // Giống TikTok thật: video không tiêu tiền nằm ngoài danh sách chính (bị cắt), chỉ thấy khi lọc theo trạng thái

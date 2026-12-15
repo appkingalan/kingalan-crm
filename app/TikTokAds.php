@@ -1622,6 +1622,99 @@ final class TikTokAds
     /**
      * Mọi số liệu cho trang chi tiết chiến dịch trong khoảng ngày [from, to] (tiền đã đổi sang đồng).
      */
+    /**
+     * Video không hiệu quả: từng ngày trong 7 ngày (chi, doanh thu, đơn) để biết đã kém bao nhiêu ngày, từ ngày nào.
+     * Số theo ngày lấy nền 1 lần / 10 phút (báo cáo video × ngày, xếp theo chi phí: video tốn tiền luôn có mặt).
+     */
+    private static function attachBadDays(array $ins, array $c, float $rate, array $spu): array
+    {
+        $cid = (string) $c['campaign_id'];
+        $from7 = date('Y-m-d', strtotime('-6 day'));
+        $today = date('Y-m-d');
+        $r = self::cached('bd:' . $cid, $cid, self::ttlFor($today), static function () use ($c, $from7, $today, $spu): array {
+            $prev = self::$maxPages;
+            self::$maxPages = 3;
+            try {
+                $f = ['campaign_ids' => [(string) $c['campaign_id']]];
+                if ($spu) {
+                    $f['item_group_ids'] = array_slice(array_values($spu), 0, 100);
+                }
+                $rows = self::report((string) $c['advertiser_id'], (string) $c['access_token'], self::storeIdsOf($c), ['item_id', 'stat_time_day'], $from7, $today, [],
+                    $f, ['sort_field' => 'cost', 'sort_type' => 'DESC']);
+            } finally {
+                self::$maxPages = $prev;
+            }
+            $out = [];
+            foreach ($rows as $row) {
+                $id = (string) ($row['dimensions']['item_id'] ?? '');
+                $d = substr((string) ($row['dimensions']['stat_time_day'] ?? ''), 0, 10);
+                $m = $row['metrics'] ?? [];
+                if ($id === '' || $id === '-1' || $d === '' || (float) ($m['cost'] ?? 0) <= 0) {
+                    continue;
+                }
+                $o = &$out[$id][$d];
+                $o ??= [0.0, 0.0, 0];
+                $o[0] += (float) ($m['cost'] ?? 0);
+                $o[1] += (float) ($m['gross_revenue'] ?? 0);
+                $o[2] += (int) ($m['orders'] ?? 0);
+                unset($o);
+            }
+            return $out;
+        });
+        $map = $r['data'];
+        $ins['daysAt'] = $r['at'];
+        if (!$map) {
+            return $ins;
+        }
+        $target = (float) $ins['target'];
+        $days = [];
+        for ($t = strtotime($from7); $t <= strtotime($today); $t += 86400) {
+            $days[] = date('Y-m-d', $t);
+        }
+        $fill = static function (array $x) use ($map, $days, $rate, $target): array {
+            $per = $map[$x['id']] ?? null;
+            if (!$per) {
+                return $x;
+            }
+            $line = [];
+            $spend = $bad = $streak = 0;
+            $since = null;
+            foreach ($days as $d) {
+                [$cost, $rev, $o] = $per[$d] ?? [0.0, 0.0, 0];
+                $cost *= $rate;
+                $rev *= $rate;
+                $k = $cost <= 0 ? 'none' : (($o === 0 || $rev < $cost * $target) ? 'bad' : 'ok');
+                $line[] = ['d' => $d, 'k' => $k, 'cost' => $cost, 'rev' => $rev, 'o' => $o];
+                if ($k === 'none') {
+                    continue;
+                }
+                $spend++;
+                if ($k === 'bad') {
+                    $bad++;
+                    $streak++;
+                    $since = $streak === 1 ? $d : $since;
+                } else {
+                    $streak = 0;
+                    $since = null;
+                }
+            }
+            $x['days'] = ['line' => $line, 'spend' => $spend, 'bad' => $bad, 'streak' => $streak, 'since' => $since];
+            if ($spend > 0) {
+                $txt = 'Kém ' . $bad . '/' . $spend . ' ngày chạy';
+                if ($streak >= 2 && $since !== null) {
+                    $txt .= ', liên tục ' . $streak . ' ngày từ ' . date('d/m', strtotime($since));
+                } elseif ($streak === 0 && $bad > 0) {
+                    $txt .= ', ngày gần nhất đã đạt';
+                }
+                $x['why'][] = $txt;
+            }
+            return $x;
+        };
+        $ins['badAll'] = array_map($fill, $ins['badAll']);
+        $ins['bad'] = array_map($fill, $ins['bad']);
+        return $ins;
+    }
+
     /** Đổi tiền sang đồng + tính ROI, chi phí/đơn, CTR cho 1 video. */
     private static function deriveVideo(array $x, float $rate): array
     {
@@ -1794,6 +1887,9 @@ final class TikTokAds
                 'cost7' => (float) ($s7['cost'] ?? 0) * $rate, 'rev7' => (float) ($s7['rev'] ?? 0) * $rate, 'orders7' => (int) ($s7['o'] ?? 0),
                 'costToday' => (float) $stT->fetchColumn() * $rate,
             ]);
+            if ($ins['badAll']) {
+                $ins = self::attachBadDays($ins, $c, $rate, $allSpu ?? []);
+            }
         }
 
         $hist = self::db()->prepare('SELECT field, old_value, new_value, username, created_at FROM tiktok_ads_edits WHERE campaign_id = ? ORDER BY id DESC LIMIT 50');
