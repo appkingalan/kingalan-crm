@@ -17,7 +17,22 @@ switch ($path) {
     case '/advertiser/info/':
         $out(['list' => [['advertiser_id' => '7360194885250727937', 'name' => 'QC Q.P Cosmetique', 'currency' => 'USD', 'timezone' => 'Asia/Ho_Chi_Minh']]]);
     case '/gmv_max/store/list/':
-        $out(['store_list' => [['store_id' => '7494000000000001', 'store_name' => 'Q.P Cosmétique']]]);
+        $out(['store_list' => [['store_id' => '7494000000000001', 'store_name' => 'Q.P Cosmétique', 'store_authorized_bc_id' => 'BC1']]]);
+    case '/store/product/get/':
+        $out(['store_products' => [
+            ['item_group_id' => 'P1', 'title' => 'Serum Hana Heal 20ml', 'product_image_url' => '', 'min_price' => '5', 'max_price' => '5', 'historical_sales' => 900, 'status' => 'AVAILABLE', 'gmv_max_ads_status' => 'OCCUPIED'],
+            ['item_group_id' => 'P9', 'title' => 'Bông tẩy trang gói lẻ', 'product_image_url' => '', 'min_price' => '1', 'max_price' => '2', 'historical_sales' => 5000, 'status' => 'AVAILABLE', 'gmv_max_ads_status' => 'UNOCCUPIED'],
+        ], 'page_info' => ['page' => 1, 'total_page' => 1]]);
+    case '/gmv_max/identity/get/':
+        $out(['identity_list' => [
+            ['identity_id' => 'ID1', 'identity_type' => 'TT_USER', 'display_name' => 'Q.P Official', 'user_name' => 'qp.official', 'product_gmv_max_available' => true, 'live_gmv_max_available' => true],
+            ['identity_id' => 'ID2', 'identity_type' => 'BC_AUTH_TT', 'identity_authorized_bc_id' => 'BC1', 'display_name' => 'Hana Review', 'user_name' => 'hana.review', 'product_gmv_max_available' => true, 'live_gmv_max_available' => false],
+        ]]);
+    case '/gmv_max/bid/recommend/':
+        $out(['roas_bid' => 9.5, 'budget' => 40]);
+    case '/campaign/gmv_max/create/':
+        file_put_contents('/tmp/ka_mock_ads.log', $path . ' ' . json_encode($body) . "\n", FILE_APPEND);
+        $out(['campaign_id' => '1899000000000001', 'campaign_name' => $body['campaign_name'] ?? '']);
     case '/gmv_max/campaign/get/':
         $f = json_decode($q['filtering'] ?? '{}', true);
         if (empty($f['gmv_max_promotion_types'])) { $out([], 40002, 'filtering required'); }

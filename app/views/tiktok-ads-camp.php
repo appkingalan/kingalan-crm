@@ -23,12 +23,12 @@ $hidden = static function (string $extra = '') use ($from, $to, $c): string {
         . ($c ? '<input type="hidden" name="c" value="' . e($c['id']) . '"><input type="hidden" name="campaign_id" value="' . e($c['id']) . '">' : '') . $extra;
 };
 $ago = static fn (int $t): string => $t <= 0 ? 'chưa lấy' : (time() - $t < 90 ? 'vừa xong' : (time() - $t < 3600 ? floor((time() - $t) / 60) . ' phút trước' : date('H:i d/m', $t)));
-$fieldLabel = ['budget' => 'Ngân sách ngày', 'roas_bid' => 'ROI mục tiêu', 'status' => 'Trạng thái', 'name' => 'Tên chiến dịch', 'video' => 'Video'];
+$fieldLabel = ['budget' => 'Ngân sách ngày', 'roas_bid' => 'ROI mục tiêu', 'status' => 'Trạng thái', 'name' => 'Tên chiến dịch', 'video' => 'Video', 'create' => 'Tạo chiến dịch', 'products' => 'Sản phẩm', 'fast' => 'Tăng tốc video mới'];
 $fmtVal = static function (string $field, ?string $v) use ($money): string {
     if ($v === null || $v === '') { return '—'; }
     return match ($field) {
         'budget' => $money((float) $v), 'roas_bid' => num((float) $v, 2),
-        'status' => ['ENABLE' => 'Đang chạy', 'DISABLE' => 'Tạm dừng'][$v] ?? $v, default => $v,
+        'status' => ['ENABLE' => 'Đang chạy', 'DISABLE' => 'Tạm dừng'][$v] ?? $v, 'fast' => ['ON' => 'Bật', 'OFF' => 'Tắt'][$v] ?? $v, default => $v,
     };
 };
 ?>
@@ -50,6 +50,7 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
         </div>
         <div class="tta-top-r">
             <?= data_tag(true, 'Dữ liệu thật từ TikTok') ?>
+            <?php if ($c && $canEdit && $c['type'] !== 'LIVE_GMV_MAX'): ?><a class="btn-ghost sm" href="<?= e(url('tiktok-ads', ['tao' => 1, 'sua' => $c['id']])) ?>"><?= icon('package', 'ico sm') ?> Sửa sản phẩm</a><?php endif; ?>
             <a class="btn-ghost sm" href="<?= e($back) ?>"><?= icon('megaphone', 'ico sm') ?> Tất cả chiến dịch</a>
         </div>
     </header>
@@ -151,6 +152,13 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
                             <label>Tên chiến dịch<input name="value" maxlength="512" required value="<?= e($c['name']) ?>"></label>
                             <button class="btn-ghost sm" type="submit">Đổi tên</button>
                         </form>
+                        <?php if ($c['type'] !== 'LIVE_GMV_MAX'): $fast = Settings::get('tt_fast_' . $c['id']); ?>
+                            <form method="post" action="<?= e(url('tiktok-ads-edit')) ?>" data-confirm="<?= $fast === 'ON' ? 'TẮT tăng tốc thử video mới?' : 'BẬT tăng tốc thử video mới? TikTok ưu tiên thử video đăng / ủy quyền / gắn sản phẩm trong 7 ngày gần đây; doanh thu có thể giảm tạm thời nhưng ROI vẫn giữ quanh mục tiêu.' ?>">
+                                <?= $hidden('<input type="hidden" name="field" value="fast"><input type="hidden" name="value" value="' . ($fast === 'ON' ? 'OFF' : 'ON') . '">') ?>
+                                <label>Tăng tốc video mới<span class="tta-state"><span class="pill <?= $fast === 'ON' ? 'ok' : 'info' ?>"><?= $fast === 'ON' ? 'Đang bật' : ($fast === 'OFF' ? 'Đang tắt' : 'Chưa rõ (mặc định tắt)') ?></span></span></label>
+                                <button class="<?= $fast === 'ON' ? 'btn-ghost' : 'btn-gold' ?> sm" type="submit" <?= $left <= 0 ? 'disabled' : '' ?>><?= $fast === 'ON' ? 'Tắt tăng tốc' : 'Bật tăng tốc video mới' ?></button>
+                            </form>
+                        <?php endif; ?>
                         <?php if (in_array($c['status'], ['ENABLE', 'DISABLE'], true)): $on = $c['status'] === 'ENABLE'; ?>
                             <form method="post" action="<?= e(url('tiktok-ads-edit')) ?>" data-confirm="<?= $on ? 'TẠM DỪNG chiến dịch này trên TikTok? Quảng cáo ngừng tiêu tiền và ngừng ra đơn.' : 'BẬT LẠI chiến dịch này trên TikTok? Quảng cáo sẽ bắt đầu tiêu tiền theo ngân sách ' . $money($c['budget']) . '/ngày.' ?>">
                                 <?= $hidden('<input type="hidden" name="field" value="status"><input type="hidden" name="value" value="' . ($on ? 'DISABLE' : 'ENABLE') . '">') ?>
