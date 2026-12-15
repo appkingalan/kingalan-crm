@@ -19,12 +19,16 @@ $ins = $cd['insights'] ?? null;
 $stKeys = array_map('strtolower', array_keys(TikTokAds::STATUS_INFO));
 $vf = in_array($g('vf'), array_merge(['on', 'off', 'ex', 'star', 'good', 'bad'], $stKeys), true) ? $g('vf') : 'all';
 $vq = mb_substr(trim($g('vq')), 0, 80);
+$vr = isset(TikTokAds::EVIDENCE_LABEL[$g('vr')]) ? $g('vr') : '';
 $vs = isset($sorts[$g('vs')]) ? $g('vs') : 'cost';
 $vd = $g('vd') === 'asc' ? 'asc' : 'desc';
 $vp = max(1, (int) $g('vp'));
-$vurl = static function (array $over = []) use ($c, $from, $to, $vf, $vq, $vs, $vd, $vp): string {
-    $q = array_merge(['c' => $c['id'], 'from' => $from, 'to' => $to, 'vf' => $vf, 'vq' => $vq, 'vs' => $vs, 'vd' => $vd, 'vp' => $vp], $over);
-    $q = array_filter($q, static fn ($v, $k) => !(($k === 'vf' && $v === 'all') || ($k === 'vq' && $v === '') || ($k === 'vs' && $v === 'cost') || ($k === 'vd' && $v === 'desc') || ($k === 'vp' && (int) $v === 1)), ARRAY_FILTER_USE_BOTH);
+$vurl = static function (array $over = []) use ($c, $from, $to, $vf, $vq, $vs, $vd, $vp, &$vr): string {
+    if (isset($over['vf'])) {
+        $over += ['vr' => ''];
+    }
+    $q = array_merge(['c' => $c['id'], 'from' => $from, 'to' => $to, 'vf' => $vf, 'vr' => $vr, 'vq' => $vq, 'vs' => $vs, 'vd' => $vd, 'vp' => $vp], $over);
+    $q = array_filter($q, static fn ($v, $k) => !(($k === 'vr' && $v === '') || ($k === 'vf' && $v === 'all') || ($k === 'vq' && $v === '') || ($k === 'vs' && $v === 'cost') || ($k === 'vd' && $v === 'desc') || ($k === 'vp' && (int) $v === 1)), ARRAY_FILTER_USE_BOTH);
     return url('tiktok-ads', $q);
 };
 
@@ -58,9 +62,21 @@ if (isset($TAGS[$vf])) {
         $waitStatus = $bs['pending'];
     }
 }
+// Video không dùng được / cần ủy quyền: đối chiếu đơn affiliate thật để ra lý do cụ thể từng video
+$evi = [];
+$eviN = [];
+if (in_array($stF, ['UNAVAILABLE', 'AUTHORIZATION_NEEDED'], true)) {
+    $evi = TikTokAds::evidence(array_column(array_filter($src, static fn ($x) => $x['status'] === $stF), 'id'), $cd['products'] ?? []);
+    foreach ($evi as $ev) {
+        $eviN[$ev['k']] = ($eviN[$ev['k']] ?? 0) + 1;
+    }
+}
 $rows = [];
 $needle = mb_strtolower($vq);
 foreach ($src as $x) {
+    if ($vr !== '' && ($evi[$x['id']]['k'] ?? '') !== $vr) {
+        continue;
+    }
     [$sl, $st, $act] = TikTokAds::VIDEO_STATUS[$x['status']] ?? [$x['status'] ?: '—', 'info', false];
     $grp = $x['status'] === 'EXCLUDED' ? 'ex' : ($act ? 'on' : 'off');
     if (in_array($vf, ['on', 'off', 'ex'], true) && $grp !== $vf) {
@@ -116,6 +132,7 @@ $cols = $canEdit ? 11 : 9;
             <input type="hidden" name="p" value="tiktok-ads"><input type="hidden" name="c" value="<?= e($c['id']) ?>">
             <input type="hidden" name="from" value="<?= e($from) ?>"><input type="hidden" name="to" value="<?= e($to) ?>">
             <?php if ($vf !== 'all'): ?><input type="hidden" name="vf" value="<?= e($vf) ?>"><?php endif; ?>
+            <?php if ($vr !== ''): ?><input type="hidden" name="vr" value="<?= e($vr) ?>"><?php endif; ?>
             <?php if ($vs !== 'cost'): ?><input type="hidden" name="vs" value="<?= e($vs) ?>"><input type="hidden" name="vd" value="<?= e($vd) ?>"><?php endif; ?>
             <input type="search" name="vq" class="tta-q" value="<?= e($vq) ?>" placeholder="Tìm tiêu đề, tài khoản, mã video…" aria-label="Tìm video">
         </form>
@@ -144,6 +161,15 @@ $cols = $canEdit ? 11 : 9;
                 <b><?= e(TikTokAds::VIDEO_STATUS[$stF][0]) ?> · <?= num((int) ($by[$stF] ?? $found)) ?> video</b>
                 <p><span class="muted">Vì sao:</span> <?= e($inf[0]) ?></p>
                 <p><span class="muted">Nên làm:</span> <?= e($inf[1]) ?></p>
+                <?php if ($eviN): ?>
+                    <p><span class="muted">Đối chiếu đơn affiliate thật (<?= num(array_sum($eviN)) ?> video):</span></p>
+                    <div class="tta-chips tta-chips-a tta-chips-s">
+                        <a class="<?= $vr === '' ? 'on' : '' ?>" href="<?= e($vurl(['vr' => '', 'vp' => 1])) ?>" data-vnav>Tất cả <?= num(array_sum($eviN)) ?></a>
+                        <?php foreach (TikTokAds::EVIDENCE_LABEL as $ek => $el): if (empty($eviN[$ek])) { continue; } ?>
+                            <a class="<?= $vr === $ek ? 'on' : '' ?>" href="<?= e($vurl(['vr' => $ek, 'vp' => 1])) ?>" data-vnav><?= e($el) ?> <?= num($eviN[$ek]) ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
                 <?php if ($waitStatus): ?><p class="muted" data-vid-wait>Đang lấy đủ danh sách video trạng thái này từ TikTok… bảng tự cập nhật sau vài giây.</p>
                 <?php elseif ($found < (int) ($by[$stF] ?? 0)): ?><p class="muted">Bảng liệt kê <?= num($found) ?> / <?= num((int) $by[$stF]) ?> video (TikTok trả tối đa 6.000 video mỗi trạng thái).</p><?php endif; ?>
             <?php else: ?>
@@ -203,7 +229,9 @@ $cols = $canEdit ? 11 : 9;
                         </td>
                         <td data-l="Trạng thái" class="tta-st">
                             <span class="pill <?= $x['_st'] ?>"><?= e($sl) ?></span>
-                            <?php if (in_array($x['status'], ['UNAVAILABLE', 'AUTHORIZATION_NEEDED', 'NOT_ACTIVE'], true) && ($x['auth'] ?? '') !== ''): ?>
+                            <?php if (isset($evi[$x['id']])): ?>
+                                <small class="tta-rs"><b><?= e(TikTokAds::EVIDENCE_LABEL[$evi[$x['id']]['k']]) ?>:</b> <?= e($evi[$x['id']]['why']) ?></small>
+                            <?php elseif (in_array($x['status'], ['UNAVAILABLE', 'AUTHORIZATION_NEEDED', 'NOT_ACTIVE'], true) && ($x['auth'] ?? '') !== ''): ?>
                                 <small class="tta-rs"><b><?= e(TikTokAds::AUTH_SOURCE[$x['auth']] ?? ('Nguồn video: ' . $x['auth'])) ?></b></small>
                             <?php endif; ?>
                             <?php if ($stF === null && isset(TikTokAds::STATUS_INFO[$x['status']])): ?><small class="tta-rs" title="<?= e(TikTokAds::STATUS_INFO[$x['status']][1]) ?>"><?= e(TikTokAds::STATUS_INFO[$x['status']][0]) ?></small><?php endif; ?>
