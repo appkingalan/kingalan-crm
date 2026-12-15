@@ -1172,6 +1172,73 @@ final class TikTokAds
         'MARKETING_ACCOUNT' => 'Video tài khoản marketing: thường do video bị ẩn / xoá / để riêng tư',
     ];
 
+    /**
+     * Bằng chứng thật cho video không chạy được, từ đơn affiliate của shop (TikTok Shop API, đã đồng bộ về CRM):
+     * video còn ra đơn => video còn công khai, lý do là quyền dùng làm quảng cáo; KOC còn bán nhưng video ngừng ra đơn
+     * => video nhiều khả năng đã ẩn / xoá / hết ủy quyền; KOC ngừng bán cho shop => hết hợp tác.
+     * @param string[] $ids @return array<string,array{k:string,why:string,creator:string}>
+     */
+    public static function evidence(array $ids, array $products = []): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('strval', $ids))));
+        if (!$ids) {
+            return [];
+        }
+        $now = time();
+        $recent = $now - 14 * 86400;
+        $vid = [];
+        $creators = [];
+        try {
+            $db = TikTokAffiliate::db();
+            foreach (array_chunk($ids, 1000) as $chunk) {
+                $in = implode(',', array_fill(0, count($chunk), '?'));
+                $q = $db->prepare("SELECT content_id, MAX(creator) cr, COUNT(DISTINCT order_id) n, MAX(create_time) last FROM tiktok_aff_orders WHERE content_id IN ($in) GROUP BY content_id");
+                $q->execute($chunk);
+                foreach ($q->fetchAll() as $r) {
+                    $vid[(string) $r['content_id']] = ['cr' => (string) $r['cr'], 'n' => (int) $r['n'], 'last' => (int) $r['last']];
+                    if ($r['cr'] !== '') {
+                        $creators[(string) $r['cr']] = 0;
+                    }
+                }
+            }
+            foreach (array_chunk(array_keys($creators), 1000) as $chunk) {
+                $in = implode(',', array_fill(0, count($chunk), '?'));
+                $q = $db->prepare("SELECT creator, MAX(create_time) last FROM tiktok_aff_orders WHERE creator IN ($in) GROUP BY creator");
+                $q->execute($chunk);
+                foreach ($q->fetchAll() as $r) {
+                    $creators[(string) $r['creator']] = (int) $r['last'];
+                }
+            }
+        } catch (Throwable) {
+            return [];
+        }
+        $off = array_filter($products, static fn ($p) => (bool) preg_match('/DEACT|DELETE|UNAVAIL|FROZEN|OUT_OF|BANNED/i', (string) ($p['status'] ?? '')));
+        $offAll = $products && count($off) === count($products);
+        $d = static fn (int $t): string => date('d/m', $t);
+        $out = [];
+        foreach ($ids as $id) {
+            $v = $vid[$id] ?? null;
+            if ($offAll) {
+                $out[$id] = ['k' => 'sp', 'creator' => $v['cr'] ?? '', 'why' => 'Sản phẩm gắn trong chiến dịch đã ngừng bán / hết hàng trên TikTok Shop.'];
+            } elseif ($v && $v['last'] >= $recent) {
+                $out[$id] = ['k' => 'quyen', 'creator' => $v['cr'], 'why' => 'Video VẪN đang ra đơn affiliate (' . num($v['n']) . ' đơn, đơn gần nhất ' . $d($v['last']) . ') => video còn công khai. Lý do: chưa có / hết quyền dùng làm quảng cáo (KOC chưa bật hoặc đã tắt ủy quyền QC).'];
+            } elseif ($v && $v['cr'] !== '' && ($creators[$v['cr']] ?? 0) >= $recent) {
+                $out[$id] = ['k' => 'an', 'creator' => $v['cr'], 'why' => 'KOC @' . $v['cr'] . ' vẫn đang bán cho shop (đơn gần nhất ' . $d($creators[$v['cr']]) . ') nhưng video này ngừng ra đơn từ ' . $d($v['last'])
+                    . ' => nhiều khả năng video đã bị ẩn / xoá / để riêng tư hoặc hết hạn ủy quyền.'];
+            } elseif ($v && $v['cr'] !== '') {
+                $out[$id] = ['k' => 'ngung', 'creator' => $v['cr'], 'why' => 'KOC @' . $v['cr'] . ' đã ngừng bán cho shop (đơn cuối ' . $d($creators[$v['cr']] ?: $v['last']) . ', không có đơn 14 ngày) => hết hợp tác / tài khoản ngừng hoạt động hoặc video đã gỡ.'];
+            } else {
+                $out[$id] = ['k' => 'none', 'creator' => '', 'why' => 'Video chưa từng ra đơn affiliate nào (từ 14/09) nên không có dữ liệu đối chiếu: thường là video cũ đã ẩn / xoá hoặc chưa từng được ủy quyền.'];
+            }
+        }
+        return $out;
+    }
+
+    public const EVIDENCE_LABEL = [
+        'quyen' => 'Còn ra đơn, thiếu quyền QC', 'an' => 'Video ngừng ra đơn (ẩn / xoá?)', 'ngung' => 'KOC ngừng bán cho shop',
+        'none' => 'Chưa từng ra đơn', 'sp' => 'Sản phẩm ngừng bán',
+    ];
+
     /** Vì sao video ở trạng thái này + nên làm gì (hiện dưới mỗi video và khi bấm lọc theo trạng thái). */
     public const STATUS_INFO = [
         'DELIVERING' => ['TikTok đang chi tiền chạy video này vì tín hiệu tốt (người xem dừng lại, bấm, ra đơn).', 'Giữ nguyên. Video ROI tốt thì đặt thêm video cùng kiểu.'],
