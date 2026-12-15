@@ -143,6 +143,9 @@ switch ($path) {
     case '/campaign/status/update/':
     case '/campaign/gmv_max/creative/update/':
         file_put_contents('/tmp/ka_mock_ads.log', $path . ' ' . json_encode($body) . "\n", FILE_APPEND);
+        if ($path === '/campaign/gmv_max/creative/update/' && ($body['item_list'][0]['item_id'] ?? '') === '7400000000000000008') {
+            $out([], 40002, 'Rule count must be below the allowed limit for append rules.'); // danh sách loại đã đầy
+        }
         $out(['campaign_id' => $body['campaign_id'] ?? '']);
 }
 $out([], 40404, 'unknown path ' . $path);
