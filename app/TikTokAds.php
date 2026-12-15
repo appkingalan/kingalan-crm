@@ -770,11 +770,26 @@ final class TikTokAds
             }
         } catch (Throwable) {
         }
+        // Sản phẩm đang chạy quảng cáo: chiến dịch nào đang chứa (đang bật trước), luôn hiện kể cả hết hàng.
+        $camps = [];
+        try {
+            foreach (self::db()->query("SELECT campaign_id, campaign_name, operation_status, item_group_ids FROM tiktok_ads_campaigns
+                    WHERE item_group_ids IS NOT NULL AND item_group_ids NOT IN ('', '[]') ORDER BY operation_status = 'ENABLE' DESC, campaign_name")->fetchAll() as $c) {
+                foreach (json_decode((string) $c['item_group_ids'], true) ?: [] as $g) {
+                    $camps[(string) $g][] = ['id' => (string) $c['campaign_id'], 'name' => (string) $c['campaign_name'], 'on' => $c['operation_status'] === 'ENABLE'];
+                }
+            }
+        } catch (Throwable) {
+        }
         $keep = array_flip(array_map('strval', $keep));
         $hidden = 0;
         foreach ($out as $i => $p) {
             $k = $stock[$p['id']] ?? null;
             $out[$i]['stock'] = $k['stock'] ?? null;
+            $out[$i]['camps'] = $camps[$p['id']] ?? [];
+            if ($p['occupied'] || $out[$i]['camps']) {
+                continue; // đang chạy quảng cáo => luôn hiện
+            }
             $sell = !in_array(strtoupper($p['status']), ['NOT_AVAILABLE', 'UNAVAILABLE', 'INACTIVE', 'DELETED'], true)
                 && ($stock === [] || ($k !== null && $k['active'] && $k['stock'] > 0));
             if (!$sell && !isset($keep[$p['id']])) {
@@ -784,7 +799,8 @@ final class TikTokAds
         }
         $out = array_values($out);
         self::$hiddenProducts = $hidden;
-        usort($out, static fn ($x, $y) => $y['sales'] <=> $x['sales']);
+        // Đang chạy quảng cáo lên đầu, rồi theo số đã bán.
+        usort($out, static fn ($x, $y) => [($y['occupied'] || $y['camps']) ? 1 : 0, $y['sales']] <=> [($x['occupied'] || $x['camps']) ? 1 : 0, $x['sales']]);
         return $out;
     }
 

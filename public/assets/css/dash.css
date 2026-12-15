@@ -1382,3 +1382,5 @@ a.tta-ico { text-decoration: none; }
 .tta-new-money .tta-q { width: 180px; }
 .alert-sub { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #cfd6e6; line-height: 1.6; }
 .alert-sub li { list-style: disc; display: list-item; padding: 0; border: 0; }
+.tta-new-camp{display:block;margin-top:3px;font-size:11px}
+.tta-new-camp a{color:var(--gold,#e6c36a)}
