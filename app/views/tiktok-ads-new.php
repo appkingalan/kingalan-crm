@@ -65,7 +65,7 @@ $money = static fn (float $v): string => num(round($v)) . 'đ';
                             <td class="num"><?= $p['price'] > 0 ? $money($p['price']) . ($p['price2'] > $p['price'] ? '–' . $money($p['price2']) : '') : '—' ?></td>
                             <td class="num"><?= $p['stock'] !== null ? num($p['stock']) : '—' ?></td>
                             <td class="num"><?= num($p['sales']) ?></td>
-                            <td><?= $in ? '<span class="pill ok">Trong chiến dịch này</span>' : ($p['occupied'] || $p['camps'] ? '<span class="pill warn">Đang chạy quảng cáo</span>' : '<span class="pill info">Trống, thêm được</span>') ?>
+                            <td><?= $in ? '<span class="pill ok">Trong chiến dịch này</span>' : ($p['running'] ? '<span class="pill warn">Đang chạy quảng cáo</span>' : '<span class="pill info">Trống, thêm được</span>') ?>
                                 <?php if ($p['stock'] !== null && $p['stock'] <= 0): ?><span class="pill bad">Hết hàng</span><?php endif; ?>
                                 <?php foreach ($p['camps'] as $cp): if ($edit && $cp['id'] === $edit['id']) { continue; } ?><small class="tta-new-camp"><a href="<?= e(url('tiktok-ads', ['c' => $cp['id']])) ?>"><?= $cp['on'] ? '● ' : '○ ' ?><?= e($cp['name']) ?></a></small><?php endforeach; ?></td>
                         </tr>
