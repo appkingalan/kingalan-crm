@@ -1380,3 +1380,5 @@ a.tta-ico { text-decoration: none; }
 .tta-id.off { opacity: .45; }
 .tta-new-money { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .tta-new-money .tta-q { width: 180px; }
+.tta-new-camp{display:block;margin-top:3px;font-size:11px}
+.tta-new-camp a{color:var(--gold,#e6c36a)}
