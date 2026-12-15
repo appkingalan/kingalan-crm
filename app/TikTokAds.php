@@ -2120,15 +2120,16 @@ final class TikTokAds
                 self::call('POST', '/campaign/gmv_max/creative/update/', ['advertiser_id' => (string) $c['advertiser_id'], 'campaign_id' => $campaignId,
                     'action' => $action, 'item_list' => $chunk], (string) $c['access_token']);
             } catch (TikTokAdsError $e) {
-                if (!str_contains($e->getMessage(), 'Rule count must be below')) {
+                $m = $e->getMessage();
+                if (!str_contains($m, 'Rule count must be below') && !str_contains($m, 'exceed upper limit')) {
                     throw $e;
                 }
-                // TikTok giới hạn số video bị loại trong 1 chiến dịch: danh sách loại đã đầy
+                // TikTok giới hạn 2.500 video trong danh sách loại / thêm của 1 chiến dịch: danh sách đã đầy thì API không cho sửa gì nữa
                 $ex = (int) ((self::exactCounts('v7:' . $campaignId) ?? [])['by']['EXCLUDED'] ?? 0);
-                throw new TikTokAdsError('TikTok không cho loại thêm: chiến dịch này đã chạm giới hạn số video bị loại của TikTok'
-                    . ($ex ? ' (đang loại ' . num($ex) . ' video)' : '') . '. Muốn loại video mới, cần bớt danh sách loại trước: vào nút "Đã loại", '
-                    . 'thêm lại những video cũ đã ngừng hẳn (video đã ẩn / xoá, sản phẩm ngừng bán, 30 ngày không ra đơn) rồi loại video mới. '
-                    . '(TikTok báo: ' . $e->getMessage() . ')');
+                throw new TikTokAdsError('TikTok không cho sửa danh sách video của chiến dịch này: danh sách loại / thêm video đã chạm giới hạn 2.500 video của TikTok'
+                    . ($ex ? ' (đang loại ' . num($ex) . ' video)' : '') . ', kể cả thêm lại video cũ cũng bị từ chối. Cách xử lý: bớt danh sách loại ngay trong TikTok '
+                    . '(Seller Center hoặc Ads Manager › GMV Max › chiến dịch › Video đã loại), hoặc tạo chiến dịch GMV Max mới cho sản phẩm này (danh sách loại mới trống). '
+                    . '(TikTok báo: ' . $m . ')');
             }
         }
         $ids = array_keys($items);
