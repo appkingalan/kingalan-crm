@@ -576,7 +576,8 @@ if ($page === 'tiktok-ads') {
                     throw new TikTokAdsError('Chưa có tài khoản quảng cáo nào gắn shop chạy GMV Max.');
                 }
                 $nw['store'] = TikTokAds::storeInfo($nw['adv']);
-                $nw['products'] = TikTokAds::storeProducts($nw['adv'], $nw['store']);
+                $nw['products'] = TikTokAds::storeProducts($nw['adv'], $nw['store'], $nw['edit']['spus'] ?? []);
+                $nw['hidden'] = TikTokAds::$hiddenProducts;
                 if (!$nw['edit']) {
                     $nw['identities'] = TikTokAds::identities($nw['adv'], $nw['store']);
                 }
