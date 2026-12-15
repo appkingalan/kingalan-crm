@@ -21,6 +21,7 @@ switch ($path) {
     case '/store/product/get/':
         $out(['store_products' => [
             ['item_group_id' => 'P1', 'title' => 'Serum Hana Heal 20ml', 'product_image_url' => '', 'min_price' => '5', 'max_price' => '5', 'historical_sales' => 900, 'status' => 'AVAILABLE', 'gmv_max_ads_status' => 'OCCUPIED'],
+            ['item_group_id' => 'P8', 'title' => 'Sản phẩm hết hàng test', 'product_image_url' => '', 'min_price' => '1', 'max_price' => '1', 'historical_sales' => 10, 'status' => 'AVAILABLE', 'gmv_max_ads_status' => 'UNOCCUPIED'],
             ['item_group_id' => 'P9', 'title' => 'Bông tẩy trang gói lẻ', 'product_image_url' => '', 'min_price' => '1', 'max_price' => '2', 'historical_sales' => 5000, 'status' => 'AVAILABLE', 'gmv_max_ads_status' => 'UNOCCUPIED'],
         ], 'page_info' => ['page' => 1, 'total_page' => 1]]);
     case '/gmv_max/identity/get/':

@@ -744,7 +744,7 @@ final class TikTokAds
     }
 
     /** Sản phẩm của shop dùng được cho GMV Max (đang bị chiến dịch khác chiếm thì occupied = true). */
-    public static function storeProducts(string $adv, array $store): array
+    public static function storeProducts(string $adv, array $store, array $keep = []): array
     {
         $a = self::acct($adv);
         $out = [];
@@ -760,9 +760,36 @@ final class TikTokAds
                 break;
             }
         }
+        // Chỉ giữ sản phẩm đang bán + còn hàng (tồn kho từ TikTok Shop, đồng bộ 10 phút/lần).
+        // Sản phẩm đang nằm trong chiến dịch đang sửa ($keep) luôn giữ để còn bỏ ra được.
+        $stock = [];
+        try {
+            foreach (TikTokShop::db()->query("SELECT product_id, SUM(CASE WHEN product_status IN ('ACTIVATE','LIVE') AND stock > 0 THEN stock ELSE 0 END) s,
+                    MAX(product_status IN ('ACTIVATE','LIVE')) a FROM tiktok_products WHERE product_id <> '' GROUP BY product_id")->fetchAll() as $r) {
+                $stock[(string) $r['product_id']] = ['stock' => (int) $r['s'], 'active' => (bool) $r['a']];
+            }
+        } catch (Throwable) {
+        }
+        $keep = array_flip(array_map('strval', $keep));
+        $hidden = 0;
+        foreach ($out as $i => $p) {
+            $k = $stock[$p['id']] ?? null;
+            $out[$i]['stock'] = $k['stock'] ?? null;
+            $sell = !in_array(strtoupper($p['status']), ['NOT_AVAILABLE', 'UNAVAILABLE', 'INACTIVE', 'DELETED'], true)
+                && ($stock === [] || ($k !== null && $k['active'] && $k['stock'] > 0));
+            if (!$sell && !isset($keep[$p['id']])) {
+                unset($out[$i]);
+                $hidden++;
+            }
+        }
+        $out = array_values($out);
+        self::$hiddenProducts = $hidden;
         usort($out, static fn ($x, $y) => $y['sales'] <=> $x['sales']);
         return $out;
     }
+
+    /** Số sản phẩm bị ẩn ở lần storeProducts() gần nhất (ngừng bán / hết hàng). */
+    public static int $hiddenProducts = 0;
 
     /** Tài khoản TikTok (nguồn video / phát LIVE) dùng được cho GMV Max của shop. */
     public static function identities(string $adv, array $store): array

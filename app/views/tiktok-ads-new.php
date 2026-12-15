@@ -52,22 +52,23 @@ $money = static fn (float $v): string => num(round($v)) . 'đ';
 
         <section class="tta-ins-box" data-new-only="PRODUCT">
             <h3><?= $edit ? 'Sản phẩm' : '2. Sản phẩm' ?> <small class="muted" data-new-count>0 đã chọn</small></h3>
-            <p class="muted">Sản phẩm "đang ở chiến dịch khác" thì phải tắt chiến dịch kia (hoặc bỏ sản phẩm khỏi chiến dịch kia) trước, TikTok mới cho thêm vào chiến dịch mới. Mỗi sản phẩm chỉ chạy 1 chiến dịch GMV Max tại 1 thời điểm.</p>
+            <p class="muted">Sản phẩm "đang ở chiến dịch khác" thì phải tắt chiến dịch kia (hoặc bỏ sản phẩm khỏi chiến dịch kia) trước, TikTok mới cho thêm vào chiến dịch mới. Mỗi sản phẩm chỉ chạy 1 chiến dịch GMV Max tại 1 thời điểm.<?php if (!empty($nw['hidden'])): ?> Chỉ hiện sản phẩm đang bán và còn hàng (đã ẩn <?= num($nw['hidden']) ?> sản phẩm ngừng bán / hết hàng).<?php endif; ?></p>
             <input type="search" class="tta-q" placeholder="Tìm sản phẩm…" data-new-q>
             <div class="tta-wrap tta-newp">
                 <table class="tbl tta-tbl">
-                    <thead><tr><th></th><th>Sản phẩm</th><th class="num">Giá</th><th class="num">Đã bán</th><th>Tình trạng</th></tr></thead>
+                    <thead><tr><th></th><th>Sản phẩm</th><th class="num">Giá</th><th class="num">Tồn kho</th><th class="num">Đã bán</th><th>Tình trạng</th></tr></thead>
                     <tbody>
                     <?php foreach ($nw['products'] as $p): $in = isset($sel[$p['id']]); $busy = $p['occupied'] && !$in; ?>
                         <tr data-new-row="<?= e(mb_strtolower($p['title'] . ' ' . $p['id'])) ?>">
                             <td class="tta-ck"><input type="checkbox" name="spu[]" value="<?= e($p['id']) ?>" <?= $in ? 'checked' : '' ?> <?= $busy ? 'disabled' : '' ?> data-new-spu></td>
                             <td class="tta-name"><div class="tta-vt"><?php if ($p['image'] !== ''): ?><img src="<?= e($p['image']) ?>" alt="" loading="lazy" referrerpolicy="no-referrer"><?php endif; ?><div><b><?= e($p['title']) ?></b><small class="muted">#<?= e($p['id']) ?></small></div></div></td>
                             <td class="num"><?= $p['price'] > 0 ? $money($p['price']) . ($p['price2'] > $p['price'] ? '–' . $money($p['price2']) : '') : '—' ?></td>
+                            <td class="num"><?= $p['stock'] !== null ? num($p['stock']) : '—' ?></td>
                             <td class="num"><?= num($p['sales']) ?></td>
                             <td><?= $in ? '<span class="pill ok">Trong chiến dịch này</span>' : ($p['occupied'] ? '<span class="pill warn">Đang ở chiến dịch khác</span>' : '<span class="pill info">Trống, thêm được</span>') ?></td>
                         </tr>
                     <?php endforeach; ?>
-                    <?php if (!$nw['products']): ?><tr><td colspan="5" class="tta-empty">TikTok chưa trả sản phẩm nào dùng được cho GMV Max.</td></tr><?php endif; ?>
+                    <?php if (!$nw['products']): ?><tr><td colspan="6" class="tta-empty">Không có sản phẩm nào đang bán, còn hàng và dùng được cho GMV Max.</td></tr><?php endif; ?>
                     </tbody>
                 </table>
             </div>
