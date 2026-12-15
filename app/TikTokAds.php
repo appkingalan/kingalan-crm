@@ -787,7 +787,8 @@ final class TikTokAds
             $k = $stock[$p['id']] ?? null;
             $out[$i]['stock'] = $k['stock'] ?? null;
             $out[$i]['camps'] = $camps[$p['id']] ?? [];
-            if ($p['occupied'] || $out[$i]['camps']) {
+            $out[$i]['running'] = $p['occupied'] || in_array(true, array_column($out[$i]['camps'], 'on'), true);
+            if ($out[$i]['running']) {
                 continue; // đang chạy quảng cáo => luôn hiện
             }
             $sell = !in_array(strtoupper($p['status']), ['NOT_AVAILABLE', 'UNAVAILABLE', 'INACTIVE', 'DELETED'], true)
@@ -800,7 +801,7 @@ final class TikTokAds
         $out = array_values($out);
         self::$hiddenProducts = $hidden;
         // Đang chạy quảng cáo lên đầu, rồi theo số đã bán.
-        usort($out, static fn ($x, $y) => [($y['occupied'] || $y['camps']) ? 1 : 0, $y['sales']] <=> [($x['occupied'] || $x['camps']) ? 1 : 0, $x['sales']]);
+        usort($out, static fn ($x, $y) => [(int) $y['running'], $y['sales']] <=> [(int) $x['running'], $x['sales']]);
         return $out;
     }
 
