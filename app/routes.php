@@ -755,6 +755,9 @@ switch ($page) {
         if ($ag === 'doi-thu') {
             Settings::set('agent_doi_thu_ds', $in['danh_sach']); // dùng cho lần quét tự động mỗi sáng
         }
+        if ($ag === 'tang-kenh') {
+            Settings::set('media_kenh_ds', $in['kenh']); // link kênh dùng cho lần tự chạy
+        }
         $title = $in['doi_thu'] ?? '';
         if (!empty($in['product_id']) && ($pp = Records::find('products', (int) $in['product_id']))) {
             $title = $pp['name'];

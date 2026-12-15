@@ -123,6 +123,7 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                 <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0">
                     <button type="button" class="btn-ghost sm" data-copy-agent><?= icon('file', 'ico sm') ?> Sao chép</button>
                     <a class="btn-ghost sm" href="<?= e(url('ka-ai', ['agent' => $run['agent']])) ?>"><?= icon('refresh', 'ico sm') ?> Chạy lại</a>
+                    <?php if ($run['agent'] === 'kich-ban' && Perm::can('marketing')): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'contents', 'stage' => 'Chờ duyệt'])) ?>"><?= icon('video', 'ico sm') ?> Kịch bản chờ duyệt trong lịch đăng</a><?php endif; ?>
                 </p>
             <?php endif; ?>
         </section>

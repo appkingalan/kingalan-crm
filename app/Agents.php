@@ -25,6 +25,10 @@ final class Agents
         'noi-dung' => ['Nội dung & SEO', 'file', 'Viết bài Facebook, mô tả sản phẩm, tiêu đề chuẩn SEO cho Shopee / TikTok Shop / Lazada từ thông tin sản phẩm thật.', 'Marketing'],
         'team-live' => ['Setup team Live', 'users', 'Chọn khung giờ vàng từ đơn thật theo giờ, xếp ca live (3 ca × 4 tiếng, ca đêm ngày sale), số host / tương tác (2 tương tác giờ hot), chia quỹ lương và KPI từng vị trí. Chỉnh thông số rồi chạy lại.', 'Marketing'],
         'live-koc' => ['Livestream & KOC', 'video', 'Viết kịch bản livestream bán hàng, soạn tin nhắn mời KOC / affiliate review sản phẩm.', 'Marketing'],
+        'nghien-cuu' => ['Nghiên cứu vấn đề khách quan tâm', 'search', 'Trực 24/7: quét TikTok, Facebook, Google, diễn đàn, đánh giá trên sàn và tin nhắn khách để tìm vấn đề / nỗi lo / câu hỏi thật của khách, kèm nguồn, mức độ và hook gợi ý cho video.', 'Đội Media'],
+        'kieu-video' => ['Phân tích kiểu video bán hàng', 'target', 'Từng sản phẩm nên làm kiểu video nào (demo, before/after, review, POV, trả lời bình luận...) dựa trên video affiliate ra đơn thật, video kênh mình và video bán chạy cùng ngành.', 'Đội Media'],
+        'kich-ban' => ['Viết kịch bản video', 'video', 'Biến insight thành kịch bản quay ngay: hook 3 giây, từng cảnh, lời thoại, chữ trên màn hình, CTA, caption, hashtag; tự đưa vào Nội dung & lịch đăng (Chờ duyệt) cho đội media.', 'Đội Media'],
+        'tang-kenh' => ['Xây kênh & affiliate', 'calendar', 'Kế hoạch tuần: định vị kênh, khung giờ đăng, lịch đăng 7 ngày, cách tăng follow, brief gửi creator affiliate và KPI đội media.', 'Đội Media'],
         'ton-kho' => ['Dự báo tồn kho', 'package', 'Tính tốc độ bán từng SKU, cảnh báo sắp hết hàng trước các mùa sale lớn (ngày đôi, 11.11, 12.12, Tết).', 'Vận hành'],
     ];
 
@@ -49,6 +53,10 @@ final class Agents
         'tang-truong' => ['ngay', 8, 'Phân tích mỗi sáng + theo dõi doanh số Q.P mỗi 2 giờ'],
         'khach-cu' => ['tuan', 8, 'Tự chạy sáng thứ Hai hằng tuần'],
         'danh-gia' => ['tuan', 8, 'Tự gom đánh giá + tin nhắn khách, thứ Hai hằng tuần'],
+        'nghien-cuu' => ['6h', 0, 'Trực 24/7: tự quét 4 lượt mỗi ngày (0h, 6h, 12h, 18h)'],
+        'kieu-video' => ['tuan', 8, 'Tự phân tích sáng thứ Hai hằng tuần'],
+        'tang-kenh' => ['tuan', 8, 'Tự lập kế hoạch kênh + lịch đăng, thứ Hai'],
+        'kich-ban' => ['ngay', 8, 'Mỗi sáng tự viết 5 kịch bản mới, đưa vào lịch đăng'],
         'noi-dung' => ['tuan', 8, 'Tự soạn gói nội dung tuần, thứ Hai'],
         'live-koc' => ['tuan', 8, 'Tự soạn kịch bản live + mời KOC, thứ Hai'],
         'chien-luoc' => ['tuan', 8, 'Tự chạy thứ Hai, dùng kết quả các agent khác'],
@@ -60,15 +68,22 @@ final class Agents
         'quang-cao' => ['bao-cao'],
         'gia-km' => ['doi-thu', 'ton-kho', 'bao-cao'],
         'khach-cu' => ['gia-km'],
-        'noi-dung' => ['danh-gia', 'doi-thu', 'gia-km'],
-        'live-koc' => ['noi-dung', 'gia-km', 'ton-kho'],
+        'noi-dung' => ['nghien-cuu', 'danh-gia', 'doi-thu', 'gia-km'],
+        'live-koc' => ['nghien-cuu', 'kieu-video', 'noi-dung', 'gia-km', 'ton-kho'],
+        'nghien-cuu' => ['danh-gia', 'doi-thu'],
+        'kieu-video' => ['nghien-cuu'],
+        'tang-kenh' => ['nghien-cuu', 'kieu-video', 'live-koc'],
+        'kich-ban' => ['nghien-cuu', 'kieu-video', 'tang-kenh', 'gia-km'],
         'tang-truong' => ['bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'danh-gia', 'khach-cu'],
         'chien-luoc' => ['tang-truong', 'bao-cao', 'doi-thu', 'gia-km', 'quang-cao', 'danh-gia', 'khach-cu', 'ton-kho'],
-        'tong-hop' => ['tang-truong', 'bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'khach-cu', 'danh-gia', 'noi-dung', 'live-koc', 'chien-luoc'],
+        'tong-hop' => ['tang-truong', 'bao-cao', 'ton-kho', 'doi-thu', 'quang-cao', 'gia-km', 'khach-cu', 'danh-gia', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh', 'noi-dung', 'live-koc', 'chien-luoc'],
     ];
 
     /** Kết quả tự chạy của các agent này nhân viên có quyền cũng xem được (không chứa doanh thu / quảng cáo / giá vốn). */
-    public const SHARED = ['noi-dung', 'live-koc', 'danh-gia', 'khach-cu'];
+    public const SHARED = ['noi-dung', 'live-koc', 'danh-gia', 'khach-cu', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh'];
+
+    /** Đội Media (tắt cả đội bằng KA_AGENT_MEDIA=0). */
+    public const MEDIA = ['nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh'];
 
     /** Tên người chạy của lượt tự động. */
     public const AUTO_USER = 'tu-dong';
@@ -86,6 +101,12 @@ final class Agents
             'danh-gia' => [['product_id', 'product', 'Sản phẩm (để trống: tất cả)', ''], ['danh_gia', 'textarea', 'Đánh giá của khách (để trống: agent tự gom từ tin nhắn khách trong CRM + tìm đánh giá trên sàn, Google)', '']],
             'noi-dung' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn SP bán chạy / sắp ra mắt)', ''], ['loai', 'select', 'Loại nội dung', self::CONTENT_TYPES], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: dịp Tết, nhấn mạnh combo 2 hộp']],
             'live-koc' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn)', ''], ['loai', 'select', 'Cần soạn', ['live' => 'Kịch bản livestream 60 phút', 'koc' => 'Tin nhắn mời KOC / affiliate', 'ca-hai' => 'Cả hai']], ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: live tối thứ 6, có flash sale 20h']],
+            'nghien-cuu' => [['product_id', 'product', 'Sản phẩm (để trống: tất cả sản phẩm, ưu tiên Q.P)', ''], ['chu_de', 'text', 'Chủ đề muốn đào sâu (để trống: agent tự quét)', 'VD: da dầu mụn, mẹ bỉm, bông tẩy trang bị xơ']],
+            'kieu-video' => [['product_id', 'product', 'Sản phẩm (để trống: 5 sản phẩm chủ lực)', '']],
+            'kich-ban' => [['product_id', 'product', 'Sản phẩm (để trống: agent tự chọn theo vấn đề khách đang quan tâm)', ''], ['so_kich_ban', 'select', 'Số kịch bản', ['5' => '5 kịch bản', '3' => '3 kịch bản', '7' => '7 kịch bản', '10' => '10 kịch bản']],
+                ['kenh', 'select', 'Kênh', ['tat-ca' => 'Trộn các kênh + KOC', 'tiktok' => 'TikTok kênh shop', 'reels' => 'Facebook Reels', 'shorts' => 'YouTube Shorts', 'koc' => 'Giao creator affiliate / KOC']],
+                ['ghi_chu', 'textarea', 'Yêu cầu thêm', 'VD: quay bằng điện thoại, 1 người đóng, dịp Tết']],
+            'tang-kenh' => [['kenh', 'textarea', 'Link các kênh của công ty (mỗi dòng một link: TikTok, Fanpage, YouTube...). Lưu cho lần tự chạy', Settings::get('media_kenh_ds') ?? ''], ['ghi_chu', 'textarea', 'Ghi chú (mục tiêu, nhân sự quay dựng hiện có)', 'VD: 2 bạn quay dựng, mục tiêu 10k follow TikTok trong 1 tháng']],
             'tang-truong' => [['ghi_chu', 'textarea', 'Bối cảnh / mục tiêu thêm (để trống: agent tự phân tích)', 'VD: tháng 1 muốn ra mắt bông tẩy trang 200 miếng, giữ lãi ≥ 25%']],
             'team-live' => self::liveFields(),
             'ton-kho', 'tong-hop' => [],
@@ -116,7 +137,7 @@ final class Agents
         // Quy định CEO: số liệu doanh số / quảng cáo / giá vốn chỉ CEO & quản lý => agent dùng các số đó chỉ cho quản lý
         return match ($key) {
             'cskh' => Perm::canPage('tin-nhan-kh'),
-            'noi-dung', 'live-koc' => Perm::can('marketing') || Perm::can('tmdt') || Perm::can('thuong-hieu') || Perm::isManager(),
+            'noi-dung', 'live-koc', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh' => Perm::can('marketing') || Perm::can('tmdt') || Perm::can('thuong-hieu') || Perm::isManager(),
             'danh-gia' => Perm::can('tmdt') || Perm::can('kinh-doanh') || Perm::isManager(),
             'khach-cu' => Perm::can('kinh-doanh') || Perm::isManager(),
             'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong', 'team-live' => Perm::isManager(),
@@ -231,6 +252,10 @@ final class Agents
                 'khach-cu' => self::ask(self::returningPrompt($in) . $up),
                 'live-koc' => self::ask(self::livePrompt($in) . $up),
                 'ton-kho' => self::stockText(true),
+                'nghien-cuu' => self::ask(MediaTeam::researchPrompt($in, (string) (self::lastOutput('nghien-cuu', $id, 3)['output'] ?? ''), $up), 16, ['web_uses' => 18, 'fetch' => true, 'timeout' => 300, 'max_tokens' => 14000]),
+                'kieu-video' => self::ask(MediaTeam::formatPrompt($in, $up), 12, ['web_uses' => 10, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
+                'tang-kenh' => self::ask(MediaTeam::channelPrompt($in, $up), 12, ['web_uses' => 8, 'fetch' => true, 'timeout' => 240, 'max_tokens' => 12000]),
+                'kich-ban' => self::scriptRun($id, $in, $up),
                 default => throw new RuntimeException('Agent không chạy được ở đây.'),
             };
             self::finish($id, $text, null, (int) ((microtime(true) - $t0) * 1000));
@@ -254,6 +279,11 @@ final class Agents
     }
 
     // ------------------------------------------------------------------ Agent nội dung
+
+    public static function brief(int $id): string
+    {
+        return self::productBrief($id);
+    }
 
     private static function productBrief(int $id): string
     {
@@ -700,6 +730,14 @@ final class Agents
         return Growth::stripActions($text) . "\n\n→ Đã thêm $n việc vào danh sách \"Việc anh cần làm hôm nay\" trên trang AI AGENT KA.";
     }
 
+    /** Agent viết kịch bản: viết rồi đưa từng kịch bản vào "Nội dung & lịch đăng" (Chờ duyệt). */
+    private static function scriptRun(int $id, array $in, string $up): string
+    {
+        $text = self::ask(MediaTeam::scriptPrompt($in, $up), 8, ['web_uses' => 4, 'timeout' => 300, 'max_tokens' => 16000]);
+        $n = MediaTeam::saveScripts($text, $id, (int) ($in['product_id'] ?? 0));
+        return $text . "\n\n→ " . ($n > 0 ? "Đã đưa $n kịch bản vào Nội dung & lịch đăng (giai đoạn Chờ duyệt) cho đội media." : 'Chưa tách được kịch bản nào vào lịch đăng (sai mẫu dòng tiêu đề hoặc trùng tên).');
+    }
+
     /** Agent tổng hợp: kết luận cuối cho CEO từ kết quả các agent (không có khoá AI thì ghép phần chính). */
     public static function finalText(int $id): string
     {
@@ -730,6 +768,10 @@ final class Agents
             'gia-km' => ['product_id' => '', 'ghi_chu' => ''],
             'noi-dung' => ['product_id' => '', 'loai' => 'tuan', 'ghi_chu' => ''],
             'live-koc' => ['product_id' => '', 'loai' => 'ca-hai', 'ghi_chu' => ''],
+            'nghien-cuu' => ['product_id' => '', 'chu_de' => ''],
+            'kieu-video' => ['product_id' => ''],
+            'kich-ban' => ['product_id' => '', 'so_kich_ban' => '5', 'kenh' => 'tat-ca', 'ghi_chu' => ''],
+            'tang-kenh' => ['kenh' => trim((string) Settings::get('media_kenh_ds')), 'ghi_chu' => ''],
             'danh-gia' => ['product_id' => '', 'danh_gia' => ''],
             'chien-luoc' => ['doi_thu' => '', 'cau_hoi' => ''],
             default => [],
@@ -743,7 +785,11 @@ final class Agents
         return match ($agent) {
             'bao-cao' => ['agent_bao_cao_ngay', date('Y-m-d', strtotime('-1 day'))],
             'doi-thu' => ['agent_doi_thu_ngay', date('Y-m-d')],
-            default => ['agent_auto_' . str_replace('-', '_', $agent), $freq === 'tuan' ? date('o-\WW') : date('Y-m-d')],
+            default => ['agent_auto_' . str_replace('-', '_', $agent), match ($freq) {
+                'tuan' => date('o-\WW'),
+                '6h' => date('Y-m-d') . '-' . intdiv((int) date('G'), 6), // 4 lượt / ngày
+                default => date('Y-m-d'),
+            }],
         };
     }
 
@@ -757,6 +803,9 @@ final class Agents
             [$k, $v] = self::periodKey($agent);
             // "Chạy cả chuỗi ngay" (quản trị bấm) => không chờ giờ
             if (((int) date('G') < $hour && Settings::get('agent_chuoi_ngay') !== date('Y-m-d')) || Settings::get($k) === $v) {
+                continue;
+            }
+            if (in_array($agent, self::MEDIA, true) && env('KA_AGENT_MEDIA', '1') === '0') {
                 continue;
             }
             if ($agent === 'doi-thu' && env('KA_AGENT_DOI_THU', '1') === '0') {
@@ -828,8 +877,15 @@ final class Agents
             'doi-thu' => $out !== '' && !preg_match('/không có (gì|biến động)|chưa có biến động/ui', mb_substr($out, 0, 400)) ? 'Đối thủ có biến động giá / khuyến mãi hôm nay (AI AGENT KA).' : 'Đã quét đối thủ hôm nay: chưa thấy biến động.',
             'tong-hop' => 'Kết luận hôm nay cho CEO đã sẵn sàng: tình hình + 5 việc ưu tiên (AI AGENT KA).',
             'tang-truong' => 'Tăng trưởng Q.P: đã có danh sách việc anh cần làm hôm nay (AI AGENT KA).',
+            'kich-ban' => 'Đội Media: có kịch bản video mới chờ duyệt trong Nội dung & lịch đăng (AI AGENT KA).',
             default => null,
         };
+        if ($agent === 'kich-ban' && ($row['status'] ?? '') === 'done') {
+            // Báo cả đội media (người có quyền Marketing), không chỉ quản trị
+            foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level <> 'admin' AND modules LIKE '%marketing%'") as $u) {
+                Notify::send($u['username'], 'video', (string) $msg, url('ql', ['e' => 'contents', 'stage' => 'Chờ duyệt']));
+            }
+        }
         if ($msg && ($row['status'] ?? '') === 'done') {
             foreach (Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1") as $u) {
                 Notify::send($u['username'], self::LIST[$agent][1], $msg, url('ka-ai', ['run' => $id]));

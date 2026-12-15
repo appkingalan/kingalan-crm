@@ -241,7 +241,7 @@ $ok(count($sd) >= 2 && $sd[0][0] > date('Y-m-d'), 'agent: upcoming sale days');
 $rid = Agents::start('bao-cao', 'Báo cáo thử', ['ngay' => date('Y-m-d')]);
 Agents::execute($rid);
 $ok((Agents::run($rid)['status'] ?? '') === 'done', 'agent run saved + executed');
-$ok(count(Agents::fields('noi-dung')) === 3 && count(Agents::LIST) === 14, 'agent list + fields');
+$ok(count(Agents::fields('noi-dung')) === 3 && count(Agents::LIST) === 18, 'agent list + fields');
 $asUser(['level' => 'staff', 'modules' => array_merge(Perm::BASE, ['marketing'])]);
 $ok(!Agents::can('bao-cao') && !Agents::can('quang-cao') && !Agents::can('gia-km') && Agents::can('noi-dung') && Agents::can('live-koc'), 'agent permissions (revenue/ads/cost agents manager-only)');
 $ok(Agents::run($rid) === null, 'staff cannot open manager agent run');
@@ -305,6 +305,26 @@ $ok(Agents::savedDraft('tiktok', 'acc1', 'conv1', time() - 60) === 'Bản nháp 
 $asUser(['level' => 'staff', 'modules' => array_merge(Perm::BASE, ['marketing'])]);
 $ok(Agents::run($r2['id']) !== null && Agents::run($r3['id']) === null, 'auto runs: staff sees shared content run, not CEO conclusion');
 $ok(Agents::upstream('tong-hop') === '' || !str_contains(Agents::upstream('tong-hop'), 'Theo dõi đối thủ'), 'chain: staff context never pulls manager-only results');
+$asUser($admin);
+// 14b. Đội Media: nghiên cứu → kiểu video → kịch bản (tự vào lịch đăng) → xây kênh
+$ok(count(array_intersect(Agents::MEDIA, Agents::SHARED)) === 4 && array_keys(array_filter(Agents::AUTO, static fn ($a) => $a[0] === '6h')) === ['nghien-cuu'], 'media: 4 shared agents, research runs every 6h');
+$rp = MediaTeam::researchPrompt([], 'LUOT TRUOC', '');
+$ok(str_contains($rp, 'TikTok') && str_contains($rp, 'Facebook') && str_contains($rp, 'Google') && str_contains($rp, 'Shopee') && str_contains($rp, 'LUOT TRUOC') && str_contains($rp, '[MỚI]'), 'media: research prompt scans TikTok/Facebook/Google/marketplaces, compares previous run');
+$vd = MediaTeam::videoData();
+$ok(!str_contains(json_encode($vd, JSON_UNESCAPED_UNICODE), 'gmv') && isset($vd['ky']), 'media: video data has no money figures');
+$ok(str_contains(MediaTeam::formatPrompt([], ''), 'Before / After') && str_contains(MediaTeam::scriptPrompt([], ''), '=== KỊCH BẢN 1 |'), 'media: format + script prompts');
+$before = (int) Records::scalar('SELECT COUNT(*) FROM ka_contents');
+$scr = "Mở đầu\n=== KỊCH BẢN 1 | Bông tẩy trang không xơ thử nước | TikTok | 16/12/2026 19:00 ===\nSản phẩm: Bông tẩy trang Q.P 120 miếng\nHOOK 0–3 giây: ...\n=== KỊCH BẢN 2 | Mẹ bỉm tẩy trang 30 giây | Facebook Reels | 17/12/2026 11:30 ===\nSản phẩm: Q.P\n=== KỊCH BẢN 3 | KOC review bông | KOC | 17/12 21:00 ===\nBrief\n";
+$ok(MediaTeam::saveScripts($scr, 1) === 3 && MediaTeam::saveScripts($scr, 1) === 0, 'media: scripts saved into content calendar once (no duplicates)');
+$c1 = Records::query("SELECT channel, stage, publish_at, brand FROM ka_contents WHERE title = 'Mẹ bỉm tẩy trang 30 giây'")[0] ?? [];
+$ok((int) Records::scalar('SELECT COUNT(*) FROM ka_contents') === $before + 3 && ($c1['channel'] ?? '') === 'Facebook' && ($c1['stage'] ?? '') === 'Chờ duyệt' && str_starts_with((string) ($c1['publish_at'] ?? ''), '2026-12-17 11:30') && ($c1['brand'] ?? '') === 'Q.P Cosmétique', 'media: script → channel, stage Chờ duyệt, publish time, brand');
+$ok(str_contains((string) (Records::query("SELECT script FROM ka_contents WHERE title = 'KOC review bông'")[0]['script'] ?? ''), 'creator affiliate'), 'media: KOC script marked as creator brief');
+$rm = Agents::autoRun('nghien-cuu');
+$ok($rm['status'] === 'done' && Agents::nextDue() !== 'nghien-cuu', 'media: research auto run marks 6h period done');
+$rk = Agents::autoRun('kich-ban');
+$ok($rk['status'] === 'done' && str_contains((string) Agents::lastOutput('kich-ban')['output'], 'lịch đăng') && str_contains(Agents::upstream('kich-ban'), 'Nghiên cứu vấn đề khách quan tâm'), 'media: script agent runs, reads research result');
+$asUser(['level' => 'staff', 'modules' => array_merge(Perm::BASE, ['marketing'])]);
+$ok(Agents::can('kich-ban') && Agents::can('nghien-cuu') && Agents::run($rk['id']) !== null, 'media: marketing staff can use media agents + see auto runs');
 $asUser($admin);
 // 15. Tăng trưởng Q.P: việc CEO hằng ngày
 Growth::board();
