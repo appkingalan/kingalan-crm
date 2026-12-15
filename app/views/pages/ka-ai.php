@@ -50,6 +50,29 @@ if (Records::ready() && Perm::isManager()) {
     }
 }
 $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_products WHERE status IS NULL OR status <> 'Ngừng' ORDER BY brand, name LIMIT 300") : [];
+// Chia trang thành từng mục riêng (yêu cầu CEO 15/12): Kết luận CEO · Việc cần làm · từng nhóm agent · Chat · Lịch sử
+$groups = [];
+foreach (Agents::LIST as $k => $a) {
+    $groups[$a[3]][$k] = $a;
+}
+$gSlug = static fn (string $g): string => ['Điều hành' => 'dieu-hanh', 'Bán hàng' => 'ban-hang', 'Khách hàng' => 'khach-hang', 'Marketing' => 'marketing', 'Đội Media' => 'doi-media', 'Vận hành' => 'van-hanh'][$g] ?? 'nhom-' . substr(md5($g), 0, 6);
+$gIcon = ['Điều hành' => 'crown', 'Bán hàng' => 'cart', 'Khách hàng' => 'headset', 'Marketing' => 'megaphone', 'Đội Media' => 'video', 'Vận hành' => 'package'];
+$tabs = [];
+if ($chain) {
+    $tabs['ket-luan'] = ['brain', 'Kết luận cho CEO'];
+}
+$todoN = count($alerts) + count(array_filter($gBoard, static fn ($g) => $g['status'] === 'Chưa làm'));
+$tabs['viec'] = ['check', 'Việc cần làm' . ($todoN ? ' (' . $todoN . ')' : '')];
+foreach ($groups as $g => $items) {
+    $tabs[$gSlug($g)] = [$gIcon[$g] ?? 'bot', $g];
+}
+$tabs['chat'] = ['chat', 'Chat điều hành'];
+$tabs['lich-su'] = ['clock', 'Lịch sử chạy'];
+$focus = $agentKey !== '' ? $agentKey : (string) ($run['agent'] ?? '');
+$tab = (string) ($_GET['muc'] ?? '');
+if (!isset($tabs[$tab])) {
+    $tab = $focus !== '' && isset(Agents::LIST[$focus]) ? $gSlug(Agents::LIST[$focus][3]) : ($chain ? 'ket-luan' : 'viec');
+}
 ?>
 <div class="dash">
     <section class="panel agents-head">
@@ -57,8 +80,23 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
             <p class="muted" style="margin:4px 0 0">Đội <?= count(Agents::LIST) ?> AI Agent TỰ CHẠY mỗi sáng từ 8:00, tự lấy dữ liệu từ CRM, sàn TMĐT, mạng xã hội và Google; agent sau đọc kết quả agent trước, cuối cùng chốt Kết luận cho CEO. <?= $ready ? 'Đã kết nối mô hình AI.' : 'Chưa có khoá AI: Báo cáo sáng, Dự báo tồn kho và Kết luận (bản ghép số liệu) vẫn chạy; các agent khác cần ANTHROPIC_API_KEY trong .env.' ?></p></div>
     </section>
     <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+    <nav class="tabs agent-tabs" aria-label="Các mục AI AGENT KA">
+        <?php foreach ($tabs as $tk => [$tic, $tl]): ?><a class="<?= $tk === $tab ? 'on' : '' ?>" href="<?= e(url('ka-ai', ['muc' => $tk])) ?>"><?= icon($tic, 'ico sm') ?> <?= e($tl) ?></a><?php endforeach; ?>
+    </nav>
 
-    <?php if ($gKpi !== null): $gDelta = static fn (float $a, float $b) => $b > 0 ? (($a - $b) >= 0 ? '+' : '') . number_format(($a - $b) / $b * 100, 1, ',', '.') . '%' : '–'; ?>
+    <?php if ($tab === 'viec'): ?>
+        <section class="panel">
+            <?= ph('shield', 'Cảnh báo & việc cần chú ý', $alerts ? '<span class="pill red">' . count($alerts) . '</span>' : '') ?>
+            <ul class="list alert-list">
+                <?php foreach ($alerts as [$ic, $t, $href, $cta, $tone]): ?>
+                    <li><?= icon($ic) ?><span class="t" style="white-space:normal"><?= e($t) ?></span><a class="pill <?= $tone ?>" href="<?= e($href) ?>"><?= e($cta) ?></a></li>
+                <?php endforeach; ?>
+                <?php if (!$alerts): ?><li class="muted">Không có cảnh báo nào lúc này.</li><?php endif; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($tab === 'viec' && $gKpi !== null): $gDelta = static fn (float $a, float $b) => $b > 0 ? (($a - $b) >= 0 ? '+' : '') . number_format(($a - $b) / $b * 100, 1, ',', '.') . '%' : '–'; ?>
         <section class="panel growth" id="tang-truong">
             <?= ph('trending', 'Tăng trưởng Q.P: việc anh cần làm hôm nay', '<a class="more" href="' . e(url('ka-ai', ['agent' => 'tang-truong'])) . '#agent-form">Phân tích lại</a>') ?>
             <p class="muted" style="margin-top:0">Mục tiêu: Q.P số 1 bông tẩy trang. Việc do Agent Tăng trưởng giao mỗi sáng (phân tích SKU, lãi, sản phẩm mới, thị trường; không dựa KOL / quảng cáo) và hệ thống theo dõi doanh số mỗi 2 giờ tự thêm khi có biến động. Đánh dấu Đã làm + ghi kết quả để agent đo hiệu quả hôm sau.</p>
@@ -88,7 +126,7 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
         </section>
     <?php endif; ?>
 
-    <?php if ($chain): ?>
+    <?php if ($tab === 'ket-luan' && $chain): ?>
         <section class="panel agent-chain">
             <?= ph('brain', 'Kết luận cho CEO', $final ? '<a class="more" href="' . e(url('ka-ai', ['run' => $final['id']])) . '">' . e(date('H:i d/m', strtotime($final['created_at']))) . '</a>' : '') ?>
             <div class="chain-steps">
@@ -131,7 +169,7 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
 
     <?php if ($agentKey !== ''): [$an, $ai, $ad] = Agents::LIST[$agentKey]; ?>
         <section class="panel agent-form-panel" id="agent-form">
-            <?= ph($ai, e($an), '<a class="more" href="' . e(url('ka-ai')) . '">Tất cả agent</a>') ?>
+            <?= ph($ai, e($an), '<a class="more" href="' . e(url('ka-ai', ['muc' => $gSlug(Agents::LIST[$agentKey][3])])) . '">Các agent cùng nhóm</a>') ?>
             <p class="muted" style="margin-top:0"><?= e($ad) ?></p>
             <?php if (!Agents::can($agentKey)): ?>
                 <p class="muted"><?= icon('lock', 'ico sm') ?> Tài khoản chưa được dùng agent này (số liệu doanh số, quảng cáo, giá vốn chỉ CEO và quản lý).</p>
@@ -166,9 +204,8 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
         </section>
     <?php endif; ?>
 
-    <?php $groups = []; foreach (Agents::LIST as $k => $a) { $groups[$a[3]][$k] = $a; } ?>
-    <?php foreach ($groups as $g => $items): ?>
-        <h3 class="agent-group"><?= e($g) ?></h3>
+    <?php foreach ($groups as $g => $items): if ($gSlug($g) !== $tab) { continue; } ?>
+        <h3 class="agent-group"><?= e($g) ?> · <?= count($items) ?> agent</h3>
         <div class="agent-grid">
             <?php foreach ($items as $k => [$n, $ic, $d]): $ok = Agents::can($k); ?>
                 <a class="panel agent-card<?= $ok ? '' : ' locked' ?><?= $k === $agentKey ? ' on' : '' ?>" href="<?= e($k === 'cskh' && $ok ? url('tin-nhan-kh') : url('ka-ai', ['agent' => $k]) . '#agent-form') ?>">
@@ -182,7 +219,7 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
         </div>
     <?php endforeach; ?>
 
-    <?php if ($runs): ?>
+    <?php if ($tab === 'lich-su'): ?>
         <section class="panel">
             <?= ph('clock', 'Việc agent đã làm gần đây') ?>
             <ul class="list">
@@ -190,10 +227,12 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                     <li><?= icon(Agents::LIST[$r['agent']][1] ?? 'bot') ?><a class="t" href="<?= e(url('ka-ai', ['run' => $r['id']])) ?>"><?= e($r['title'] ?: Agents::name($r['agent'])) ?></a>
                         <span class="muted"><?= e(date('H:i d/m', strtotime($r['created_at']))) ?></span><?= cell_html(($r['status'] === 'done' ? 'ok' : ($r['status'] === 'error' ? 'bad' : 'info')) . '|' . (['done' => 'Xong', 'error' => 'Lỗi', 'running' => 'Đang chạy'][$r['status']] ?? $r['status'])) ?></li>
                 <?php endforeach; ?>
+                <?php if (!$runs): ?><li class="muted">Chưa có lượt chạy nào.</li><?php endif; ?>
             </ul>
         </section>
     <?php endif; ?>
 
+    <?php if ($tab === 'chat'): ?>
     <div class="row top-ai">
         <section class="hero" style="min-height:0">
             <img src="<?= e(asset('img/art/ai-hero.jpg')) ?>" alt="Trung tâm KA AI: KA Kinh doanh, KA Marketing, KA Tài chính, KA Nhân sự, KA Vận hành" style="width:100%;height:100%;object-fit:cover;display:block">
@@ -227,7 +266,7 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
         </section>
     </div>
 
-    <div class="row c3">
+    <div class="row c2">
         <section class="panel">
             <?= ph('bot', 'Hoạt động KA AI', data_tag((bool) $st), '(7 ngày qua)') ?>
             <?php if ($st && ($st['questions'] || $st['answers'])): ?>
@@ -252,15 +291,6 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
                 <?php if (!$ideas): ?><li class="muted"><?= Perm::can('chien-luoc') ? 'Chưa có ý tưởng nào. Đưa ý tưởng để KA AI phân tích, lập kế hoạch và phân công.' : 'Mục này dành cho tài khoản có quyền Quản trị chiến lược.' ?></li><?php endif; ?>
             </ul>
         </section>
-        <section class="panel">
-            <?= ph('shield', 'Cảnh báo & việc cần chú ý', $alerts ? '<span class="pill red">' . count($alerts) . '</span>' : '') ?>
-            <ul class="list alert-list">
-                <?php foreach ($alerts as [$ic, $t, $href, $cta, $tone]): ?>
-                    <li><?= icon($ic) ?><span class="t" style="white-space:normal"><?= e($t) ?></span><a class="pill <?= $tone ?>" href="<?= e($href) ?>"><?= e($cta) ?></a></li>
-                <?php endforeach; ?>
-                <?php if (!$alerts): ?><li class="muted">Không có cảnh báo nào lúc này.</li><?php endif; ?>
-            </ul>
-        </section>
     </div>
 
     <?= tiles([
@@ -268,4 +298,5 @@ $prodOpts = Records::ready() ? Records::query("SELECT id, name, brand FROM ka_pr
         ['tai-chinh', 'KA Tài chính', 'coins'], ['nhan-su', 'KA Nhân sự', 'users'], ['kho', 'KA Vận hành', 'settings'],
         ['tri-thuc', 'Thư viện Prompt', 'book'], ['cong-viec', 'Tự động hóa', 'zap'], ['bao-cao', 'Báo cáo AI', 'chart'], ['cai-dat', 'Cài đặt KA AI', 'settings'],
     ], 'ka-ai') ?>
+    <?php endif; ?>
 </div>
