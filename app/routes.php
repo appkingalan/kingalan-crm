@@ -771,7 +771,7 @@ switch ($page) {
         if (Growth::setStatus((int) ($_POST['id'] ?? 0), (string) ($_POST['status'] ?? ''), (string) ($_POST['note'] ?? ''), $user['username'])) {
             Records::log('ai', 'ai', (int) $_POST['id'], 'Việc tăng trưởng Q.P: ' . (string) $_POST['status']);
         }
-        redirect(url('ka-ai') . '#tang-truong');
+        redirect(url('ka-ai', ['muc' => 'viec']) . '#tang-truong');
 
         if ($method !== 'POST' || !Perm::isAdmin()) {
             deny($shared, 'Chỉ quản trị được chạy lại cả chuỗi agent.');

@@ -214,7 +214,7 @@ final class Growth
         }
         if ($urgent) {
             foreach (Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1") as $u) {
-                Notify::send($u['username'], 'trending', 'Tăng trưởng Q.P: ' . implode('; ', $urgent) . '. Xem việc cần làm.', url('ka-ai') . '#tang-truong');
+                Notify::send($u['username'], 'trending', 'Tăng trưởng Q.P: ' . implode('; ', $urgent) . '. Xem việc cần làm.', url('ka-ai', ['muc' => 'viec']) . '#tang-truong');
             }
         }
         return $n;

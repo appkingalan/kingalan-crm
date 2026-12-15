@@ -1347,3 +1347,7 @@ a.tta-ico { text-decoration: none; }
 /* Thư viện Prompt: hỏi số liệu ngay ở ô tìm */
 .prompt-ai { border-color: rgba(232, 196, 104, .45); }
 .prompt-ai-ans { white-space: normal; line-height: 1.65; font-size: 14px; background: rgba(255, 255, 255, .03); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; }
+/* AI AGENT KA: các mục tách riêng (Kết luận CEO, Việc cần làm, từng nhóm agent, Chat, Lịch sử) */
+.agent-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; margin: 4px 0 2px; }
+.agent-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13.5px; }
+@media (max-width: 760px) { .agent-tabs { flex-wrap: nowrap; } }
