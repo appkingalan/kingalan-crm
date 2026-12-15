@@ -114,7 +114,7 @@ $statusRows = [
         <?php endif; ?>
         <div class="tta-wrap">
             <table class="tbl tta-tbl tta-vid">
-                <thead><tr><?php if ($canEdit): ?><th class="tta-ck"><input type="checkbox" data-check-all aria-label="Chọn tất cả"></th><?php endif; ?><th>Video</th><th class="num">Chi phí<small>/đơn</small></th><th class="num">Doanh thu<small>đơn</small></th><th class="num">ROI</th><th class="num">Hiển thị<small>xem 2s</small></th><th>Vì sao</th></tr></thead>
+                <thead><tr><?php if ($canEdit): ?><th class="tta-ck"><input type="checkbox" data-check-all aria-label="Chọn tất cả"></th><?php endif; ?><th>Video</th><th class="num">Chi phí<small>/đơn</small></th><th class="num">Doanh thu<small>đơn</small></th><th class="num">ROI</th><th class="num">Hiển thị<small>xem 2s</small></th><th>Vì sao <small>7 ngày: đỏ = kém, xanh = đạt, xám = không chi</small></th></tr></thead>
                 <tbody>
                 <?php foreach ($in['bad'] as $x): $val = $x['id'] . '|' . implode(',', $x['spu']); ?>
                     <tr>
@@ -124,7 +124,7 @@ $statusRows = [
                         <td class="num" data-l="Doanh thu"><?= $money($x['rev']) ?><small><?= num($x['orders']) ?> đơn</small></td>
                         <td class="num" data-l="ROI"><b class="down"><?= $r2($x['roi']) ?></b></td>
                         <td class="num" data-l="Hiển thị"><?= num($x['impr']) ?><small><?= $pc($x['ad_video_view_rate_2s']) ?></small></td>
-                        <td data-l="Vì sao"><span class="tta-why bad"><?= e(implode(' · ', $x['why'])) ?></span></td>
+                        <td data-l="Vì sao"><span class="tta-why bad"><?= e(implode(' · ', $x['why'])) ?></span><?= tta_days($x, $money) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$in['bad']): ?><tr><td colspan="7" class="tta-empty">Không có video nào kém hiệu quả kéo dài trong 7 ngày.</td></tr><?php endif; ?>
