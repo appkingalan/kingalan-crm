@@ -57,7 +57,7 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 
     <form class="panel rec-filter" method="get" action="/">
         <input type="hidden" name="p" value="ql"><input type="hidden" name="e" value="<?= e($def['key']) ?>">
-        <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="Tìm <?= e($def['one']) ?>..."></label>
+        <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= $def['key'] === 'prompts' ? 'Tìm prompt hoặc hỏi số liệu, VD: doanh thu live tháng 11' : 'Tìm ' . e($def['one']) . '...' ?>"></label>
         <?php foreach ($def['filters'] ?? [] as $col): $f = $def['fields'][$col]; ?>
             <select name="<?= e($col) ?>" onchange="this.form.submit()" aria-label="<?= e($f['label']) ?>">
                 <option value=""><?= e($f['label']) ?>: tất cả</option>
@@ -78,6 +78,24 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
         <button class="btn-ghost sm" type="submit">Lọc</button>
         <?php if (count($query) > 1): ?><a class="more" href="<?= e(url('ql', ['e' => $def['key']])) ?>">Xoá lọc</a><?php endif; ?>
     </form>
+
+    <?php if ($def['key'] === 'prompts' && mb_strlen(trim($q)) >= 4):
+        $aiAns = AiOffline::answer($q, true);
+        if ($aiAns !== null && AiOffline::$used) {
+            Records::log('ai', 'ai', 0, 'Thư viện Prompt hỏi nhanh: ' . implode(', ', AiOffline::$used));
+        } ?>
+        <section class="panel prompt-ai">
+            <?= ph('sparkles', 'KA AI trả lời: ' . $q, '', $aiAns !== null ? 'Số liệu thật từ CRM và các sàn đã kết nối, tính tại ' . date('H:i d/m') : '') ?>
+            <?php if ($aiAns !== null): ?>
+                <div class="prompt-ai-ans"><?= nl2br(e($aiAns)) ?></div>
+            <?php else: ?>
+                <p class="muted" style="margin:0">Câu này không phải câu hỏi số liệu em tự trả lời được ngay ở đây (ví dụ: "doanh thu live tháng 11", "doanh thu tháng trước và hôm nay, thực nhận sau hoàn huỷ", "top 10 sản phẩm bán chạy 7 ngày qua"). Bấm nút dưới để hỏi KA AI.</p>
+            <?php endif; ?>
+            <div class="form-foot" style="justify-content:flex-start;margin-top:10px">
+                <button type="button" class="btn-ghost sm" data-ai-ask="<?= e($q) ?>"><?= icon('send', 'ico sm') ?> Hỏi tiếp KA AI</button>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <section class="panel">
         <?php if (!$res['rows']): ?>

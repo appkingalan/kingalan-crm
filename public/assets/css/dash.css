@@ -1343,3 +1343,7 @@ a.tta-ico { text-decoration: none; }
   .tta-types { grid-template-columns: 1fr; }
   .tta-type-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Thư viện Prompt: hỏi số liệu ngay ở ô tìm */
+.prompt-ai { border-color: rgba(232, 196, 104, .45); }
+.prompt-ai-ans { white-space: normal; line-height: 1.65; font-size: 14px; background: rgba(255, 255, 255, .03); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; }

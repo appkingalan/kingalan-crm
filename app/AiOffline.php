@@ -15,12 +15,15 @@ final class AiOffline
         'can', 'biet', 'xem', 'giup', 'ka', 'ai', 'ban', 'cai', 'nay', 'kia', 'do', 'dang', 'da', 'se', 'roi', 'luc', 'khi', 'neu', 'theo', 'ra', 'vao', 'len',
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
-    public static function answer(string $q): ?string
+    /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
+    public const DATA_INTENTS = ['approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+
+    public static function answer(string $q, bool $dataOnly = false): ?string
     {
         self::$used = [];
         $n = self::plain($q);
         try {
-            foreach (['approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock', 'docs', 'entity', 'knowledge'] as $fn) {
+            foreach ($dataOnly ? self::DATA_INTENTS : [...self::DATA_INTENTS, 'docs', 'entity', 'knowledge'] as $fn) {
                 $r = self::$fn($n, $q);
                 self::$used = array_values(array_unique(self::$used));
                 if ($r !== null) {

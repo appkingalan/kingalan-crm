@@ -171,6 +171,8 @@ j=_up({'_csrf':t},'a.png',_png(50,50)); ok(j.get('ok'),'avatar: re-upload')
 post('?p=logout',{},h); h=get('?p=login'); ok('name="password"' in h,'logged out')
 post('?p=login',{'username':'hoang','password':'matkhau123'},h)
 h=get('?p=ql&e=prompts'); ok('Kịch bản live 60 phút' in h,'data persists after re-login')
+h=get('?p=ql&e=prompts&q=doanh+thu+live+thang+11'); ok('KA AI trả lời' in h and 'Doanh thu LIVE TikTok tháng 11/' in h,'prompt search box answers real-data question')
+h=get('?p=ql&e=prompts&q=kich+ban+live'); ok('Kịch bản live 60 phút' in h and 'Hỏi tiếp KA AI' in h,'prompt search still filters prompts')
 h=get('?p=ql&e=ecom_settlements'); ok('Shopee' in h and 'TikTok Shop' in h,'settlements persist after re-login')
 # Hướng dẫn sử dụng từng phân hệ
 h=get('?p=huong-dan'); ok('Mục lục' in h and 'Đối soát TMĐT' in h and 'Hoa hồng affiliate' in h,'user guide page')
