@@ -340,6 +340,13 @@ $ok($k['done'] === 1 && $k['total'] === 2, 'growth: completion rate counted');
 $gp = Growth::prompt([]);
 $ok(str_contains($gp, 'SỐ 1') && str_contains($gp, 'KHÔNG dựa vào book KOL') && str_contains($gp, 'Đã sửa xong') && str_contains($gp, 'VIỆC|ưu tiên'), 'growth: prompt has goal, no-KOL rule, past results, action format');
 $ok(is_int(Growth::watch(true)), 'growth: 2-hour watch runs without AI key');
+[$stt, $std] = Growth::stockTask(['ten' => 'P1', 'sku' => 'KA-AI-TEST', 'kenh' => 'TikTok Shop', 'san_pham_crm' => 'Bông tẩy trang thử AI', 'product_id' => null, 'ban_30_ngay' => 6, 'ban_moi_ngay' => 0.2, 'ton_crm' => 0, 'con_du_ngay' => 0, 'nen_nhap_them' => 10]);
+$ok(str_contains($stt, 'Hết hàng trong kho: Bông tẩy trang thử AI · SKU KA-AI-TEST') && str_contains($std, 'Mã SKU: KA-AI-TEST') && str_contains($std, 'Tồn kho CRM') && str_contains($std, 'P1') && str_contains($std, 'nhập thêm 10'), 'growth: stockout task names product, SKU, warehouse stock, suggestion');
+$wid = (int) Records::save('warehouses', ['name' => 'Kho Thủ Đức thử'])[0];
+$pidT = (int) Records::scalar("SELECT id FROM ka_products WHERE sku = 'KA-AI-TEST'");
+Records::pdo()->prepare('INSERT INTO ka_stock_moves (code, move_date, kind, product_id, warehouse_id, qty, created_by) VALUES (?, CURDATE(), ?, ?, ?, ?, ?)')->execute(['PT-TEST-1', 'Nhập', $pidT, $wid, 3, 'hoang']);
+[, $std2] = Growth::stockTask(['ten' => 'P1', 'sku' => 'KA-AI-TEST', 'san_pham_crm' => 'Bông tẩy trang thử AI', 'product_id' => $pidT, 'ban_30_ngay' => 30, 'ban_moi_ngay' => 1, 'ton_crm' => 3, 'con_du_ngay' => 3, 'nen_nhap_them' => 40]);
+$ok(str_contains($std2, 'Kho Thủ Đức thử: 3'), 'growth: stock task lists stock per warehouse');
 $ok(Agents::can('tang-truong') && isset(Agents::AUTO['tang-truong']) && in_array('tang-truong', Agents::UPSTREAM['tong-hop'], true), 'growth agent in chain, feeds final conclusion');
 // 16. Setup team Live
 $pl = LiveTeam::plan();
