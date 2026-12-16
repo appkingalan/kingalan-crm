@@ -2,12 +2,12 @@
 /**
  * MCN/KOL/KOC & Affiliate: số liệu thật lấy thẳng từ TikTok Shop Affiliate (TikTokAffiliate, cron 10 phút).
  * Tab: creator (mặc định) · don (đơn affiliate) · noi-dung (video/live) · mau (mẫu thử) · gui-mau (hàng mẫu đã gửi: ngày giờ, số lượng)
- * · cong-viec (công việc mỗi ngày: duyệt mẫu, gửi mẫu, trả lời tin nhắn theo nhân viên, ?ngay=YYYY-MM-DD) · tin-nhan (hộp thư creator) · san-pham.
+ * · tim (tìm KOC đúng ngành bông tẩy trang trên Creator Marketplace + mời làm affiliate, KocFinder) · cong-viec (công việc mỗi ngày: duyệt mẫu, gửi mẫu, trả lời tin nhắn theo nhân viên, ?ngay=YYYY-MM-DD) · tin-nhan (hộp thư creator) · san-pham.
  * ?creator= mở chi tiết 1 creator, ?c= mở 1 hội thoại. Ảnh / hồ sơ / tin nhắn: TikTokCreators.
  * @var array $info @var array $user
  */
-$tab = in_array($_GET['tab'] ?? '', ['don', 'noi-dung', 'mau', 'gui-mau', 'cong-viec', 'tin-nhan', 'san-pham'], true) ? $_GET['tab'] : 'creator';
-$noPeriod = in_array($tab, ['mau', 'cong-viec', 'tin-nhan', 'san-pham'], true);
+$tab = in_array($_GET['tab'] ?? '', ['don', 'noi-dung', 'mau', 'gui-mau', 'cong-viec', 'tin-nhan', 'san-pham', 'tim'], true) ? $_GET['tab'] : 'creator';
+$noPeriod = in_array($tab, ['mau', 'cong-viec', 'tin-nhan', 'san-pham', 'tim'], true);
 $ngay = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['ngay'] ?? '')) && strtotime($_GET['ngay']) ? min(strtotime($_GET['ngay'] . ' 00:00'), strtotime('today')) : strtotime('today');
 $ky = in_array($_GET['ky'] ?? '', ['0', '7', '30', '90'], true) ? $_GET['ky'] : '30';
 $kyOpts = ['0' => 'Hôm nay', '7' => '7 ngày', '30' => '30 ngày', '90' => '90 ngày'];
@@ -134,8 +134,8 @@ $btns = '<div class="hero-btns">'
 
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
             <nav class="tabs">
-                <?php foreach (['creator' => 'Creator', 'don' => 'Đơn affiliate', 'noi-dung' => 'Video & Live', 'mau' => 'Mẫu thử', 'gui-mau' => 'Hàng gửi mẫu', 'cong-viec' => 'Công việc mỗi ngày', 'tin-nhan' => 'Tin nhắn' . (($inbox['unread_convs'] ?? 0) ? ' (' . num($inbox['unread_convs']) . ')' : ''), 'san-pham' => 'Sản phẩm affiliate'] as $k => $l): ?>
-                    <a class="<?= $tab === $k ? 'on' : '' ?>" href="<?= e($link(['tab' => $k === 'creator' ? '' : $k, 'trang' => null, 'creator' => in_array($k, ['tin-nhan', 'san-pham', 'mau', 'gui-mau', 'cong-viec'], true) ? null : $creator, 'q' => null, 'xep' => null, 'chieu' => null, 'tt' => null])) ?>"><?= e($l) ?></a>
+                <?php foreach (['creator' => 'Creator', 'don' => 'Đơn affiliate', 'noi-dung' => 'Video & Live', 'mau' => 'Mẫu thử', 'gui-mau' => 'Hàng gửi mẫu', 'cong-viec' => 'Công việc mỗi ngày', 'tin-nhan' => 'Tin nhắn' . (($inbox['unread_convs'] ?? 0) ? ' (' . num($inbox['unread_convs']) . ')' : ''), 'san-pham' => 'Sản phẩm affiliate', 'tim' => 'Tìm KOC & mời'] as $k => $l): ?>
+                    <a class="<?= $tab === $k ? 'on' : '' ?>" href="<?= e($link(['tab' => $k === 'creator' ? '' : $k, 'trang' => null, 'creator' => in_array($k, ['tin-nhan', 'san-pham', 'mau', 'gui-mau', 'cong-viec', 'tim'], true) ? null : $creator, 'q' => null, 'xep' => null, 'chieu' => null, 'tt' => null])) ?>"><?= e($l) ?></a>
                 <?php endforeach; ?>
             </nav>
             <?php if (!$noPeriod): ?>
@@ -744,6 +744,128 @@ $btns = '<div class="hero-btns">'
                         </tr>
                     <?php endforeach; ?>
                     <?php if (!$prods): ?><tr><td colspan="7" class="muted" style="text-align:center;padding:18px">Chưa có sản phẩm mở affiliate (hoặc chưa đồng bộ, tự cập nhật mỗi giờ).</td></tr><?php endif; ?>
+                    </tbody>
+                </table></div>
+            </section>
+        <?php elseif ($tab === 'tim'): ?>
+            <?php
+            $tf = ['nganh' => ($_GET['nganh'] ?? '') === 'rong' ? 'rong' : 'dung', 'q' => $q,
+                'fmin' => array_key_exists($_GET['fmin'] ?? '', KocFinder::FOLLOWER_MIN) ? (string) ($_GET['fmin'] ?? '') : '',
+                'fmax' => array_key_exists($_GET['fmax'] ?? '', KocFinder::FOLLOWER_MAX) ? (string) ($_GET['fmax'] ?? '') : '',
+                'view' => array_key_exists($_GET['view'] ?? '', KocFinder::VIEWS) ? (string) ($_GET['view'] ?? '') : '',
+                'loai' => array_key_exists($_GET['loai'] ?? '', KocFinder::CONTENT) ? (string) ($_GET['loai'] ?? '') : '',
+                'moi90' => isset($_GET['loc']) ? !empty($_GET['moi90']) : true, 'nhanh' => !empty($_GET['nhanh'])];
+            $shops = TikTokShop::shops();
+            $shopRow = null;
+            foreach ($shops as $s0) { if ($shopRow === null || (string) $s0['shop_id'] === (string) ($_GET['shop'] ?? '')) { $shopRow = $s0; } }
+            $sk = (string) ($_GET['sk'] ?? ''); $tk = (string) ($_GET['tk'] ?? ''); $fpage = max(1, (int) ($_GET['tr'] ?? 1));
+            $fr = null; $ferr = '';
+            if ($shopRow) {
+                try { $fr = KocFinder::search(TikTokShop::freshShop((string) $shopRow['shop_id']), $tf, $sk, $tk); }
+                catch (TikTokShopError $e) { $ferr = KocFinder::friendly($e->getMessage()); }
+                catch (Throwable $e) { error_log('KOC tim: ' . $e->getMessage()); $ferr = 'Lỗi hệ thống khi tìm creator, thử lại sau.'; }
+            }
+            $niche = $fr['niche'] ?? (json_decode((string) Settings::get('kol_tim_nganh', ''), true) ?: []);
+            $flink = static fn (array $set = []) => url('kol-koc', array_filter($set + ['tab' => 'tim', 'nganh' => $tf['nganh'] === 'rong' ? 'rong' : '', 'q' => $q, 'fmin' => $tf['fmin'], 'fmax' => $tf['fmax'],
+                'view' => $tf['view'], 'loai' => $tf['loai'], 'loc' => '1', 'moi90' => $tf['moi90'] ? '1' : '', 'nhanh' => $tf['nhanh'] ? '1' : ''], static fn ($v) => $v !== '' && $v !== null));
+            $prods = array_values(array_filter(KocFinder::products(), static fn ($p) => $shopRow && (string) $p['shop_id'] === (string) $shopRow['shop_id']));
+            $dv = KocFinder::defaults(); $recent = KocFinder::recent(20);
+            ?>
+            <form class="panel rec-filter" method="get" action="/" style="flex-wrap:wrap">
+                <input type="hidden" name="p" value="kol-koc"><input type="hidden" name="tab" value="tim"><input type="hidden" name="loc" value="1">
+                <?php if (count($shops) > 1): ?><select name="shop" aria-label="Shop"><?php foreach ($shops as $s0): ?><option value="<?= e($s0['shop_id']) ?>" <?= $shopRow && $s0['shop_id'] === $shopRow['shop_id'] ? 'selected' : '' ?>><?= e($s0['shop_name']) ?></option><?php endforeach; ?></select><?php endif; ?>
+                <select name="nganh" aria-label="Ngành hàng">
+                    <option value="dung">Đúng ngành: <?= e(($niche['child_name'] ?? '') !== '' ? $niche['child_name'] : 'bông tẩy trang') ?></option>
+                    <option value="rong" <?= $tf['nganh'] === 'rong' ? 'selected' : '' ?>>Mở rộng: cả ngành <?= e(($niche['parent_name'] ?? '') !== '' ? $niche['parent_name'] : 'Làm đẹp') ?></option>
+                </select>
+                <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="Tên / username creator (không bắt buộc)"></label>
+                <?php foreach (['fmin' => KocFinder::FOLLOWER_MIN, 'fmax' => KocFinder::FOLLOWER_MAX, 'view' => KocFinder::VIEWS, 'loai' => KocFinder::CONTENT] as $nm => $opts): ?>
+                    <select name="<?= $nm ?>"><?php foreach ($opts as $k => $l): ?><option value="<?= e((string) $k) ?>" <?= (string) $tf[$nm] === (string) $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+                <?php endforeach; ?>
+                <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="moi90" value="1" <?= $tf['moi90'] ? 'checked' : '' ?>> Chưa mời trong 90 ngày</label>
+                <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="nhanh" value="1" <?= $tf['nhanh'] ? 'checked' : '' ?>> Đang tăng trưởng nhanh</label>
+                <button class="btn-gold sm" type="submit">Tìm creator</button>
+            </form>
+            <?php if (!$shopRow): ?>
+                <section class="panel"><p style="margin:0">Chưa kết nối TikTok Shop nên chưa tìm được creator.</p></section>
+            <?php elseif ($ferr !== ''): ?>
+                <section class="panel" style="border-color:rgba(255,122,89,.5)"><p style="margin:0"><?= icon('bell', 'ico sm') ?> <?= e($ferr) ?></p></section>
+            <?php else: $rows = $fr['rows']; ?>
+                <form method="post" action="<?= e(url('kol-moi')) ?>" id="koc-moi"><?= csrf_field() ?>
+                    <input type="hidden" name="shop" value="<?= e($shopRow['shop_id']) ?>"><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '') ?>">
+                    <section class="panel">
+                        <?= ph('users', 'KOC ' . ($tf['nganh'] === 'rong' ? 'cả ngành ' . ($niche['parent_name'] ?? '') : 'đúng ngành ' . ($niche['child_name'] ?? 'bông tẩy trang')) . ' trên Creator Marketplace', data_tag(true), 'trang ' . $fpage . ' · ' . num(count($rows)) . ' creator') ?>
+                        <p class="muted" style="margin:0 0 8px;font-size:13px">Ngành lấy từ sản phẩm "<?= e(mb_strimwidth((string) ($niche['product'] ?? ''), 0, 60, '…')) ?>" của shop<?= ($niche['parent_name'] ?? '') !== '' ? ' (' . e($niche['parent_name'] . (($niche['child_name'] ?? '') !== '' ? ' › ' . $niche['child_name'] : '')) . ')' : '' ?>. Số liệu 30 ngày gần nhất của TikTok, GMV là doanh số creator bán cho mọi shop.</p>
+                        <div class="tbl-wrap"><table class="tbl">
+                            <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" onclick="document.querySelectorAll('#koc-moi input[name=&quot;u[]&quot;]').forEach(function(c){if(!c.disabled){c.checked=this.checked}},this);kocCount()"></th><th>Creator</th><th class="num">Follower</th><th class="num">GMV 30 ngày</th><th class="num">GMV video / live</th><th class="num">View TB video</th><th class="num">Đã bán</th><th>Ghi chú</th><th>Với shop</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($rows as $r): $u = (string) $r['username']; ?>
+                                <tr>
+                                    <td><input type="checkbox" name="u[]" value="<?= e($u) ?>" onchange="kocCount()" <?= ($r['open_id'] ?? '') === '' ? 'disabled title="Chưa có mã creator"' : '' ?>></td>
+                                    <td><a href="<?= e(url('kol-koc', ['creator' => $u])) ?>" style="display:inline-flex;gap:9px;align-items:center"><?= TikTokCreators::avatarHtml($r, $u, 38) ?><span><b class="gold">@<?= e($u) ?></b><?= ($r['nickname'] ?? '') !== '' ? '<br><small class="muted">' . e($r['nickname']) . '</small>' : '' ?></span></a>
+                                        <a class="more" target="_blank" rel="noopener" href="<?= e($tt($u)) ?>" style="font-size:12px">Xem kênh</a></td>
+                                    <td class="num"><?= isset($r['followers']) && $r['followers'] !== null ? num((int) $r['followers']) : '—' ?></td>
+                                    <td class="num"><?= isset($r['gmv30']) && $r['gmv30'] !== null ? money_short((float) $r['gmv30']) : '—' ?></td>
+                                    <td class="num"><?= isset($r['video_gmv']) && $r['video_gmv'] !== null ? money_short((float) $r['video_gmv']) : '—' ?> / <?= isset($r['live_gmv']) && $r['live_gmv'] !== null ? money_short((float) $r['live_gmv']) : '—' ?></td>
+                                    <td class="num"><?= isset($r['avg_video_views']) && $r['avg_video_views'] !== null ? num((int) $r['avg_video_views']) : '—' ?></td>
+                                    <td class="num"><?= e(($r['units_range'] ?? '') !== '' ? $r['units_range'] : '—') ?></td>
+                                    <td><?= ($r['tags'] ?? '') !== '' ? '<span class="pill gold">' . e($r['tags']) . '</span> ' : '' ?><?= ($r['mcn'] ?? '') !== '' ? '<small class="muted">MCN ' . e($r['mcn']) . '</small>' : '' ?></td>
+                                    <td><?= $r['shop_orders'] ? cell_html('ok|Đã bán ' . num($r['shop_orders']) . ' đơn') : '' ?><?= $r['invited_at'] ? '<small class="muted" style="display:block">Đã mời ' . e(date('d/m', $r['invited_at'])) . ($r['invited_by'] !== '' ? ' (' . e($r['invited_by']) . ')' : '') . '</small>' : '' ?><?= !$r['shop_orders'] && !$r['invited_at'] ? '<small class="muted">Chưa hợp tác</small>' : '' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (!$rows): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px">Không có creator khớp điều kiện. Thử "Mở rộng: cả ngành", bỏ bớt điều kiện follower / view, hoặc bỏ "Chưa mời trong 90 ngày".</td></tr><?php endif; ?>
+                            </tbody>
+                        </table></div>
+                        <nav class="rec-pager">
+                            <?php if ($fpage > 1): ?><a href="<?= e($flink()) ?>">« Trang đầu</a><?php endif; ?>
+                            <?php if ($fr['next'] !== '' && $rows): ?><a href="<?= e($flink(['sk' => $fr['key'], 'tk' => $fr['next'], 'tr' => $fpage + 1])) ?>">Trang sau ›</a><?php endif; ?>
+                        </nav>
+                    </section>
+                    <section class="panel">
+                        <?= ph('send', 'Mời làm affiliate (gửi thẳng lên TikTok Shop)', '<span class="pill gold" id="koc-n">Đã chọn 0 creator</span>') ?>
+                        <p class="muted" style="margin:0 0 10px;font-size:13px">Tạo "kế hoạch hợp tác riêng" trên TikTok Shop: creator nhận lời mời trong hộp thư TikTok, đồng ý là được thêm sản phẩm vào giỏ với % hoa hồng này. Tối đa 50 creator mỗi kế hoạch (chọn nhiều hơn CRM tự tách).</p>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+                            <div>
+                                <b>Sản phẩm mời bán</b>
+                                <div style="max-height:220px;overflow:auto;border:1px solid var(--line-soft);border-radius:10px;padding:8px;margin-top:6px">
+                                    <?php foreach ($prods as $p0): ?>
+                                        <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13px"><input type="checkbox" name="sp[]" value="<?= e($p0['product_id']) ?>" <?= $p0['niche'] ? 'checked' : '' ?>>
+                                            <span><?= e(mb_strimwidth((string) $p0['title'], 0, 80, '…')) ?><br><small class="muted"><?= $p0['pmin'] !== null ? vnd((float) $p0['pmin']) : '' ?><?= $p0['open_rate'] !== null ? ' · HH công khai ' . num($p0['open_rate'], 1) . '%' : '' ?> · tồn <?= num((int) $p0['stock']) ?></small></span></label>
+                                    <?php endforeach; ?>
+                                    <?php if (!$prods): ?><p class="muted" style="margin:0">Chưa có sản phẩm TikTok đang bán đã đồng bộ.</p><?php endif; ?>
+                                </div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <label>% hoa hồng cho creator <input type="number" name="hh" min="1" max="80" step="0.5" value="<?= e($dv['rate']) ?>" required style="width:90px"> %</label>
+                                <label>Thời hạn lời mời <input type="number" name="ngay" min="1" max="365" value="<?= e($dv['days']) ?>" required style="width:80px"> ngày</label>
+                                <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="mau" value="1" checked> Tặng mẫu miễn phí</label>
+                                <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="mau_tu_duyet" value="1"> Tự duyệt yêu cầu mẫu của creator được mời</label>
+                                <label>SĐT liên hệ của shop <input type="tel" name="sdt" value="<?= e($dv['phone']) ?>" maxlength="20" placeholder="VD: 09xx xxx xxx"></label>
+                                <label>Email liên hệ <input type="email" name="email" value="<?= e($dv['email']) ?>" maxlength="190"></label>
+                                <small class="muted">TikTok bắt buộc có SĐT hoặc email, creator thấy trong lời mời.</small>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <label>Lời nhắn gửi creator<textarea name="tin" rows="5" maxlength="500"><?= e($dv['msg']) ?></textarea></label>
+                                <div><button class="btn-gold" type="submit" onclick="return kocCount()>0||(alert('Chọn ít nhất 1 creator ở bảng trên.'),false)"><?= icon('send', 'ico sm') ?> Gửi lời mời cho creator đã chọn</button></div>
+                            </div>
+                        </div>
+                    </section>
+                </form>
+                <script>function kocCount(){var n=document.querySelectorAll('#koc-moi input[name="u[]"]:checked').length;var el=document.getElementById('koc-n');if(el){el.textContent='Đã chọn '+n+' creator';}return n;}</script>
+            <?php endif; ?>
+            <section class="panel">
+                <?= ph('check', 'Lời mời đã gửi từ CRM', '', num(count($recent)) . ' gần nhất') ?>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr><th>Ngày giờ</th><th>Creator</th><th class="num">Follower</th><th class="num">% HH</th><th>Người mời</th><th>Mã kế hoạch</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($recent as $r): ?>
+                        <tr><td><?= e(date('d/m H:i', (int) $r['created_at'])) ?></td>
+                            <td><a class="gold" href="<?= e(url('kol-koc', ['creator' => $r['username']])) ?>">@<?= e($r['username']) ?></a><?= ($r['nickname'] ?? '') !== '' ? ' <small class="muted">' . e($r['nickname']) . '</small>' : '' ?></td>
+                            <td class="num"><?= $r['followers'] !== null ? num((int) $r['followers']) : '—' ?></td>
+                            <td class="num"><?= $r['rate'] !== null ? num((float) $r['rate'], 1) . '%' : '—' ?></td>
+                            <td><?= e($r['invited_by'] ?: '—') ?></td><td><small class="muted"><?= e($r['collab_id'] ?: '—') ?></small></td></tr>
+                    <?php endforeach; ?>
+                    <?php if (!$recent): ?><tr><td colspan="6" class="muted" style="text-align:center;padding:14px">Chưa gửi lời mời nào từ CRM.</td></tr><?php endif; ?>
                     </tbody>
                 </table></div>
             </section>

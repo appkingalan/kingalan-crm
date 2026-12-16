@@ -46,6 +46,7 @@ require APP_PATH . '/ShopeeAds.php';
 require APP_PATH . '/TikTokShop.php';
 require APP_PATH . '/TikTokAffiliate.php';
 require APP_PATH . '/TikTokCreators.php';
+require APP_PATH . '/KocFinder.php';
 require APP_PATH . '/TikTokAds.php';
 require APP_PATH . '/Facebook.php';
 require APP_PATH . '/CsInbox.php';

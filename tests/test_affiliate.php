@@ -172,6 +172,39 @@ $html = $render(['p' => 'kol-koc', 'tab' => 'mau']);
 $ok(str_contains($html, 'Duyệt trên TikTok') && str_contains($html, 'Qua agency Agency ABC'), 'agency sample: TikTok link instead of buttons');
 try { TikTokCreators::review('AF', 'SA3', true); $ok(false, 'agency review refused'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), '16022020'), 'agency review refused'); }
 
+// Tìm KOC đúng ngành bông tẩy trang + mời làm affiliate (KocFinder)
+$db->exec("DELETE FROM tiktok_products WHERE shop_id = 'AF'");
+$db->exec("INSERT INTO tiktok_products (shop_id, sku_id, product_id, title, seller_sku, product_status, price, stock) VALUES
+    ('AF', 'BK1', 'BTT1', 'Bông Tẩy Trang Q.P Gói 150 Miếng', 'BTT-150', 'ACTIVATE', 29000, 500),
+    ('AF', 'BK2', 'SRM1', 'Sữa rửa mặt Q.P 100ml', 'SRM-100', 'ACTIVATE', 89000, 80),
+    ('AF', 'BK3', 'OLD1', 'Bông tẩy trang cũ', 'OLD', 'DELETED', 10000, 0)");
+Settings::set('kol_tim_nganh', '');
+KocFinder::db()->exec('DELETE FROM tiktok_aff_invites');
+$fr = KocFinder::search(TikTokShop::shop('AF'), ['nganh' => 'dung', 'moi90' => true]);
+$ok($fr['niche']['parent'] === '601450' && $fr['niche']['child'] === '848648' && $fr['niche']['child_name'] === 'Chăm sóc da mặt', 'niche category from cotton pad product');
+$ok(array_column($fr['rows'], 'username') === ['bong.koc', 'skin.mai'] && $fr['next'] === 'n2' && $fr['key'] === 'SK1', 'exact niche search (child category) + paging token');
+$pb = TikTokCreators::profiles(['bong.koc'])['bong.koc'] ?? [];
+$ok(($pb['open_id'] ?? '') === 'OPEN-BONG' && (int) $pb['followers'] === 45000 && (float) $pb['gmv30'] === 85000000.0, 'found creators saved with open_id');
+$wide = KocFinder::search(TikTokShop::shop('AF'), ['nganh' => 'rong', 'moi90' => true]);
+$ok(count($wide['rows']) === 3, 'wider search = whole parent category');
+$p2 = KocFinder::search(TikTokShop::shop('AF'), ['nganh' => 'dung', 'moi90' => true], 'SK1', 'n2');
+$ok(array_column($p2['rows'], 'username') === ['da.dep.page2'] && $p2['next'] === '', 'page 2 uses search_key');
+$pr = KocFinder::products();
+$ok(count($pr) === 2 && $pr[0]['product_id'] === 'BTT1' && $pr[0]['niche'] && !$pr[1]['niche'], 'invite products: active only, cotton pad pre-selected');
+try { KocFinder::invite('AF', ['bong.koc'], ['BTT1'], 15, 30, 'Mời', '', '', true, false); $ok(false, 'contact required'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), 'SĐT hoặc email'), 'contact required'); }
+$iv = KocFinder::invite('AF', ['@bong.koc', 'skin.mai'], ['BTT1', 'SRM1'], 17.5, 30, 'Mời bạn bán bông tẩy trang', '0901234567', '', true, false);
+$sent = json_decode((string) @file_get_contents(sys_get_temp_dir() . '/ka_mock_invite.json'), true) ?: [];
+$ok($iv['sent'] === ['bong.koc', 'skin.mai'] && $iv['ids'] === ['TCNEW2'] && $sent['creator_user_open_ids'] === ['OPEN-BONG', 'OPEN-MAI']
+    && $sent['products'][0]['target_commission_rate'] === 1750 && $sent['seller_contact_info'] === ['phone_number' => '0901234567'] && $sent['free_sample_rule']['has_free_sample'] === true, 'invite sent to TikTok (17.5% => 1750)');
+$ok(count(KocFinder::recent()) === 2 && Settings::get('kol_moi_sdt') === '0901234567' && Settings::get('kol_moi_hh') === '17.5', 'invites recorded, defaults remembered');
+$again = KocFinder::search(TikTokShop::shop('AF'), ['nganh' => 'dung', 'moi90' => true]);
+$ok($again['rows'][0]['invited_at'] > 0 && $again['rows'][0]['invited_by'] === 'tester', 'search marks invited creators');
+try { KocFinder::invite('AF', ['son.moi.ha'], ['BTT1'], 15, 30, '', '0901234567', '', false, false); $ok(false, 'quota error'); } catch (TikTokShopError $e) { $ok(str_contains(KocFinder::friendly($e->getMessage()), 'Hết lượt mời'), 'quota error explained'); }
+$html = $render(['p' => 'kol-koc', 'tab' => 'tim']);
+$ok(str_contains($html, 'Tìm KOC &amp; mời') && str_contains($html, '@bong.koc') && str_contains($html, 'Đúng ngành: Chăm sóc da mặt') && str_contains($html, 'Gửi lời mời cho creator đã chọn')
+    && str_contains($html, 'Đã mời') && str_contains($html, 'Trang sau') && str_contains($html, 'Lời mời đã gửi từ CRM'), 'find tab renders results + invite form');
+$db->exec("DELETE FROM tiktok_products WHERE shop_id = 'AF'");
+
 // Thiếu quyền Affiliate => ghi lỗi dễ hiểu, không ném lỗi ra ngoài
 $db->exec("UPDATE tiktok_shops SET access_token = 'noscope' WHERE shop_id = 'AF'");
 $db->exec("DELETE FROM tiktok_aff_state WHERE shop_id = 'AF'");
