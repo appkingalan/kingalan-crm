@@ -361,5 +361,12 @@ $rid = Agents::start('team-live', 'Setup team Live', ['so_ca' => '3', 'gio_moi_c
 Agents::execute($rid);
 $ok((Agents::run($rid)['status'] ?? '') === 'done' && LiveTeam::cfg()['quy_luong'] === 70000000, 'team live: runs as agent and saves edited settings');
 LiveTeam::save(LiveTeam::DEFAULTS);
+// Phí sàn thực (thay mức ước tính 20–37% trong prompt agent giá / tăng trưởng)
+$fees = Metrics::platformFees();
+$tt = $fees['tiktok'] ?? null;
+$ok($tt === null || ($tt['phi_san_pct'] >= 0 && $tt['phi_san_pct'] <= 100 && abs($tt['khach_tra'] - $tt['tien_ve_vi'] - $tt['phi_san']) <= 1), 'real platform fee % = (khách trả − về ví) / khách trả');
+$txt = Metrics::platformFeeText();
+$ok($tt ? str_contains($txt, 'THỰC TẾ') && str_contains($txt, 'TikTok Shop') : str_contains($txt, '20–37%'), 'fee text uses real % when available: ' . $txt);
+$ok(str_contains(Agents::pricePrompt([]), $txt), 'price agent prompt uses real platform fee');
 echo $fails ? "FAILS: $fails\n" : "KA AI OK\n";
 exit($fails ? 1 : 0);

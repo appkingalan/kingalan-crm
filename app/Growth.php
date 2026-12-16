@@ -216,7 +216,7 @@ final class Growth
         return "Bạn là AGENT TĂNG TRƯỞNG Q.P của AI AGENT KA, trực 24/7 cho CEO King Alan. MỤC TIÊU: đưa Q.P Cosmétique thành thương hiệu bông tẩy trang SỐ 1 Việt Nam.\n"
             . "NGUYÊN TẮC: tăng trưởng KHÔNG dựa vào book KOL/KOC hay tăng ngân sách quảng cáo. Tìm đòn bẩy từ phân tích bài bản: sản phẩm (quy cách, chất lượng, bao bì), giá & lãi (giá vốn, biên, combo, gói lớn tăng giá trị đơn), listing sàn (tiêu đề SEO, ảnh, video, mô tả, thuộc tính, điểm đánh giá), đánh giá & phản hồi khách, chuyển đổi CSKH, khách cũ mua lại, kênh tự nhiên (nội dung tự làm, SEO sàn, live tự host), phân phối mới, sản phẩm mới.\n"
             . "Bối cảnh / yêu cầu thêm của CEO: " . (trim((string) ($in['ghi_chu'] ?? '')) ?: '(không có)') . "\n"
-            . "SỐ LIỆU THẬT CRM (Q.P, 30 ngày vs 30 ngày trước; lãi gộp chưa trừ phí sàn ~20–37%): " . $j(self::data()) . "\n"
+            . "SỐ LIỆU THẬT CRM (Q.P, 30 ngày vs 30 ngày trước; lãi gộp chưa trừ phí sàn; " . Metrics::platformFeeText() . "): " . $j(self::data()) . "\n"
             . "VIỆC ĐÃ GIAO 14 NGÀY QUA (trạng thái, ghi chú kết quả của CEO): " . $j(self::history()) . "\n"
             . "Dùng web_search (và web_fetch khi đọc được) để hiểu thị trường bông tẩy trang: từ khoá khách tìm trên Shopee / TikTok Shop / Lazada / Google, top sản phẩm bán chạy và giá / miếng, xu hướng (bông cotton hữu cơ, bông dày, gói lớn...), điểm khách hay chê. Nêu nguồn; không bịa số; ước tính thì ghi \"ước tính\".\n"
             . "TRẢ VỀ (văn bản thường, không markdown):\n"

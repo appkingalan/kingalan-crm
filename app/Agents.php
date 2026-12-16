@@ -389,7 +389,7 @@ final class Agents
             . "\nGhi chú / mục tiêu: " . (trim((string) ($in['ghi_chu'] ?? '')) ?: '(tự đặt: tăng đơn nhưng giữ lãi)')
             . "\nMùa sale sắp tới: " . implode(', ', array_map(static fn ($d) => $d[1] . ' (' . $d[0] . ')', self::saleDays()))
             . "\nNếu cần, dùng web_search xem giá đối thủ cùng quy cách (nêu nguồn). Đề xuất cụ thể: giá bán từng SKU chính, 2–3 combo (giá, lãi gộp ước tính / combo), voucher (mức, điều kiện), flash sale (khung giờ, giá, số lượng). "
-            . 'Mỗi đề xuất ghi lãi gộp ước tính = giá − giá vốn − phí sàn ước 20–37% (nói rõ giả định). Không đề xuất bán lỗ trừ khi nói rõ mục đích kéo traffic.';
+            . 'Mỗi đề xuất ghi lãi gộp ước tính = giá − giá vốn − ' . Metrics::platformFeeText() . '; nêu rõ % phí sàn đã dùng. Không đề xuất bán lỗ trừ khi nói rõ mục đích kéo traffic.';
     }
 
     // ------------------------------------------------------------------ Quảng cáo

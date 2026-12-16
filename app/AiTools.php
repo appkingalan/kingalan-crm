@@ -232,7 +232,7 @@ final class AiTools
             }
             $ch[] = [
                 'kenh' => $c['name'], 'don_hop_le' => (int) $c['orders'], 'don_huy' => (int) $c['cancelled'], 'don_chua_thanh_toan' => (int) ($c['unpaid'] ?? 0),
-                'doanh_thu_khach_tra' => self::money((float) $c['rev']), 'tien_ve_vi' => self::money((float) $c['payout']), 'phi_san' => self::money((float) $c['fee']),
+                'doanh_thu_khach_tra' => self::money((float) $c['rev']), 'tien_ve_vi' => self::money((float) $c['payout']), 'phi_san' => self::money((float) $c['fee']), 'phi_san_pct' => (float) $c['rev'] > 0 ? round((float) $c['fee'] / (float) $c['rev'] * 100, 1) : null,
                 'chi_phi_quang_cao' => self::money((float) $c['cost']), 'gia_von' => self::money((float) $c['cogs']), 'vat' => self::money((float) $c['vat']),
                 'lai' => self::money((float) $c['profit']), 'don_chua_co_so_ve_vi' => (int) $c['fin_none'], 'sku_thieu_gia_von' => (int) $c['missing_cost'],
             ];
