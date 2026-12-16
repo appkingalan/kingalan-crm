@@ -97,7 +97,7 @@ final class TikTokAffiliate
             foreach (['approvable' => 'TINYINT NULL AFTER partner_name', 'why_not' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER approvable",
                 'apply_time' => $int0, 'api_qty' => 'INT UNSIGNED NULL', 'approved_at' => $int0, 'approved_by' => "VARCHAR(60) NOT NULL DEFAULT ''",
                 'rejected_at' => $int0, 'shipped_at' => $int0, 'ord_status' => "VARCHAR(40) NOT NULL DEFAULT ''", 'ord_qty' => 'INT UNSIGNED NULL',
-                'ord_time' => $int0, 'rts_time' => $int0, 'collect_time' => $int0, 'deliver_time' => $int0, 'ord_checked' => $int0, 'raw_json' => 'TEXT NULL', 'thanks_at' => $int0] as $col => $def) {
+                'ord_time' => $int0, 'rts_time' => $int0, 'collect_time' => $int0, 'deliver_time' => $int0, 'ord_checked' => $int0, 'raw_json' => 'TEXT NULL', 'thanks_at' => $int0, 'seen_at' => $int0] as $col => $def) {
                 $has = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_samples' AND COLUMN_NAME = '$col'")->fetchColumn();
                 if (!(int) $has) {
                     $pdo->exec("ALTER TABLE tiktok_aff_samples ADD COLUMN $col $def");
@@ -166,6 +166,9 @@ final class TikTokAffiliate
         $m = strtolower($msg);
         if (str_contains($m, '16022020') || str_contains($m, 'agency sample')) {
             return 'Yêu cầu mẫu này do agency (đối tác TAP) gửi thay creator, TikTok không cho shop duyệt qua API. Duyệt trên Affiliate Center (nút "Duyệt trên TikTok" ở dòng đó); các yêu cầu creator tự gửi vẫn bấm Duyệt trên CRM bình thường.';
+        }
+        if (self::stateConflict($msg)) {
+            return 'Yêu cầu mẫu này không còn ở trạng thái Chờ duyệt trên TikTok (đã được duyệt / từ chối ở nơi khác, creator rút lại hoặc đã hết hạn). CRM đã bỏ yêu cầu khỏi danh sách chờ duyệt và sẽ cập nhật trạng thái thật ở lượt đồng bộ tới (tối đa 10 phút).';
         }
         if (str_contains($m, '105005') || str_contains($m, 'scope') || str_contains($m, 'access denied') || str_contains($m, 'not authorized')) {
             $what = ['orders' => 'đơn affiliate', 'samples' => 'mẫu thử', 'targets' => 'kế hoạch hợp tác', 'inbox' => 'tin nhắn với creator',
@@ -352,16 +355,17 @@ final class TikTokAffiliate
     {
         $cols = ['status', 'creator', 'nickname', 'followers', 'creator_gmv', 'content_count', 'product_id', 'product_title', 'sku_name', 'rate',
             'order_id', 'fulfillment', 'tracking', 'partner_name', 'approvable', 'why_not', 'approve_by', 'ship_by'];
-        $extra = ['apply_time', 'api_qty', 'raw_json', 'approved_at', 'shipped_at'];
+        $extra = ['apply_time', 'api_qty', 'raw_json', 'approved_at', 'shipped_at', 'seen_at'];
+        $start = time();
         // Mốc thời gian đổi trạng thái (đặt TRƯỚC status = VALUES(status) vì MySQL gán lần lượt từ trái sang phải):
         // Chờ duyệt -> đã duyệt / từ chối, Chờ gửi -> đã gửi. TikTok có trả sẵn thời điểm thì dùng của TikTok.
         $done = "('" . implode("','", self::APPROVED_STATES) . "')";
         $sent = "('" . implode("','", self::SHIPPED_STATES) . "')";
         $upd = [
-            "approved_at = IF(VALUES(approved_at) > 0, VALUES(approved_at), IF(approved_at = 0 AND status = 'PENDING' AND VALUES(status) IN $done, UNIX_TIMESTAMP(), approved_at))",
-            "rejected_at = IF(rejected_at = 0 AND status = 'PENDING' AND VALUES(status) = 'REJECT_CANCELLED', UNIX_TIMESTAMP(), rejected_at)",
-            "shipped_at = IF(VALUES(shipped_at) > 0, VALUES(shipped_at), IF(shipped_at = 0 AND status IN ('PENDING','AWAITING_SHIPMENT') AND VALUES(status) IN $sent, UNIX_TIMESTAMP(), shipped_at))",
-            'apply_time = IF(VALUES(apply_time) > 0, VALUES(apply_time), apply_time)', 'api_qty = COALESCE(VALUES(api_qty), api_qty)', 'raw_json = VALUES(raw_json)',
+            "approved_at = IF(VALUES(approved_at) > 0, VALUES(approved_at), IF(approved_at = 0 AND status IN ('PENDING','NOT_PENDING') AND VALUES(status) IN $done, UNIX_TIMESTAMP(), approved_at))",
+            "rejected_at = IF(rejected_at = 0 AND status IN ('PENDING','NOT_PENDING') AND VALUES(status) = 'REJECT_CANCELLED', UNIX_TIMESTAMP(), rejected_at)",
+            "shipped_at = IF(VALUES(shipped_at) > 0, VALUES(shipped_at), IF(shipped_at = 0 AND status IN ('PENDING','NOT_PENDING','AWAITING_SHIPMENT') AND VALUES(status) IN $sent, UNIX_TIMESTAMP(), shipped_at))",
+            'apply_time = IF(VALUES(apply_time) > 0, VALUES(apply_time), apply_time)', 'api_qty = COALESCE(VALUES(api_qty), api_qty)', 'raw_json = VALUES(raw_json)', 'seen_at = VALUES(seen_at)',
         ];
         $all = array_merge($cols, $extra);
         $st = self::db()->prepare('INSERT INTO tiktok_aff_samples (shop_id, id, ' . implode(', ', $all) . ') VALUES (?, ?' . str_repeat(', ?', count($all)) . ')
@@ -400,7 +404,7 @@ final class TikTokAffiliate
                     $pick($a, ['create_time', 'apply_time', 'application_time', 'created_time', 'request_time']) ?? 0,
                     $pick($a, ['sample_quantity', 'quantity', 'sample_count']) ?? $pick($p, ['sample_quantity', 'quantity', 'sku_quantity']),
                     mb_substr((string) json_encode($a, JSON_UNESCAPED_UNICODE), 0, 60000),
-                    $pick($a, ['approve_time', 'approved_time', 'review_time']) ?? 0, $pick($a, ['ship_time', 'shipped_time', 'shipping_time']) ?? 0]);
+                    $pick($a, ['approve_time', 'approved_time', 'review_time']) ?? 0, $pick($a, ['ship_time', 'shipped_time', 'shipping_time']) ?? 0, time()]);
                 TikTokCreators::upsertCreator((string) ($c['username'] ?? ''), [
                     'open_id' => (string) ($c['creator_open_id'] ?? ''), 'nickname' => mb_substr((string) ($c['nickname'] ?? ''), 0, 190),
                     'avatar_url' => TikTokCreators::pickUrl($c['avatar_url'] ?? $c['avatar'] ?? ''), 'followers' => isset($c['follower_count']) ? (int) $c['follower_count'] : null,
@@ -411,10 +415,30 @@ final class TikTokAffiliate
             }
             $token = (string) ($res['next_page_token'] ?? '');
             if ($token === '' || !($res['sample_applications'] ?? [])) {
+                // Đọc hết danh sách: yêu cầu còn "Chờ duyệt" ở CRM mà TikTok không trả nữa => đã xử lý / hết hạn trên TikTok
+                self::db()->prepare("UPDATE tiktok_aff_samples SET status = 'NOT_PENDING' WHERE shop_id = ? AND status = 'PENDING' AND seen_at < ?")
+                    ->execute([(string) $shop['shop_id'], $start]);
                 break;
             }
         }
+        // Quá hạn duyệt của TikTok (approve_expiration_time) mà vẫn ghi Chờ duyệt: không còn duyệt được
+        self::db()->prepare("UPDATE tiktok_aff_samples SET status = 'OVERDUE_CANCELLED' WHERE shop_id = ? AND status = 'PENDING' AND approve_by > 0 AND approve_by < ?")
+            ->execute([(string) $shop['shop_id'], time() - 600]);
         return $n;
+    }
+
+    /** TikTok báo 98001004 (State Conflict): yêu cầu không còn ở trạng thái Chờ duyệt => bỏ khỏi danh sách chờ, lượt đồng bộ tới lấy lại trạng thái thật. */
+    public static function markNotPending(string $shopId, string $id): void
+    {
+        self::db()->prepare("UPDATE tiktok_aff_samples SET status = 'NOT_PENDING' WHERE shop_id = ? AND id = ? AND status = 'PENDING'")->execute([$shopId, $id]);
+        $s = self::state($shopId);
+        $s['samples_at'] = 0; // đồng bộ lại mẫu thử ngay lượt cron kế tiếp
+        self::save($shopId, $s);
+    }
+
+    public static function stateConflict(string $msg): bool
+    {
+        return str_contains($msg, '98001004') || stripos($msg, 'state conflict') !== false;
     }
 
     /**
@@ -501,6 +525,7 @@ final class TikTokAffiliate
         'COMPLETED' => 'Hoàn thành', 'REJECT_CANCELLED' => 'Đã từ chối', 'OVERDUE_CANCELLED' => 'Quá hạn', 'WITHDRAW_CANCELLED' => 'Creator rút',
         'SELLER_NOT_SHIP_CANCELLED' => 'Shop không gửi', 'UNFULFILL_CANCELLED' => 'Không đăng nội dung', 'UNFULFILLABLE_CANCELLED' => 'Không thể thực hiện',
         'OPS_CANCELLED' => 'TikTok huỷ', 'OPS_COMPLETED' => 'TikTok đóng', 'OPS_FAILED' => 'Lỗi', 'DEL_OPEN_COLLAB' => 'Gói hợp tác đã xoá',
+        'NOT_PENDING' => 'Đã xử lý trên TikTok',
     ];
 
     /** Trạng thái sau khi shop đã duyệt mẫu / sau khi hàng mẫu đã gửi đi. */
