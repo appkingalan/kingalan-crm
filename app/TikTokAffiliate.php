@@ -97,7 +97,7 @@ final class TikTokAffiliate
             foreach (['approvable' => 'TINYINT NULL AFTER partner_name', 'why_not' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER approvable",
                 'apply_time' => $int0, 'api_qty' => 'INT UNSIGNED NULL', 'approved_at' => $int0, 'approved_by' => "VARCHAR(60) NOT NULL DEFAULT ''",
                 'rejected_at' => $int0, 'shipped_at' => $int0, 'ord_status' => "VARCHAR(40) NOT NULL DEFAULT ''", 'ord_qty' => 'INT UNSIGNED NULL',
-                'ord_time' => $int0, 'rts_time' => $int0, 'collect_time' => $int0, 'deliver_time' => $int0, 'ord_checked' => $int0, 'raw_json' => 'TEXT NULL'] as $col => $def) {
+                'ord_time' => $int0, 'rts_time' => $int0, 'collect_time' => $int0, 'deliver_time' => $int0, 'ord_checked' => $int0, 'raw_json' => 'TEXT NULL', 'thanks_at' => $int0] as $col => $def) {
                 $has = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_samples' AND COLUMN_NAME = '$col'")->fetchColumn();
                 if (!(int) $has) {
                     $pdo->exec("ALTER TABLE tiktok_aff_samples ADD COLUMN $col $def");
