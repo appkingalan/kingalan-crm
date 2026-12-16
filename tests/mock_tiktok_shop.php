@@ -132,6 +132,22 @@ switch ($path) {
     case '/affiliate_seller/202608/marketplace_creators/search':
         if (!in_array($q['page_size'] ?? '', ['12', '20'], true)) { $out([], 36009004, 'page_size must be 12 or 20'); }
         $kw = (string) ($body['keyword'] ?? '');
+        if (isset($body['category'])) { // Tìm KOC theo ngành (tab Tìm KOC & mời)
+            $cat = $body['category'][0] ?? [];
+            if (($cat['parent_category_id'] ?? '') !== '601450') { $out([], 36009004, 'bad category'); }
+            if (($body['affiliate_data']['not_invited_l90_days'] ?? null) !== true) { $out([], 36009004, 'expected not_invited_l90_days'); }
+            $exact = ($cat['child_category_id_list'] ?? []) === ['848648'];
+            $page2 = ($q['page_token'] ?? '') === 'n2';
+            if ($page2 && ($body['search_key'] ?? '') !== 'SK1') { $out([], 36009004, 'search_key required on page 2'); }
+            $list = $page2 ? [['username' => 'da.dep.page2', 'nickname' => 'Trang 2', 'creator_open_id' => 'OPEN-P2', 'follower_count' => 3000]]
+                : array_values(array_filter([
+                    ['username' => 'bong.koc', 'nickname' => 'Bông KOC', 'creator_open_id' => 'OPEN-BONG', 'follower_count' => 45000, 'gmv' => $m('85000000'), 'avg_ec_video_view_count' => 12000,
+                        'avatar' => ['url' => 'http://127.0.0.1:8092/img/av3.png'], 'creator_profile' => ['is_fast_growing' => true]],
+                    ['username' => 'skin.mai', 'nickname' => 'Mai Skincare', 'creator_open_id' => 'OPEN-MAI', 'follower_count' => 8000],
+                    $exact ? null : ['username' => 'son.moi.ha', 'nickname' => 'Hà Son Môi', 'creator_open_id' => 'OPEN-HA', 'follower_count' => 120000],
+                ]));
+            $out(['creators' => $list, 'next_page_token' => $page2 ? '' : 'n2', 'search_key' => 'SK1']);
+        }
         $out(['creators' => $kw === 'beauty.linh' ? [
             ['username' => 'beauty.linh.fake', 'nickname' => 'Khác'],
             ['username' => 'beauty.linh', 'nickname' => 'Linh Beauty', 'avatar' => ['url' => 'http://127.0.0.1:8092/img/av2.png'], 'follower_count' => 250000,
@@ -162,6 +178,19 @@ switch ($path) {
             $out(['transactions' => [$tx('F2', 'est_', 100000, 15000, 5000, 0, 80000), ['type' => 'PLATFORM_PENALTY', 'adjustment_id' => 'A1', 'est_adjustment_amount' => '-5000']], 'next_page_token' => 'p2']);
         }
         $out(['transactions' => [$tx('F1', 'est_', 200000, 30000, 10000, 0, 160000)], 'next_page_token' => '']);
+    case '/product/202309/products/BTT1': // bông tẩy trang: ngành Làm đẹp (601450) › Chăm sóc da (848648)
+        $out(['id' => 'BTT1', 'category_chains' => [
+            ['id' => '601450', 'parent_id' => '0', 'local_name' => 'Làm đẹp & Chăm sóc cá nhân', 'is_leaf' => false],
+            ['id' => '848648', 'parent_id' => '601450', 'local_name' => 'Chăm sóc da mặt', 'is_leaf' => false],
+            ['id' => '999001', 'parent_id' => '848648', 'local_name' => 'Bông tẩy trang', 'is_leaf' => true]]]);
+    case '/affiliate_seller/202508/target_collaborations':
+        $ids = $body['creator_user_open_ids'] ?? [];
+        if (($body['name'] ?? '') === '' || (int) ($body['end_time'] ?? 0) <= time() || !$ids || count($ids) > 50) { $out([], 36009004, 'bad target collaboration'); }
+        if (($body['products'][0]['target_commission_rate'] ?? 0) < 100 || !is_string($body['end_time'])) { $out([], 36009004, 'bad commission / end_time'); }
+        if (!array_filter($body['seller_contact_info'] ?? []) || !isset($body['free_sample_rule']['has_free_sample'], $body['free_sample_rule']['is_sample_approval_exempt'])) { $out([], 36009004, 'contact / sample rule required'); }
+        if (in_array('OPEN-HA', $ids, true)) { $out([], 16024019, 'in sufficient quota to create invitation'); }
+        file_put_contents(sys_get_temp_dir() . '/ka_mock_invite.json', json_encode($body));
+        $out(['target_collaboration' => ['id' => 'TCNEW' . count($ids)]]);
     case '/product/202309/products/IP1':
         $img = static fn (string $n) => ['urls' => ['http://127.0.0.1:8092/img/' . $n . '.png?x-expires=1'], 'thumb_urls' => ['http://127.0.0.1:8092/img/t.png']];
         $out(['id' => 'IP1', 'main_images' => [$img('main')], 'skus' => [

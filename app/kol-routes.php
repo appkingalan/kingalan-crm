@@ -6,7 +6,7 @@ declare(strict_types=1);
  * tải lại hội thoại, duyệt / từ chối mẫu thử. Nạp sau khi đã đăng nhập; có sẵn $page, $method.
  * @var string $page @var string $method
  */
-if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol-mau-tin'], true)) {
+if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol-mau-tin', 'kol-moi'], true)) {
     if (!Perm::canPage('kol-koc')) {
         http_response_code(403);
         flash('kol', 'bad|Tài khoản chưa được cấp quyền phân hệ Marketing / KOL.');
@@ -38,6 +38,29 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol
         Settings::set('kol_mau_tin', mb_substr($t, 0, 2000));
         Records::log('update', 'tiktok_mau_thu', 0, 'Sửa tin nhắn tự gửi khi duyệt mẫu: ' . ($t === '' ? '(tắt)' : mb_substr($t, 0, 200)));
         flash('kol', 'ok|' . ($t === '' ? 'Đã tắt tin nhắn tự động khi duyệt mẫu.' : 'Đã lưu mẫu tin nhắn tự gửi khi duyệt mẫu.'));
+        redirect($back);
+    }
+    if ($page === 'kol-moi') { // mời creator làm affiliate (kế hoạch hợp tác riêng trên TikTok Shop)
+        $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'tim']));
+        if ($method !== 'POST' || !csrf_valid()) {
+            flash('kol', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+            redirect($back);
+        }
+        try {
+            $shopId = (string) ($_POST['shop'] ?? '');
+            if (!TikTokShop::shop($shopId)) {
+                throw new TikTokShopError('Không tìm thấy shop TikTok.');
+            }
+            $r = KocFinder::invite($shopId, (array) ($_POST['u'] ?? []), (array) ($_POST['sp'] ?? []), (float) str_replace(',', '.', (string) ($_POST['hh'] ?? '')),
+                (int) ($_POST['ngay'] ?? 30), (string) ($_POST['tin'] ?? ''), (string) ($_POST['sdt'] ?? ''), (string) ($_POST['email'] ?? ''),
+                !empty($_POST['mau']), !empty($_POST['mau_tu_duyet']));
+            Records::log('create', 'tiktok_moi_koc', 0, 'Mời ' . count($r['sent']) . ' creator làm affiliate (' . (string) ($_POST['hh'] ?? '') . '% HH): @' . mb_substr(implode(', @', $r['sent']), 0, 400));
+            flash('kol', ($r['skipped'] ? 'warn|' : 'ok|') . 'Đã gửi lời mời hợp tác cho ' . num(count($r['sent'])) . ' creator trên TikTok Shop.'
+                . ($r['skipped'] ? ' Chưa mời được @' . implode(', @', $r['skipped']) . ' (không tìm thấy mã creator).' : '')
+                . ' Creator nhận lời mời trong hộp thư TikTok; ai đồng ý sẽ hiện ở tab Creator khi có đơn.');
+        } catch (TikTokShopError $e) {
+            flash('kol', 'bad|' . KocFinder::friendly($e->getMessage()));
+        }
         redirect($back);
     }
     $conv = (string) ($_POST['conv'] ?? '');

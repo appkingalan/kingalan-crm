@@ -200,7 +200,7 @@ final class TikTokCreators
     }
 
     /** Tìm creator trên Creator Marketplace theo username, lấy đúng người trùng tên. */
-    private static function marketLookup(array $shop, string $username): ?array
+    public static function marketLookup(array $shop, string $username): ?array
     {
         $res = TikTokShop::shopCall($shop, 'POST', self::MARKET, ['page_size' => 12], ['keyword' => $username]);
         foreach ($res['creators'] ?? [] as $c) {
@@ -211,7 +211,7 @@ final class TikTokCreators
         return null;
     }
 
-    private static function saveMarket(string $username, ?array $c): void
+    public static function saveMarket(string $username, ?array $c): void
     {
         $set = ['market_at' => time(), 'info_at' => time()];
         if ($c) {
