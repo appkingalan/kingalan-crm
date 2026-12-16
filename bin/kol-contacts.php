@@ -18,6 +18,7 @@ try {
     $db = TikTokCreators::db();
     $n = static fn (string $sql): int => (int) $db->query($sql)->fetchColumn();
     $found = TikTokCreators::scanContacts();
+    $found += TikTokCreators::importKolContacts();
     echo 'KOL liên hệ: quét xong, ' . $found . " creator có liên hệ mới.\n";
     echo 'Creator có SĐT: ' . $n("SELECT COUNT(*) FROM tiktok_aff_creators WHERE phone <> ''") . ', có email: ' . $n("SELECT COUNT(*) FROM tiktok_aff_creators WHERE email <> ''") . "\n";
     echo 'Hội thoại: ' . $n('SELECT COUNT(*) FROM tiktok_aff_convs') . ', chưa biết mã IM creator: ' . $n("SELECT COUNT(*) FROM tiktok_aff_convs WHERE im_id = ''") . "\n";

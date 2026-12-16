@@ -20,9 +20,10 @@ $sort = array_key_exists($_GET['xep'] ?? '', $sortKeys) ? $_GET['xep'] : ($tab =
 $dir = in_array($_GET['chieu'] ?? '', ['tang', 'giam'], true) ? ($_GET['chieu'] === 'tang' ? 'asc' : 'desc') : '';
 $to = time();
 $from = $ky === '0' ? strtotime('today') : strtotime('today') - ((int) $ky - 1) * 86400;
-$f = ['from' => $from, 'to' => $to, 'q' => $q, 'type' => $type, 'creator' => $creator];
+$lh = ($_GET['lh'] ?? '') === '1'; // chỉ creator có SĐT / Zalo / email
+$f = ['from' => $from, 'to' => $to, 'q' => $q, 'type' => $type, 'creator' => $creator, 'lh' => $lh];
 $base = array_filter(['tab' => $tab === 'creator' ? '' : $tab, 'ky' => $ky === '30' ? '' : $ky, 'q' => $q, 'loai' => $type, 'creator' => $creator,
-    'xep' => isset($_GET['xep']) ? $sort : '', 'chieu' => $dir === '' ? '' : ($dir === 'asc' ? 'tang' : 'giam'), 'tt' => (string) ($_GET['tt'] ?? '')], static fn ($v) => $v !== '');
+    'xep' => isset($_GET['xep']) ? $sort : '', 'chieu' => $dir === '' ? '' : ($dir === 'asc' ? 'tang' : 'giam'), 'tt' => (string) ($_GET['tt'] ?? ''), 'lh' => $lh ? '1' : ''], static fn ($v) => $v !== '');
 $link = static fn (array $set = []) => url('kol-koc', array_filter($set + $base, static fn ($v) => $v !== '' && $v !== null));
 
 $ok = false; $err = '';
@@ -303,6 +304,7 @@ $btns = '<div class="hero-btns">'
                     <?php foreach (TikTokAffiliate::TYPES as $k => $l): ?><option value="<?= e($k) ?>" <?= $type === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
                 <select name="xep" onchange="this.form.submit()" aria-label="Xếp theo">
                     <?php foreach (['gmv' => 'Xếp theo doanh số', 'orders' => 'Xếp theo số đơn', 'comm' => 'Xếp theo hoa hồng', 'contents' => 'Xếp theo số video/live', 'last' => 'Đơn mới nhất'] as $k => $l): ?><option value="<?= e($k) ?>" <?= $sort === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+                <label style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" name="lh" value="1" <?= $lh ? 'checked' : '' ?> onchange="this.form.submit()"> Có SĐT / Zalo (<?= num(TikTokCreators::contactCount()) ?>)</label>
                 <button class="btn-ghost sm" type="submit">Lọc</button>
                 <?php if ($q !== '' || $type !== ''): ?><a class="more" href="<?= e(url('kol-koc', $ky !== '30' ? ['ky' => $ky] : [])) ?>">Xoá lọc</a><?php endif; ?>
             </form>
@@ -421,7 +423,7 @@ $btns = '<div class="hero-btns">'
             </section>
 
         <?php elseif ($tab === 'mau'): ?>
-            <?php $sst = array_key_exists($_GET['tt'] ?? '', TikTokAffiliate::SAMPLE_STATUS) ? $_GET['tt'] : ''; $res = TikTokAffiliate::samples($sst, $q, $pg, 20, $sort, $dir); $cnt = $res['counts']; $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
+            <?php $sst = array_key_exists($_GET['tt'] ?? '', TikTokAffiliate::SAMPLE_STATUS) ? $_GET['tt'] : ''; $res = TikTokAffiliate::samples($sst, $q, $pg, 20, $sort, $dir, $lh); $cnt = $res['counts']; $pfs = TikTokCreators::profiles(array_column($res['rows'], 'creator')); ?>
             <?= kpi_row([
                 ['Chờ duyệt', num($cnt['PENDING'] ?? 0), ($cnt['_agency'] ?? 0) ? num(max(0, ($cnt['PENDING'] ?? 0) - $cnt['_agency'])) . ' duyệt trên CRM · ' . num($cnt['_agency']) . ' qua agency' : 'yêu cầu mẫu mới', 'flat'],
                 ['Chờ gửi mẫu', num($cnt['AWAITING_SHIPMENT'] ?? 0), 'đã duyệt, shop cần gửi', 'flat'],
@@ -433,6 +435,7 @@ $btns = '<div class="hero-btns">'
                 <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="Tìm creator, sản phẩm..."></label>
                 <select name="tt" onchange="this.form.submit()" aria-label="Trạng thái"><option value="">Trạng thái: tất cả</option>
                     <?php foreach (TikTokAffiliate::SAMPLE_STATUS as $k => $l): if (!isset($cnt[$k]) && $sst !== $k) { continue; } ?><option value="<?= e($k) ?>" <?= $sst === $k ? 'selected' : '' ?>><?= e($l) ?> (<?= num($cnt[$k] ?? 0) ?>)</option><?php endforeach; ?></select>
+                <label style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" name="lh" value="1" <?= $lh ? 'checked' : '' ?> onchange="this.form.submit()"> Có SĐT / Zalo (<?= num(TikTokCreators::contactCount()) ?>)</label>
                 <button class="btn-ghost sm" type="submit">Lọc</button>
             </form>
             <section class="panel">

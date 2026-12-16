@@ -178,6 +178,13 @@ $f = TikTokAffiliate::friendly("TikTok Shop báo lỗi 16022020: Permission Deni
 $ok(str_contains($f, 'Affiliate Center') && !str_contains($f, 'Finance Information'), 'agency-only sample review explained');
 $html = $render(['p' => 'kol-koc', 'tab' => 'mau']);
 $ok(str_contains($html, '0987 654 321') && str_contains($html, 'Tin nhắn tự gửi khi duyệt mẫu') && str_contains($html, 'Đã tự nhắn cảm ơn'), 'samples list shows phone, auto-message box');
+$html = $render(['p' => 'kol-koc', 'tab' => 'mau', 'lh' => '1']);
+$ok(str_contains($html, 'meo.review') && !str_contains($html, '@tap.kol') && str_contains($html, 'Có SĐT / Zalo (1)'), 'samples filter: only creators with phone');
+$html = $render(['p' => 'kol-koc', 'lh' => '1']);
+$ok(str_contains($html, 'Có SĐT / Zalo') && !str_contains($html, '@beauty.linh'), 'creator list filter: only creators with phone');
+Records::pdo()->exec("INSERT INTO ka_kols (name, platform, handle, phone) VALUES ('Linh', 'TikTok', 'https://www.tiktok.com/@beauty.linh', '0912 000 111')");
+$ok(TikTokCreators::importKolContacts() === 1 && (TikTokCreators::profiles(['beauty.linh'])['beauty.linh']['phone'] ?? '') === '0912000111', 'phone from internal KOL list copied under creator');
+Records::pdo()->exec("DELETE FROM ka_kols WHERE handle LIKE '%beauty.linh%'");
 $html = $render(['p' => 'kol-koc', 'tab' => 'mau']);
 $ok(str_contains($html, 'Duyệt trên TikTok') && str_contains($html, 'Qua agency Agency ABC'), 'agency sample: TikTok link instead of buttons');
 try { TikTokCreators::review('AF', 'SA3', true); $ok(false, 'agency review refused'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), '16022020'), 'agency review refused'); }

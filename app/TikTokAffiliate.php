@@ -781,6 +781,9 @@ final class TikTokAffiliate
             $like = '%' . $f['q'] . '%';
             array_push($p, $like, $f['q'], $like, $like);
         }
+        if (!empty($f['lh'])) { // chỉ creator đã có SĐT / email
+            $w[] = "a.creator IN (SELECT username FROM tiktok_aff_creators WHERE phone <> '' OR email <> '')";
+        }
         if (($f['creator'] ?? '') !== '') {
             $w[] = 'a.creator = ?';
             $p[] = $f['creator'];
@@ -920,10 +923,13 @@ final class TikTokAffiliate
     }
 
     /** @return array{rows:list<array>, total:int, counts:array<string,int>} */
-    public static function samples(string $status, string $q, int $page, int $per = 20, string $sort = '', string $dir = ''): array
+    public static function samples(string $status, string $q, int $page, int $per = 20, string $sort = '', string $dir = '', bool $contact = false): array
     {
         $w = ['1=1'];
         $p = [];
+        if ($contact) {
+            $w[] = "s.creator IN (SELECT username FROM tiktok_aff_creators WHERE phone <> '' OR email <> '')";
+        }
         if ($status !== '') {
             $w[] = 's.status = ?';
             $p[] = $status;
