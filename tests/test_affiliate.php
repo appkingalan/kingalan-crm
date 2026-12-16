@@ -75,6 +75,7 @@ $ok($th !== false && str_contains((string) $th, 'Chân thành cảm ơn') && (in
 $ok(TikTokCreators::sendThanks('AF', 'SA1') === '', 'thanks not sent twice');
 TikTokCreators::upsertCreator('tap.kol', ['open_id' => 'OPEN-TAP']);
 $ok(TikTokCreators::openConversation('AF', 'tap.kol') === 'CV9' && TikTokCreators::openConversation('AF', 'tap.kol') === 'CV9', 'new conversation opened with creator_id, then reused');
+$db->exec("DELETE FROM tiktok_aff_convs WHERE shop_id = 'AF' AND id = 'CV9'"); // trả lại như cũ cho các test sau
 Settings::set('kol_mau_tin', '');
 $db->exec("UPDATE tiktok_aff_samples SET thanks_at = 0 WHERE id = 'SA1'");
 $ok(TikTokCreators::sendThanks('AF', 'SA1') === '', 'empty template = auto message off');
