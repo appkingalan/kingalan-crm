@@ -462,6 +462,38 @@ final class TikTokCreators
         return $n;
     }
 
+    public static function contactCount(): int
+    {
+        return (int) (self::q("SELECT COUNT(*) n FROM tiktok_aff_creators WHERE phone <> '' OR email <> ''")[0]['n'] ?? 0);
+    }
+
+    /** SĐT / email đã nhập ở danh sách KOL nội bộ (ka_kols, kênh TikTok) => hồ sơ creator còn trống thì điền vào. */
+    public static function importKolContacts(): int
+    {
+        if (!Records::ready()) {
+            return 0;
+        }
+        $n = 0;
+        foreach (Records::query("SELECT name, handle, phone FROM ka_kols WHERE phone IS NOT NULL AND phone <> '' AND (platform = 'TikTok' OR handle LIKE '%tiktok%')") as $k) {
+            $h = trim((string) $k['handle']);
+            $u = preg_match('~@([A-Za-z0-9._]{2,})~', $h, $m) ? $m[1] : (preg_match('~^[A-Za-z0-9._]{2,}$~', $h) ? $h : '');
+            $u = mb_strtolower($u);
+            if ($u === '') {
+                continue;
+            }
+            $f = self::findContacts((string) $k['phone']);
+            $digits = preg_replace('/\D/', '', (string) $k['phone']);
+            $phone = $f['phone'] !== '' ? $f['phone'] : (strlen($digits) >= 9 && strlen($digits) <= 11 ? $digits : '');
+            $p = self::profiles([$u])[$u] ?? null;
+            if (!$p || ($phone === '' && $f['email'] === '') || (($p['phone'] ?? '') !== '' || ($p['email'] ?? '') !== '')) {
+                continue; // chỉ điền cho creator đã có trong dữ liệu TikTok và chưa có liên hệ
+            }
+            self::upsertCreator($u, ['phone' => $phone, 'email' => $f['email'], 'contact_at' => time()]);
+            $n++;
+        }
+        return $n;
+    }
+
     /** Dòng nhỏ "SĐT · email" để hiện dưới tên creator (rỗng nếu chưa có). */
     public static function contactHtml(?array $p): string
     {
@@ -756,6 +788,7 @@ final class TikTokCreators
         });
         $run('contacts', 21600, function () {
             self::scanContacts(); // SĐT / email creator nhắn (kể cả tin cũ), 6 giờ quét lại 1 lần
+            self::importKolContacts();
         });
         $run('creators', 0, function () use ($shop, $deadline, &$out) {
             // Creator ra đơn 30 ngày gần nhất chưa có hồ sơ (hoặc hồ sơ cũ hơn 3 ngày): tối đa 12 người mỗi lần
