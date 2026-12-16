@@ -971,9 +971,19 @@ final class TikTokAds
 
     public static function settings(): array
     {
+        // CEO 16/12/2026: VAT 8% tính trên giá bán ra (khách trả). Đổi một lần mức cũ 10% (mặc định trước đây) sang 8%.
+        if (Records::ready() && Settings::get('vat_8pct_applied') === null) {
+            try {
+                if (in_array(Settings::get('tiktok_vat_pct'), [null, '', '10'], true)) {
+                    Settings::set('tiktok_vat_pct', '8');
+                }
+                Settings::set('vat_8pct_applied', date('Y-m-d'));
+            } catch (Throwable) {
+            }
+        }
         return [
             'usd_rate' => (float) Settings::get('tiktok_usd_rate', '0'),
-            'vat_pct' => (float) Settings::get('tiktok_vat_pct', '10'),
+            'vat_pct' => (float) Settings::get('tiktok_vat_pct', '8'),
         ];
     }
 
