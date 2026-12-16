@@ -123,6 +123,10 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/live-check.php ]; then
             timeout 120 $PHPCLI bin/live-check.php 2>&1 | tail -n 12 || echo "::warning::Kiểm tra LIVE TikTok lỗi."
           fi
+          # Một lần: tách phí sàn thực theo khoản (đã mã hoá, log công khai không đọc được)
+          if [ -n "$PHPCLI" ] && [ -f bin/fee-check.php ]; then
+            timeout 200 $PHPCLI bin/fee-check.php 2>&1 | tail -n 300 || echo "::warning::Báo cáo phí sàn lỗi."
+          fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
           rc=$?
