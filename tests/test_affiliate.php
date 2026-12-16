@@ -68,6 +68,16 @@ $ok((int) TikTokCreators::conversation('CV1')['unread'] === 0, 'mark read');
 try { TikTokCreators::review('AF', 'SA1', false, ''); $ok(false, 'reject needs reason'); } catch (TikTokShopError $e) { $ok(true, 'reject needs reason'); }
 TikTokCreators::review('AF', 'SA1', true);
 $ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() === 'AWAITING_SHIPMENT', 'approve sample');
+// TikTok báo 98001004 (yêu cầu không còn chờ duyệt) => bỏ khỏi danh sách chờ, báo dễ hiểu, đồng bộ lại
+$db->exec("INSERT INTO tiktok_aff_samples (shop_id, id, status, creator) VALUES ('AF', 'SA8', 'PENDING', 'old.kol'), ('AF', 'SA9', 'PENDING', 'gone.kol')");
+TikTokAffiliate::markNotPending('AF', 'SA8');
+$ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA8'")->fetchColumn() === 'NOT_PENDING' && TikTokAffiliate::state('AF')['samples_at'] === 0, 'state conflict: sample leaves pending list, resync scheduled');
+$ok(str_contains(TikTokAffiliate::friendly('TikTok Shop báo lỗi 98001004: State Conflict.', 'samples'), 'không còn ở trạng thái Chờ duyệt'), 'state conflict explained');
+TikTokAffiliate::sync(TikTokShop::shop('AF'), time() + 60);
+$ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA9'")->fetchColumn() === 'NOT_PENDING' && $db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA3'")->fetchColumn() === 'PENDING', 'pending rows TikTok no longer returns are cleared after full sync');
+$ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() === 'PENDING', 'resync restores real status');
+TikTokCreators::review('AF', 'SA1', true);
+$db->exec("DELETE FROM tiktok_aff_samples WHERE id IN ('SA8', 'SA9')");
 // Duyệt xong tự nhắn cảm ơn + xin Zalo (1 lần / yêu cầu); creator chưa có hội thoại => tự mở hội thoại mới
 $ok(TikTokCreators::sendThanks('AF', 'SA1') === 'meo.review', 'thanks message sent after approval');
 $th = $db->query("SELECT content FROM tiktok_aff_msgs WHERE shop_id = 'AF' AND conv_id = 'CV1' AND content LIKE '%Zalo%'")->fetchColumn();

@@ -92,6 +92,10 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol
         if ($page === 'kol-mau' && (str_contains($e->getMessage(), '16022020') || stripos($e->getMessage(), 'agency') !== false)) {
             TikTokCreators::markAgency($shopId, (string) ($_POST['id'] ?? '')); // yêu cầu do agency gửi: shop không duyệt qua API được
         }
+        if ($page === 'kol-mau' && TikTokAffiliate::stateConflict($e->getMessage())) {
+            TikTokAffiliate::markNotPending($shopId, (string) ($_POST['id'] ?? ''));
+            Records::log('update', 'tiktok_mau_thu', 0, 'Yêu cầu mẫu thử ' . ($_POST['id'] ?? '') . ' không còn chờ duyệt trên TikTok (98001004)');
+        }
         flash('kol', 'bad|' . TikTokAffiliate::friendly($e->getMessage(), $page === 'kol-mau' ? 'samples' : 'inbox'));
         if ($page === 'kol-mau') {
             $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'mau']));
