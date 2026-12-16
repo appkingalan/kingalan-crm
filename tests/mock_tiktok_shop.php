@@ -101,6 +101,10 @@ switch ($path) {
             ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'order_id' => 'SO2', 'tracking_number' => 'VN123', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang', 'sku_name' => 'Gói 150 Miếng Vuông']],
         ], 'next_page_token' => '', 'total_count' => 2]);
     case '/affiliate_seller/202412/conversations':
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') { // tạo hội thoại mới với creator
+            if (($body['creator_id'] ?? '') !== 'OPEN-TAP') { $out([], 36009004, 'creator_id invalid'); }
+            $out(['conversation_id' => 'CV9']);
+        }
         if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
         if (($q['only_need_conversation_id'] ?? 'true') !== 'false') { $out(['conversations' => [['id' => 'CV1'], ['id' => 'CV2']], 'has_more' => false]); } // giống TikTok thật
         $out(['conversations' => [
@@ -115,6 +119,9 @@ switch ($path) {
         ], 'has_more' => false]);
     case '/affiliate_seller/202412/conversation/CV2/messages':
         $out(['messages' => [['conversation_index' => '1', 'message_body' => ['id' => 'M9', 'type' => 'TEXT', 'content' => '{"content":"Cảm ơn chị"}', 'create_time' => time() - 7200, 'sender_id' => 'SELLER']]], 'has_more' => false]);
+    case '/affiliate_seller/202412/conversation/CV9/messages':
+        $out(['messages' => [], 'has_more' => false]);
+    case '/affiliate_seller/202412/conversations/CV9/messages':
     case '/affiliate_seller/202412/conversations/CV1/messages':
         $c = json_decode((string) ($body['content'] ?? ''), true);
         if (($body['msg_type'] ?? '') !== 'TEXT' || ($c['content'] ?? '') === '') { $out([], 36009004, 'bad message'); }

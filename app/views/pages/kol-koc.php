@@ -156,6 +156,7 @@ $btns = '<div class="hero-btns">'
                     <div style="min-width:0">
                         <b class="gold" style="font-size:18px">@<?= e($creator) ?></b><?= $pf && $pf['nickname'] !== '' ? ' <span class="muted">' . e($pf['nickname']) . '</span>' : '' ?>
                         <a class="more" target="_blank" rel="noopener" href="<?= e($tt($creator)) ?>">Mở kênh TikTok <?= icon('arrow-right', 'ico xs') ?></a>
+                        <?= TikTokCreators::contactHtml($pf) ?>
                         <div class="muted" style="font-size:13px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 14px">
                             <?php if ($pf): ?>
                                 <?php if ($pf['followers'] !== null): ?><span><?= icon('users', 'ico xs') ?> <b><?= num((int) $pf['followers']) ?></b> follower</span><?php endif; ?>
@@ -314,7 +315,7 @@ $btns = '<div class="hero-btns">'
                         <tr data-href="<?= e($go) ?>">
                             <td><?= ($pg - 1) * 20 + $i + 1 ?></td>
                             <?php $pf = $pfs[mb_strtolower($u)] ?? null; ?>
-                            <td><a href="<?= e($go) ?>" style="display:inline-flex;gap:9px;align-items:center"><?= TikTokCreators::avatarHtml($pf, $u, 34) ?><span><b>@<?= e($u) ?></b><?= $pf && $pf['nickname'] !== '' ? '<br><small class="muted">' . e(mb_strimwidth((string) $pf['nickname'], 0, 28, '…')) . '</small>' : '' ?></span></a><?php if (isset($km[strtolower($u)])): ?> <span class="pill green">KOL nội bộ</span><?php endif; ?></td>
+                            <td><a href="<?= e($go) ?>" style="display:inline-flex;gap:9px;align-items:center"><?= TikTokCreators::avatarHtml($pf, $u, 34) ?><span><b>@<?= e($u) ?></b><?= $pf && $pf['nickname'] !== '' ? '<br><small class="muted">' . e(mb_strimwidth((string) $pf['nickname'], 0, 28, '…')) . '</small>' : '' ?></span></a><?= TikTokCreators::contactHtml($pf) ?><?php if (isset($km[strtolower($u)])): ?> <span class="pill green">KOL nội bộ</span><?php endif; ?></td>
                             <td class="num"><?= $pf && $pf['followers'] !== null ? num((int) $pf['followers']) : '—' ?></td>
                             <td class="num"><?= num((float) $r['orders']) ?></td>
                             <td class="num"><?= num((float) $r['qty']) ?></td>
@@ -443,7 +444,7 @@ $btns = '<div class="hero-btns">'
                         $tone = match (true) { $r['status'] === 'PENDING' || $r['status'] === 'AWAITING_SHIPMENT' => 'warn', $r['status'] === 'COMPLETED' => 'ok', str_contains((string) $r['status'], 'CANCEL') => 'bad', default => 'info' };
                         $due = $r['status'] === 'PENDING' ? (int) $r['approve_by'] : ($r['status'] === 'AWAITING_SHIPMENT' ? (int) $r['ship_by'] : 0); ?>
                         <tr>
-                            <td><a href="<?= e(url('kol-koc', ['creator' => $r['creator']])) ?>" style="display:inline-flex;gap:9px;align-items:center"><?= TikTokCreators::avatarHtml($pfs[mb_strtolower((string) $r['creator'])] ?? null, (string) $r['creator'], 34) ?><span><b class="gold">@<?= e($r['creator']) ?></b><?= $r['nickname'] !== '' ? '<br><small class="muted">' . e($r['nickname']) . '</small>' : '' ?></span></a></td>
+                            <td><a href="<?= e(url('kol-koc', ['creator' => $r['creator']])) ?>" style="display:inline-flex;gap:9px;align-items:center"><?= TikTokCreators::avatarHtml($pfs[mb_strtolower((string) $r['creator'])] ?? null, (string) $r['creator'], 34) ?><span><b class="gold">@<?= e($r['creator']) ?></b><?= $r['nickname'] !== '' ? '<br><small class="muted">' . e($r['nickname']) . '</small>' : '' ?></span></a><?= TikTokCreators::contactHtml($pfs[mb_strtolower((string) $r['creator'])] ?? null) ?><?= (int) ($r['thanks_at'] ?? 0) > 0 ? '<small class="muted" style="display:block">✓ Đã tự nhắn cảm ơn ' . e(date('d/m H:i', (int) $r['thanks_at'])) . '</small>' : '' ?></td>
                             <td class="num"><?= $r['followers'] !== null ? num((int) $r['followers']) : '—' ?></td>
                             <td class="num"><?= $r['creator_gmv'] !== null ? money_short((float) $r['creator_gmv']) : '—' ?></td>
                             <td><?= e(mb_strimwidth((string) $r['product_title'], 0, 48, '…')) ?><?= $r['sku_name'] !== '' ? '<br><small class="muted">' . e($r['sku_name']) . '</small>' : '' ?></td>
@@ -468,6 +469,17 @@ $btns = '<div class="hero-btns">'
                 </table></div>
                 <?= $pager($res['total'], 20) ?>
                 <p class="muted" style="margin:8px 0 0;font-size:13px">Bấm Duyệt / Từ chối là gửi thẳng lên TikTok. Yêu cầu do agency (đối tác TAP) gửi thì TikTok chỉ cho duyệt trên <a class="gold" href="<?= e(TikTokCreators::SAMPLE_CENTER) ?>" target="_blank" rel="noopener">Affiliate Center</a>. Gửi hàng mẫu sau khi duyệt làm trên Seller Center; CRM tự cập nhật trạng thái mỗi 30 phút.</p>
+            </section>
+            <?php $tin = TikTokCreators::thanksText(); ?>
+            <section class="panel">
+                <?= ph('send', 'Tin nhắn tự gửi khi duyệt mẫu', $tin !== '' ? '<span class="pill green">Đang bật</span>' : '<span class="pill">Đang tắt</span>') ?>
+                <p class="muted" style="margin:0 0 8px;font-size:13px">Bấm Duyệt xong, CRM tự nhắn tin này cho creator trong hộp thư TikTok (mỗi yêu cầu 1 lần; chưa có hội thoại thì tự mở hội thoại mới). Creator nhắn lại SĐT / Zalo / email thì CRM tự ghi vào danh sách dưới tên creator.</p>
+                <?php if (Perm::isManager()): ?>
+                    <form method="post" action="<?= e(url('kol-mau-tin')) ?>" style="display:flex;flex-direction:column;gap:8px"><?= csrf_field() ?><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '') ?>">
+                        <textarea name="text" rows="3" maxlength="2000" placeholder="Để trống = tắt tin nhắn tự động"><?= e($tin) ?></textarea>
+                        <div><button class="btn-gold sm" type="submit">Lưu mẫu tin</button></div>
+                    </form>
+                <?php else: ?><blockquote style="margin:0;white-space:pre-wrap"><?= e($tin !== '' ? $tin : 'Đang tắt') ?></blockquote><?php endif; ?>
             </section>
         <?php elseif ($tab === 'gui-mau'): ?>
             <?php $gst = in_array($_GET['tt'] ?? '', ['dang-giao', 'da-nhan'], true) ? $_GET['tt'] : '';
@@ -669,7 +681,7 @@ $btns = '<div class="hero-btns">'
                     <?php if ($cur): $cpf = TikTokCreators::profiles([$cur['username']])[mb_strtolower((string) $cur['username'])] ?? null; $msgs = TikTokCreators::messages((string) $cur['shop_id'], (string) $cur['id']); ?>
                         <header style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap">
                             <a href="<?= e(url('kol-koc', ['creator' => $cur['username']])) ?>" style="display:flex;gap:10px;align-items:center"><?= TikTokCreators::avatarHtml($cpf, (string) $cur['username'], 42) ?>
-                                <span><b class="gold">@<?= e($cur['username']) ?></b><?= $cpf && $cpf['nickname'] !== '' ? '<br><small class="muted">' . e($cpf['nickname']) . ($cpf['followers'] !== null ? ' · ' . num((int) $cpf['followers']) . ' follower' : '') . '</small>' : '' ?></span></a>
+                                <span><b class="gold">@<?= e($cur['username']) ?></b><?= $cpf && $cpf['nickname'] !== '' ? '<br><small class="muted">' . e($cpf['nickname']) . ($cpf['followers'] !== null ? ' · ' . num((int) $cpf['followers']) . ' follower' : '') . '</small>' : '' ?><?= TikTokCreators::contactHtml($cpf) ?></span></a>
                             <div style="display:flex;gap:6px;flex-wrap:wrap">
                                 <form method="post" action="<?= e(url('kol-tai')) ?>"><?= csrf_field() ?><input type="hidden" name="shop" value="<?= e($cur['shop_id']) ?>"><input type="hidden" name="conv" value="<?= e($cur['id']) ?>"><button class="btn-ghost sm" type="submit"><?= icon('download', 'ico sm') ?> Tải tin mới / cũ hơn</button></form>
                                 <?php if ((int) $cur['unread'] > 0): ?><form method="post" action="<?= e(url('kol-doc')) ?>"><?= csrf_field() ?><input type="hidden" name="shop" value="<?= e($cur['shop_id']) ?>"><input type="hidden" name="conv" value="<?= e($cur['id']) ?>"><button class="btn-ghost sm" type="submit"><?= icon('check', 'ico sm') ?> Đánh dấu đã đọc</button></form><?php endif; ?>

@@ -100,6 +100,12 @@ final class TikTokCreators
                 seen_at INT UNSIGNED NOT NULL DEFAULT 0,
                 PRIMARY KEY (shop_id, product_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // SĐT / email creator tự nhắn trong hộp thư (lấy từ tin nhắn của creator)
+            foreach (['phone' => "VARCHAR(20) NOT NULL DEFAULT ''", 'email' => "VARCHAR(190) NOT NULL DEFAULT ''", 'contact_at' => 'INT UNSIGNED NOT NULL DEFAULT 0'] as $col => $def) {
+                if (!(int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_creators' AND COLUMN_NAME = '$col'")->fetchColumn()) {
+                    $pdo->exec("ALTER TABLE tiktok_aff_creators ADD COLUMN $col $def");
+                }
+            }
             // Cột thêm cho bảng đã có (chỉ thêm, không xoá)
             foreach (['showcase' => 'INT UNSIGNED NULL', 'content_creators' => 'INT UNSIGNED NULL', 'inventory' => 'INT NULL', 'collab_status' => "VARCHAR(30) NOT NULL DEFAULT ''"] as $col => $def) {
                 if (!(int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tiktok_aff_products' AND COLUMN_NAME = '$col'")->fetchColumn()) {
@@ -311,6 +317,9 @@ final class TikTokCreators
         if ($m) {
             self::db()->prepare('UPDATE tiktok_aff_convs SET last_text = ?, last_time = ?, last_from_creator = ?, msgs_at = ? WHERE shop_id = ? AND id = ?')
                 ->execute([mb_substr(self::preview((string) $m['type'], $m['content']), 0, 500), (int) $m['create_time'], (int) $m['from_creator'], time(), $shopId, $convId]);
+            if ((int) $m['from_creator'] === 1) {
+                self::scanContacts($convId);
+            }
         } else {
             self::db()->prepare('UPDATE tiktok_aff_convs SET msgs_at = ? WHERE shop_id = ? AND id = ?')->execute([time(), $shopId, $convId]);
         }
@@ -406,6 +415,120 @@ final class TikTokCreators
         } catch (TikTokShopError) {
         }
         self::refreshLast($shopId, $convId);
+    }
+
+    /** Tìm SĐT (di động VN) và email trong 1 đoạn chữ. @return array{phone:string, email:string} */
+    public static function findContacts(string $text): array
+    {
+        $phone = '';
+        if (preg_match_all('/(?<![\d])(?:\+?\s?84|0)(?:[\s.\-]?\d){9}(?![\d])/u', $text, $m)) {
+            foreach ($m[0] as $x) {
+                $d = preg_replace('/\D/', '', $x);
+                $d = str_starts_with($d, '84') ? '0' . substr($d, 2) : $d;
+                if (preg_match('/^0[35789]\d{8}$/', $d)) {
+                    $phone = $d;
+                }
+            }
+        }
+        $email = preg_match('/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/', $text, $e) ? mb_strtolower($e[0]) : '';
+        return ['phone' => $phone, 'email' => mb_substr($email, 0, 190)];
+    }
+
+    /** Đọc tin creator đã nhắn (1 hội thoại, hoặc tất cả) => lưu SĐT / email mới nhất vào hồ sơ creator. Trả số creator có liên hệ mới. */
+    public static function scanContacts(?string $convId = null): int
+    {
+        $sql = "SELECT c.username, m.type, m.content FROM tiktok_aff_msgs m JOIN tiktok_aff_convs c ON c.shop_id = m.shop_id AND c.id = m.conv_id
+            WHERE m.from_creator = 1 AND m.type IN ('TEXT', 'CRM_TEXT_WITH_IMAGE_CARD', 'CRM_TEXT_WITH_PRODUCTS_CARD') AND c.username <> ''
+            AND (m.content REGEXP '[0-9]{3}' OR m.content LIKE '%@%')" . ($convId !== null ? ' AND m.conv_id = ?' : '') . ' ORDER BY m.create_time, m.idx';
+        $found = [];
+        foreach (self::q($sql, $convId !== null ? [$convId] : []) as $r) {
+            $f = self::findContacts(self::preview((string) $r['type'], $r['content']));
+            foreach ($f as $k => $v) {
+                if ($v !== '') {
+                    $found[$r['username']][$k] = $v; // tin sau đè tin trước: lấy số mới nhất
+                }
+            }
+        }
+        $n = 0;
+        $old = self::profiles(array_keys($found));
+        foreach ($found as $u => $set) {
+            $o = $old[mb_strtolower((string) $u)] ?? [];
+            if (($set['phone'] ?? '') === ($o['phone'] ?? '') && ($set['email'] ?? '') === ($o['email'] ?? '')) {
+                continue;
+            }
+            self::upsertCreator((string) $u, $set + ['contact_at' => time()]);
+            $n++;
+        }
+        return $n;
+    }
+
+    /** Dòng nhỏ "SĐT · email" để hiện dưới tên creator (rỗng nếu chưa có). */
+    public static function contactHtml(?array $p): string
+    {
+        if (!$p || (($p['phone'] ?? '') === '' && ($p['email'] ?? '') === '')) {
+            return '';
+        }
+        $bits = [];
+        if (($p['phone'] ?? '') !== '') {
+            $bits[] = '<a class="gold" href="tel:' . e($p['phone']) . '" title="SĐT creator nhắn trong hộp thư">☎ ' . e(preg_replace('/^(\d{4})(\d{3})(\d{3})$/', '$1 $2 $3', $p['phone'])) . '</a>'
+                . ' <a class="muted" href="https://zalo.me/' . e($p['phone']) . '" target="_blank" rel="noopener">Zalo</a>';
+        }
+        if (($p['email'] ?? '') !== '') {
+            $bits[] = '<a class="muted" href="mailto:' . e($p['email']) . '">' . e($p['email']) . '</a>';
+        }
+        return '<small style="display:block;margin-top:2px">' . implode(' · ', $bits) . '</small>';
+    }
+
+    // ------------------------------------------------------------------ Tin nhắn tự động khi duyệt mẫu
+
+    public const THANKS_DEFAULT = 'Chân thành cảm ơn bạn đã quan tâm sản phẩm Q.P của bên mình! Bạn cho mình xin số Zalo nhé, khi có sản phẩm mới hoặc bên mình chạy ads cho kênh bạn, mình báo và gửi bạn lên clip cho tiện nè.';
+
+    /** Mẫu tin gửi creator ngay sau khi duyệt mẫu (quản lý sửa được; để trống = tắt). */
+    public static function thanksText(): string
+    {
+        return trim((string) Settings::get('kol_mau_tin', self::THANKS_DEFAULT));
+    }
+
+    /** Hội thoại với creator trong shop: có sẵn thì dùng, chưa có thì tạo mới trên TikTok (cần creator_open_id). */
+    public static function openConversation(string $shopId, string $username): string
+    {
+        $u = mb_strtolower(ltrim(trim($username), '@'));
+        $id = (string) (self::q('SELECT id FROM tiktok_aff_convs WHERE shop_id = ? AND username = ? ORDER BY last_time DESC LIMIT 1', [$shopId, $u])[0]['id'] ?? '');
+        if ($id !== '') {
+            return $id;
+        }
+        $shop = TikTokShop::freshShop($shopId);
+        $open = (string) (self::profiles([$u])[$u]['open_id'] ?? '');
+        if ($open === '') {
+            $c = self::marketLookup($shop, $u);
+            self::saveMarket($u, $c);
+            $open = (string) ($c['creator_open_id'] ?? '');
+        }
+        if ($open === '') {
+            throw new TikTokShopError('Chưa có mã creator (open_id) của @' . $u . ' để mở hội thoại.');
+        }
+        $res = TikTokShop::shopCall($shop, 'POST', self::CONVS, [], ['creator_id' => $open, 'only_need_conversation_id' => true]);
+        $id = (string) ($res['conversation_id'] ?? $res['conversation']['id'] ?? $res['id'] ?? '');
+        if ($id === '') {
+            throw new TikTokShopError('TikTok không trả mã hội thoại với @' . $u . '.');
+        }
+        self::db()->prepare('INSERT INTO tiktok_aff_convs (shop_id, id, username, seen_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE username = VALUES(username)')
+            ->execute([$shopId, $id, $u, time()]);
+        return $id;
+    }
+
+    /** Gửi tin cảm ơn cho creator của yêu cầu mẫu vừa duyệt (mỗi yêu cầu 1 lần). Trả username đã gửi, '' nếu mẫu tin đang tắt / đã gửi rồi. */
+    public static function sendThanks(string $shopId, string $applicationId): string
+    {
+        $text = self::thanksText();
+        $r = self::q('SELECT creator, thanks_at FROM tiktok_aff_samples WHERE shop_id = ? AND id = ?', [$shopId, $applicationId])[0] ?? null;
+        if ($text === '' || !$r || (int) $r['thanks_at'] > 0 || (string) $r['creator'] === '') {
+            return '';
+        }
+        $conv = self::openConversation($shopId, (string) $r['creator']);
+        self::send($shopId, $conv, $text);
+        self::db()->prepare('UPDATE tiktok_aff_samples SET thanks_at = ? WHERE shop_id = ? AND id = ?')->execute([time(), $shopId, $applicationId]);
+        return (string) $r['creator'];
     }
 
     public static function markRead(string $shopId, string $convId): void
@@ -630,6 +753,9 @@ final class TikTokCreators
             $r = self::syncInbox($shop, $deadline);
             $out['convs'] = $r['convs'];
             $out['msgs'] = $r['msgs'];
+        });
+        $run('contacts', 21600, function () {
+            self::scanContacts(); // SĐT / email creator nhắn (kể cả tin cũ), 6 giờ quét lại 1 lần
         });
         $run('creators', 0, function () use ($shop, $deadline, &$out) {
             // Creator ra đơn 30 ngày gần nhất chưa có hồ sơ (hoặc hồ sơ cũ hơn 3 ngày): tối đa 12 người mỗi lần

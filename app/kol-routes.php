@@ -6,7 +6,7 @@ declare(strict_types=1);
  * tải lại hội thoại, duyệt / từ chối mẫu thử. Nạp sau khi đã đăng nhập; có sẵn $page, $method.
  * @var string $page @var string $method
  */
-if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau'], true)) {
+if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol-mau-tin'], true)) {
     if (!Perm::canPage('kol-koc')) {
         http_response_code(403);
         flash('kol', 'bad|Tài khoản chưa được cấp quyền phân hệ Marketing / KOL.');
@@ -27,6 +27,18 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau'], tru
         header('X-Content-Type-Options: nosniff');
         readfile($path);
         exit;
+    }
+    if ($page === 'kol-mau-tin') { // quản lý sửa mẫu tin tự gửi khi duyệt mẫu (để trống = tắt)
+        $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'mau']));
+        if ($method !== 'POST' || !csrf_valid() || !Perm::isManager()) {
+            flash('kol', 'bad|Chỉ quản lý mới sửa được mẫu tin nhắn.');
+            redirect($back);
+        }
+        $t = trim(str_replace("\r\n", "\n", (string) ($_POST['text'] ?? '')));
+        Settings::set('kol_mau_tin', mb_substr($t, 0, 2000));
+        Records::log('update', 'tiktok_mau_thu', 0, 'Sửa tin nhắn tự gửi khi duyệt mẫu: ' . ($t === '' ? '(tắt)' : mb_substr($t, 0, 200)));
+        flash('kol', 'ok|' . ($t === '' ? 'Đã tắt tin nhắn tự động khi duyệt mẫu.' : 'Đã lưu mẫu tin nhắn tự gửi khi duyệt mẫu.'));
+        redirect($back);
     }
     $conv = (string) ($_POST['conv'] ?? '');
     $back = url('kol-koc', array_filter(['tab' => 'tin-nhan', 'c' => $conv]));
@@ -59,7 +71,20 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau'], tru
                 $ok = ($_POST['kq'] ?? '') === 'duyet';
                 TikTokCreators::review($shopId, $id, $ok, (string) ($_POST['ly_do'] ?? ''));
                 Records::log('update', 'tiktok_mau_thu', 0, ($ok ? 'Duyệt' : 'Từ chối') . ' yêu cầu mẫu thử ' . $id . (!$ok ? ' (' . (TikTokCreators::REJECT_REASONS[$_POST['ly_do']] ?? '') . ')' : ''));
-                flash('kol', 'ok|' . ($ok ? 'Đã duyệt mẫu thử, nhớ gửi hàng mẫu trên Seller Center.' : 'Đã từ chối yêu cầu mẫu thử.'));
+                $msg = $ok ? 'Đã duyệt mẫu thử, nhớ gửi hàng mẫu trên Seller Center.' : 'Đã từ chối yêu cầu mẫu thử.';
+                if ($ok) { // duyệt xong: tự nhắn cảm ơn + xin Zalo creator
+                    try {
+                        $who = TikTokCreators::sendThanks($shopId, $id);
+                        if ($who !== '') {
+                            Records::log('create', 'tiktok_tin_nhan', 0, 'Tự gửi tin cảm ơn (duyệt mẫu) cho @' . $who);
+                            $msg .= ' Đã tự nhắn tin cảm ơn cho @' . $who . '.';
+                        }
+                    } catch (Throwable $e) {
+                        error_log('KOL thanks ' . $id . ': ' . $e->getMessage());
+                        $msg .= ' Chưa gửi được tin cảm ơn: ' . ($e instanceof TikTokShopError ? TikTokAffiliate::friendly($e->getMessage(), 'inbox') : 'lỗi hệ thống') . '.';
+                    }
+                }
+                flash('kol', ($ok && str_contains($msg, 'Chưa gửi được') ? 'warn|' : 'ok|') . $msg);
                 $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'mau']));
                 break;
         }

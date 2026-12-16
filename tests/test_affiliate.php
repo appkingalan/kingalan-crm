@@ -68,6 +68,25 @@ $ok((int) TikTokCreators::conversation('CV1')['unread'] === 0, 'mark read');
 try { TikTokCreators::review('AF', 'SA1', false, ''); $ok(false, 'reject needs reason'); } catch (TikTokShopError $e) { $ok(true, 'reject needs reason'); }
 TikTokCreators::review('AF', 'SA1', true);
 $ok($db->query("SELECT status FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() === 'AWAITING_SHIPMENT', 'approve sample');
+// Duyệt xong tự nhắn cảm ơn + xin Zalo (1 lần / yêu cầu); creator chưa có hội thoại => tự mở hội thoại mới
+$ok(TikTokCreators::sendThanks('AF', 'SA1') === 'meo.review', 'thanks message sent after approval');
+$th = $db->query("SELECT content FROM tiktok_aff_msgs WHERE shop_id = 'AF' AND conv_id = 'CV1' AND content LIKE '%Zalo%'")->fetchColumn();
+$ok($th !== false && str_contains((string) $th, 'Chân thành cảm ơn') && (int) $db->query("SELECT thanks_at FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() > 0, 'thanks text stored + sample marked');
+$ok(TikTokCreators::sendThanks('AF', 'SA1') === '', 'thanks not sent twice');
+TikTokCreators::upsertCreator('tap.kol', ['open_id' => 'OPEN-TAP']);
+$ok(TikTokCreators::openConversation('AF', 'tap.kol') === 'CV9' && TikTokCreators::openConversation('AF', 'tap.kol') === 'CV9', 'new conversation opened with creator_id, then reused');
+$db->exec("DELETE FROM tiktok_aff_convs WHERE shop_id = 'AF' AND id = 'CV9'"); // trả lại như cũ cho các test sau
+Settings::set('kol_mau_tin', '');
+$db->exec("UPDATE tiktok_aff_samples SET thanks_at = 0 WHERE id = 'SA1'");
+$ok(TikTokCreators::sendThanks('AF', 'SA1') === '', 'empty template = auto message off');
+Settings::set('kol_mau_tin', TikTokCreators::THANKS_DEFAULT);
+$db->exec("UPDATE tiktok_aff_samples SET thanks_at = UNIX_TIMESTAMP() WHERE id = 'SA1'");
+// SĐT / email creator nhắn => lên danh sách
+$fc = TikTokCreators::findContacts('Zalo em nè: 090.123.4567, mail Linh.B@gmail.com, đơn 5760123456789012');
+$ok($fc['phone'] === '0901234567' && $fc['email'] === 'linh.b@gmail.com', 'phone + email found in text');
+$ok(TikTokCreators::findContacts('+84 912 345 678')['phone'] === '0912345678' && TikTokCreators::findContacts('mã đơn 57601234567890')['phone'] === '', 'phone +84 normalized, long order ids ignored');
+$db->exec("INSERT INTO tiktok_aff_msgs (shop_id, id, conv_id, idx, type, content, sender_id, from_creator, create_time) VALUES ('AF', 'MZ', 'CV1', 9, 'TEXT', '{\"content\":\"sdt zalo em 0987 654 321 nha shop\"}', 'IM-MEO', 1, UNIX_TIMESTAMP())");
+$ok(TikTokCreators::scanContacts() >= 1 && (TikTokCreators::profiles(['meo.review'])['meo.review']['phone'] ?? '') === '0987654321', 'creator phone saved from inbox');
 
 // Hàng gửi mẫu (ngày giờ + số lượng từ đơn mẫu TikTok) và Công việc mỗi ngày
 $sa2 = $db->query("SELECT * FROM tiktok_aff_samples WHERE id = 'SA2'")->fetch();
@@ -147,6 +166,8 @@ $html = $render(['p' => 'kol-koc', 'creator' => 'meo.review', 'tab' => 'don']);
 $ok(str_contains($html, 'AO3') && !str_contains($html, 'AO1') && str_contains($html, 'Thêm vào danh sách KOL'), 'creator detail filters orders');
 $f = TikTokAffiliate::friendly("TikTok Shop báo lỗi 16022020: Permission Denied. You are not allowed to operate this 'agency sample request' — App chưa được cấp quyền API này: vào partner...", 'samples');
 $ok(str_contains($f, 'Affiliate Center') && !str_contains($f, 'Finance Information'), 'agency-only sample review explained');
+$html = $render(['p' => 'kol-koc', 'tab' => 'mau']);
+$ok(str_contains($html, '0987 654 321') && str_contains($html, 'Tin nhắn tự gửi khi duyệt mẫu') && str_contains($html, 'Đã tự nhắn cảm ơn'), 'samples list shows phone, auto-message box');
 $html = $render(['p' => 'kol-koc', 'tab' => 'mau']);
 $ok(str_contains($html, 'Duyệt trên TikTok') && str_contains($html, 'Qua agency Agency ABC'), 'agency sample: TikTok link instead of buttons');
 try { TikTokCreators::review('AF', 'SA3', true); $ok(false, 'agency review refused'); } catch (TikTokShopError $e) { $ok(str_contains($e->getMessage(), '16022020'), 'agency review refused'); }
