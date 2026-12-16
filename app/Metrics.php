@@ -180,6 +180,53 @@ final class Metrics
         return $out;
     }
 
+    /**
+     * Phí sàn THỰC TẾ theo từng sàn trong N ngày gần nhất = (khách trả − tiền về ví) / khách trả.
+     * Gồm phí sàn, phí thanh toán, affiliate, vận chuyển... đúng từng đơn (số quyết toán thật / số sàn ước tính).
+     * Dùng cho các agent gợi ý giá thay cho mức ước tính cố định. Sàn chưa kết nối / chưa có đơn => không có trong kết quả.
+     */
+    public static function platformFees(int $days = 30): array
+    {
+        static $cache = [];
+        if (isset($cache[$days])) {
+            return $cache[$days];
+        }
+        $from = date('Y-m-d', strtotime('-' . ($days - 1) . ' day'));
+        $to = date('Y-m-d');
+        $out = [];
+        foreach (['tiktok' => ['TikTok Shop', 'TikTokShop', 'TikTokAds'], 'shopee' => ['Shopee', 'Shopee', 'ShopeeAds']] as $k => [$name, $shopCls, $adsCls]) {
+            try {
+                if ($k === 'shopee' && !Shopee::configured()) {
+                    continue;
+                }
+                if (!$shopCls::shops()) {
+                    continue;
+                }
+                $s = $adsCls::dashboard($from, $to)['shop'] ?? null;
+                if (!$s || (float) $s['rev'] <= 0) {
+                    continue;
+                }
+                $out[$k] = ['san' => $name, 'so_ngay' => $days, 'tu_ngay' => $from, 'den_ngay' => $to, 'don' => (int) $s['orders'],
+                    'khach_tra' => round((float) $s['rev']), 'tien_ve_vi' => round((float) $s['payout']), 'phi_san' => round((float) $s['fee']),
+                    'phi_san_pct' => round((float) $s['fee'] / (float) $s['rev'] * 100, 1)];
+            } catch (Throwable) {
+            }
+        }
+        return $cache[$days] = $out;
+    }
+
+    /** Câu mô tả phí sàn thực cho prompt agent; chưa có số thì nói rõ đang dùng mức ước tính. */
+    public static function platformFeeText(int $days = 30): string
+    {
+        $f = self::platformFees($days);
+        if (!$f) {
+            return 'phí sàn ước 20–37% (CRM chưa có số phí sàn thực, nói rõ đây là giả định)';
+        }
+        $parts = array_map(static fn ($r) => $r['san'] . ' ' . str_replace('.', ',', (string) $r['phi_san_pct']) . '%', $f);
+        return 'phí sàn THỰC TẾ ' . $days . ' ngày gần nhất trên CRM (khách trả − tiền về ví, gồm phí sàn, thanh toán, affiliate, vận chuyển): '
+            . implode(', ', $parts) . ' (tính theo đúng sàn đang bán; sàn chưa có số thì lấy mức của TikTok Shop)';
+    }
+
     /** Rút gọn kết quả dashboard của trang Quảng cáo thành số toàn shop + phần đã gán cho chiến dịch QC. */
     private static function pack(array $d): array
     {
