@@ -46,7 +46,7 @@ if ($real) {
     $brandTotal = array_sum($byBrand) ?: 1;
     $provinces = (int) Records::scalar("SELECT COUNT(DISTINCT province) FROM ka_customers WHERE kind IN ('Đại lý','Nhà phân phối') AND province IS NOT NULL");
 }
-$fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e6 ? num($v / 1e6) . ' Tr' : num($v));
+$fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e6 ? num($v / 1e6, fmod($v / 1e6, 1) ? 1 : 0) . ' Tr' : num($v));
 ?>
 <div class="dash">
     <?= hero('trending', 'Kinh doanh Offline', 'Nhà phân phối • Chuỗi siêu thị / bán lẻ • Đại lý', ['kd-team.jpg', 'kd-logo.jpg']) ?>

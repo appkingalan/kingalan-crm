@@ -76,6 +76,7 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 0 26px rgba(231, 182, 7
 .kpi-body em b.up { color: var(--ok); }
 .kpi-body em b.down { color: var(--bad); }
 .kpi-go { position: absolute; top: 12px; right: 10px; color: var(--muted); }
+.kpi:has(> .kpi-go) .kpi-body { padding-right: 16px; }
 
 /* Biểu đồ */
 .chart { width: 100%; height: auto; display: block; }
