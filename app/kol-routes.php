@@ -104,6 +104,7 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol
                         }
                     } catch (Throwable $e) {
                         error_log('KOL thanks ' . $id . ': ' . $e->getMessage());
+                        try { Settings::set('kol_thanks_err', date('d/m H:i') . ' ' . mb_substr($e->getMessage(), 0, 300)); } catch (Throwable) {}
                         $msg .= ' Chưa gửi được tin cảm ơn: ' . ($e instanceof TikTokShopError ? TikTokAffiliate::friendly($e->getMessage(), 'inbox') : 'lỗi hệ thống') . '.';
                     }
                 }
