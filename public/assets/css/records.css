@@ -224,3 +224,4 @@
 .db-acts { display: flex; gap: 5px; }
 .db-ib { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-soft); color: var(--gold-2); background: rgba(255, 255, 255, .03); }
 .db-ib:hover { border-color: var(--gold); }
+.pf-score { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(231, 182, 74, .06); text-decoration: none; color: inherit; }

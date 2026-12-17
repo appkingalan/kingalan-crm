@@ -91,6 +91,9 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
                 <?php endforeach; ?>
                 <?php if (!$kpis): ?><p class="muted">Chưa được giao KPI.</p><?php endif; ?>
             </div>
+            <?php if ($acc): try { $sc = Scorecard::week(Scorecard::monday(date('Y-m-d')), $un)[0] ?? null; } catch (Throwable) { $sc = null; } if ($sc): ?>
+                <a class="pf-score" href="<?= e(url('bang-diem')) ?>"><?= icon('trophy', 'ico sm gold') ?><span>Bảng điểm tuần này: <b class="gold"><?= num($sc['score']) ?> điểm</b><br><small class="muted"><?= num($sc['on_time']) ?> việc xong đúng hạn · <?= num($sc['late_done']) ?> xong trễ · <?= num($sc['overdue']) ?> đang trễ hạn · <?= num($sc['checkin']) ?> điểm danh<?= $sc['live_sec'] ? ' · ' . num($sc['live_sec'] / 3600, 1) . ' giờ live' : '' ?></small></span></a>
+            <?php endif; endif; ?>
         </section>
         <section class="panel">
             <?= ph('clock', 'Lịch sử hoạt động', Perm::isManager() ? '<a class="more" href="' . e(url('nhat-ky', ['u' => $un])) . '">Tất cả</a>' : '') ?>
