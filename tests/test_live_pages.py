@@ -26,4 +26,7 @@ ok('Mỹ Duyên Web' in h and 'Copy ca trống' in h,'calendar shows registered 
 h=get('?p=phong-live-api'); ok(h.startswith('{') and '"runs"' in h,'live api json')
 h=get('?p=phong-live&tab=bao-cao&moi=1'); ok('Tạo báo cáo phiên Live' in h and not bad(h),'manual report form')
 h=get('?p=studio-live'); ok(not bad(h),'studio page still ok')
+r,u=post('?p=phong-live-luu',{'op':'kpi','kpi':'1.500.000'},h); ok('1.500.000' in r,'set revenue target per hour')
+h=get('?p=phong-live&tab=bao-cao&from=2020-01-01&to='+date.today().isoformat()); ok(not bad(h),'report with target renders')
+h=get('?p=office'); ok(not bad(h),'office ok with live widget')
 print('FAIL' if FAILS else 'ALL OK'); sys.exit(1 if FAILS else 0)
