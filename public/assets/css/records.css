@@ -51,7 +51,7 @@
 .notif-row { display: flex; gap: 12px; align-items: center; padding: 12px 6px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .notif-row.unread strong { color: #fff; }
 .notif-row.unread::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
-.notif-row span { flex: 1; }
+.notif-row > span:not(.list-ico) { flex: 1; min-width: 0; }
 .notif-row small { display: block; color: var(--muted); }
 /* Chat thật */
 .room.hidden { display: none; }
