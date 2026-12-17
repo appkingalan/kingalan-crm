@@ -855,3 +855,4 @@ a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
 .ag-row.done { opacity: .6; }
 .ag-row em { font-style: normal; white-space: nowrap; }
 @media (max-width: 1100px) { .assign-wrap { grid-template-columns: 1fr; } }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

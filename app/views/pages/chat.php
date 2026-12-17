@@ -75,8 +75,9 @@ $depts = Records::options('departments');
         <section class="panel">
             <?= ph('bell', 'Thông báo của bạn', more_link('thong-bao')) ?>
             <ul class="list">
-                <?php foreach ($notifs as $n): ?>
-                    <li><?= icon($n['icon'] ?: 'bell') ?><a class="t" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><?= e($n['body']) ?><br><small class="muted"><?= e(Notify::ago($n['created_at'])) ?></small></a><?= $n['read_at'] ? '' : '<span class="pill red">Mới</span>' ?></li>
+                <?php $seenN = []; foreach ($notifs as $n) { $k = md5((string) $n['body']); if (isset($seenN[$k])) { $seenN[$k]['dup']++; continue; } $seenN[$k] = $n + ['dup' => 0]; } ?>
+                <?php foreach ($seenN as $n): ?>
+                    <li><?= icon($n['icon'] ?: 'bell') ?><a class="t" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><span class="clamp3"><?= e($n['body']) ?></span><?= $n['dup'] ? ' <small class="pill">×' . ($n['dup'] + 1) . '</small>' : '' ?><br><small class="muted"><?= e(Notify::ago($n['created_at'])) ?></small></a><?= $n['read_at'] ? '' : '<span class="pill red">Mới</span>' ?></li>
                 <?php endforeach; ?>
                 <?php if (!$notifs): ?><li class="muted">Chưa có thông báo.</li><?php endif; ?>
             </ul>
