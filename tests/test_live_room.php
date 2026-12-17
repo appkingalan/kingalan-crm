@@ -59,6 +59,9 @@ $agg = LiveRoom::byHost($runs);
 $ok(count($runs) === 2 && count($agg) === 2, 'runs + per-host summary');
 $g = array_values(array_filter($agg, static fn ($x) => $x['host_id'] === $ngoc))[0];
 $ok($g['sp_orders'] === 2 && abs($g['income'] - 300000) < 1, 'manual report income (3h × 100k)');
+$sum = LiveRoom::cron(strtotime('today 09:00'));
+$ok((bool) array_filter($sum, static fn ($m) => str_contains($m, 'Tổng kết live') && str_contains($m, 'Gia Ngọc Test')), 'morning summary of yesterday to managers');
+$ok(!array_filter(LiveRoom::cron(strtotime('today 09:30')), static fn ($m) => str_contains($m, 'Tổng kết live')), 'summary sent once');
 try { LiveRoom::saveManual(['host_id' => $ngoc, 'date' => date('Y-m-d', strtotime('+2 day')), 'from' => '20:00', 'to' => '22:00']); $ok(false, 'future manual rejected'); } catch (InvalidArgumentException) { $ok(true, 'future manual report rejected'); }
 
 // Quy định + vi phạm + xoá mềm
