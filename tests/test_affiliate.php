@@ -221,7 +221,19 @@ $ok(count(KocFinder::recent()) === 2 && Settings::get('kol_moi_sdt') === '090123
 $again = KocFinder::search(TikTokShop::shop('AF'), ['nganh' => 'dung', 'moi90' => true]);
 $ok($again['rows'][0]['invited_at'] > 0 && $again['rows'][0]['invited_by'] === 'tester', 'search marks invited creators');
 try { KocFinder::invite('AF', ['son.moi.ha'], ['BTT1'], 15, 30, '', '0901234567', '', false, false); $ok(false, 'quota error'); } catch (TikTokShopError $e) { $ok(str_contains(KocFinder::friendly($e->getMessage()), 'Hết lượt mời'), 'quota error explained'); }
+// Nhà sáng tạo TikTok gợi ý (mời hàng loạt), chỉ giữ ngành mỹ phẩm / làm đẹp
+$rc = KocFinder::recommend(TikTokShop::shop('AF'), '', 'OVERALL', true);
+$ok($rc['product_id'] === 'BTT1' && array_column($rc['rows'], 'username') === ['goi.y.da', 'goi.y.son', 'bong.koc'] && $rc['total'] === 4 && $rc['next'] === 'r2' && $rc['key'] === 'RK1', 'recommended creators for cotton pad, beauty only');
+$gd = $rc['rows'][0];
+$ok($gd['reason'] === 'Follower hay mua sản phẩm tẩy trang' && $gd['female'] === 82 && $gd['units'] === 1800 && (int) $gd['avg_video_views'] === 7600 && $gd['open_id'] === 'OPEN-GYD' && $rc['rows'][2]['invited_at'] > 0, 'recommended creator details saved');
+$ok(count(KocFinder::recommend(TikTokShop::shop('AF'), 'BTT1', 'CONTENT', false)['rows']) === 4, 'beauty filter can be turned off');
+$ok(array_column(KocFinder::recommend(TikTokShop::shop('AF'), 'BTT1', 'OVERALL', true, 'RK1', 'r2')['rows'], 'username') === ['goi.y.p2'], 'recommendation page 2 uses recommend_key');
+$qt = KocFinder::quota(TikTokShop::shop('AF'));
+$ok($qt && $qt['left'] === 180 && $qt['sum'] === 300, 'outreach quota');
 $html = $render(['p' => 'kol-koc', 'tab' => 'tim']);
+$ok(str_contains($html, 'Nhà sáng tạo TikTok gợi ý') && str_contains($html, '@goi.y.da') && !str_contains($html, '@goi.y.bep') && !str_contains($html, 'name="u[]" value="bong.koc"')
+    && str_contains($html, 'Chọn tất cả 2 để mời') && str_contains($html, 'còn <b>180</b>') && str_contains($html, 'ẩn 1 creator'), 'suggested tab: beauty only, invited hidden, select all, quota');
+$html = $render(['p' => 'kol-koc', 'tab' => 'tim', 'che' => 'loc']);
 $ok(str_contains($html, 'Tìm KOC &amp; mời') && str_contains($html, '@bong.koc') && str_contains($html, 'Đúng ngành: Chăm sóc da mặt') && str_contains($html, 'Gửi lời mời cho creator đã chọn')
     && str_contains($html, 'Đã mời') && str_contains($html, 'Trang sau') && str_contains($html, 'Lời mời đã gửi từ CRM'), 'find tab renders results + invite form');
 $db->exec("DELETE FROM tiktok_products WHERE shop_id = 'AF'");

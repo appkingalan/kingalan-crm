@@ -183,6 +183,22 @@ switch ($path) {
             ['id' => '601450', 'parent_id' => '0', 'local_name' => 'Làm đẹp & Chăm sóc cá nhân', 'is_leaf' => false],
             ['id' => '848648', 'parent_id' => '601450', 'local_name' => 'Chăm sóc da mặt', 'is_leaf' => false],
             ['id' => '999001', 'parent_id' => '848648', 'local_name' => 'Bông tẩy trang', 'is_leaf' => true]]]);
+    case '/affiliate_seller/202612/target_collaborations/recommended_creators/query': // nhà sáng tạo TikTok gợi ý
+        if (!in_array($q['page_size'] ?? '', ['20', '50', '100'], true) || ($body['products'][0]['product_id'] ?? '') === '') { $out([], 36009004, 'page_size / products required'); }
+        $p2 = ($q['page_token'] ?? '') === 'r2';
+        if ($p2 && ($body['recommend_key'] ?? '') !== 'RK1') { $out([], 36009004, 'recommend_key required'); }
+        $cat = static fn (string $id, string $n) => ['id' => $id, 'name' => $n];
+        $out(['creators' => $p2 ? [['username' => 'goi.y.p2', 'nickname' => 'Trang 2', 'creator_open_id' => 'OPEN-GP2', 'follower_count' => 9000, 'categories' => [$cat('601450', 'Làm đẹp & Chăm sóc cá nhân')]]] : [
+            ['username' => 'goi.y.da', 'nickname' => 'Da Đẹp Mỗi Ngày', 'creator_open_id' => 'OPEN-GYD', 'follower_count' => 32000, 'gmv' => $m('42000000'), 'units_sold' => 1800,
+                'avatar' => ['url' => 'http://127.0.0.1:8092/img/av4.png'], 'categories' => [$cat('601450', 'Làm đẹp & Chăm sóc cá nhân')], 'creator_profile' => ['creator_level' => 3, 'video_play_cnt_30d_med' => 7600],
+                'recommend_reason' => 'Follower hay mua sản phẩm tẩy trang', 'video' => ['url' => 'https://www.tiktok.com/@goi.y.da/video/1', 'cover' => ''],
+                'top_follower_demographics' => ['age_ranges' => ['AGE_RANGE_18_24'], 'major_gender' => ['gender' => 'FEMALE', 'percentage' => 8200]]],
+            ['username' => 'goi.y.son', 'nickname' => 'Son Xinh', 'creator_open_id' => 'OPEN-GYS', 'follower_count' => 15000, 'categories' => [$cat('700001', 'Mỹ phẩm trang điểm')]],
+            ['username' => 'goi.y.bep', 'nickname' => 'Bếp Nhà', 'creator_open_id' => 'OPEN-GYB', 'follower_count' => 50000, 'categories' => [$cat('600100', 'Đồ gia dụng')]],
+            ['username' => 'bong.koc', 'nickname' => 'Bông KOC', 'creator_open_id' => 'OPEN-BONG', 'follower_count' => 45000, 'categories' => [$cat('601450', 'Làm đẹp')]],
+        ], 'next_page_token' => $p2 ? '' : 'r2', 'recommend_key' => 'RK1']);
+    case '/affiliate_seller/202607/creator_outreach/quota':
+        $out(['data' => ['shop_id' => 'AF', 'quota_type' => 'period quota', 'quota_sum' => '300', 'quota_use' => '120', 'unlimited' => false, 'reached_max_follower_cnt' => '1000000', 'end_time' => (string) (time() + 3 * 86400)]]);
     case '/affiliate_seller/202508/target_collaborations':
         $ids = $body['creator_user_open_ids'] ?? [];
         if (($body['name'] ?? '') === '' || (int) ($body['end_time'] ?? 0) <= time() || !$ids || count($ids) > 50) { $out([], 36009004, 'bad target collaboration'); }
