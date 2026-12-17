@@ -140,7 +140,7 @@ $_GET = ['p' => 'hoa-hong'];
 $info = ['tables' => [['cols' => ['KOL/KOC'], 'rows' => [['Booking X']], 'links' => [], 'empty' => '']], 'period' => ['key' => '90', 'label' => '90 ngày']];
 ob_start(); (static function () use ($info) { $user = []; include __DIR__ . '/../app/views/pages/hoa-hong.php'; })(); $html = (string) ob_get_clean();
 $ok(str_contains($html, 'Creator đang hợp tác') && str_contains($html, '@beauty.linh') && str_contains($html, '15,5%') && str_contains($html, '57.200 đ')
-    && str_contains($html, 'Đang bán') && str_contains($html, 'Booking X') && !str_contains($html, 'Chưa đọc được dữ liệu'), 'page hoa-hong shows collab list + bookings');
+    && str_contains($html, 'Đang bán') && str_contains($html, 'Gửi thêm mẫu SP khác') && str_contains($html, 'Booking X') && !str_contains($html, 'Chưa đọc được dữ liệu'), 'page hoa-hong shows collab list + bookings + next action');
 
 // Trang ?p=kol-koc hiển thị số thật (render view trực tiếp, trong hàm riêng để không đè biến của test)
 $render = static function (array $get): string {

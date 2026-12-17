@@ -55,6 +55,19 @@ $rateTxt = static function (array $r): string {
     }
     return $t;
 };
+// Gợi ý việc nên làm với từng creator, suy từ số thật của dòng (tình trạng, doanh số, đơn, mẫu, nội dung, đơn gần nhất)
+$todo = static function (array $r): string {
+    $idle = (int) $r['last_at'] ? (int) ((time() - (int) $r['last_at']) / 86400) : null;
+    return match (true) {
+        $r['state'] === 'ban' && (float) $r['orders'] >= 10 => 'gold|Giữ chân: đề xuất hợp tác riêng / tăng % hoa hồng',
+        $r['state'] === 'ban' => 'ok|Gửi thêm mẫu SP khác để mở rộng',
+        $r['state'] === 'cham' => 'warn|Nhắn hỏi thăm, gửi mẫu mới' . ($idle !== null ? ' (' . $idle . ' ngày chưa có đơn)' : ''),
+        $r['state'] === 'mau' && (float) $r['contents'] <= 0 => 'warn|Nhắc đăng video / live với mẫu đã nhận',
+        $r['state'] === 'mau' => 'info|Chờ ra đơn từ nội dung đã đăng',
+        $r['state'] === 'ngung' && (float) $r['gmv'] > 0 => 'bad|Mời bán lại (từng có doanh số)',
+        default => 'info|Theo dõi',
+    };
+};
 $s = $ok ? $res['sum'] : [];
 $btns = '<div class="hero-btns">'
     . '<a class="btn-gold" href="' . e(url('kol-koc')) . '">' . icon('users', 'ico sm') . 'MCN/KOL/KOC & Affiliate</a>'
@@ -112,7 +125,7 @@ $btns = '<div class="hero-btns">'
                         . $th('Đã quyết toán', 'paid', 'num', 'Hoa hồng TikTok đã thực trả cho creator')
                         . $th('Doanh số', 'gmv', 'num', 'Doanh số creator bán được cho shop (không tính đơn hoàn)') . $th('Đơn', 'orders', 'num') . $th('SP bán', 'qty', 'num')
                         . $th('Video/Live', 'contents', 'num') . $th('Hợp tác từ', 'since', '', 'Đơn affiliate hoặc mẫu thử đã duyệt sớm nhất') . $th('Bao lâu', 'days', 'num') . $th('Đơn gần nhất', 'last') ?>
-                    <th>Tình trạng</th></tr></thead>
+                    <th>Tình trạng</th><th>Nên làm</th></tr></thead>
                 <tbody>
                 <?php foreach ($res['rows'] as $i => $r): $u = (string) $r['creator']; $pf = $r['profile']; $go = url('kol-koc', ['creator' => $u] + ($ky !== '30' && $ky !== 'all' ? ['ky' => $ky] : [])); ?>
                     <tr data-href="<?= e($go) ?>">
@@ -132,9 +145,10 @@ $btns = '<div class="hero-btns">'
                         <td class="num" style="white-space:nowrap"><?= ($r['since_floor'] ? '≥ ' : '') . e(TikTokAffiliate::duration((int) $r['days'])) ?></td>
                         <td style="white-space:nowrap"><?= (int) $r['last_at'] ? e(date('d/m H:i', (int) $r['last_at'])) : '—' ?></td>
                         <td><?= cell_html($stateTag[$r['state']]) ?></td>
+                        <td style="min-width:180px;font-size:12.5px"><?= cell_html($todo($r)) ?></td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$res['rows']): ?><tr><td colspan="14" class="muted" style="text-align:center;padding:18px"><?= $st['orders_at'] ? 'Không có creator nào khớp điều kiện lọc trong kỳ này.' : 'Chưa có dữ liệu affiliate từ TikTok.' ?></td></tr><?php endif; ?>
+                <?php if (!$res['rows']): ?><tr><td colspan="15" class="muted" style="text-align:center;padding:18px"><?= $st['orders_at'] ? 'Không có creator nào khớp điều kiện lọc trong kỳ này.' : 'Chưa có dữ liệu affiliate từ TikTok.' ?></td></tr><?php endif; ?>
                 </tbody>
             </table></div>
             <?= $pager($res['total']) ?>
