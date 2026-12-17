@@ -90,6 +90,10 @@ Settings::set('kol_mau_tin', '');
 $db->exec("UPDATE tiktok_aff_samples SET thanks_at = 0 WHERE id = 'SA1'");
 $ok(TikTokCreators::sendThanks('AF', 'SA1') === '', 'empty template = auto message off');
 Settings::set('kol_mau_tin', TikTokCreators::THANKS_DEFAULT);
+// Duyệt trên TikTok Seller Center (không qua CRM) => lượt đồng bộ tự nhắn cảm ơn
+$db->exec("UPDATE tiktok_aff_samples SET thanks_at = 0, approved_at = UNIX_TIMESTAMP() WHERE id = 'SA1'");
+$ok(TikTokCreators::autoThanks('AF', time() + 60) === 1 && (int) $db->query("SELECT thanks_at FROM tiktok_aff_samples WHERE id = 'SA1'")->fetchColumn() > 1, 'approved on TikTok: thanks sent by sync');
+$ok(TikTokCreators::autoThanks('AF', time() + 60) === 0, 'auto thanks only once');
 $db->exec("UPDATE tiktok_aff_samples SET thanks_at = UNIX_TIMESTAMP() WHERE id = 'SA1'");
 // SĐT / email creator nhắn => lên danh sách
 $fc = TikTokCreators::findContacts('Zalo em nè: 090.123.4567, mail Linh.B@gmail.com, đơn 5760123456789012');
