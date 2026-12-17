@@ -1,0 +1,46 @@
+/* Trung tâm bảo mật (app/views/pages/bao-mat.php) + thanh cảnh báo trên mọi trang */
+.sec-banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 77, 94, .14); border: 1px solid rgba(255, 77, 94, .5); color: #ffb3bb; font-weight: 600; }
+.sec-banner a { color: #fff; text-decoration: underline; }
+.sec .inl { display: inline-flex; gap: 6px; align-items: center; margin: 2px 4px 2px 0; }
+.sec-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.sec-kpi { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; }
+.sec-kpi b { font-size: 26px; color: var(--gold-2); }
+.sec-kpi.ok b { color: var(--ok); }
+.sec-kpi.bad { border-color: rgba(255, 77, 94, .55); }
+.sec-kpi.bad b { color: var(--bad); }
+.sec-kpi.warn b { color: #f5a524; }
+.sec-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+.sec-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 0; }
+.sec-row p { margin: 4px 0 0; }
+.sec-row h3 { margin: 0; }
+.sec-alert { border-color: rgba(255, 77, 94, .55); box-shadow: 0 0 0 1px rgba(255, 77, 94, .2) inset; }
+.sec-act { white-space: nowrap; }
+.sec-act select, .sec .inl input, .sec-open input, .sec-filter input, .sec-filter select { background: rgba(255, 255, 255, .05); border: 1px solid var(--line-soft); color: inherit; border-radius: 8px; padding: 5px 8px; min-width: 0; }
+.sec-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.sec-form .wide { grid-column: 1 / -1; }
+.sec-form label { display: flex; flex-direction: column; gap: 4px; }
+.sec-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.sec-card { border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: rgba(255, 255, 255, .02); }
+.sec-card.risky { border-color: rgba(245, 165, 36, .5); }
+.sec-card header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sec-card dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 0; font-size: 14px; }
+.sec-card dt { color: var(--muted); }
+.sec-card dd { margin: 0; overflow-wrap: anywhere; }
+.sec-card footer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sec-risk { margin: 0; padding-left: 18px; color: #f5a524; font-size: 13px; }
+.sec-open { display: flex; gap: 6px; flex: 1 1 100%; }
+.sec-open input { flex: 1; }
+.sec-reveal { border-color: var(--gold-2); }
+.sec-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.sec-fields label { display: flex; flex-direction: column; gap: 4px; }
+.sec-fields .wide { grid-column: 1 / -1; }
+.sec-copy { display: flex; gap: 6px; }
+.sec-copy input, .sec-fields textarea { flex: 1; font-family: ui-monospace, monospace; font-size: 15px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line-soft); color: inherit; border-radius: 8px; padding: 7px 10px; }
+.sec-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sec-hot td { background: rgba(255, 77, 94, .07); }
+.sec .mono { font-family: ui-monospace, monospace; font-size: 13px; }
+/* Trang chờ xác nhận thiết bị */
+.dw-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-right: 6px; animation: dw 1.2s ease-in-out infinite; }
+@keyframes dw { 50% { opacity: .25; } }
+.dw-key { margin: 14px 0; }
+.dw-key summary { cursor: pointer; color: var(--muted); }

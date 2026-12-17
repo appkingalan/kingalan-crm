@@ -17,7 +17,7 @@ if ($page === 'login') {
     if (Auth::check()) {
         redirect(url());
     }
-    $error = null;
+    $error = flash('login');
     if ($method === 'POST') {
         if (!csrf_valid()) {
             $error = 'Phiên đăng nhập đã hết hạn, vui lòng thử lại.';
@@ -25,6 +25,10 @@ if ($page === 'login') {
             $error = 'Bạn nhập sai quá nhiều lần. Thử lại sau ' . ceil(Auth::lockedFor() / 60) . ' phút.';
         } elseif (Auth::attempt((string) ($_POST['username'] ?? ''), (string) ($_POST['password'] ?? ''))) {
             redirect(url());
+        } elseif (Auth::$device === 'pending') {
+            redirect(url('cho-xac-nhan'));
+        } elseif (Auth::$device === 'blocked') {
+            $error = 'Thiết bị này đã bị quản trị chặn đăng nhập. Liên hệ quản trị nếu đây là máy của bạn.';
         } else {
             $error = Auth::lockedFor() > 0
                 ? 'Bạn nhập sai quá nhiều lần. Thử lại sau 5 phút.'
@@ -64,6 +68,7 @@ if ($page === 'setup') {
         } else {
             Users::create($old['username'], $old['name'], (string) $_POST['password']);
             $row = Users::find($old['username']);
+            Security::trustCurrent($row['username'], 'Máy tạo tài khoản quản trị đầu tiên');
             Auth::loginAs($row['username'], $row['name'], $row['role']);
             redirect(url());
         }
@@ -84,11 +89,50 @@ if ($page === 'kich-hoat') {
             $error = $msg;
         } else {
             Users::acceptInvite((int) $invited['id'], (string) $_POST['password']);
+            Security::trustCurrent($invited['username'], 'Máy kích hoạt tài khoản qua link mời của quản trị');
             Auth::loginAs($invited['username'], $invited['name'], $invited['role']);
             redirect(url());
         }
     }
     echo view('activate', ['invited' => $invited, 'token' => $token, 'error' => $error]);
+    exit;
+}
+
+// ---- Đúng mật khẩu nhưng máy lạ: chờ quản trị cho phép (Trung tâm bảo mật) ----
+if ($page === 'cho-xac-nhan') {
+    if (Auth::check()) {
+        redirect(url());
+    }
+    if (isset($_GET['poll'])) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['st' => Security::pollPending()]);
+        exit;
+    }
+    $pend = Security::pending();
+    $error = null;
+    if ($pend && $method === 'POST' && ($_POST['op'] ?? '') === 'khoa') {
+        if (!csrf_valid()) {
+            $error = 'Phiên làm việc đã hết hạn, vui lòng thử lại.';
+        } elseif (Auth::lockedFor() > 0) {
+            $error = 'Nhập sai quá nhiều lần. Thử lại sau ' . ceil(Auth::lockedFor() / 60) . ' phút.';
+        } elseif (Security::selfApprove((string) ($_POST['key'] ?? ''))) {
+            Security::pollPending();
+            redirect(url());
+        } else {
+            Auth::registerFail();
+            $error = 'Khoá dự phòng không đúng, hoặc tài khoản này không phải quản trị.';
+        }
+    }
+    if (!$pend) {
+        flash('login', 'Yêu cầu xác nhận thiết bị đã hết hạn hoặc đã bị từ chối. Đăng nhập lại.');
+        redirect(url('login'));
+    }
+    $st = Security::pollPending();
+    if ($st === 'ok') {
+        redirect(url());
+    }
+    echo view('device-wait', ['pend' => $pend, 'error' => $error, 'blocked' => $st === 'chan']);
     exit;
 }
 
@@ -105,6 +149,13 @@ if (!Auth::check()) {
 
 // ---- Trang trong hệ thống ----
 $user = Auth::user();
+if (!Security::enforce($user)) { // thiết bị đã bị quản trị chặn / xoá => đăng xuất ngay
+    Auth::logout();
+    session_start();
+    session_regenerate_id(true);
+    flash('login', 'Thiết bị này đã bị quản trị chặn hoặc gỡ quyền đăng nhập. Đăng nhập lại để gửi yêu cầu xác nhận.');
+    redirect(url('login'));
+}
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
 AutoSync::afterResponse(); // TikTok Shop + QC tự cập nhật nền mỗi 10 phút khi có người dùng CRM
 
@@ -638,6 +689,9 @@ require APP_PATH . '/kol-routes.php';
 
 // ---- Phòng Live: bắt đầu / kết thúc phiên, lịch, báo cáo, vi phạm ----
 require APP_PATH . '/live-routes.php';
+
+// Trung tâm bảo mật: thiết bị đăng nhập, kho tài khoản sàn (mã hoá), cảnh báo
+require APP_PATH . '/security-routes.php';
 
 // ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
 require APP_PATH . '/cs-routes.php';

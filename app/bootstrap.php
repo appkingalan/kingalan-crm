@@ -59,6 +59,7 @@ require APP_PATH . '/CostRules.php';
 require APP_PATH . '/ProductImages.php';
 require APP_PATH . '/Avatar.php';
 require APP_PATH . '/Launches.php';
+require APP_PATH . '/Security.php';
 
 load_env(BASE_PATH . '/.env');
 

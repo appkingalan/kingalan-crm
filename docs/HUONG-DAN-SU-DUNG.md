@@ -28,6 +28,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
 - [Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)](#khu-thu-gian)
 - [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)](#cai-dat)
+- [Trung tâm bảo mật (thiết bị đăng nhập, kho tài khoản sàn & live, cảnh báo)](#bao-mat)
 
 <a id="chung"></a>
 
@@ -718,3 +719,37 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Không dùng mật khẩu chung. Quản trị không xem được mật khẩu của nhân viên.
 
 **Mở nhanh:** `/?p=tai-khoan` (Tài khoản & phân quyền) · `/?p=nhat-ky` (Nhật ký hoạt động) · `/?p=thung-rac` (Thùng rác) · `/?p=ka-ket-noi` (Kết nối dữ liệu)
+
+<a id="bao-mat"></a>
+
+## Trung tâm bảo mật (thiết bị đăng nhập, kho tài khoản sàn & live, cảnh báo)
+
+**Ai dùng:** Quản trị (CEO); nhân viên xem thiết bị của mình và tài khoản được giao
+
+**Dùng để:** Chặn máy lạ đăng nhập CRM (phải được quản trị cho phép), giữ mật khẩu tài khoản TikTok Shop, kênh TikTok live, Shopee, Facebook, email... ở dạng mã hoá, biết ai đã xem, và gom mọi cảnh báo bảo mật về một chỗ.
+
+### Các bước
+
+1. Máy lạ đăng nhập: dù đúng mật khẩu, người đó thấy trang "Máy này chưa được xác nhận". Quản trị nhận thông báo ngay và thanh đỏ trên mọi trang. Vào Trung tâm bảo mật › Thiết bị đăng nhập, bấm "Cho phép" (người đó tự vào văn phòng) hoặc "Chặn".
+2. Mất máy / nghỉ việc: ở Thiết bị đăng nhập bấm "Chặn" hoặc "Gỡ" máy đó, nó bị đăng xuất ngay. Nhân viên tự "Đăng xuất máy này" được với máy cũ của mình.
+3. Kho tài khoản sàn & live: bấm "+ Thêm tài khoản", chọn nền tảng, tên kênh, tên đăng nhập, mật khẩu, cách xác minh 2 bước, người phụ trách, ngày đổi mật khẩu và ngày kiểm tra thiết bị trên sàn. Bấm Lưu.
+4. Xem mật khẩu: nhập lại mật khẩu CRM của mình rồi bấm "Xem". Mật khẩu hiện 30 giây, có nút Chép, rồi tự ẩn.
+5. Nhân viên được giao tài khoản: bấm "Xin quyền xem" (ghi lý do). Quản trị duyệt 15 phút / 1 giờ / 4 giờ ở tab Kho tài khoản; trong thời gian đó nhân viên nhập mật khẩu CRM để xem.
+6. Đổi mật khẩu trên sàn xong: bấm "Sửa / đổi MK", nhập mật khẩu mới. Vào sàn xoá thiết bị lạ xong: bấm "Đã kiểm tra hôm nay".
+7. Nhận email / thông báo lạ từ sàn (đăng nhập mới, đổi mật khẩu, kênh tự live): tab Cảnh báo › "Ghi cảnh báo nhận từ sàn". Xử lý xong bấm "Đã xử lý" và ghi đã làm gì.
+
+### Hệ thống tự làm
+
+- Báo quản trị ngay khi: máy lạ đăng nhập CRM, máy bị chặn cố vào lại, một tài khoản bị nhập sai mật khẩu 5 lần trong 15 phút, có người xem mật khẩu trong kho, có người xin quyền xem.
+- Phiên live TikTok của tài khoản đã liên kết shop mà không có ai bấm Bắt đầu trong Phòng Live và không có ca đăng ký: báo động "Live ngoài lịch" (kiểm tra 10 phút / lần; TikTok chỉ trả số liệu sau khi phiên kết thúc).
+- Tài khoản trong kho chưa bật 2 bước, mật khẩu dùng quá 90 ngày, hoặc hơn 30 ngày chưa kiểm tra thiết bị trên sàn: hiện cảnh báo vàng trên thẻ.
+- Mọi thao tác (thêm, sửa, xem mật khẩu, cho phép / chặn máy) ghi vào Nhật ký hoạt động.
+
+### Lưu ý
+
+- CRM KHÔNG chặn được người đăng nhập thẳng vào TikTok / Shopee. Phải bật xác minh 2 bước, xoá thiết bị lạ và đổi mật khẩu trên chính sàn (checklist ở tab Tổng quan).
+- Mật khẩu mã hoá AES-256-GCM; khoá nằm ở VAULT_KEY trong .env hoặc storage/vault.key trên server, không có trong GitHub. Sao lưu tệp khoá cùng CSDL; mất khoá thì phải lưu lại mật khẩu.
+- Quản trị không còn máy nào đã xác nhận: ở trang chờ xác nhận mở "Tôi là quản trị…" và nhập khoá dự phòng (SECURITY_RECOVERY_KEY, nếu không có thì DB_PASSWORD trong .env).
+- Phiên đang đăng nhập sẵn lúc bật tính năng được giữ nguyên (máy đó tự được cho phép).
+
+**Mở nhanh:** `/?p=bao-mat` (Trung tâm bảo mật) · `/?p=bao-mat&tab=thiet-bi` (Thiết bị đăng nhập) · `/?p=bao-mat&tab=kho` (Kho tài khoản) · `/?p=bao-mat&tab=canh-bao` (Cảnh báo)

@@ -23,6 +23,14 @@ try {
 foreach (AutoSync::run(540, true) as $line) {
     printf("[%s] %s\n", date('Y-m-d H:i'), $line);
 }
+// Trung tâm bảo mật: phiên live TikTok ngoài lịch Phòng Live => báo động quản trị
+try {
+    if ($line = Security::cronLives()) {
+        printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Bảo mật lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 // AI AGENT KA: báo cáo sáng cho CEO (8:00) + quét đối thủ hằng ngày
 try {
     if ($line = Agents::dailyCron()) {

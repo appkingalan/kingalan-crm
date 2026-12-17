@@ -157,6 +157,12 @@ return [
                 ['label' => 'Đổi mật khẩu', 'page' => 'doi-mat-khau'],
                 ['label' => 'Hướng dẫn sử dụng', 'page' => 'huong-dan'],
             ]],
+            ['page' => 'bao-mat', 'label' => 'Trung tâm bảo mật', 'icon' => 'shield', 'sub' => [
+                ['label' => 'Tổng quan bảo mật', 'page' => 'bao-mat'],
+                ['label' => 'Thiết bị đăng nhập', 'page' => 'bao-mat', 'q' => ['tab' => 'thiet-bi']],
+                ['label' => 'Kho tài khoản sàn & live', 'page' => 'bao-mat', 'q' => ['tab' => 'kho']],
+                ['label' => 'Cảnh báo', 'page' => 'bao-mat', 'q' => ['tab' => 'canh-bao']],
+            ]],
             ['page' => 'khu-thu-gian', 'label' => 'Khu thư giãn', 'icon' => 'gamepad', 'sub' => [
                 ['label' => 'KA Game Center', 'page' => 'khu-thu-gian'],
                 ['label' => 'Bảng xếp hạng phòng ban', 'page' => 'khu-thu-gian', 'q' => ['bxh' => 'phong-ban']],

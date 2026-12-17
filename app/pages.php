@@ -76,6 +76,10 @@ return [
         'title' => 'Cài đặt hệ thống', 'icon' => 'settings',
         'desc'  => 'Tài khoản, phân quyền, phòng ban, thương hiệu và kết nối.',
     ],
+    'bao-mat' => [
+        'title' => 'Trung tâm bảo mật', 'icon' => 'shield',
+        'desc'  => 'Xác nhận máy lạ đăng nhập, kho mật khẩu tài khoản sàn và kênh live (mã hoá), cảnh báo bảo mật.',
+    ],
     'bao-cao' => [
         'title' => 'Báo cáo', 'icon' => 'chart',
         'desc'  => 'Báo cáo nhanh doanh thu, chi phí, KPI và vận hành.',
