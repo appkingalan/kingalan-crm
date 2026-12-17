@@ -239,13 +239,16 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách.
-2. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
-3. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
-4. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
-5. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
-6. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).
-7. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
+1. Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách. Dự án ra mắt / bán một sản phẩm: chọn "Sản phẩm của dự án", giá combo, đối tác / KOL.
+2. Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.
+3. Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.
+4. Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.
+5. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
+6. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
+7. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
+8. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
+9. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).
+10. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
 
 ### Hệ thống tự làm
 
@@ -256,6 +259,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Lưu ý
 
 - Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.
+- Bài toán giá trên trang dự án chỉ quản lý / CEO thấy (có giá vốn); phí sàn lấy theo số liệu TikTok Shop 30 ngày, chỉ để ước tính.
 
 **Mở nhanh:** `/?p=du-an` (Dự án) · `/?p=cong-viec` (Công việc) · `/?p=lich-lam-viec` (Lịch làm việc) · `/?p=ql&e=work_reports` (Báo cáo công việc)
 

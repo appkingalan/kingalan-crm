@@ -41,7 +41,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -162,6 +162,9 @@ switch ($page) {
                 . (($f = flash('rec')) ? view('records/_flash', ['flash' => $f]) : '')
                 . view('partials/idea-quick', ['old' => $old, 'pickPb' => (string) ($old['playbook'] ?? '')]) . '</div>');
         }
+        if ($e === 'projects' && $id && empty($_GET['sua'])) { // xem dự án = không gian dự án (dễ đọc, tick việc); sửa thông tin = ?sua=1
+            redirect(url('du-an', ['id' => $id]));
+        }
         if ($id || isset($_GET['new'])) {
             $row = $id ? Records::find($e, $id) : null;
             if ($id && !$row) {
@@ -213,11 +216,14 @@ switch ($page) {
         if ($err) {
             flash('rec', 'bad|' . $err);
             $_SESSION['_old_input'] = $_POST;
-            redirect($row ? url('ql', ['e' => $e, 'id' => $id]) : url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
+            redirect($row ? url('ql', ['e' => $e, 'id' => $id, 'sua' => 1]) : url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
         }
         flash('rec', 'ok|Đã lưu ' . $def['one'] . '.');
         if ($e === 'ideas' && !$row) {
             redirect(url('y-tuong', ['id' => $newId]));
+        }
+        if ($e === 'projects' && ($_POST['after'] ?? '') === '') {
+            redirect(url('du-an', ['id' => $newId]));
         }
         if (($_POST['after'] ?? '') === 'new') {
             redirect(url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
@@ -330,6 +336,23 @@ switch ($page) {
             Records::addComment($e, $id, $body);
         }
         redirect(safe_back(strtok((string) ($_POST['back'] ?? ''), '#') ?: null, url('ql', ['e' => $e, 'id' => $id])) . '#binh-luan');
+
+    // ------------------------------------------------------------ Trang dự án: tick việc xong / mở lại
+    case 'du-an-viec':
+        $def = Records::def('tasks');
+        $row = $id ? Records::find('tasks', $id) : null;
+        $to = (string) ($_POST['status'] ?? '');
+        if (!$row || $method !== 'POST' || !Perm::canEdit($def, $row) || !in_array($to, $def['fields']['status']['options'], true)) {
+            deny($shared, 'Bạn chỉ tick được việc mình được giao, mình tạo, hoặc khi là quản lý.');
+        }
+        if ($row['status'] !== $to) {
+            $prog = $to === 'Hoàn thành' ? 100 : ($row['status'] === 'Hoàn thành' ? 0 : (float) $row['progress']);
+            Records::pdo()->prepare('UPDATE ka_tasks SET status = ?, progress = ? WHERE id = ?')->execute([$to, $prog, $id]);
+            Hooks::after('tasks', $id, $row, Records::find('tasks', $id));
+            Records::log('sua', 'tasks', $id, 'Sửa công việc "' . $row['title'] . '": Trạng thái ' . $row['status'] . ' → ' . $to);
+            flash('rec', 'ok|' . ($to === 'Hoàn thành' ? 'Đã xong: ' : 'Mở lại: ') . $row['title']);
+        }
+        redirect(safe_back($_POST['back'] ?? null, url('du-an', ['id' => (int) $row['project_id']])));
 
     case 'ql-duyet':
         $def = Records::def('approvals');

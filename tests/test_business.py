@@ -260,6 +260,24 @@ j=lapi({'action':'invite','to':'hoang','item':'sen'}); ok(not j.get('ok'),'canno
 j=lapi({'action':'state'}); ok(j['balance']==b0+5+3+3+20 and len(j['state']['log'])>=8 and j['state']['done'].get('tea'),'lounge coins + activity log '+str(j['balance']-b0))
 h=get('?p=khu-thu-gian'); ok('Đắc Nhân Tâm' in h and 'Hồng may mắn' in h,'lounge state embedded in page after reload')
 h=get('?p=studio-live'); ok('Studio Live KA' in h and 'Lịch ca mỗi ngày' in h and '23:00' in h and 'Ghi phiên live' in h,'studio live page: shifts, sale night, log button')
+# Dự án ra mắt CEO giao (Bông Sợi Mịn, Bông Xơ Tre): tạo một lần, trang danh sách thẻ + không gian dự án, tick việc
+h=get('?p=du-an'); ok('Ra mắt Bông Tẩy Trang Sợi Mịn 120 miếng trên TMĐT' in h and 'Ra mắt Bông Tẩy Trang Xơ Tre trên TMĐT' in h and 'pj-card' in h,'launch projects seeded and shown as cards')
+sm=re.search(r'p=du-an&amp;id=(\d+)"[^>]*>\s*<div class="pj-cover[^"]*"><img[^>]+>[^<]*<span[^>]*>[^<]*</span></div>\s*<div class="pj-body">\s*<b class="pj-name">Ra mắt Bông Tẩy Trang Sợi Mịn',h)
+ok(bool(sm),'project card links to workspace')
+smid=sm.group(1) if sm else '0'
+h=get('?p=du-an&id='+smid); ok('1. Chuẩn bị' in h and '5. Tổng kết' in h and 'Ngọc Matcha' in h and 'Huangan' in h and 'Bài toán giá' in h and '99.000đ' in h and 'Kịch bản live ra mắt' in h and 'pj-gallery' in h and not bad(h),'workspace: phases, KOL live, price math, docs, gallery')
+ok(h.count('class="pj-check"')>=20,'tasks can be ticked')
+tk=re.search(r'name="id" value="(\d+)"><input type="hidden" name="back"[^>]*>\s*<button class="pj-check" name="status" value="Hoàn thành"',h)
+r,u=post('?p=du-an-viec',{'id':tk.group(1),'status':'Hoàn thành','back':'?p=du-an&id='+smid},h); ok('Đã xong:' in r and 'li class="done' in r,'tick task done from workspace')
+ok(re.search(r'1/24</b>',r) is not None,'1/24 tasks done counter')
+r,u=post('?p=du-an-viec',{'id':tk.group(1),'status':'Cần làm','back':'?p=du-an&id='+smid},r); ok('Mở lại:' in r,'reopen task')
+h=get('?p=du-an'); xt=re.search(r'p=du-an&amp;id=(\d+)"(?:(?!pj-card).)*?Ra mắt Bông Tẩy Trang Xơ Tre',h,re.S)
+h=get('?p=du-an&id='+(xt.group(1) if xt else '0')); ok('Kịch bản video affiliate' in h and 'KÉO KHÔNG RÁCH' in h and '89.000đ' in h and 'Kịch bản live chính' in h,'bamboo project: strategy, live + affiliate scripts')
+h=get('?p=ql&e=projects&id='+smid); ok('Việc theo giai đoạn' in h,'record link opens workspace')
+h=get('?p=ql&e=projects&id='+smid+'&sua=1'); ok('name="combo_price"' in h and 'name="partners"' in h,'edit form has launch fields')
+h=get('?p=ql&e=products&q=QPBSM120'); ok('Bông Tẩy Trang Sợi Mịn' in h,'launch product created')
+h=get('?p=ql&e=kols'); ok(h.count('Ngọc Matcha')==1,'KOL partner created once')
+h=get('?p=du-an&loc=tat-ca&q='+urllib.parse.quote('Xơ Tre')); ok(h.count('class="pj-card')==1 and 'Ra mắt Bông Tẩy Trang Xơ Tre' in h,'project search')
 for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','ql&e=game_rewards','ql&e=game_redemptions','ql&e=tournaments','ql&e=recruitments','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports','studio-live','ql&e=live_sessions','ql&e=live_sessions&new=1','ka-ai&agent=team-live','ka-ai&muc=viec','ka-ai&muc=doi-media','ka-ai&muc=chat','ka-ai&muc=lich-su','ka-ai&muc=ket-luan','ka-ai&agent=kich-ban']:
     try:
         h=get('?p='+p); b=bad(h)

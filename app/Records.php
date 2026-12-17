@@ -44,6 +44,7 @@ final class Records
             } catch (Throwable) {
             }
             self::staffAccounts($pdo);
+            Launches::seed($pdo); // dự án ra mắt CEO giao (một lần, có cờ trong ka_settings)
         }
         return $pdo;
     }
