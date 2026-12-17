@@ -13,6 +13,14 @@ final class KocFinder
     private const SEARCH = '/affiliate_seller/202608/marketplace_creators/search';
     private const CREATE = '/affiliate_seller/202508/target_collaborations';
     private const PRODUCT = '/product/202309/products/%s';
+    /** Nhà sáng tạo TikTok gợi ý cho kế hoạch hợp tác riêng (giống "Nhà sáng tạo được đề xuất" trên Seller Center) — quyền Read Creator Marketplace */
+    private const RECOMMEND = '/affiliate_seller/202612/target_collaborations/recommended_creators/query';
+    private const QUOTA = '/affiliate_seller/202607/creator_outreach/quota';
+    public const STRATEGY = ['OVERALL' => 'Phù hợp tổng thể', 'CONTENT' => 'Nội dung giống sản phẩm', 'FOLLOWER_ORDER' => 'Follower hay mua sản phẩm này',
+        'FOLLOWER_BROWSE' => 'Follower hay xem sản phẩm này', 'PURCHASE_GROUP' => 'Cùng nhóm khách mua'];
+    /** Ngành của creator được coi là mỹ phẩm / làm đẹp (so với tên ngành TikTok trả về). */
+    private const BEAUTY_WORDS = ['làm đẹp', 'mỹ phẩm', 'chăm sóc da', 'chăm sóc cá nhân', 'trang điểm', 'skincare', 'skin care', 'beauty', 'makeup', 'make up',
+        'personal care', 'cosmetic', 'chăm sóc tóc', 'nước hoa', 'fragrance', 'tẩy trang', 'dưỡng da'];
     /** Từ khoá nhận ra sản phẩm bông tẩy trang trong tên sản phẩm TikTok. */
     private const NICHE_WORDS = ['bông tẩy trang', 'bong tay trang', 'cotton pad', 'bông trang điểm'];
     public const FOLLOWER_MIN = ['' => 'Follower: tất cả', '1000' => 'Từ 1K follower', '5000' => 'Từ 5K', '10000' => 'Từ 10K', '50000' => 'Từ 50K', '100000' => 'Từ 100K'];
@@ -152,6 +160,86 @@ final class KocFinder
             $rows[] = $u;
         }
         return ['rows' => self::decorate($rows), 'next' => (string) ($res['next_page_token'] ?? ''), 'key' => (string) ($res['search_key'] ?? $sk), 'niche' => $niche];
+    }
+
+    /**
+     * Nhà sáng tạo TikTok gợi ý cho sản phẩm $productId (mặc định: bông tẩy trang). $beautyOnly: chỉ giữ creator có ngành mỹ phẩm / làm đẹp.
+     * Trang sau: $rk (recommend_key) + $tk (next_page_token), giữ nguyên sản phẩm + cách gợi ý. Mỗi trang 100 creator.
+     * @return array{rows:list<array>, next:string, key:string, niche:array, total:int, product:string}
+     */
+    public static function recommend(array $shop, string $productId, string $strategy, bool $beautyOnly, string $rk = '', string $tk = ''): array
+    {
+        $niche = self::niche($shop);
+        $productId = preg_replace('/\D/', '', $productId) ?: (string) ($niche['product_id'] ?? '');
+        if ($productId === '') {
+            throw new TikTokShopError('Chưa chọn sản phẩm để TikTok gợi ý creator.');
+        }
+        $body = ['matching_strategy' => isset(self::STRATEGY[$strategy]) ? $strategy : 'OVERALL', 'products' => [['product_id' => $productId]]];
+        if ($rk !== '') {
+            $body['recommend_key'] = $rk;
+        }
+        $res = TikTokShop::shopCall($shop, 'POST', self::RECOMMEND, ['page_size' => 100] + ($tk !== '' ? ['page_token' => $tk] : []), $body);
+        $all = $res['creators'] ?? [];
+        $extra = [];
+        foreach ($all as $c) {
+            $u = mb_strtolower(ltrim((string) ($c['username'] ?? ''), '@'));
+            if ($u === '') {
+                continue;
+            }
+            $cats = array_values(array_filter(array_map(static fn ($x) => trim((string) ($x['name'] ?? '')), $c['categories'] ?? [])));
+            if ($beautyOnly && !self::isBeauty($c['categories'] ?? [], (string) ($niche['parent'] ?? ''))) {
+                continue;
+            }
+            $pr = $c['creator_profile'] ?? [];
+            if (isset($pr['video_play_cnt_30d_med'])) {
+                $c['avg_ec_video_view_count'] = $pr['video_play_cnt_30d_med'];
+            }
+            TikTokCreators::saveMarket($u, $c);
+            $g = $c['top_follower_demographics']['major_gender'] ?? [];
+            $extra[$u] = ['reason' => (string) ($c['recommend_reason'] ?? ''), 'cats' => $cats, 'units' => isset($c['units_sold']) ? (int) $c['units_sold'] : null,
+                'video_url' => (string) ($c['video']['url'] ?? ''), 'video_cover' => (string) ($c['video']['cover'] ?? ''),
+                'female' => ($g['gender'] ?? '') === 'FEMALE' && isset($g['percentage']) ? (int) round((int) $g['percentage'] / 100) : null,
+                'ages' => implode(', ', array_map(static fn ($a) => str_replace(['AGE_RANGE_', '_AND_ABOVE', '_'], ['', '+', '-'], (string) $a), $c['top_follower_demographics']['age_ranges'] ?? []))];
+        }
+        $rows = self::decorate(array_keys($extra));
+        foreach ($rows as &$r) {
+            $r += $extra[$r['username']] ?? [];
+        }
+        unset($r);
+        $title = (string) (self::q('SELECT MIN(title) t FROM tiktok_products WHERE product_id = ?', [$productId])[0]['t'] ?? '');
+        return ['rows' => $rows, 'next' => (string) ($res['next_page_token'] ?? ''), 'key' => (string) ($res['recommend_key'] ?? $rk), 'niche' => $niche,
+            'total' => count($all), 'product' => $title !== '' ? $title : $productId, 'product_id' => $productId];
+    }
+
+    /** Creator thuộc ngành mỹ phẩm / làm đẹp: có ngành trùng ngành cấp 1 của bông tẩy trang hoặc tên ngành chứa từ khoá làm đẹp. */
+    public static function isBeauty(array $cats, string $parentId = ''): bool
+    {
+        foreach ($cats as $c) {
+            $id = (string) ($c['id'] ?? '');
+            $n = mb_strtolower((string) ($c['name'] ?? ''));
+            if (($parentId !== '' && $id === $parentId) || array_filter(self::BEAUTY_WORDS, static fn ($w) => str_contains($n, $w))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lượt mời creator còn lại trong kỳ (TikTok giới hạn theo hạng GMV của shop). null nếu TikTok không trả. */
+    public static function quota(array $shop): ?array
+    {
+        try {
+            $d = TikTokShop::shopCall($shop, 'GET', self::QUOTA);
+        } catch (TikTokShopError $e) {
+            error_log('KOC quota: ' . $e->getMessage());
+            return null;
+        }
+        $d = $d['data'] ?? $d;
+        if (!isset($d['quota_sum']) && empty($d['unlimited'])) {
+            return null;
+        }
+        return ['unlimited' => !empty($d['unlimited']), 'sum' => (int) ($d['quota_sum'] ?? 0), 'used' => (int) ($d['quota_use'] ?? 0),
+            'left' => max(0, (int) ($d['quota_sum'] ?? 0) - (int) ($d['quota_use'] ?? 0)), 'end' => (int) ($d['end_time'] ?? 0),
+            'max_followers' => (int) ($d['reached_max_follower_cnt'] ?? 0)];
     }
 
     /** Hồ sơ đã lưu + đã mời chưa (khi nào, ai mời) + đã bán cho shop chưa. */

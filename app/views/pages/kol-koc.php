@@ -762,20 +762,52 @@ $btns = '<div class="hero-btns">'
             $shopRow = null;
             foreach ($shops as $s0) { if ($shopRow === null || (string) $s0['shop_id'] === (string) ($_GET['shop'] ?? '')) { $shopRow = $s0; } }
             $sk = (string) ($_GET['sk'] ?? ''); $tk = (string) ($_GET['tk'] ?? ''); $fpage = max(1, (int) ($_GET['tr'] ?? 1));
-            $fr = null; $ferr = '';
+            // Chế độ: "goi-y" = nhà sáng tạo TikTok gợi ý cho sản phẩm (mặc định, mời hàng loạt) · "loc" = tự tìm theo bộ lọc
+            $che = ($_GET['che'] ?? '') === 'loc' ? 'loc' : 'goi-y';
+            $gy = ['sp' => preg_replace('/\D/', '', (string) ($_GET['sp'] ?? '')), 'cach' => array_key_exists($_GET['cach'] ?? '', KocFinder::STRATEGY) ? (string) $_GET['cach'] : 'OVERALL',
+                'dep' => isset($_GET['gy']) ? !empty($_GET['dep']) : true, 'an' => isset($_GET['gy']) ? !empty($_GET['an']) : true];
+            $fr = null; $ferr = ''; $quota = null;
             if ($shopRow) {
-                try { $fr = KocFinder::search(TikTokShop::freshShop((string) $shopRow['shop_id']), $tf, $sk, $tk); }
+                try {
+                    $fshop = TikTokShop::freshShop((string) $shopRow['shop_id']);
+                    $fr = $che === 'goi-y' ? KocFinder::recommend($fshop, $gy['sp'], $gy['cach'], $gy['dep'], $sk, $tk) : KocFinder::search($fshop, $tf, $sk, $tk);
+                    $quota = KocFinder::quota($fshop);
+                    if ($che === 'goi-y' && $gy['an']) { // ẩn creator đã mời / đã bán cho shop
+                        $fr['hidden'] = count($fr['rows']);
+                        $fr['rows'] = array_values(array_filter($fr['rows'], static fn ($r) => !$r['invited_at'] && !$r['shop_orders']));
+                        $fr['hidden'] -= count($fr['rows']);
+                    }
+                }
                 catch (TikTokShopError $e) { $ferr = KocFinder::friendly($e->getMessage()); }
                 catch (Throwable $e) { error_log('KOC tim: ' . $e->getMessage()); $ferr = 'Lỗi hệ thống khi tìm creator, thử lại sau.'; }
             }
             $niche = $fr['niche'] ?? (json_decode((string) Settings::get('kol_tim_nganh', ''), true) ?: []);
             $flink = static fn (array $set = []) => url('kol-koc', array_filter($set + ['tab' => 'tim', 'nganh' => $tf['nganh'] === 'rong' ? 'rong' : '', 'q' => $q, 'fmin' => $tf['fmin'], 'fmax' => $tf['fmax'],
-                'view' => $tf['view'], 'loai' => $tf['loai'], 'loc' => '1', 'moi90' => $tf['moi90'] ? '1' : '', 'nhanh' => $tf['nhanh'] ? '1' : ''], static fn ($v) => $v !== '' && $v !== null));
+                'view' => $tf['view'], 'loai' => $tf['loai'], 'loc' => '1', 'moi90' => $tf['moi90'] ? '1' : '', 'nhanh' => $tf['nhanh'] ? '1' : '', 'che' => 'loc'], static fn ($v) => $v !== '' && $v !== null));
+            if ($che === 'goi-y') {
+                $flink = static fn (array $set = []) => url('kol-koc', array_filter($set + ['tab' => 'tim', 'gy' => '1', 'sp' => $fr['product_id'] ?? $gy['sp'], 'cach' => $gy['cach'],
+                    'dep' => $gy['dep'] ? '1' : '', 'an' => $gy['an'] ? '1' : ''], static fn ($v) => $v !== '' && $v !== null));
+            }
             $prods = array_values(array_filter(KocFinder::products(), static fn ($p) => $shopRow && (string) $p['shop_id'] === (string) $shopRow['shop_id']));
             $dv = KocFinder::defaults(); $recent = KocFinder::recent(20);
             ?>
+            <nav class="tabs">
+                <a class="<?= $che === 'goi-y' ? 'on' : '' ?>" href="<?= e(url('kol-koc', ['tab' => 'tim'])) ?>">Nhà sáng tạo TikTok gợi ý</a>
+                <a class="<?= $che === 'loc' ? 'on' : '' ?>" href="<?= e(url('kol-koc', ['tab' => 'tim', 'che' => 'loc'])) ?>">Tự tìm theo bộ lọc</a>
+            </nav>
+            <?php if ($che === 'goi-y'): ?>
             <form class="panel rec-filter" method="get" action="/" style="flex-wrap:wrap">
-                <input type="hidden" name="p" value="kol-koc"><input type="hidden" name="tab" value="tim"><input type="hidden" name="loc" value="1">
+                <input type="hidden" name="p" value="kol-koc"><input type="hidden" name="tab" value="tim"><input type="hidden" name="gy" value="1">
+                <?php if (count($shops) > 1): ?><select name="shop" aria-label="Shop"><?php foreach ($shops as $s0): ?><option value="<?= e($s0['shop_id']) ?>" <?= $shopRow && $s0['shop_id'] === $shopRow['shop_id'] ? 'selected' : '' ?>><?= e($s0['shop_name']) ?></option><?php endforeach; ?></select><?php endif; ?>
+                <select name="sp" aria-label="Sản phẩm" style="max-width:340px"><?php $selSp = $fr['product_id'] ?? $gy['sp']; foreach ($prods as $p0): ?><option value="<?= e($p0['product_id']) ?>" <?= (string) $p0['product_id'] === (string) $selSp ? 'selected' : '' ?>>Gợi ý cho: <?= e(mb_strimwidth((string) $p0['title'], 0, 60, '…')) ?></option><?php endforeach; ?></select>
+                <select name="cach" aria-label="Cách gợi ý"><?php foreach (KocFinder::STRATEGY as $k => $l): ?><option value="<?= e($k) ?>" <?= $gy['cach'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+                <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="dep" value="1" <?= $gy['dep'] ? 'checked' : '' ?>> Chỉ ngành mỹ phẩm, làm đẹp</label>
+                <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="an" value="1" <?= $gy['an'] ? 'checked' : '' ?>> Ẩn creator đã mời / đã bán cho shop</label>
+                <button class="btn-gold sm" type="submit">Xem gợi ý</button>
+            </form>
+            <?php else: ?>
+            <form class="panel rec-filter" method="get" action="/" style="flex-wrap:wrap">
+                <input type="hidden" name="p" value="kol-koc"><input type="hidden" name="tab" value="tim"><input type="hidden" name="loc" value="1"><input type="hidden" name="che" value="loc">
                 <?php if (count($shops) > 1): ?><select name="shop" aria-label="Shop"><?php foreach ($shops as $s0): ?><option value="<?= e($s0['shop_id']) ?>" <?= $shopRow && $s0['shop_id'] === $shopRow['shop_id'] ? 'selected' : '' ?>><?= e($s0['shop_name']) ?></option><?php endforeach; ?></select><?php endif; ?>
                 <select name="nganh" aria-label="Ngành hàng">
                     <option value="dung">Đúng ngành: <?= e(($niche['child_name'] ?? '') !== '' ? $niche['child_name'] : 'bông tẩy trang') ?></option>
@@ -789,6 +821,7 @@ $btns = '<div class="hero-btns">'
                 <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="nhanh" value="1" <?= $tf['nhanh'] ? 'checked' : '' ?>> Đang tăng trưởng nhanh</label>
                 <button class="btn-gold sm" type="submit">Tìm creator</button>
             </form>
+            <?php endif; ?>
             <?php if (!$shopRow): ?>
                 <section class="panel"><p style="margin:0">Chưa kết nối TikTok Shop nên chưa tìm được creator.</p></section>
             <?php elseif ($ferr !== ''): ?>
@@ -797,8 +830,14 @@ $btns = '<div class="hero-btns">'
                 <form method="post" action="<?= e(url('kol-moi')) ?>" id="koc-moi"><?= csrf_field() ?>
                     <input type="hidden" name="shop" value="<?= e($shopRow['shop_id']) ?>"><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '') ?>">
                     <section class="panel">
+                        <?php if ($che === 'goi-y'): ?>
+                        <?= ph('users', 'Nhà sáng tạo TikTok gợi ý cho "' . mb_strimwidth((string) $fr['product'], 0, 50, '…') . '"', data_tag(true), 'trang ' . $fpage . ' · ' . num(count($rows)) . ' creator') ?>
+                        <p class="muted" style="margin:0 0 8px;font-size:13px">Danh sách TikTok đề xuất cho sản phẩm này (giống mục nhà sáng tạo gợi ý trên Seller Center), xếp theo mức phù hợp. TikTok trả <?= num($fr['total']) ?> creator ở trang này<?= $gy['dep'] ? ', CRM chỉ giữ creator ngành mỹ phẩm / làm đẹp' : '' ?><?= !empty($fr['hidden']) ? ', ẩn ' . num($fr['hidden']) . ' creator đã mời hoặc đã bán cho shop' : '' ?>.
+                            <?php if ($rows): ?><button type="button" class="btn-ghost sm" onclick="document.querySelectorAll('#koc-moi input[name=&quot;u[]&quot;]').forEach(function(c){if(!c.disabled){c.checked=true}});kocCount();document.getElementById('koc-n').scrollIntoView({behavior:'smooth',block:'center'})">Chọn tất cả <?= num(count($rows)) ?> để mời</button><?php endif; ?></p>
+                        <?php else: ?>
                         <?= ph('users', 'KOC ' . ($tf['nganh'] === 'rong' ? 'cả ngành ' . ($niche['parent_name'] ?? '') : 'đúng ngành ' . ($niche['child_name'] ?? 'bông tẩy trang')) . ' trên Creator Marketplace', data_tag(true), 'trang ' . $fpage . ' · ' . num(count($rows)) . ' creator') ?>
                         <p class="muted" style="margin:0 0 8px;font-size:13px">Ngành lấy từ sản phẩm "<?= e(mb_strimwidth((string) ($niche['product'] ?? ''), 0, 60, '…')) ?>" của shop<?= ($niche['parent_name'] ?? '') !== '' ? ' (' . e($niche['parent_name'] . (($niche['child_name'] ?? '') !== '' ? ' › ' . $niche['child_name'] : '')) . ')' : '' ?>. Số liệu 30 ngày gần nhất của TikTok, GMV là doanh số creator bán cho mọi shop.</p>
+                        <?php endif; ?>
                         <div class="tbl-wrap"><table class="tbl">
                             <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" onclick="document.querySelectorAll('#koc-moi input[name=&quot;u[]&quot;]').forEach(function(c){if(!c.disabled){c.checked=this.checked}},this);kocCount()"></th><th>Creator</th><th class="num">Follower</th><th class="num">GMV 30 ngày</th><th class="num">GMV video / live</th><th class="num">View TB video</th><th class="num">Đã bán</th><th>Ghi chú</th><th>Với shop</th></tr></thead>
                             <tbody>
@@ -811,28 +850,29 @@ $btns = '<div class="hero-btns">'
                                     <td class="num"><?= isset($r['gmv30']) && $r['gmv30'] !== null ? money_short((float) $r['gmv30']) : '—' ?></td>
                                     <td class="num"><?= isset($r['video_gmv']) && $r['video_gmv'] !== null ? money_short((float) $r['video_gmv']) : '—' ?> / <?= isset($r['live_gmv']) && $r['live_gmv'] !== null ? money_short((float) $r['live_gmv']) : '—' ?></td>
                                     <td class="num"><?= isset($r['avg_video_views']) && $r['avg_video_views'] !== null ? num((int) $r['avg_video_views']) : '—' ?></td>
-                                    <td class="num"><?= e(($r['units_range'] ?? '') !== '' ? $r['units_range'] : '—') ?></td>
-                                    <td><?= ($r['tags'] ?? '') !== '' ? '<span class="pill gold">' . e($r['tags']) . '</span> ' : '' ?><?= ($r['mcn'] ?? '') !== '' ? '<small class="muted">MCN ' . e($r['mcn']) . '</small>' : '' ?></td>
+                                    <td class="num"><?= isset($r['units']) && $r['units'] !== null ? num((int) $r['units']) : e(($r['units_range'] ?? '') !== '' ? $r['units_range'] : '—') ?></td>
+                                    <td><?= ($r['reason'] ?? '') !== '' ? '<small style="display:block">' . e($r['reason']) . '</small>' : '' ?><?= !empty($r['cats']) ? '<small class="muted" style="display:block">Ngành: ' . e(implode(', ', array_slice($r['cats'], 0, 3))) . '</small>' : '' ?><?= isset($r['female']) && $r['female'] !== null ? '<small class="muted" style="display:block">Follower nữ ' . (int) $r['female'] . '%' . (($r['ages'] ?? '') !== '' ? ' · tuổi ' . e($r['ages']) : '') . '</small>' : '' ?><?= ($r['video_url'] ?? '') !== '' ? '<a class="more" target="_blank" rel="noopener" style="font-size:12px" href="' . e($r['video_url']) . '">Xem video nổi bật</a> ' : '' ?><?= ($r['tags'] ?? '') !== '' ? '<span class="pill gold">' . e($r['tags']) . '</span> ' : '' ?><?= ($r['mcn'] ?? '') !== '' ? '<small class="muted">MCN ' . e($r['mcn']) . '</small>' : '' ?></td>
                                     <td><?= $r['shop_orders'] ? cell_html('ok|Đã bán ' . num($r['shop_orders']) . ' đơn') : '' ?><?= $r['invited_at'] ? '<small class="muted" style="display:block">Đã mời ' . e(date('d/m', $r['invited_at'])) . ($r['invited_by'] !== '' ? ' (' . e($r['invited_by']) . ')' : '') . '</small>' : '' ?><?= !$r['shop_orders'] && !$r['invited_at'] ? '<small class="muted">Chưa hợp tác</small>' : '' ?></td>
                                 </tr>
                             <?php endforeach; ?>
-                            <?php if (!$rows): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px">Không có creator khớp điều kiện. Thử "Mở rộng: cả ngành", bỏ bớt điều kiện follower / view, hoặc bỏ "Chưa mời trong 90 ngày".</td></tr><?php endif; ?>
+                            <?php if (!$rows): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px"><?= $che === 'goi-y' ? 'Trang này không còn creator phù hợp. Bấm "Trang sau", đổi cách gợi ý / sản phẩm, hoặc bỏ tích "Chỉ ngành mỹ phẩm, làm đẹp".' : 'Không có creator khớp điều kiện. Thử "Mở rộng: cả ngành", bỏ bớt điều kiện follower / view, hoặc bỏ "Chưa mời trong 90 ngày".' ?></td></tr><?php endif; ?>
                             </tbody>
                         </table></div>
                         <nav class="rec-pager">
                             <?php if ($fpage > 1): ?><a href="<?= e($flink()) ?>">« Trang đầu</a><?php endif; ?>
-                            <?php if ($fr['next'] !== '' && $rows): ?><a href="<?= e($flink(['sk' => $fr['key'], 'tk' => $fr['next'], 'tr' => $fpage + 1])) ?>">Trang sau ›</a><?php endif; ?>
+                            <?php if ($fr['next'] !== '' && ($rows || $che === 'goi-y')): ?><a href="<?= e($flink(['sk' => $fr['key'], 'tk' => $fr['next'], 'tr' => $fpage + 1])) ?>">Trang sau ›</a><?php endif; ?>
                         </nav>
                     </section>
                     <section class="panel">
                         <?= ph('send', 'Mời làm affiliate (gửi thẳng lên TikTok Shop)', '<span class="pill gold" id="koc-n">Đã chọn 0 creator</span>') ?>
+                        <?php if ($quota): ?><p style="margin:0 0 6px;font-size:13px"><?= $quota['unlimited'] ? 'Lượt mời creator: <b>không giới hạn</b>' : 'Lượt mời creator còn <b>' . num($quota['left']) . '</b> / ' . num($quota['sum']) . ($quota['end'] ? ' (đến ' . e(date('d/m', $quota['end'])) . ')' : '') ?><?= $quota['max_followers'] ? ' · mời được creator tới ' . num($quota['max_followers']) . ' follower' : '' ?></p><?php endif; ?>
                         <p class="muted" style="margin:0 0 10px;font-size:13px">Tạo "kế hoạch hợp tác riêng" trên TikTok Shop: creator nhận lời mời trong hộp thư TikTok, đồng ý là được thêm sản phẩm vào giỏ với % hoa hồng này. Tối đa 50 creator mỗi kế hoạch (chọn nhiều hơn CRM tự tách).</p>
                         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
                             <div>
                                 <b>Sản phẩm mời bán</b>
                                 <div style="max-height:220px;overflow:auto;border:1px solid var(--line-soft);border-radius:10px;padding:8px;margin-top:6px">
                                     <?php foreach ($prods as $p0): ?>
-                                        <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13px"><input type="checkbox" name="sp[]" value="<?= e($p0['product_id']) ?>" <?= $p0['niche'] ? 'checked' : '' ?>>
+                                        <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:13px"><input type="checkbox" name="sp[]" value="<?= e($p0['product_id']) ?>" <?= $p0['niche'] || (string) $p0['product_id'] === (string) ($fr['product_id'] ?? '') ? 'checked' : '' ?>>
                                             <span><?= e(mb_strimwidth((string) $p0['title'], 0, 80, '…')) ?><br><small class="muted"><?= $p0['pmin'] !== null ? vnd((float) $p0['pmin']) : '' ?><?= $p0['open_rate'] !== null ? ' · HH công khai ' . num($p0['open_rate'], 1) . '%' : '' ?> · tồn <?= num((int) $p0['stock']) ?></small></span></label>
                                     <?php endforeach; ?>
                                     <?php if (!$prods): ?><p class="muted" style="margin:0">Chưa có sản phẩm TikTok đang bán đã đồng bộ.</p><?php endif; ?>
