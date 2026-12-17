@@ -144,7 +144,10 @@ return [
         'for' => 'Mọi người dùng (nhân viên thấy việc của mình và việc chung)',
         'what' => 'Tạo dự án, giao việc có hạn chót, theo dõi tiến độ, lên lịch họp.',
         'steps' => [
-            'Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách.',
+            'Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách. Dự án ra mắt / bán một sản phẩm: chọn "Sản phẩm của dự án", giá combo, đối tác / KOL.',
+            'Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.',
+            'Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.',
+            'Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.',
             'Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).',
             'Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.',
             'Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.',
@@ -157,7 +160,7 @@ return [
             'Việc đổi trạng thái → người giao việc được báo; % tiến độ dự án tự tính từ các việc.',
             'Gửi báo cáo công việc → người nhận (hoặc CEO / quản trị) có thông báo; người nhận cập nhật trạng thái → người gửi được báo.',
         ],
-        'note' => ['Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.'],
+        'note' => ['Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.', 'Bài toán giá trên trang dự án chỉ quản lý / CEO thấy (có giá vốn); phí sàn lấy theo số liệu TikTok Shop 30 ngày, chỉ để ước tính.'],
         'links' => [['Dự án', 'du-an', []], ['Công việc', 'cong-viec', []], ['Lịch làm việc', 'lich-lam-viec', []], ['Báo cáo công việc', 'ql', ['e' => 'work_reports']]],
     ],
     'kinh-doanh' => [
