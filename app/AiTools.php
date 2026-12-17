@@ -25,7 +25,7 @@ final class AiTools
             ],
             [
                 'name' => 'doanh_thu_live',
-                'description' => 'Doanh thu bán qua LIVE trên TikTok Shop trong khoảng ngày: (1) từng phiên LIVE của tài khoản chính thức/marketing của shop (GMV, đơn, người xem, theo tài khoản; kênh chính = GMV lớn nhất), (2) GMV Max LIVE (chi QC, doanh thu TikTok báo, ROI), (3) Phòng Live CRM: ai đang live, theo từng người live (giờ, đơn, doanh thu/giờ, thu nhập), (4) KOL/KOC bán qua LIVE vs video vs thẻ sản phẩm (affiliate), cùng tổng doanh thu và tiền về ví của cả shop để so tỷ trọng. Dùng cho mọi câu hỏi về doanh thu live, phiên live, kênh live.',
+                'description' => 'Doanh thu bán qua LIVE trên TikTok Shop trong khoảng ngày: (1) từng phiên LIVE của tài khoản chính thức/marketing của shop (GMV, đơn, người xem, theo tài khoản; kênh chính = GMV lớn nhất), (2) GMV Max LIVE (chi QC, doanh thu TikTok báo, ROI), (3) Phòng Live CRM: ai đang live, theo từng người live (giờ, đơn, doanh thu/giờ, thu nhập), vi phạm + tiền phạt, số ca đã đăng ký, khung giờ ca, (4) KOL/KOC bán qua LIVE vs video vs thẻ sản phẩm (affiliate), cùng tổng doanh thu và tiền về ví của cả shop để so tỷ trọng. Dùng cho mọi câu hỏi về doanh thu live, phiên live, kênh live.',
                 'inputSchema' => ['type' => 'object', 'properties' => ['tu_ngay' => $date, 'den_ngay' => $date], 'required' => ['tu_ngay', 'den_ngay']],
             ],
             [
@@ -323,6 +323,10 @@ final class AiTools
                 'dang_live' => array_map(static fn ($r) => ['nguoi_live' => $hosts[(int) $r['host_id']]['name'] ?? '?', 'tu' => date('H:i d/m', (int) $r['started_at']), 'kenh' => LiveRoom::channelName((string) $r['channel'])], LiveRoom::active()),
                 'theo_nguoi_live' => array_map(static fn ($x) => ['nguoi_live' => $hosts[$x['host_id']]['name'] ?? '?', 'so_phien' => $x['n'], 'gio_live' => round($x['sec'] / 3600, 1),
                     'don' => $x['orders'], 'doanh_thu' => self::money($x['rev']), 'doanh_thu_moi_gio' => self::money($x['per_hour']), 'thu_nhap' => self::money($x['income'])], LiveRoom::byHost($runs)),
+                'vi_pham' => array_map(static fn ($v) => ['nguoi_live' => $hosts[(int) $v['host_id']]['name'] ?? '?', 'so_lan' => $v['n'], 'tien_phat' => self::money($v['sum'])],
+                    array_map(static fn ($k, $v) => $v + ['host_id' => $k], array_keys($f = LiveRoom::fines($from, $to)), $f)),
+                'ca_da_dang_ky' => (int) (Records::query('SELECT COUNT(*) c FROM ka_live_shifts WHERE live_date BETWEEN ? AND ?', [$from, $to])[0]['c'] ?? 0),
+                'khung_gio_ca' => array_map(static fn ($x) => LiveRoom::slotLabel($x[0], $x[1]), LiveRoom::slots()),
                 'ghi_chu' => 'Đơn phiên = mọi đơn của shop đặt trong giờ live (sàn không đánh dấu đơn đến từ live).',
             ];
         } catch (Throwable) {

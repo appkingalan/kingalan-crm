@@ -8,7 +8,7 @@ def ok(c,m):
     if not c: FAILS.append(m)
 cj.clear(); h=get('?p=login'); post('?p=login',{'username':'hoang','password':'matkhau123'},h)
 for t in ['hoat-dong','lich','bao-cao','vi-pham','nguoi-live']:
-    h=get('?p=phong-live&tab='+t); ok('Phòng Live' in h and not bad(h),'tab '+t+' renders')
+    h=get('?p=phong-live&tab='+t); ok('Phòng Live' in h and 'Hỏi KA AI về phòng live' in h and not bad(h),'tab '+t+' renders + AI asks')
 h=get('?p=phong-live&tab=nguoi-live')
 r,u=post('?p=phong-live-luu',{'op':'host','name':'Mỹ Duyên Web','wage_hour':'100000','commission_pct':'1'},h)
 ok('Đã lưu người live' in r and 'Mỹ Duyên Web' in r,'add host via form')
