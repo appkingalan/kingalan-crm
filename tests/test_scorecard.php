@@ -34,8 +34,11 @@ $ok($ro && $ro[0]['qty'] === 30 && (int) $ro[0]['amount'] === 300000, 'reorder s
 $pdo->exec("DELETE FROM ka_products WHERE sku = 'RO-TEST'");
 // Danh sách thiết lập ở Tổng quan: 10 mục, mục giá vốn nhận ra SKU đang bán chưa có giá vốn.
 $pdo->exec("INSERT INTO ka_products (sku, name, status, cost) VALUES ('SU-TEST', 'SU test', 'Đang bán', NULL)");
+TikTokShop::ensureStatsTable($pdo);
+$pdo->exec("REPLACE INTO tiktok_sku_stats (sku, qty30, rev30, orders30) VALUES ('SU-TEST', 5, 500000, 5)");
 $su = array_column(Setup::items(), null, 'key');
 $ok(count($su) === 10 && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
 $pdo->exec("DELETE FROM ka_products WHERE sku = 'SU-TEST'");
+$pdo->exec("DELETE FROM tiktok_sku_stats WHERE sku = 'SU-TEST'");
 echo $fails ? "SCORECARD FAIL\n" : "SCORECARD OK\n";
 exit($fails ? 1 : 0);

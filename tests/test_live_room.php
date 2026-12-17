@@ -59,6 +59,8 @@ $agg = LiveRoom::byHost($runs);
 $ok(count($runs) === 2 && count($agg) === 2, 'runs + per-host summary');
 $g = array_values(array_filter($agg, static fn ($x) => $x['host_id'] === $ngoc))[0];
 $ok($g['sp_orders'] === 2 && abs($g['income'] - 300000) < 1, 'manual report income (3h × 100k)');
+$bs = LiveRoom::bySlot($runs);
+$ok($bs && array_sum(array_column($bs, 'n')) === 2 && $bs[0]['per_hour'] >= end($bs)['per_hour'], 'per-slot summary sorted by revenue/hour');
 $sum = LiveRoom::cron(strtotime('today 09:00'));
 $ok((bool) array_filter($sum, static fn ($m) => str_contains($m, 'Tổng kết live') && str_contains($m, 'Gia Ngọc Test')), 'morning summary of yesterday to managers');
 $ok(!array_filter(LiveRoom::cron(strtotime('today 09:30')), static fn ($m) => str_contains($m, 'Tổng kết live')), 'summary sent once');

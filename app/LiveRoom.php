@@ -791,6 +791,45 @@ final class LiveRoom
         return $g;
     }
 
+    /**
+     * Hiệu quả theo khung giờ: gom phiên theo khung giờ cố định chứa giờ bắt đầu (ngoài khung = theo giờ tròn),
+     * xếp theo doanh thu / giờ để biết khung nào nên dồn người live giỏi.
+     */
+    public static function bySlot(array $runs): array
+    {
+        $slots = self::slots();
+        $g = [];
+        foreach ($runs as $r) {
+            $min = (int) date('G', (int) $r['started_at']) * 60 + (int) date('i', (int) $r['started_at']);
+            $key = null;
+            foreach ($slots as [$a, $b]) {
+                if (($min >= $a && $min < $b) || ($b > 1440 && $min + 1440 < $b)) {
+                    [$key, $label] = [$a . '-' . $b, self::slotLabel($a, $b)];
+                    break;
+                }
+            }
+            if ($key === null) {
+                $h = intdiv($min, 60);
+                [$key, $label] = ['h' . $h, self::slotLabel($h * 60, $h * 60 + 60) . ' (ngoài khung)'];
+            }
+            $g[$key] ??= ['key' => $key, 'label' => $label, 'n' => 0, 'sec' => 0, 'orders' => 0, 'rev' => 0.0, 'hosts' => []];
+            $g[$key]['n']++;
+            $g[$key]['sec'] += $r['m']['sec'];
+            $g[$key]['orders'] += $r['m']['orders'];
+            $g[$key]['rev'] += $r['m']['rev'];
+            $g[$key]['hosts'][(int) $r['host_id']] = true;
+        }
+        foreach ($g as &$x) {
+            $x['per_hour'] = $x['sec'] > 0 ? $x['rev'] / ($x['sec'] / 3600) : 0;
+            $x['orders_hour'] = $x['sec'] > 0 ? $x['orders'] / ($x['sec'] / 3600) : 0;
+            $x['hosts'] = count($x['hosts']);
+        }
+        unset($x);
+        $g = array_values($g);
+        usort($g, static fn ($a, $b) => $b['per_hour'] <=> $a['per_hour']);
+        return $g;
+    }
+
     // ---------- Quy định + vi phạm ----------
 
     public static function rules(): array
