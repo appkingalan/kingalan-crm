@@ -636,6 +636,9 @@ require APP_PATH . '/shopee-ads-routes.php';
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 
+// ---- Phòng Live: bắt đầu / kết thúc phiên, lịch, báo cáo, vi phạm ----
+require APP_PATH . '/live-routes.php';
+
 // ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
 require APP_PATH . '/cs-routes.php';
 

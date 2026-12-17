@@ -12,6 +12,14 @@ if (PHP_SAPI !== 'cli') {
 }
 require dirname(__DIR__) . '/app/bootstrap.php';
 set_time_limit(600);
+// Phòng Live: nhắc ca sắp tới, báo ca chưa bắt đầu, nhắc bấm Kết thúc (chạy trước vì đồng bộ sàn có thể lâu)
+try {
+    foreach (LiveRoom::cron() as $line) {
+        printf("[%s] Phòng Live: %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Phòng Live lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 foreach (AutoSync::run(540, true) as $line) {
     printf("[%s] %s\n", date('Y-m-d H:i'), $line);
 }

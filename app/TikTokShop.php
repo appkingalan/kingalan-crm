@@ -763,6 +763,12 @@ final class TikTokShop
      * (hết giờ, máy chủ cắt) thì lần sau chạy tiếp từ mốc đó, không phải làm lại từ đầu.
      * @return array{0:int,1:bool}
      */
+    /** Chỉ kéo đơn mới (không SKU / tiền về ví / affiliate): dùng khi đang live để số đơn phiên cập nhật nhanh. */
+    public static function syncOrdersQuick(string $shopId, int $budget = 20): int
+    {
+        return self::syncOrders(self::freshShop($shopId), time() + max(10, $budget))[0];
+    }
+
     private static function syncOrders(array $shop, int $deadline): array
     {
         $shopId = (string) $shop['shop_id'];

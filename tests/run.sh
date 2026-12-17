@@ -50,6 +50,8 @@ php "${PHPTZ[@]}" tests/test_playbooks.php 2>&1 | tee /tmp/ka_test.out; [ "${PIP
 php "${PHPTZ[@]}" tests/test_ai.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_images.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_migrate.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_live_room.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_live_pages.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 # Hướng dẫn sử dụng trong docs/ phải khớp app/guide.php
 php "${PHPTZ[@]}" bin/guide-md.php | diff -q - docs/HUONG-DAN-SU-DUNG.md >/dev/null || { echo "FAIL docs/HUONG-DAN-SU-DUNG.md chưa cập nhật: chạy php bin/guide-md.php > docs/HUONG-DAN-SU-DUNG.md"; exit 1; }
 if grep -E "PHP (Fatal|Warning|Notice|Deprecated)" /tmp/ka_php.log | grep -v "on line 0"; then echo "Có lỗi PHP trong log"; exit 1; fi

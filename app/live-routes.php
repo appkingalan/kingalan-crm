@@ -1,0 +1,165 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Thao tác Phòng Live (app/LiveRoom.php). Nạp sau khi đã đăng nhập; có sẵn $page, $method.
+ * phong-live-anh: ảnh người live · phong-live-api: số liệu phiên đang live (JSON) · phong-live-luu: mọi thao tác ghi (POST, op=...).
+ * @var string $page @var string $method
+ */
+if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu'], true)) {
+    if (!Perm::canPage('phong-live')) {
+        http_response_code(403);
+        if ($page === 'phong-live-luu') {
+            flash('live', 'bad|Tài khoản chưa được cấp quyền Phòng Live (phân hệ TMĐT hoặc Kinh doanh).');
+            redirect(url());
+        }
+        exit;
+    }
+    if ($page === 'phong-live-anh') {
+        $h = LiveRoom::host((int) ($_GET['id'] ?? 0));
+        $f = (string) ($h['photo'] ?? '');
+        $path = $f !== '' && preg_match('/^[\w.-]+$/', $f) ? LiveRoom::photoDir() . '/' . $f : '';
+        if ($path === '' || !is_file($path)) {
+            http_response_code(404);
+            exit;
+        }
+        $info = @getimagesize($path);
+        header('Content-Type: ' . (str_starts_with((string) ($info['mime'] ?? ''), 'image/') ? $info['mime'] : 'image/jpeg'));
+        header('Content-Length: ' . filesize($path));
+        header('Cache-Control: private, max-age=604800');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path);
+        exit;
+    }
+    if ($page === 'phong-live-api') { // phiên đang live + số đơn / doanh thu mới nhất (trang tự gọi 30 giây / lần)
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        $mgr = Perm::isManager();
+        $me = LiveRoom::myHost();
+        $out = [];
+        foreach (LiveRoom::active() as $r) {
+            $m = LiveRoom::metrics($r);
+            $mine = $me && (int) $me['id'] === (int) $r['host_id'];
+            $out[] = ['id' => (int) $r['id'], 'host_id' => (int) $r['host_id'], 'started_at' => (int) $r['started_at'],
+                'orders' => $m['orders'], 'cancel_orders' => $m['cancel_orders'],
+                'rev' => $mgr || $mine ? $m['rev'] : null, 'cancel_rev' => $mgr || $mine ? $m['cancel_rev'] : null, 'income' => $mgr || $mine ? $m['income'] : null];
+        }
+        echo json_encode(['now' => time(), 'runs' => $out, 'synced' => (int) Settings::get('tt_auto_at', '0')], JSON_UNESCAPED_UNICODE);
+        try {
+            LiveRoom::quickSync(); // đang live: kéo đơn mới của kênh 2 phút / lần
+            AutoSync::afterResponse(); // đơn sàn cũ hơn 10 phút thì kéo về luôn để số phiên live mới nhất
+        } catch (Throwable) {
+        }
+        exit;
+    }
+
+    $op = (string) ($_POST['op'] ?? '');
+    $tab = ['start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
+        'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live',
+        'rule' => 'vi-pham', 'delete-rule' => 'vi-pham', 'violation' => 'vi-pham', 'delete-violation' => 'vi-pham'][$op] ?? 'hoat-dong';
+    $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
+    if ($method !== 'POST' || !csrf_valid()) {
+        flash('live', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+        redirect($back);
+    }
+    $id = (int) ($_POST['id'] ?? 0);
+    try {
+        switch ($op) {
+            case 'start':
+                LiveRoom::start((int) ($_POST['host_id'] ?? 0), (string) ($_POST['channel'] ?? LiveRoom::defaultChannel()));
+                flash('live', 'ok|Đã bắt đầu phiên live. Đơn và doanh thu của kênh được tính tự động từ giờ này.');
+                break;
+            case 'stop':
+                $m = LiveRoom::stop($id);
+                flash('live', 'ok|Đã kết thúc phiên: ' . LiveRoom::dur($m['sec']) . ', ' . $m['orders'] . ' đơn. Đơn sàn đồng bộ chậm sẽ tự cộng thêm vào báo cáo.');
+                break;
+            case 'channel':
+                if (!Perm::isManager()) {
+                    throw new InvalidArgumentException('Chỉ quản lý đổi được kênh mặc định.');
+                }
+                $c = (string) ($_POST['channel'] ?? '');
+                if (!isset(LiveRoom::channels()[$c])) {
+                    throw new InvalidArgumentException('Kênh không hợp lệ.');
+                }
+                Settings::set('live_channel', $c);
+                Records::log('update', 'live_runs', 0, 'Đổi kênh tính doanh thu live: ' . LiveRoom::channelName($c));
+                flash('live', 'ok|Đã đổi kênh tính doanh thu: ' . LiveRoom::channelName($c) . '.');
+                break;
+            case 'register':
+                $slot = (string) ($_POST['slot'] ?? '');
+                if (($_POST['mode'] ?? '') === 'tuy-chon') {
+                    [$a, $b] = LiveRoom::parseSlots(($_POST['from'] ?? '') . '-' . ($_POST['to'] ?? ''))[0];
+                } elseif (preg_match('/^(\d+)-(\d+)$/', $slot, $m)) {
+                    [$a, $b] = [(int) $m[1], (int) $m[2]];
+                } else {
+                    throw new InvalidArgumentException('Chọn khung giờ live.');
+                }
+                LiveRoom::register((int) ($_POST['host_id'] ?? 0), (string) ($_POST['date'] ?? ''), $a, $b);
+                flash('live', 'ok|Đã đăng ký ca ' . LiveRoom::slotLabel($a, $b) . ' ngày ' . date('d/m', strtotime((string) $_POST['date'])) . '.');
+                break;
+            case 'unregister':
+                LiveRoom::unregister($id);
+                flash('live', 'ok|Đã huỷ ca live.');
+                break;
+            case 'slots':
+                if (!Perm::isManager()) {
+                    throw new InvalidArgumentException('Chỉ quản lý cài được khung giờ.');
+                }
+                $s = LiveRoom::parseSlots((string) ($_POST['slots'] ?? ''));
+                Settings::set('live_slots', json_encode($s));
+                Records::log('update', 'live_shifts', 0, 'Cài khung giờ live: ' . implode(', ', array_map(static fn ($x) => LiveRoom::slotLabel($x[0], $x[1]), $s)));
+                flash('live', 'ok|Đã lưu ' . count($s) . ' khung giờ live.');
+                break;
+            case 'manual':
+                LiveRoom::saveManual($_POST, $id);
+                flash('live', 'ok|Đã lưu báo cáo phiên live thủ công.');
+                break;
+            case 'edit-run':
+                LiveRoom::editAuto($id, $_POST);
+                flash('live', 'ok|Đã sửa phiên live.');
+                break;
+            case 'delete-run':
+                LiveRoom::deleteRun($id);
+                flash('live', 'ok|Đã xoá phiên live (dữ liệu vẫn được lưu lại trong hệ thống).');
+                break;
+            case 'host':
+                if (!Perm::isManager()) {
+                    throw new InvalidArgumentException('Chỉ quản lý thêm / sửa được người live.');
+                }
+                $hid = LiveRoom::saveHost($_POST, $id);
+                if (!empty($_FILES['photo']['name'])) {
+                    LiveRoom::savePhoto($hid, $_FILES['photo']);
+                }
+                flash('live', 'ok|Đã lưu người live.');
+                break;
+            case 'photo':
+                if (!LiveRoom::canAct($id)) {
+                    throw new InvalidArgumentException('Bạn chỉ đổi được ảnh của chính mình.');
+                }
+                LiveRoom::savePhoto($id, $_FILES['photo'] ?? []);
+                flash('live', 'ok|Đã đổi ảnh.');
+                break;
+            case 'rule':
+                LiveRoom::saveRule($_POST, $id);
+                flash('live', 'ok|Đã lưu quy định.');
+                break;
+            case 'delete-rule':
+                LiveRoom::deleteRule($id);
+                flash('live', 'ok|Đã xoá quy định.');
+                break;
+            case 'violation':
+                LiveRoom::addViolation($_POST);
+                flash('live', 'ok|Đã ghi vi phạm và báo cho người live.');
+                break;
+            case 'delete-violation':
+                LiveRoom::deleteViolation($id);
+                flash('live', 'ok|Đã xoá vi phạm.');
+                break;
+            default:
+                throw new InvalidArgumentException('Thao tác không hợp lệ.');
+        }
+    } catch (InvalidArgumentException | RuntimeException $e) {
+        flash('live', 'bad|' . $e->getMessage());
+    }
+    redirect($back);
+}

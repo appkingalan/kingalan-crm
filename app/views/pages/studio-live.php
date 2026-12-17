@@ -66,7 +66,8 @@ $mgr = Perm::isManager();
         <div><h1 style="margin:0;font-size:22px"><?= icon('video') ?> Studio Live KA</h1>
             <p class="muted" style="margin:4px 0 0">Team live của King Alan: khung giờ vàng tính từ đơn thật theo giờ, lịch ca, nhân sự, KPI và nhật ký từng phiên live để đo hiệu quả host / ca.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a class="btn-gold" href="<?= e(url('ql', ['e' => 'live_sessions', 'new' => 1])) ?>"><?= icon('plus', 'ico sm') ?> Ghi phiên live</a>
+            <a class="btn-gold" href="<?= e(url('phong-live')) ?>"><?= icon('video', 'ico sm') ?> Phòng Live</a>
+            <a class="btn-ghost" href="<?= e(url('ql', ['e' => 'live_sessions', 'new' => 1])) ?>"><?= icon('plus', 'ico sm') ?> Ghi phiên live</a>
             <?php if ($mgr): ?><a class="btn-ghost" href="<?= e(url('ka-ai', ['agent' => 'team-live']) . '#agent-form') ?>"><?= icon('settings', 'ico sm') ?> Chỉnh phương án (AI)</a><?php endif; ?>
         </div>
     </section>
