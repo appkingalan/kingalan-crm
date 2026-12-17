@@ -563,6 +563,41 @@ final class TikTokCreators
         return (string) $r['creator'];
     }
 
+    /** Ngày bật tin cảm ơn tự động (16/12/2026 15:10 giờ VN): mẫu duyệt trước đó không nhắn bù. */
+    public const THANKS_FROM = 1797408600;
+
+    /**
+     * Mẫu được duyệt NGOÀI CRM (trên TikTok Seller Center / Affiliate Center) cũng tự nhắn cảm ơn: gọi sau mỗi lượt đồng bộ mẫu thử.
+     * Mỗi lượt tối đa $max creator; lỗi hẳn (không gửi được) ghi thanks_at = 1 để không thử lại mãi. Trả số tin đã gửi.
+     */
+    public static function autoThanks(string $shopId, int $deadline, int $max = 15): int
+    {
+        if (self::thanksText() === '') {
+            return 0;
+        }
+        $st = "'" . implode("','", TikTokAffiliate::APPROVED_STATES) . "'";
+        $rows = self::q("SELECT id FROM tiktok_aff_samples WHERE shop_id = ? AND thanks_at = 0 AND creator <> '' AND status IN ($st)
+            AND approved_at >= ? AND approved_at >= ? ORDER BY approved_at LIMIT " . (int) $max, [$shopId, self::THANKS_FROM, time() - 3 * 86400]);
+        $n = 0;
+        foreach ($rows as $r) {
+            if (time() > $deadline - 6) {
+                break;
+            }
+            try {
+                if (self::sendThanks($shopId, (string) $r['id']) !== '') {
+                    $n++;
+                }
+            } catch (TikTokShopError $e) {
+                if (TikTokAffiliate::transient($e->getMessage())) {
+                    break; // giới hạn tốc độ: lượt sau gửi tiếp
+                }
+                self::db()->prepare('UPDATE tiktok_aff_samples SET thanks_at = 1 WHERE shop_id = ? AND id = ?')->execute([$shopId, (string) $r['id']]);
+                Settings::set('kol_thanks_err', date('d/m H:i') . ' ' . mb_substr($e->getMessage(), 0, 300));
+            }
+        }
+        return $n;
+    }
+
     public static function markRead(string $shopId, string $convId): void
     {
         $shop = TikTokShop::freshShop($shopId);

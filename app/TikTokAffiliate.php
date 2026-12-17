@@ -226,6 +226,13 @@ final class TikTokAffiliate
             }
             self::save($shopId, $s);
         }
+        if (time() < $deadline - 10) {
+            try { // mẫu duyệt trên TikTok Seller Center: tự nhắn cảm ơn + xin Zalo như khi bấm Duyệt trên CRM
+                $out['thanks'] = TikTokCreators::autoThanks($shopId, $deadline);
+            } catch (Throwable $e) {
+                error_log('KOL auto thanks: ' . $e->getMessage());
+            }
+        }
         if (time() < $deadline - 8 && $s['targets_at'] < time() - 3600) {
             try {
                 $out['targets'] = self::syncTargets($shop, $deadline);
