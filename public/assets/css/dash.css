@@ -1494,3 +1494,10 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
   .pj-tasks li .pj-due { grid-column: 3; grid-row: 1; }
   .pj-tasks li .pill { grid-column: 2; justify-self: start; }
 }
+/* Xếp hạng SKU: tên SKU không bị bẻ từng chữ khi khung hẹp (màn 1351–1700px, 3 cột) */
+.bh-sku .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1351px) and (max-width: 1700px) {
+  .bh-sku li { grid-template-columns: 20px 34px minmax(0, 1fr) 40px 72px; gap: 6px; }
+  .bh-sku img, .bh-sku .noimg { width: 34px; height: 34px; }
+  .bh-sku li .v:last-child { display: none; }
+}

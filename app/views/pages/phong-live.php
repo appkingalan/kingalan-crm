@@ -112,6 +112,36 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     <?php endif; ?>
     </div>
 
+    <?php
+    $todayShifts = LiveRoom::q2('SELECT * FROM ka_live_shifts WHERE live_date = ? ORDER BY start_min', [date('Y-m-d')]);
+    $todayRuns = LiveRoom::runs(date('Y-m-d'), date('Y-m-d'));
+    $rank = LiveRoom::byHost($todayRuns);
+    ?>
+    <div class="grid-2 lr-two">
+        <section class="panel">
+            <?= ph('calendar', 'Ca live hôm nay', '<a class="more" href="' . e(url('phong-live', ['tab' => 'lich'])) . '">Lịch tuần</a>') ?>
+            <?php if (!$todayShifts): ?><p class="muted">Hôm nay chưa có ca nào được đăng ký. <a class="gold" href="<?= e(url('phong-live', ['tab' => 'lich'])) ?>">Đăng ký ca</a></p><?php else: ?>
+                <ul class="lr-today"><?php foreach ($todayShifts as $sh): [$sa, $sb] = LiveRoom::shiftTs($sh); $hh = $hosts[(int) $sh['host_id']] ?? null;
+                    $ran = array_values(array_filter($todayRuns, static fn ($r) => (int) $r['host_id'] === (int) $sh['host_id'] && (int) $r['started_at'] >= $sa - 1800 && (int) $r['started_at'] < $sb));
+                    $st = $ran ? ($ran[0]['ended_at'] === null ? ['red', 'Đang live'] : ['green', 'Đã live ' . LiveRoom::dur($ran[0]['m']['sec'])]) : (time() < $sa ? ['blue', 'Sắp tới'] : (time() < $sb ? ['gold', 'Chưa bấm bắt đầu'] : ['gray', 'Không có phiên']));
+                    $late = $ran ? LiveRoom::lateMin($ran[0]) : 0; ?>
+                    <li><b class="t"><?= e(LiveRoom::slotLabel((int) $sh['start_min'], (int) $sh['end_min'])) ?></b><span class="lr-who"><?= LiveRoom::avatar($hh, 'lr-av sm') ?><?= e($hh['name'] ?? '?') ?></span>
+                        <span class="pill <?= $st[0] ?>"><?= e($st[1]) ?></span><?= $late ? ' <span class="pill red">Trễ ' . $late . ' phút</span>' : '' ?></li>
+                <?php endforeach; ?></ul>
+            <?php endif; ?>
+        </section>
+        <section class="panel">
+            <?= ph('crown', 'Xếp hạng hôm nay', '<span class="muted">theo doanh thu / giờ</span>') ?>
+            <?php if (!$rank): ?><p class="muted">Chưa có phiên live nào hôm nay.</p><?php else: ?>
+                <ol class="lr-rank"><?php foreach (array_slice($rank, 0, 8) as $i => $x): $hh = $hosts[$x['host_id']] ?? null; ?>
+                    <li><span class="no"><?= $i + 1 ?></span><span class="lr-who"><?= LiveRoom::avatar($hh, 'lr-av sm') ?><b><?= e($hh['name'] ?? '?') ?></b></span>
+                        <small class="muted"><?= e(LiveRoom::dur((int) $x['sec'])) ?> · <?= num($x['orders']) ?> đơn</small>
+                        <?php if ($canSee((int) $x['host_id'])): ?><b class="gold"><?= $money($x['per_hour']) ?>đ/giờ</b><?php else: ?><b class="gold">—</b><?php endif; ?></li>
+                <?php endforeach; ?></ol>
+            <?php endif; ?>
+        </section>
+    </div>
+
     <div class="grid-2 lr-two">
         <section class="panel">
             <?= ph('shield', 'Danh sách vi phạm', '<span class="muted">' . count($vio) . ' lần phạt gần nhất</span>') ?>
@@ -264,7 +294,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? (string) $_GET['to'] : $from;
     if ($to < $from) { [$from, $to] = [$to, $from]; }
     if ((strtotime($to) - strtotime($from)) > 92 * 86400) { $from = date('Y-m-d', strtotime($to . ' -92 day')); }
-    $runs = LiveRoom::runs($from, $to, $mgr ? null : ($me ? (int) $me['id'] : -1));
+    $fh = $mgr ? ((int) ($_GET['host'] ?? 0) ?: null) : null;
+    $runs = LiveRoom::runs($from, $to, $mgr ? $fh : ($me ? (int) $me['id'] : -1));
     $agg = LiveRoom::byHost($runs);
     $fines = LiveRoom::fines($from, $to);
     $tot = ['tt_orders' => 0, 'sp_orders' => 0, 'tt_rev' => 0.0, 'sp_rev' => 0.0, 'sec' => 0, 'income' => 0.0, 'orders' => 0, 'rev' => 0.0];
@@ -279,8 +310,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $kpiH = (int) Settings::get('live_kpi_hour', '0');
 ?>
     <section class="panel lr-rep-head">
-        <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '"><button class="btn-ghost sm">Xem</button>'
-            . '<a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-d', strtotime('-6 day')), 'to' => date('Y-m-d')])) . '">7 ngày</a><a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-01'), 'to' => date('Y-m-d')])) . '">Tháng này</a></form>',
+        <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '">' . ($mgr ? '<select name="host" onchange="this.form.submit()"><option value="">Tất cả người live</option>' . $hostOpts($fh) . '</select>' : '') . '<button class="btn-ghost sm">Xem</button>'
+            . '<a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-d', strtotime('-6 day')), 'to' => date('Y-m-d')] + ($fh ? ['host' => $fh] : []))) . '">7 ngày</a><a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-01'), 'to' => date('Y-m-d')] + ($fh ? ['host' => $fh] : []))) . '">Tháng này</a><a class="btn-ghost sm" href="' . e(url('phong-live-csv', ['from' => $from, 'to' => $to] + ($fh ? ['host' => $fh] : []))) . '">' . icon('download', 'ico sm') . ' Xuất Excel</a></form>',
             'Kết quả từng phiên live, đơn và doanh thu TikTok, Shopee, thu nhập của từng người live') ?>
     </section>
     <?= kpi_row([

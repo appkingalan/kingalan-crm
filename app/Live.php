@@ -944,29 +944,46 @@ final class Live
     /** KA Kết nối: trạng thái thật của từng kết nối. */
     private static function p_ka_ket_noi(array $info): array
     {
-        $count = static function (callable $fn): int {
+        $try = static function (callable $fn, mixed $def = []) {
             try {
-                return count($fn());
+                return $fn();
             } catch (Throwable) {
-                return 0;
+                return $def;
             }
         };
-        $sp = $count(static fn () => Shopee::shops());
-        $tt = $count(static fn () => TikTokShop::shops());
-        $st = static fn (bool $ok, string $yes, string $no) => ($ok ? 'ok|' . $yes : 'warn|' . $no);
-        $rows = [
-            ['TikTok Shop', 'Đồng bộ đơn hàng, sản phẩm', $st($tt > 0, $tt . ' shop đã kết nối', TikTokShop::configured() ? 'Đã cấu hình app, chưa kết nối shop' : 'Chưa cấu hình (thiếu khoá app trong .env)')],
-            ['Shopee', 'Đồng bộ đơn hàng và tồn kho', $st($sp > 0, $sp . ' shop đã kết nối', Shopee::configured() ? 'Đã cấu hình app, chưa kết nối shop' : 'Chưa cấu hình (thiếu khoá app trong .env)')],
-            ['KA AI (Claude)', 'Trợ lý điều hành, lập kế hoạch', $st(Ai::ready(), 'Đã kết nối', (string) Ai::problem())],
-            ['Cơ sở dữ liệu MySQL', 'Lưu toàn bộ dữ liệu', 'ok|Đang hoạt động'],
-            ['Facebook / Zalo OA', 'Tin nhắn khách hàng, quảng cáo', 'info|Chưa làm (chưa có trong kế hoạch)'],
-            ['Ngân hàng', 'Đối soát thu chi tự động', 'info|Chưa làm (chưa có trong kế hoạch)'],
-        ];
-        $connected = ($tt > 0 ? 1 : 0) + ($sp > 0 ? 1 : 0) + (Ai::ready() ? 1 : 0);
+        $ago = static fn (int $t) => $t > 0 ? Notify::ago(date('Y-m-d H:i:s', $t)) : 'chưa chạy';
+        $ttShops = $try(static fn () => TikTokShop::shops());
+        $spShops = $try(static fn () => Shopee::shops());
+        $ttAds = $try(static fn () => TikTokAds::configured() ? TikTokAds::accounts() : []);
+        $spAds = $try(static fn () => ShopeeAds::configured() ? ShopeeAds::accounts() : []);
+        $fbPages = $try(static fn () => Facebook::configured() ? Facebook::pages() : []);
+        $ttErr = array_values(array_filter(array_map(static fn ($s) => (string) ($s['last_error'] ?? ''), $ttShops)));
+        $live = $try(static fn () => TikTokLive::state(), ['at' => 0, 'error' => '', 'latest' => '', 'count' => 0]);
+        $autoAt = (int) Settings::get('tt_auto_at', '0');
+        $rows = [];
+        $links = [];
+        $add = static function (string $name, string $use, string $status, ?string $link) use (&$rows, &$links): void {
+            $rows[] = [$name, $use, $status];
+            $links[] = $link;
+        };
+        $add('TikTok Shop', 'Đơn hàng, SKU, tồn kho, tiền về ví, affiliate, tin nhắn khách', $ttShops
+            ? ($ttErr ? 'bad|' . count($ttShops) . ' shop · ' . count($ttErr) . ' shop đang lỗi, bấm để xem' : 'ok|' . count($ttShops) . ' shop đã kết nối')
+            : (TikTokShop::configured() ? 'warn|Đã cấu hình app, chưa kết nối shop' : 'warn|Chưa cấu hình (thiếu khoá app trong .env)'), Perm::canPage('tiktok') ? url('tiktok') : null);
+        $add('Quảng cáo TikTok (GMV Max)', 'Chi phí QC, ROI, video, chiến dịch', $ttAds ? 'ok|' . count($ttAds) . ' tài khoản QC' : (TikTokAds::configured() ? 'warn|Chưa kết nối tài khoản QC' : 'warn|Chưa cấu hình'), Perm::canPage('tiktok-ads') ? url('tiktok-ads') : null);
+        $add('Số liệu phiên LIVE TikTok', 'Người xem, GMV từng phiên live (Studio Live, Phòng Live)', $live['error'] !== '' ? 'warn|Chưa lấy được (bấm để xem hướng dẫn)' : ($live['count'] ? 'ok|' . num($live['count']) . ' phiên · cập nhật ' . $ago((int) $live['at']) : 'info|Chưa có dữ liệu'), Perm::canPage('studio-live') ? url('studio-live') : null);
+        $add('Shopee', 'Đơn hàng, SKU, tiền về ví, tin nhắn khách', $spShops ? 'ok|' . count($spShops) . ' shop đã kết nối' : (Shopee::configured() ? 'warn|Đã cấu hình app, chưa kết nối shop' : 'warn|Chưa cấu hình (chờ Shopee duyệt tài khoản nhà phát triển)'), Perm::canPage('shopee') ? url('shopee') : null);
+        $add('Quảng cáo Shopee', 'Chi phí QC, ROAS', $spAds ? 'ok|' . count($spAds) . ' shop chạy QC' : 'info|Chưa có (cần kết nối shop Shopee)', Perm::canPage('shopee-ads') ? url('shopee-ads') : null);
+        $add('Facebook Fanpage', 'Tin nhắn khách hàng Messenger', $fbPages ? 'ok|' . count($fbPages) . ' trang đã kết nối' : (Facebook::configured() ? 'warn|Đã cấu hình app, chưa kết nối trang' : 'warn|Chưa cấu hình (thiếu khoá app Facebook trong .env)'), Perm::canPage('tin-nhan-kh') ? url('tin-nhan-kh') : null);
+        $add('KA AI (Claude)', 'Trợ lý điều hành, AI AGENT KA, lập kế hoạch', Ai::ready() ? 'ok|Đã kết nối' : 'warn|' . (string) Ai::problem(), url('ka-ai'));
+        $add('Tự đồng bộ sàn', 'Kéo đơn / QC / tiền về ví mỗi 10 phút (cron)', $autoAt > time() - 1800 ? 'ok|Lần gần nhất ' . $ago($autoAt) : ($autoAt ? 'bad|Lần gần nhất ' . $ago($autoAt) . ' (cron có thể đã dừng)' : 'info|Chưa chạy'), null);
+        $add('Cơ sở dữ liệu MySQL', 'Lưu toàn bộ dữ liệu', 'ok|Đang hoạt động', null);
+        $add('Zalo OA / Ngân hàng', 'Tin nhắn Zalo, đối soát thu chi tự động', 'info|Chưa kết nối', null);
+        $connected = (int) (bool) $ttShops + (int) (bool) $ttAds + (int) (bool) $spShops + (int) (bool) $fbPages + (int) Ai::ready();
         return [
-            'stats' => [self::stat('Đã kết nối', num($connected) . '/3', 'TikTok Shop, Shopee, KA AI'), self::stat('Shop TikTok', num($tt)), self::stat('Shop Shopee', num($sp)),
-                self::stat('KA AI', Ai::ready() ? 'Đã kết nối' : 'Chưa kết nối')],
-            'table' => ['title' => 'Kết nối dữ liệu', 'real' => true, 'cols' => ['Dịch vụ', 'Dùng cho', 'Trạng thái'], 'rows' => $rows],
+            'stats' => [self::stat('Đã kết nối', num($connected) . '/5', 'TikTok Shop, QC TikTok, Shopee, Facebook, KA AI'), self::stat('Shop TikTok', num(count($ttShops)), count($ttAds) . ' tài khoản QC'),
+                self::stat('Shop Shopee', num(count($spShops)), count($fbPages) . ' fanpage Facebook'),
+                self::stat('Tự đồng bộ', $autoAt ? $ago($autoAt) : 'Chưa chạy', 'mỗi 10 phút')],
+            'table' => ['title' => 'Kết nối dữ liệu', 'real' => true, 'cols' => ['Dịch vụ', 'Dùng cho', 'Trạng thái'], 'rows' => $rows, 'links' => $links],
         ];
     }
 

@@ -178,6 +178,45 @@ $cell = static function (string $cell): string {
                         <?php endforeach; ?>
                         </div>
                     </section>
+                <?php elseif ($slug === 'danh-ba' && Records::ready()):
+                    $ppl = Users::all(true);
+                    $dps = Records::options('departments');
+                    usort($ppl, static fn ($a, $b) => [(int) !($a['last_seen'] && strtotime($a['last_seen']) > time() - 600), $dps[(int) $a['department_id']] ?? 'zz', $a['name']] <=> [(int) !($b['last_seen'] && strtotime($b['last_seen']) > time() - 600), $dps[(int) $b['department_id']] ?? 'zz', $b['name']]);
+                    $usedDeps = array_unique(array_filter(array_map(static fn ($u) => $dps[(int) $u['department_id']] ?? null, $ppl)));
+                    sort($usedDeps);
+                ?>
+                    <section class="panel">
+                        <?= ph('users', 'Nhân sự công ty', '<span class="pill">' . count($ppl) . ' người</span>' . (Perm::isAdmin() ? ' ' . more_link_url(url('tai-khoan'), 'Quản lý tài khoản') : '')) ?>
+                        <div class="db-tools"><input type="search" placeholder="Tìm tên, chức vụ, số điện thoại..." data-db-q aria-label="Tìm nhân sự">
+                            <div class="db-deps"><button type="button" class="on" data-db-dep="">Tất cả</button><?php foreach ($usedDeps as $dn): ?><button type="button" data-db-dep="<?= e($dn) ?>"><?= e($dn) ?></button><?php endforeach; ?></div></div>
+                        <div class="db-grid">
+                        <?php foreach ($ppl as $u): $on = $u['last_seen'] && strtotime($u['last_seen']) > time() - 600; $dn = $dps[(int) $u['department_id']] ?? ''; $parts = preg_split('/\s+/u', trim((string) $u['name'])) ?: ['?']; ?>
+                            <div class="db-card" data-db="<?= e(mb_strtolower($u['name'] . ' ' . $u['role'] . ' ' . $dn . ' ' . $u['phone'] . ' ' . $u['username'])) ?>" data-dep="<?= e($dn) ?>">
+                                <a class="db-av-wrap" href="<?= e(url('ho-so', ['u' => $u['username']])) ?>"><?= Avatar::html($u['username'], mb_strtoupper(mb_substr((string) end($parts), 0, 1)), 'avatar db-av') ?><i class="db-dot <?= $on ? 'on' : '' ?>"></i></a>
+                                <div class="db-info"><a href="<?= e(url('ho-so', ['u' => $u['username']])) ?>"><strong><?= e($u['name']) ?></strong></a>
+                                    <small><?= e($u['role'] ?: '—') ?><?= $dn !== '' ? ' · ' . e($dn) : '' ?></small>
+                                    <small class="muted"><?= $on ? '<span class="ok">Đang trực tuyến</span>' : ($u['last_seen'] ? 'Hoạt động ' . e(Notify::ago($u['last_seen'])) : 'Chưa đăng nhập') ?></small></div>
+                                <div class="db-acts">
+                                    <?php if (Perm::can('chat') && $u['username'] !== $user['username']): ?><a class="db-ib" title="Nhắn tin" href="<?= e(url('chat', ['dm' => $u['username']])) ?>"><?= icon('chat', 'ico sm') ?></a><?php endif; ?>
+                                    <?php if (!empty($u['phone'])): ?><a class="db-ib" title="Gọi <?= e($u['phone']) ?>" href="tel:<?= e(preg_replace('/[^\d+]/', '', (string) $u['phone'])) ?>"><?= icon('phone', 'ico sm') ?></a><?php endif; ?>
+                                    <?php if (!empty($u['email'])): ?><a class="db-ib" title="<?= e($u['email']) ?>" href="mailto:<?= e($u['email']) ?>"><?= icon('mail', 'ico sm') ?></a><?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        </div>
+                        <p class="muted db-none" hidden>Không tìm thấy nhân sự phù hợp.</p>
+                    </section>
+                    <script>
+                    (function () {
+                        var q = document.querySelector('[data-db-q]'), dep = '', cards = document.querySelectorAll('.db-card'), none = document.querySelector('.db-none');
+                        function run() { var t = (q.value || '').toLowerCase().trim(), n = 0;
+                            cards.forEach(function (c) { var show = (!t || c.dataset.db.indexOf(t) > -1) && (!dep || c.dataset.dep === dep); c.hidden = !show; n += show ? 1 : 0; });
+                            none.hidden = n > 0; }
+                        q.addEventListener('input', run);
+                        document.querySelectorAll('[data-db-dep]').forEach(function (b) { b.addEventListener('click', function () {
+                            document.querySelectorAll('[data-db-dep]').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); dep = b.dataset.dbDep; run(); }); });
+                    })();
+                    </script>
                 <?php elseif (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
                 <?php if (!empty($info['side'])): ?><?= list_panel($info['side']) ?><?php endif; ?>
             </div>
