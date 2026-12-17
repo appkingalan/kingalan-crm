@@ -18,6 +18,7 @@ $cell = static function (string $cell): string {
 ?>
 <div class="dash">
     <?= hero_deco($info['icon'], $info['title'], $info['desc'], hero_buttons($info, !in_array($type, ['apps'], true))) ?>
+    <?php if (Records::ready()) { $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; } ?>
 
     <?php if ($type === 'apps'): ?>
         <div class="apps-grid">
@@ -44,42 +45,60 @@ $cell = static function (string $cell): string {
         $evs = Records::rows('events', ['where' => 't.start_at >= ? AND t.start_at < ?', 'params' => [date('Y-m-d', $gridStart), date('Y-m-d', $gridEnd + 86400)], 'order' => 'start_at ASC', 'limit' => 500]);
         $dl = Records::rows('tasks', ['where' => "t.deadline >= ? AND t.deadline < ? AND t.status <> 'Hoàn thành'", 'params' => [date('Y-m-d', $gridStart), date('Y-m-d', $gridEnd + 86400)], 'limit' => 500]);
         $byDay = [];
-        foreach ($evs as $ev) { $byDay[date('Y-m-d', strtotime($ev['start_at']))][] = ['events', $ev['id'], date('H:i', strtotime($ev['start_at'])) . ' ' . $ev['title']]; }
-        foreach ($dl as $t) { $byDay[date('Y-m-d', strtotime($t['deadline']))][] = ['tasks', $t['id'], 'Hạn: ' . $t['title']]; }
-        $today = Records::rows('events', ['where' => 'DATE(t.start_at) = CURDATE()', 'order' => 'start_at ASC', 'limit' => 20]);
-        $back = url('lich-lam-viec', ['thang' => $mon]);
+        foreach ($evs as $ev) { $byDay[date('Y-m-d', strtotime($ev['start_at']))][] = ['ev', url('ql', ['e' => 'events', 'id' => $ev['id']]), date('H:i', strtotime($ev['start_at'])), $ev['title'], trim(($ev['location'] ?? '') . ' · ' . ($ev['attendees'] ?? ''), ' ·')]; }
+        foreach ($dl as $t) { $byDay[date('Y-m-d', strtotime($t['deadline']))][] = ['dl', url('ql', ['e' => 'tasks', 'id' => $t['id']]), date('H:i', strtotime($t['deadline'])), $t['title'], 'Hạn chót công việc' . (!empty($t['assignee']) ? ' · ' . (Users::names()[$t['assignee']] ?? $t['assignee']) : '')]; }
+        // Ca livestream đã đăng ký (Phòng Live)
+        try {
+            if (Perm::canPage('phong-live')) {
+                $lh = LiveRoom::hosts();
+                foreach (Records::query('SELECT * FROM ka_live_shifts WHERE live_date BETWEEN ? AND ?', [date('Y-m-d', $gridStart), date('Y-m-d', $gridEnd)]) as $sh) {
+                    $byDay[$sh['live_date']][] = ['live', url('phong-live', ['tab' => 'lich']), LiveRoom::hm((int) $sh['start_min']), 'Live ' . LiveRoom::slotLabel((int) $sh['start_min'], (int) $sh['end_min']) . ' · ' . ($lh[(int) $sh['host_id']]['name'] ?? '?'), 'Ca livestream đã đăng ký'];
+                }
+            }
+        } catch (Throwable) {
+        }
+        foreach ($byDay as &$its) { usort($its, static fn ($a, $b) => strcmp($a[2], $b[2])); }
+        unset($its);
+        $sel = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['ngay'] ?? '')) ? (string) $_GET['ngay'] : date('Y-m-d');
+        $selItems = $byDay[$sel] ?? [];
+        if ($sel < date('Y-m-d', $gridStart) || $sel > date('Y-m-d', $gridEnd)) {
+            $selItems = [];
+            foreach (Records::rows('events', ['where' => 'DATE(t.start_at) = ?', 'params' => [$sel], 'order' => 'start_at ASC', 'limit' => 50]) as $ev) { $selItems[] = ['ev', url('ql', ['e' => 'events', 'id' => $ev['id']]), date('H:i', strtotime($ev['start_at'])), $ev['title'], (string) ($ev['location'] ?? '')]; }
+        }
+        $back = url('lich-lam-viec', ['thang' => $mon, 'ngay' => $sel]);
+        $kindLabel = ['ev' => 'Lịch', 'dl' => 'Hạn chót', 'live' => 'Livestream'];
     ?>
-        <div class="hero-btns" style="margin-top:-4px">
-            <a class="btn-gold" href="<?= e(url('ql', ['e' => 'events', 'new' => 1, 'back' => $back])) ?>"><?= icon('plus', 'ico sm') ?> Tạo lịch</a>
-            <a class="btn-ghost" href="<?= e(url('ql', ['e' => 'events'])) ?>"><?= icon('calendar', 'ico sm') ?> Danh sách lịch</a><?= data_tag(true) ?>
-        </div>
-        <div class="grid-2">
+        <div class="cal-wrap">
             <div class="card">
-                <h3 class="card-title"><?= icon('calendar', 'ico sm') ?> Hôm nay, <?= e(vn_weekday()) ?> <?= e(date('d/m/Y')) ?></h3>
-                <ul class="timeline">
-                    <?php foreach ($today as $ev): ?>
-                        <li class="<?= $ev['kind'] === 'Sự kiện' ? 'gold' : 'info' ?>"><time><?= e(date('H:i', strtotime($ev['start_at']))) ?></time><div><a href="<?= e(url('ql', ['e' => 'events', 'id' => $ev['id'], 'back' => $back])) ?>"><strong><?= e($ev['title']) ?></strong></a><small><?= e(trim(($ev['location'] ?? '') . ' · ' . ($ev['attendees'] ?? ''), ' ·')) ?></small></div></li>
+                <h3 class="card-title"><?= icon('calendar', 'ico sm') ?> <?= $sel === date('Y-m-d') ? 'Hôm nay, ' : '' ?><?= e(vn_weekday(strtotime($sel))) ?> <?= e(date('d/m/Y', strtotime($sel))) ?></h3>
+                <ul class="timeline cal-agenda">
+                    <?php foreach ($selItems as [$k, $href, $tm, $title, $sub]): ?>
+                        <li class="k-<?= e($k) ?>"><time><?= e($tm) ?></time><div><a href="<?= e($href) ?>"><strong><?= e($title) ?></strong></a><small><span class="cal-kind k-<?= e($k) ?>"><?= e($kindLabel[$k]) ?></span><?= $sub !== '' ? ' ' . e($sub) : '' ?></small></div></li>
                     <?php endforeach; ?>
-                    <?php if (!$today): ?><li><div><small class="muted">Hôm nay chưa có lịch.</small></div></li><?php endif; ?>
+                    <?php if (!$selItems): ?><li><div><small class="muted">Ngày này chưa có lịch, hạn chót hay ca live.</small></div></li><?php endif; ?>
                 </ul>
+                <a class="btn-gold sm" style="margin-top:10px" href="<?= e(url('ql', ['e' => 'events', 'new' => 1, 'start_at' => $sel . 'T09:00', 'back' => $back])) ?>"><?= icon('plus', 'ico sm') ?> Thêm lịch ngày <?= e(date('d/m', strtotime($sel))) ?></a>
             </div>
             <div class="card">
-                <h3 class="card-title" style="display:flex;align-items:center;gap:10px">
+                <h3 class="card-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                     <a class="icon-btn" href="<?= e(url('lich-lam-viec', ['thang' => date('Y-m', strtotime('-1 month', $first))])) ?>" aria-label="Tháng trước"><?= icon('arrow-left', 'ico sm') ?></a>
                     Tháng <?= e(date('m/Y', $first)) ?>
                     <a class="icon-btn" href="<?= e(url('lich-lam-viec', ['thang' => date('Y-m', strtotime('+1 month', $first))])) ?>" aria-label="Tháng sau"><?= icon('arrow-right', 'ico sm') ?></a>
+                    <?php if ($mon !== date('Y-m')): ?><a class="btn-ghost sm" href="<?= e(url('lich-lam-viec')) ?>">Hôm nay</a><?php endif; ?>
+                    <span class="cal-legend"><i class="k-ev"></i>Lịch <i class="k-dl"></i>Hạn chót <i class="k-live"></i>Livestream</span>
                 </h3>
                 <div class="cal-grid">
                     <?php foreach (['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as $d): ?><b><?= $d ?></b><?php endforeach; ?>
                     <?php for ($i = 0; $i < 42; $i++): $ts = strtotime("+$i day", $gridStart); $k = date('Y-m-d', $ts); $items = $byDay[$k] ?? []; ?>
-                        <a class="<?= $k === date('Y-m-d') ? 'today ' : '' ?><?= date('m', $ts) !== date('m', $first) ? 'out ' : '' ?><?= $items ? 'has' : '' ?>" href="<?= e(url('ql', ['e' => 'events', 'new' => 1, 'start_at' => $k . 'T09:00', 'back' => $back])) ?>" title="Thêm lịch ngày <?= e(date('d/m', $ts)) ?>">
+                        <a class="<?= $k === date('Y-m-d') ? 'today ' : '' ?><?= $k === $sel ? 'sel ' : '' ?><?= date('m', $ts) !== date('m', $first) ? 'out ' : '' ?><?= $items ? 'has' : '' ?>" href="<?= e(url('lich-lam-viec', ['thang' => $mon, 'ngay' => $k])) ?>" title="<?= e(date('d/m', $ts) . ($items ? ': ' . implode(' | ', array_map(static fn ($x) => $x[2] . ' ' . $x[3], $items)) : '')) ?>">
                             <span class="d"><?= (int) date('j', $ts) ?></span>
-                            <?php foreach (array_slice($items, 0, 3) as [$en, $eid, $txt]): ?><i><?= e($txt) ?></i><?php endforeach; ?>
-                            <?php if (count($items) > 3): ?><i>+<?= count($items) - 3 ?></i><?php endif; ?>
+                            <?php foreach (array_slice($items, 0, 3) as [$kk, , $tm, $txt]): ?><i class="k-<?= e($kk) ?>"><?= e($kk === 'dl' ? $txt : $tm . ' ' . $txt) ?></i><?php endforeach; ?>
+                            <?php if (count($items) > 3): ?><i class="more">+<?= count($items) - 3 ?></i><?php endif; ?>
+                            <?php if ($items): ?><em class="cal-dots"><?php foreach (array_slice($items, 0, 5) as $it): ?><u class="k-<?= e($it[0]) ?>"></u><?php endforeach; ?></em><?php endif; ?>
                         </a>
                     <?php endfor; ?>
                 </div>
-                <p class="muted" style="font-size:12px;margin:8px 0 0">Bấm vào một ngày để thêm lịch. Lịch hiện cả hạn chót công việc.</p>
+                <p class="muted" style="font-size:12px;margin:8px 0 0">Bấm một ngày để xem chi tiết bên trái. Lịch gồm lịch họp / sự kiện, hạn chót công việc và ca livestream đã đăng ký.</p>
             </div>
         </div>
 
@@ -127,7 +146,39 @@ $cell = static function (string $cell): string {
                 <?php if (!empty($info['chart'])): $c = $info['chart']; ?>
                     <section class="panel"><?= ph('chart', $c['title'], data_tag(!empty($info['real']))) ?><?= chart_bars($c['labels'], $c['values'], ['labels' => true, 'height' => 240]) ?></section>
                 <?php endif; ?>
-                <?php if (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
+                <?php if ($slug === 'phe-duyet' && Records::ready()):
+                    // Hàng chờ duyệt: duyệt / từ chối ngay tại đây (cùng quyền với trang chi tiết)
+                    $pend = Records::rows('approvals', ['where' => "t.status = 'Chờ duyệt'", 'order' => "FIELD(t.level,'Khẩn cấp','Cao','Bình thường'), t.created_at ASC", 'limit' => 50]);
+                    $meU = $user['username'];
+                    $unames = Users::names();
+                ?>
+                    <section class="panel">
+                        <?= ph('shield', 'Đề xuất chờ duyệt', '<span class="pill">' . count($pend) . '</span> ' . more_link_url(url('ql', ['e' => 'approvals']), 'Xem tất cả')) ?>
+                        <?php if (!$pend): ?><p class="muted">Không còn đề xuất nào chờ duyệt.</p><?php endif; ?>
+                        <div class="ap-list">
+                        <?php foreach ($pend as $ap): $can = Perm::isAdmin() || $ap['approver'] === $meU || (!$ap['approver'] && Perm::isManager()); $back = url('phe-duyet'); ?>
+                            <div class="ap-item lv-<?= e(mb_strtolower(str_replace(' ', '-', (string) $ap['level']))) ?>">
+                                <div class="ap-main">
+                                    <a href="<?= e(url('ql', ['e' => 'approvals', 'id' => $ap['id']])) ?>"><strong><?= e($ap['title']) ?></strong></a>
+                                    <small class="muted"><?= e($ap['kind'] ?: 'Đề xuất') ?> · <?= e($unames[$ap['created_by']] ?? (string) $ap['created_by']) ?> · <?= e(date('H:i d/m', strtotime($ap['created_at']))) ?><?= $ap['approver'] ? ' · người duyệt: ' . e($unames[$ap['approver']] ?? $ap['approver']) : '' ?></small>
+                                    <?php if (!empty($ap['description'])): ?><p class="ap-desc"><?= e(mb_strimwidth((string) $ap['description'], 0, 220, '…')) ?></p><?php endif; ?>
+                                </div>
+                                <div class="ap-side">
+                                    <?php if ((float) $ap['amount'] > 0): ?><b class="gold"><?= vnd((float) $ap['amount']) ?></b><?php endif; ?>
+                                    <?php if ($ap['level'] !== 'Bình thường'): ?><span class="pill <?= $ap['level'] === 'Khẩn cấp' ? 'red' : 'gold' ?>"><?= e($ap['level']) ?></span><?php endif; ?>
+                                    <?php if ($can): ?>
+                                        <form method="post" action="<?= e(url('ql-duyet')) ?>" class="ap-act"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $ap['id'] ?>"><input type="hidden" name="back" value="<?= e($back) ?>">
+                                            <input type="text" name="note" placeholder="Ý kiến (không bắt buộc)" aria-label="Ý kiến">
+                                            <button class="ap-ok" name="decision" value="Đã duyệt"><?= icon('check', 'ico sm') ?> Duyệt</button>
+                                            <button class="ap-no" name="decision" value="Từ chối" onclick="return confirm('Từ chối đề xuất này?')"><?= icon('x', 'ico sm') ?> Từ chối</button>
+                                        </form>
+                                    <?php else: ?><small class="muted">Chờ <?= e($unames[$ap['approver']] ?? 'quản lý') ?> duyệt</small><?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php elseif (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
                 <?php if (!empty($info['side'])): ?><?= list_panel($info['side']) ?><?php endif; ?>
             </div>
             <div class="dash-side">

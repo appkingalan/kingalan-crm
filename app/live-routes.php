@@ -55,7 +55,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu'], true
 
     $op = (string) ($_POST['op'] ?? '');
     $tab = ['start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
-        'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live',
+        'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live', 'kpi' => 'nguoi-live',
         'rule' => 'vi-pham', 'delete-rule' => 'vi-pham', 'violation' => 'vi-pham', 'delete-violation' => 'vi-pham'][$op] ?? 'hoat-dong';
     $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
     if ($method !== 'POST' || !csrf_valid()) {
@@ -72,6 +72,15 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu'], true
             case 'stop':
                 $m = LiveRoom::stop($id);
                 flash('live', 'ok|Đã kết thúc phiên: ' . LiveRoom::dur($m['sec']) . ', ' . $m['orders'] . ' đơn. Đơn sàn đồng bộ chậm sẽ tự cộng thêm vào báo cáo.');
+                break;
+            case 'kpi':
+                if (!Perm::isManager()) {
+                    throw new InvalidArgumentException('Chỉ quản lý đặt được mục tiêu.');
+                }
+                $v = max(0, (int) preg_replace('/\D/', '', (string) ($_POST['kpi'] ?? '0')));
+                Settings::set('live_kpi_hour', (string) $v);
+                Records::log('update', 'live_runs', 0, 'Mục tiêu doanh thu live: ' . $v . 'đ / giờ');
+                flash('live', 'ok|' . ($v ? 'Đã đặt mục tiêu ' . number_format($v, 0, ',', '.') . 'đ doanh thu / giờ live.' : 'Đã tắt mục tiêu doanh thu / giờ.'));
                 break;
             case 'channel':
                 if (!Perm::isManager()) {

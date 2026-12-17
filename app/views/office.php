@@ -66,6 +66,10 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
             <strong>Lịch làm việc hôm nay</strong>
             <button class="icon-btn xs" type="button" data-close="#schedule-widget" aria-label="Ẩn lịch"><?= icon('x', 'ico sm') ?></button>
         </header>
+        <?php $onAir = []; try { if (Perm::canPage('phong-live')) { $lh = LiveRoom::hosts(); foreach (LiveRoom::active() as $lr) { $onAir[] = [$lh[(int) $lr['host_id']]['name'] ?? '?', (int) $lr['started_at']]; } } } catch (Throwable) { $onAir = []; } ?>
+        <?php foreach ($onAir as [$an, $at]): ?>
+            <a class="onair" href="<?= e(url('phong-live')) ?>"><i></i><b>LIVE</b> <?= e($an) ?> · từ <?= e(date('H:i', $at)) ?></a>
+        <?php endforeach; ?>
         <?php if ($today === null): ?>
             <p class="empty">Chưa kết nối cơ sở dữ liệu lịch.</p>
         <?php elseif (!$today): ?>

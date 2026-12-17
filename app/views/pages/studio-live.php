@@ -56,6 +56,31 @@ try {
     }
 } catch (Throwable) {
 }
+// Phòng Live (bấm Bắt đầu / Kết thúc): cộng vào xếp hạng host + hiệu quả theo ca
+try {
+    $lrHosts = LiveRoom::hosts();
+    foreach (LiveRoom::runs(date('Y-m-d', strtotime('-29 day')), date('Y-m-d')) as $r) {
+        $kh = $lrHosts[(int) $r['host_id']]['name'] ?? '?';
+        $byHost[$kh] ??= ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0];
+        $byHost[$kh]['n']++;
+        $byHost[$kh]['min'] += $r['m']['sec'] / 60;
+        $byHost[$kh]['rev'] += $r['m']['rev'];
+        $byHost[$kh]['orders'] += $r['m']['orders'];
+        if (!$tt) {
+            $sess['n']++;
+            $sess['min'] += $r['m']['sec'] / 60;
+            $sess['rev'] += $r['m']['rev'];
+            $sess['orders'] += $r['m']['orders'];
+            $ks = 'Phòng Live · ' . date('H', (int) $r['started_at']) . 'h';
+            $sh = LiveRoom::shiftAt((int) $r['host_id'], (int) $r['started_at']);
+            if ($sh) { $ks = 'Ca ' . LiveRoom::slotLabel((int) $sh['start_min'], (int) $sh['end_min']); }
+            $byShift[$ks] ??= ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0];
+            foreach (['n' => 1, 'min' => $r['m']['sec'] / 60, 'rev' => $r['m']['rev'], 'orders' => $r['m']['orders']] as $f => $v) { $byShift[$ks][$f] += $v; }
+        }
+    }
+    uasort($byHost, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
+} catch (Throwable) {
+}
 $names = Records::ready() ? Users::names() : [];
 $perHour = static fn (array $x) => $x['min'] > 0 ? $x['rev'] / ($x['min'] / 60) : 0;
 $hh = static fn (int $h) => sprintf('%02d:00', $h % 24);

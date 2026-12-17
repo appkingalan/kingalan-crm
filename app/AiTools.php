@@ -25,7 +25,7 @@ final class AiTools
             ],
             [
                 'name' => 'doanh_thu_live',
-                'description' => 'Doanh thu bán qua LIVE trên TikTok Shop trong khoảng ngày: (1) từng phiên LIVE của tài khoản chính thức/marketing của shop (GMV, đơn, người xem, theo tài khoản; kênh chính = GMV lớn nhất), (2) GMV Max LIVE (chi QC, doanh thu TikTok báo, ROI), (3) KOL/KOC bán qua LIVE vs video vs thẻ sản phẩm (affiliate), cùng tổng doanh thu và tiền về ví của cả shop để so tỷ trọng. Dùng cho mọi câu hỏi về doanh thu live, phiên live, kênh live.',
+                'description' => 'Doanh thu bán qua LIVE trên TikTok Shop trong khoảng ngày: (1) từng phiên LIVE của tài khoản chính thức/marketing của shop (GMV, đơn, người xem, theo tài khoản; kênh chính = GMV lớn nhất), (2) GMV Max LIVE (chi QC, doanh thu TikTok báo, ROI), (3) Phòng Live CRM: ai đang live, theo từng người live (giờ, đơn, doanh thu/giờ, thu nhập), (4) KOL/KOC bán qua LIVE vs video vs thẻ sản phẩm (affiliate), cùng tổng doanh thu và tiền về ví của cả shop để so tỷ trọng. Dùng cho mọi câu hỏi về doanh thu live, phiên live, kênh live.',
                 'inputSchema' => ['type' => 'object', 'properties' => ['tu_ngay' => $date, 'den_ngay' => $date], 'required' => ['tu_ngay', 'den_ngay']],
             ],
             [
@@ -314,6 +314,18 @@ final class AiTools
             $out['kol_koc_affiliate'] = $aff ?: 'Không có đơn affiliate trong kỳ';
         } catch (Throwable) {
             $out['kol_koc_affiliate'] = 'Chưa có dữ liệu affiliate';
+        }
+        // 4) Phòng Live của CRM: người live bấm Bắt đầu / Kết thúc, đơn của kênh trong giờ live, thu nhập
+        try {
+            $hosts = LiveRoom::hosts();
+            $runs = LiveRoom::runs($from, $to);
+            $out['phong_live_crm'] = [
+                'dang_live' => array_map(static fn ($r) => ['nguoi_live' => $hosts[(int) $r['host_id']]['name'] ?? '?', 'tu' => date('H:i d/m', (int) $r['started_at']), 'kenh' => LiveRoom::channelName((string) $r['channel'])], LiveRoom::active()),
+                'theo_nguoi_live' => array_map(static fn ($x) => ['nguoi_live' => $hosts[$x['host_id']]['name'] ?? '?', 'so_phien' => $x['n'], 'gio_live' => round($x['sec'] / 3600, 1),
+                    'don' => $x['orders'], 'doanh_thu' => self::money($x['rev']), 'doanh_thu_moi_gio' => self::money($x['per_hour']), 'thu_nhap' => self::money($x['income'])], LiveRoom::byHost($runs)),
+                'ghi_chu' => 'Đơn phiên = mọi đơn của shop đặt trong giờ live (sàn không đánh dấu đơn đến từ live).',
+            ];
+        } catch (Throwable) {
         }
         $out['ghi_chu'] = 'Phiên LIVE shop: TikTok chỉ trả số liệu SAU khi phiên kết thúc (cập nhật theo ngày, có độ trễ), chỉ cho tài khoản chính thức/marketing đã liên kết shop; GMV phiên = số TikTok báo (chưa trừ huỷ/hoàn). '
             . 'GMV Max LIVE = doanh thu TikTok gán cho QC LIVE. Tiền về ví/huỷ chỉ có ở mức toàn shop (TikTok không gắn nguồn LIVE/video vào từng đơn của shop). '

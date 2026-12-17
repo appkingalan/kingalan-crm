@@ -77,6 +77,9 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
                 <div class="lr-card dark"><small>DỮ LIỆU LIVESTREAM</small><div class="lr-card-row"><span>Tổng đơn<b data-orders><?= $m['orders'] ?></b></span><span class="r">Doanh thu<b data-rev><?= $see ? $money($m['rev']) : '—' ?></b></span></div></div>
                 <div class="lr-card red"><small>ĐÃ HUỶ / HOÀN</small><div class="lr-card-row"><span>Tổng huỷ<b data-cancel><?= $m['cancel_orders'] ?></b></span><span class="r">Doanh thu huỷ<b data-cancel-rev><?= $see ? $money($m['cancel_rev']) : '—' ?></b></span></div></div>
             </div>
+            <?php $kpiH = (int) Settings::get('live_kpi_hour', '0'); if ($kpiH > 0 && $see): $goal = $kpiH * max(1, $m['sec']) / 3600; $pc = $goal > 0 ? $m['rev'] / $goal * 100 : 0; ?>
+                <div class="lr-kpi" data-kpi="<?= $kpiH ?>"><div class="lr-kpi-t"><span>Mục tiêu <?= $money($kpiH) ?>đ / giờ</span><b data-kpi-pc><?= num($pc) ?>%</b></div><div class="lr-kpi-bar"><i data-kpi-bar style="width:<?= min(100, round($pc)) ?>%" class="<?= $pc >= 100 ? 'ok' : ($pc >= 70 ? 'mid' : 'low') ?>"></i></div></div>
+            <?php endif; ?>
             <?php if ($see): ?><p class="muted lr-inc">Thu nhập tạm tính phiên này: <b class="gold" data-income><?= $money($m['income']) ?>đ</b> (<?= $money($r['wage_hour']) ?>đ/giờ + <?= rtrim(rtrim(number_format((float) $r['commission_pct'], 2, ',', ''), '0'), ',') ?>% doanh thu)</p><?php endif; ?>
         </section>
     <?php endforeach; ?>
@@ -157,6 +160,9 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
                     b.querySelector('[data-cancel]').textContent = r.cancel_orders;
                     b.querySelector('[data-rev]').textContent = fmt(r.rev);
                     b.querySelector('[data-cancel-rev]').textContent = fmt(r.cancel_rev);
+                    var k = b.querySelector('[data-kpi]');
+                    if (k && r.rev !== null) { var g = (+k.dataset.kpi) * Math.max(1, d.now - (+b.dataset.start)) / 3600, pc = g > 0 ? r.rev / g * 100 : 0, bar = k.querySelector('[data-kpi-bar]');
+                        k.querySelector('[data-kpi-pc]').textContent = Math.round(pc) + '%'; bar.style.width = Math.min(100, Math.round(pc)) + '%'; bar.className = pc >= 100 ? 'ok' : (pc >= 70 ? 'mid' : 'low'); }
                     var inc = b.querySelector('[data-income]');
                     if (inc && r.income !== null) inc.textContent = fmt(r.income) + 'đ';
                 });
@@ -270,6 +276,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $edit = isset($_GET['sua']) ? LiveRoom::run((int) $_GET['sua']) : null;
     $pct = static fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',');
     $hrs = static fn (int $s) => intdiv($s, 3600) . ' tiếng ' . intdiv($s % 3600, 60) . ' phút';
+    $kpiH = (int) Settings::get('live_kpi_hour', '0');
 ?>
     <section class="panel lr-rep-head">
         <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '"><button class="btn-ghost sm">Xem</button>'
@@ -286,12 +293,12 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     <section class="panel">
         <?= ph('chart', 'Báo cáo tổng các phiên Live', '<span class="pill">' . count($agg) . ' người</span>', 'Phiên tự động tính theo đơn sàn của kênh trong giờ live; báo cáo thủ công tính theo số đã nhập. Xếp theo doanh thu mỗi giờ.') ?>
         <?php if (!$agg): ?><p class="muted">Chưa có phiên live nào trong khoảng này.</p><?php else: ?>
-        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>#</th><th>Người live</th><th class="num">Giờ live</th><th class="num">Đơn TikTok</th><th class="num">DT TikTok (đ)</th><th class="num">Đơn Shopee</th><th class="num">DT Shopee (đ)</th><th class="num">DT / giờ (đ)</th><th class="num">Phạt (đ)</th><th class="num">Tổng thu nhập (đ)</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>#</th><th>Người live</th><th class="num">Giờ live</th><th class="num">Đơn TikTok</th><th class="num">DT TikTok (đ)</th><th class="num">Đơn Shopee</th><th class="num">DT Shopee (đ)</th><th class="num">DT / giờ (đ)</th><?php if ($kpiH): ?><th class="num">Đạt mục tiêu</th><?php endif; ?><th class="num">Phạt (đ)</th><th class="num">Tổng thu nhập (đ)</th></tr></thead><tbody>
             <?php foreach ($agg as $i => $x): $h = $hosts[$x['host_id']] ?? null; $fn = $fines[$x['host_id']]['sum'] ?? 0; ?>
-                <tr><td><?= $i + 1 ?></td><td><span class="lr-who"><?= LiveRoom::avatar($h, 'lr-av sm') ?><?= e($h['name'] ?? '?') ?></span></td><td class="num"><?= e($hrs((int) $x['sec'])) ?></td><td class="num"><?= num($x['tt_orders']) ?></td><td class="num"><?= $money($x['tt_rev']) ?></td><td class="num"><?= num($x['sp_orders']) ?></td><td class="num"><?= $money($x['sp_rev']) ?></td><td class="num"><?= $money($x['per_hour']) ?></td><td class="num <?= $fn ? 'bad' : 'muted' ?>"><?= $fn ? '-' . $money($fn) : '0' ?></td><td class="num ok"><b><?= $money($x['income'] - $fn) ?></b></td></tr>
+                <tr><td><?= $i + 1 ?></td><td><span class="lr-who"><?= LiveRoom::avatar($h, 'lr-av sm') ?><?= e($h['name'] ?? '?') ?></span></td><td class="num"><?= e($hrs((int) $x['sec'])) ?></td><td class="num"><?= num($x['tt_orders']) ?></td><td class="num"><?= $money($x['tt_rev']) ?></td><td class="num"><?= num($x['sp_orders']) ?></td><td class="num"><?= $money($x['sp_rev']) ?></td><td class="num"><?= $money($x['per_hour']) ?></td><?php if ($kpiH): $kp = $x['per_hour'] / $kpiH * 100; ?><td class="num <?= $kp >= 100 ? 'ok' : ($kp < 70 ? 'bad' : '') ?>"><?= num($kp) ?>%</td><?php endif; ?><td class="num <?= $fn ? 'bad' : 'muted' ?>"><?= $fn ? '-' . $money($fn) : '0' ?></td><td class="num ok"><b><?= $money($x['income'] - $fn) ?></b></td></tr>
             <?php endforeach; ?>
             <?php $fnAll = array_sum(array_map(static fn ($x) => $fines[$x['host_id']]['sum'] ?? 0, $agg)); ?>
-            <tr class="sum"><td></td><td><b>Tổng cộng</b></td><td class="num"><b><?= e($hrs((int) $tot['sec'])) ?></b></td><td class="num"><b><?= num($tot['tt_orders']) ?></b></td><td class="num"><b><?= $money($tot['tt_rev']) ?></b></td><td class="num"><b><?= num($tot['sp_orders']) ?></b></td><td class="num"><b><?= $money($tot['sp_rev']) ?></b></td><td class="num"><b><?= $money($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) : 0) ?></b></td><td class="num bad"><b><?= $fnAll ? '-' . $money($fnAll) : '0' ?></b></td><td class="num ok"><b><?= $money($tot['income'] - $fnAll) ?></b></td></tr>
+            <tr class="sum"><td></td><td><b>Tổng cộng</b></td><td class="num"><b><?= e($hrs((int) $tot['sec'])) ?></b></td><td class="num"><b><?= num($tot['tt_orders']) ?></b></td><td class="num"><b><?= $money($tot['tt_rev']) ?></b></td><td class="num"><b><?= num($tot['sp_orders']) ?></b></td><td class="num"><b><?= $money($tot['sp_rev']) ?></b></td><td class="num"><b><?= $money($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) : 0) ?></b></td><?php if ($kpiH): ?><td class="num"><b><?= num($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) / $kpiH * 100 : 0) ?>%</b></td><?php endif; ?><td class="num bad"><b><?= $fnAll ? '-' . $money($fnAll) : '0' ?></b></td><td class="num ok"><b><?= $money($tot['income'] - $fnAll) ?></b></td></tr>
         </tbody></table></div>
         <p class="muted lr-note">Thu nhập = giờ live × lương / giờ + doanh thu × % hoa hồng (lương, hoa hồng lấy theo lúc bắt đầu phiên), trừ tiền phạt vi phạm trong khoảng ngày. Đơn huỷ / chưa thanh toán không tính doanh thu; khi sàn cập nhật đơn huỷ, số ở đây tự giảm theo.</p>
         <?php endif; ?>
@@ -340,12 +347,20 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
                     <td class="num"><?= $money($r['wage_hour']) ?><br><small class="muted">Hoa hồng <?= e($pct($r['commission_pct'])) ?>%</small></td>
                     <td class="num ok"><b><?= $money($m['income']) ?></b></td>
                     <td class="lr-acts">
+                        <?php $sum = ($h['name'] ?? '?') . ' live ' . date('d/m H:i', (int) $r['started_at']) . ($r['ended_at'] ? '–' . date('H:i', (int) $r['ended_at']) : ' (đang live)') . ' (' . $hrs($m['sec']) . '): ' . $m['orders'] . ' đơn, doanh thu ' . $money($m['rev']) . 'đ' . ($m['cancel_orders'] ? ', huỷ ' . $m['cancel_orders'] . ' đơn ' . $money($m['cancel_rev']) . 'đ' : '') . ', ' . $money($m['per_hour']) . 'đ/giờ'; ?>
+                        <button type="button" class="lr-ib lr-copy" title="Copy tóm tắt phiên để gửi nhóm" data-text="<?= e($sum) ?>"><?= icon('file', 'ico sm') ?></button>
                         <?php if ($mgr || ($r['kind'] === 'manual' && LiveRoom::canAct((int) $r['host_id']))): ?><a class="lr-ib" title="Sửa" href="<?= e($self(['from' => $from, 'to' => $to, 'loai' => $sub, 'sua' => $r['id']])) ?>#form-bc"><?= icon('edit', 'ico sm') ?></a><?php endif; ?>
                         <?php if ($mgr || ($r['kind'] === 'manual' && $r['created_by'] === ($user['username'] ?? ''))): ?><form method="post" action="<?= e(url('phong-live-luu')) ?>" onsubmit="return confirm('Xoá phiên live này khỏi báo cáo?')"><?= csrf_field() ?><input type="hidden" name="op" value="delete-run"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e($self(['from' => $from, 'to' => $to, 'loai' => $sub])) ?>"><button class="lr-ib" title="Xoá"><?= icon('trash', 'ico sm') ?></button></form><?php endif; ?>
                     </td></tr>
             <?php endforeach; ?></tbody></table></div>
         <?php endif; ?>
     </section>
+
+    <script>
+    document.querySelectorAll('.lr-copy').forEach(function (b) { b.addEventListener('click', function () {
+        var t = b.dataset.text;
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.title = 'Đã copy'; b.classList.add('done'); setTimeout(function () { b.classList.remove('done'); }, 1500); }, function () { window.prompt('Copy tóm tắt:', t); }); }); });
+    </script>
 
 <?php elseif ($tab === 'vi-pham'):
     $rules = LiveRoom::rules();
@@ -419,6 +434,11 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
         <?php endif; ?>
     </section>
     <?php if ($mgr): ?>
+        <section class="panel">
+            <?= ph('target', 'Mục tiêu doanh thu / giờ live', '', 'Hiện thanh tiến độ trên phiên đang live và cột "Đạt mục tiêu" ở báo cáo. Để 0 = tắt.') ?>
+            <form class="lr-kpiform" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="kpi">
+                <input name="kpi" inputmode="numeric" value="<?= (int) Settings::get('live_kpi_hour', '0') ?>"> <span class="muted">đ / giờ</span> <button class="btn-gold sm">Lưu mục tiêu</button></form>
+        </section>
         <section class="panel" id="form-host">
             <?= ph($eh ? 'edit' : 'plus', $eh ? 'Sửa người live: ' . $eh['name'] : 'Thêm người live') ?>
             <form class="lr-form" method="post" action="<?= e(url('phong-live-luu')) ?>" enctype="multipart/form-data"><?= csrf_field() ?><input type="hidden" name="op" value="host"><input type="hidden" name="id" value="<?= (int) ($eh['id'] ?? 0) ?>">
