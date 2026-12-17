@@ -648,6 +648,24 @@ final class LiveRoom
                 $notify(array_merge($mgrs, [(string) ($h['username'] ?? '')]), 'quen-' . $r['id'], 'Phiên live của ' . ($h['name'] ?? '?') . ' bắt đầu ' . date('H:i d/m', (int) $r['started_at']) . ' vẫn chưa bấm Kết thúc. Nếu đã xuống live, bấm Kết thúc hoặc quản lý sửa giờ ở Báo cáo phiên.', 'clock');
             }
         }
+        // Tổng kết phiên live hôm qua gửi quản lý, 8h–12h sáng (một lần / ngày, chỉ khi hôm qua có phiên)
+        $hr = (int) date('G', $now);
+        $y = date('Y-m-d', $now - 86400);
+        if ($hr >= 8 && $hr < 12 && !isset($done['tong-' . $y])) {
+            $runs = array_filter(self::runs($y, $y), static fn ($r) => $r['ended_at'] !== null);
+            if ($runs) {
+                $g = self::byHost($runs);
+                $sec = array_sum(array_column($g, 'sec'));
+                $rev = array_sum(array_column($g, 'rev'));
+                $ord = array_sum(array_column($g, 'orders'));
+                $best = $g[0] ?? null;
+                $bn = $best ? ($hosts[$best['host_id']]['name'] ?? '?') : '';
+                $msg = 'Tổng kết live ' . date('d/m', $now - 86400) . ': ' . count($runs) . ' phiên, ' . self::dur($sec) . ', ' . num($ord) . ' đơn, '
+                    . money_short($rev) . ($best && $best['rev'] > 0 ? '. Hiệu quả nhất: ' . $bn . ' (' . money_short($best['per_hour']) . '/giờ)' : '') . '.';
+                $notify($mgrs, 'tong-' . $y, $msg, 'chart');
+                $done['tong-' . $y] = $now;
+            }
+        }
         Settings::set('live_nhac', json_encode($done));
         return $sent;
     }

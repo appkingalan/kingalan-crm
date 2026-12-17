@@ -175,7 +175,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - Đơn của phiên = đơn sàn của kênh đặt trong giờ live (trừ đơn chưa thanh toán, đơn huỷ tính riêng); doanh thu = GMV sàn (thiếu thì giá bán × số lượng). Đơn sàn tự đồng bộ 10 phút / lần.
 - Đang có phiên live trên kênh TikTok: hệ thống kéo đơn mới của shop 2 phút / lần (khi trang Phòng Live đang mở), ngoài lượt đồng bộ đầy đủ 10 phút / lần.
-- Nhắc tự động (thông báo trong CRM): người live được nhắc trước ca 40 phút; ca đã bắt đầu 10 phút mà chưa bấm Bắt đầu thì báo quản lý + người live; phiên quá giờ ca 45 phút (hoặc quá 6 tiếng không có ca) mà chưa bấm Kết thúc thì nhắc. Báo cáo đánh dấu phiên bắt đầu trễ so với ca đăng ký, quản lý bấm "Ghi vi phạm" để ghi nhanh.
+- Nhắc tự động (thông báo trong CRM): người live được nhắc trước ca 40 phút; ca đã bắt đầu 10 phút mà chưa bấm Bắt đầu thì báo quản lý + người live; phiên quá giờ ca 45 phút (hoặc quá 6 tiếng không có ca) mà chưa bấm Kết thúc thì nhắc; 8h–12h sáng quản lý nhận tổng kết live hôm qua (số phiên, giờ, đơn, doanh thu, người hiệu quả nhất). Báo cáo đánh dấu phiên bắt đầu trễ so với ca đăng ký, quản lý bấm "Ghi vi phạm" để ghi nhanh.
 - Một kênh chỉ một phiên đang live cùng lúc để không tính trùng đơn. Lương, hoa hồng lấy theo lúc bắt đầu phiên nên đổi lương sau không làm sai phiên cũ.
 
 ### Lưu ý

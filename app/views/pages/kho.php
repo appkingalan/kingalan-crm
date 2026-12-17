@@ -29,9 +29,9 @@
                             <li><i style="background:#f2c351;color:#f2c351"></i><span>Kho Bình Dương</span><b>64%</b></li>
                             <li><i style="background:#2f80ff;color:#2f80ff"></i><span>Kho Hà Nội</span><b>36%</b></li>
                         </ul>
-                        <?php endif; ?>
-            </div>
+                    </div>
                 </section>
+                <?php endif; ?>
             </div>
             <?= table_panel($info['table'], 'shield') ?>
             <?php if (isset($info['moves'])): ?><?= table_panel($info['moves'], 'download') ?><?php endif; ?>
