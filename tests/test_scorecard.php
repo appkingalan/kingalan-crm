@@ -32,5 +32,10 @@ $pdo->exec("INSERT INTO ka_products (sku, name, cost, min_stock, status) VALUES 
 $ro = array_values(array_filter(Live::reorder(), static fn ($r) => $r['sku'] === 'RO-TEST'));
 $ok($ro && $ro[0]['qty'] === 30 && (int) $ro[0]['amount'] === 300000, 'reorder suggests 2 × min stock with cost');
 $pdo->exec("DELETE FROM ka_products WHERE sku = 'RO-TEST'");
+// Danh sách thiết lập ở Tổng quan: 10 mục, mục giá vốn nhận ra SKU đang bán chưa có giá vốn.
+$pdo->exec("INSERT INTO ka_products (sku, name, status, cost) VALUES ('SU-TEST', 'SU test', 'Đang bán', NULL)");
+$su = array_column(Setup::items(), null, 'key');
+$ok(count($su) === 10 && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
+$pdo->exec("DELETE FROM ka_products WHERE sku = 'SU-TEST'");
 echo $fails ? "SCORECARD FAIL\n" : "SCORECARD OK\n";
 exit($fails ? 1 : 0);
