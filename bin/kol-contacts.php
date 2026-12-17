@@ -25,6 +25,12 @@ try {
     echo 'Tin nhắn: ' . $n('SELECT COUNT(*) FROM tiktok_aff_msgs') . ', của creator: ' . $n('SELECT COUNT(*) FROM tiktok_aff_msgs WHERE from_creator = 1')
         . ', tin creator có >=9 chữ số: ' . $n("SELECT COUNT(*) FROM tiktok_aff_msgs WHERE from_creator = 1 AND content REGEXP '[0-9][^a-zA-Z]{0,3}[0-9]{3}[^a-zA-Z]{0,3}[0-9]{3}'")
         . ', tin shop có >=9 chữ số: ' . $n("SELECT COUNT(*) FROM tiktok_aff_msgs WHERE from_creator = 0 AND content REGEXP '[0-9][^a-zA-Z]{0,3}[0-9]{3}[^a-zA-Z]{0,3}[0-9]{3}'") . "\n";
+    $pc = "SELECT DISTINCT LOWER(creator) FROM tiktok_aff_samples WHERE status = 'PENDING' AND creator <> ''";
+    echo 'Mẫu chờ duyệt: ' . $n("SELECT COUNT(*) FROM tiktok_aff_samples WHERE status = 'PENDING'") . ', số creator: ' . $n("SELECT COUNT(*) FROM ($pc) x")
+        . ', creator đã có SĐT/email: ' . $n("SELECT COUNT(*) FROM tiktok_aff_creators WHERE (phone <> '' OR email <> '') AND username IN ($pc)")
+        . ', creator đã có hội thoại: ' . $n("SELECT COUNT(DISTINCT username) FROM tiktok_aff_convs WHERE username IN ($pc)")
+        . ', creator từng nhắn shop: ' . $n("SELECT COUNT(DISTINCT c.username) FROM tiktok_aff_convs c JOIN tiktok_aff_msgs m ON m.shop_id = c.shop_id AND m.conv_id = c.id AND m.from_creator = 1 WHERE c.username IN ($pc)") . "\n";
+    echo 'Đã tự nhắn cảm ơn: ' . $n('SELECT COUNT(*) FROM tiktok_aff_samples WHERE thanks_at > 0') . "\n";
     $types = $db->query('SELECT type, from_creator, COUNT(*) c FROM tiktok_aff_msgs GROUP BY type, from_creator ORDER BY c DESC LIMIT 12')->fetchAll();
     echo 'Loại tin: ' . implode(', ', array_map(static fn ($r) => $r['type'] . '/' . ((int) $r['from_creator'] ? 'creator' : 'shop') . '=' . $r['c'], $types)) . "\n";
     // Tên trường TikTok trả trong yêu cầu mẫu (không in giá trị) để xem có SĐT / địa chỉ nhận mẫu không
