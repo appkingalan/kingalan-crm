@@ -100,6 +100,12 @@ final class LiveRoom
         return $st->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Truy vấn đọc cho giao diện (bảng Phòng Live). */
+    public static function q2(string $sql, array $p = []): array
+    {
+        return self::q($sql, $p);
+    }
+
     private static function x(string $sql, array $p = []): int
     {
         $st = self::db()->prepare($sql);

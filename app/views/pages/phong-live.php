@@ -112,6 +112,36 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     <?php endif; ?>
     </div>
 
+    <?php
+    $todayShifts = LiveRoom::q2('SELECT * FROM ka_live_shifts WHERE live_date = ? ORDER BY start_min', [date('Y-m-d')]);
+    $todayRuns = LiveRoom::runs(date('Y-m-d'), date('Y-m-d'));
+    $rank = LiveRoom::byHost($todayRuns);
+    ?>
+    <div class="grid-2 lr-two">
+        <section class="panel">
+            <?= ph('calendar', 'Ca live hôm nay', '<a class="more" href="' . e(url('phong-live', ['tab' => 'lich'])) . '">Lịch tuần</a>') ?>
+            <?php if (!$todayShifts): ?><p class="muted">Hôm nay chưa có ca nào được đăng ký. <a class="gold" href="<?= e(url('phong-live', ['tab' => 'lich'])) ?>">Đăng ký ca</a></p><?php else: ?>
+                <ul class="lr-today"><?php foreach ($todayShifts as $sh): [$sa, $sb] = LiveRoom::shiftTs($sh); $hh = $hosts[(int) $sh['host_id']] ?? null;
+                    $ran = array_values(array_filter($todayRuns, static fn ($r) => (int) $r['host_id'] === (int) $sh['host_id'] && (int) $r['started_at'] >= $sa - 1800 && (int) $r['started_at'] < $sb));
+                    $st = $ran ? ($ran[0]['ended_at'] === null ? ['red', 'Đang live'] : ['green', 'Đã live ' . LiveRoom::dur($ran[0]['m']['sec'])]) : (time() < $sa ? ['blue', 'Sắp tới'] : (time() < $sb ? ['gold', 'Chưa bấm bắt đầu'] : ['gray', 'Không có phiên']));
+                    $late = $ran ? LiveRoom::lateMin($ran[0]) : 0; ?>
+                    <li><b class="t"><?= e(LiveRoom::slotLabel((int) $sh['start_min'], (int) $sh['end_min'])) ?></b><span class="lr-who"><?= LiveRoom::avatar($hh, 'lr-av sm') ?><?= e($hh['name'] ?? '?') ?></span>
+                        <span class="pill <?= $st[0] ?>"><?= e($st[1]) ?></span><?= $late ? ' <span class="pill red">Trễ ' . $late . ' phút</span>' : '' ?></li>
+                <?php endforeach; ?></ul>
+            <?php endif; ?>
+        </section>
+        <section class="panel">
+            <?= ph('crown', 'Xếp hạng hôm nay', '<span class="muted">theo doanh thu / giờ</span>') ?>
+            <?php if (!$rank): ?><p class="muted">Chưa có phiên live nào hôm nay.</p><?php else: ?>
+                <ol class="lr-rank"><?php foreach (array_slice($rank, 0, 8) as $i => $x): $hh = $hosts[$x['host_id']] ?? null; ?>
+                    <li><span class="no"><?= $i + 1 ?></span><span class="lr-who"><?= LiveRoom::avatar($hh, 'lr-av sm') ?><b><?= e($hh['name'] ?? '?') ?></b></span>
+                        <small class="muted"><?= e(LiveRoom::dur((int) $x['sec'])) ?> · <?= num($x['orders']) ?> đơn</small>
+                        <?php if ($canSee((int) $x['host_id'])): ?><b class="gold"><?= $money($x['per_hour']) ?>đ/giờ</b><?php else: ?><b class="gold">—</b><?php endif; ?></li>
+                <?php endforeach; ?></ol>
+            <?php endif; ?>
+        </section>
+    </div>
+
     <div class="grid-2 lr-two">
         <section class="panel">
             <?= ph('shield', 'Danh sách vi phạm', '<span class="muted">' . count($vio) . ' lần phạt gần nhất</span>') ?>

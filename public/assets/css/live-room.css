@@ -165,3 +165,11 @@
 .lr-kpi-bar i.low { background: linear-gradient(90deg, #c9332f, #ff5c6c); }
 .lr-kpiform { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .lr-ib.done { border-color: var(--ok); color: var(--ok); }
+.lr-today, .lr-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lr-today li, .lr-rank li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .025); border: 1px solid var(--line-soft); flex-wrap: wrap; }
+.lr-today .t { min-width: 92px; color: var(--gold-2); }
+.lr-today .lr-who { flex: 1; }
+.lr-rank .no { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: rgba(255, 255, 255, .06); }
+.lr-rank li:nth-child(-n+3) .no { background: var(--gold-grad); color: #1a1205; }
+.lr-rank .lr-who { flex: 1; min-width: 120px; }
+.pill.gray { background: rgba(255, 255, 255, .06); color: var(--muted); }
