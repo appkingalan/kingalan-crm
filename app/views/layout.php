@@ -28,6 +28,7 @@ unset($navItem);
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/dash.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/security.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/records.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
@@ -178,6 +179,7 @@ unset($navItem);
     <div class="sidebar-backdrop" data-toggle-sidebar></div>
 
     <main class="main" id="main">
+        <?= Security::banner() ?>
         <?= Perm::lockLinks($content) ?>
     </main>
 

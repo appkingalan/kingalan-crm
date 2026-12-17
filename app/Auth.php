@@ -10,6 +10,9 @@ final class Auth
     private const MAX_ATTEMPTS = 5;
     private const LOCK_SECONDS = 300;
 
+    /** Kết quả lần đăng nhập gần nhất khi đúng mật khẩu nhưng máy chưa được xác nhận: 'pending' | 'blocked' | ''. */
+    public static string $device = '';
+
     /** Có tài khoản quản trị khai báo trong .env (cách cũ, vẫn dùng được). */
     public static function configured(): bool
     {
@@ -38,6 +41,7 @@ final class Auth
         session_regenerate_id(true);
         unset($_SESSION['_login_fails'], $_SESSION['_login_locked_until']);
         $_SESSION['user'] = ['username' => $username, 'name' => $name, 'role' => $role, 'initials' => self::initials($name)];
+        $_SESSION['_dev'] = 1; // đã qua kiểm tra thiết bị (Security::enforce)
     }
 
     public static function check(): bool
@@ -69,8 +73,7 @@ final class Auth
             return false;
         }
         if ($row && password_verify($password, $row['password_hash'])) {
-            self::loginAs($row['username'], $row['name'], $row['role']);
-            return true;
+            return self::passDevice($row['username'], $row['name'], $row['role']);
         }
         // 2) Tài khoản dự phòng trong .env
         if (!$row && self::configured()) {
@@ -79,11 +82,27 @@ final class Auth
             $userOk = hash_equals(mb_strtolower($expectedUser), mb_strtolower(trim($username)));
             $passOk = $hash !== null ? password_verify($password, $hash) : hash_equals((string) env('KA_ADMIN_PASSWORD'), $password);
             if ($userOk && $passOk) {
-                self::loginAs($expectedUser, (string) env('KA_ADMIN_NAME', 'CEO Hoàng'), (string) env('KA_ADMIN_ROLE', 'Tổng Giám đốc'));
-                return true;
+                return self::passDevice($expectedUser, (string) env('KA_ADMIN_NAME', 'CEO Hoàng'), (string) env('KA_ADMIN_ROLE', 'Tổng Giám đốc'));
             }
         }
         self::registerFail();
+        Security::loginFailed($username);
+        return false;
+    }
+
+    /** Đúng mật khẩu: máy đã được xác nhận thì vào, máy lạ thì chờ quản trị cho phép (Security). */
+    private static function passDevice(string $username, string $name, string $role): bool
+    {
+        [$st, $dev] = Security::checkLogin($username, $name);
+        if ($st === 'ok') {
+            self::loginAs($username, $name, $role);
+            return true;
+        }
+        self::$device = $st;
+        unset($_SESSION['_login_fails'], $_SESSION['_login_locked_until']);
+        if ($st === 'pending') {
+            Security::setPending($username, $name, $role, $dev);
+        }
         return false;
     }
 
