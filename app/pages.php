@@ -35,6 +35,10 @@ return [
         'title' => 'Kinh doanh Offline', 'icon' => 'trending',
         'desc'  => 'Nhà phân phối, chuỗi siêu thị / bán lẻ, đại lý và đơn hàng sỉ.',
     ],
+    'bang-diem' => [
+        'title' => 'Bảng điểm tuần', 'icon' => 'trophy',
+        'desc'  => 'Điểm nhân viên theo tuần tự tính từ công việc, điểm danh, giờ live và thao tác CRM.',
+    ],
     'phong-live' => [
         'title' => 'Phòng Live', 'icon' => 'video',
         'desc'  => 'Bắt đầu / kết thúc phiên live, lịch đăng ký ca, đơn và doanh thu sàn tự tính theo giờ live, thu nhập người live, quy định và vi phạm.',

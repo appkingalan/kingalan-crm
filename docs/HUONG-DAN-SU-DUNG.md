@@ -8,6 +8,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
 - [AI AGENT KA (18 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [Bảng điểm tuần (xếp hạng nhân viên tự động)](#bang-diem)
 - [Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)](#phong-live)
 - [Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)](#studio-live)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
@@ -155,6 +156,31 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Agent trả lời khách hiện soạn sẵn để nhân viên xem lại rồi gửi; tự gửi 24/7 không cần người duyệt sẽ bật khi Facebook duyệt quyền nhắn tin (App Review) và TikTok duyệt quyền Customer Service. Agent đánh giá tự gom tin nhắn khách trong CRM và đánh giá công khai tìm được trên web; đọc trực tiếp toàn bộ đánh giá trong Seller Center cần quyền đọc đánh giá của TikTok Shop / Shopee. Tắt tự chạy: KA_AGENT_AUTO=0 (cả chuỗi), KA_AGENT_CSKH=0 (soạn sẵn tin), KA_AGENT_DOI_THU=0 (quét đối thủ) trong .env.
 
 **Mở nhanh:** `/?p=ka-ai` (Trợ lý KA AI) · `/?p=ql&e=prompts` (Thư viện Prompt) · `/?p=tu-dong-hoa` (Tự động hoá)
+
+<a id="bang-diem"></a>
+
+## Bảng điểm tuần (xếp hạng nhân viên tự động)
+
+**Ai dùng:** CEO, quản lý xem cả công ty; nhân viên xem điểm của mình
+
+**Dùng để:** Mỗi tuần (thứ Hai – Chủ nhật) CRM tự chấm điểm từng nhân viên có tài khoản từ dữ liệu thật: việc hoàn thành đúng hạn / trễ, việc đang trễ hạn, điểm danh chào cờ, giờ live ở Phòng Live và số thao tác trên CRM.
+
+### Các bước
+
+1. Mở Nhân sự & KPI › Bảng điểm tuần. Bấm Tuần trước / Tuần sau để xem các tuần khác, chọn phòng ban để lọc.
+2. Bấm số ở cột "Đang trễ hạn" để mở danh sách công việc của người đó và nhắc xử lý.
+3. Bấm tên nhân viên để mở hồ sơ.
+
+### Hệ thống tự làm
+
+- Điểm = 10 × việc xong đúng hạn + 6 × việc xong trễ − 5 × việc đang trễ hạn + 3 × lần điểm danh + 4 × giờ live (tối đa 40) + 1 điểm mỗi 10 thao tác trên CRM (tối đa 10).
+- Sáng thứ Hai (8h–12h) quản trị nhận thông báo bảng điểm tuần trước: 3 người dẫn đầu và ai đang có việc trễ hạn.
+
+### Lưu ý
+
+- Việc xong tính theo thời điểm chuyển trạng thái sang Hoàn thành. Giờ live chỉ tính cho người live đã gắn tài khoản đăng nhập trong Phòng Live.
+
+**Mở nhanh:** `/?p=bang-diem` (Bảng điểm tuần)
 
 <a id="phong-live"></a>
 

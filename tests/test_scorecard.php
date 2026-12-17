@@ -1,0 +1,30 @@
+<?php
+// Bảng điểm tuần: việc xong đúng hạn / trễ, việc đang trễ hạn, điểm danh, công thức điểm, gửi CEO sáng thứ Hai một lần.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$admin = Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1 ORDER BY id LIMIT 1")[0]['username'];
+$pdo = Records::pdo();
+$mon = Scorecard::monday(date('Y-m-d'));
+$ok(date('N', strtotime($mon)) === '1' && $mon <= date('Y-m-d'), 'monday of current week');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'SC test%'");
+$ins = $pdo->prepare('INSERT INTO ka_tasks (title, assignee, deadline, status, progress, created_at, updated_at) VALUES (?, ?, ?, ?, 0, NOW(), ?)');
+$now = date('Y-m-d H:i:s');
+$ins->execute(['SC test đúng hạn', $admin, date('Y-m-d H:i:s', time() + 86400), 'Hoàn thành', $now]);
+$ins->execute(['SC test trễ', $admin, date('Y-m-d H:i:s', time() - 3600), 'Hoàn thành', $now]);
+$ins->execute(['SC test đang trễ', $admin, date('Y-m-d H:i:s', time() - 3600), 'Đang làm', $now]);
+$before = Scorecard::week($mon, $admin)[0];
+$ok($before['on_time'] >= 1 && $before['late_done'] >= 1 && $before['overdue'] >= 1, 'counts on-time, late and overdue tasks');
+$ok($before['score'] === Scorecard::score($before), 'score follows formula');
+$ok(Scorecard::score(['on_time' => 2, 'late_done' => 1, 'overdue' => 1, 'checkin' => 1, 'live_sec' => 36000, 'actions' => 25]) === 20 + 6 - 5 + 3 + 40 + 2, 'formula caps live hours at 40 points');
+Settings::set('scorecard_sent', null);
+$lastMon = date('Y-m-d', strtotime($mon . ' -7 day'));
+$pdo->prepare("UPDATE ka_tasks SET updated_at = ? WHERE title = 'SC test đúng hạn'")->execute([$lastMon . ' 10:00:00']);
+$monday9 = strtotime($mon . ' 09:00:00');
+$msg = Scorecard::cron($monday9);
+$ok(is_string($msg) && str_contains($msg, 'Bảng điểm tuần'), 'Monday report sent to CEO');
+$ok(Scorecard::cron($monday9 + 600) === null, 'report sent once per week');
+$ok(Scorecard::cron(strtotime($mon . ' 09:00:00 +1 day')) === null, 'no report on other days');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'SC test%'");
+echo $fails ? "SCORECARD FAIL\n" : "SCORECARD OK\n";
+exit($fails ? 1 : 0);

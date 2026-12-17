@@ -41,7 +41,7 @@ final class Perm
         'marketing' => 'marketing', 'kol-koc' => 'marketing', 'noi-dung' => 'marketing',
         'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'tiktok-doi-chieu' => 'tmdt', 'shopee-ads' => 'tmdt', 'shopee-check' => 'tmdt', 'sp-shopee' => 'kho', 'sp-tiktok' => 'kho', 'gia-von-quy-cach' => 'kho', 'ka-ket-noi' => 'tmdt',
         'tai-chinh' => 'tai-chinh',
-        'nhan-su' => 'nhan-su',
+        'nhan-su' => 'nhan-su', 'bang-diem' => 'cong-viec',
         'quan-tri-chien-luoc' => 'chien-luoc', 'y-tuong' => 'chien-luoc',
         'cong-viec' => 'cong-viec', 'du-an' => 'cong-viec', 'giao-viec' => 'cong-viec', 'lich-lam-viec' => 'cong-viec', 'phe-duyet' => 'cong-viec', 'danh-ba' => 'cong-viec',
         'chat' => 'chat', 'tri-thuc' => 'tri-thuc',

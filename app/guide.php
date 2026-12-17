@@ -93,6 +93,19 @@ return [
         ],
         'links' => [['Trợ lý KA AI', 'ka-ai', []], ['Thư viện Prompt', 'ql', ['e' => 'prompts']], ['Tự động hoá', 'tu-dong-hoa', []]],
     ],
+    'bang-diem' => [
+        'title' => 'Bảng điểm tuần (xếp hạng nhân viên tự động)',
+        'for' => 'CEO, quản lý xem cả công ty; nhân viên xem điểm của mình',
+        'what' => 'Mỗi tuần (thứ Hai – Chủ nhật) CRM tự chấm điểm từng nhân viên có tài khoản từ dữ liệu thật: việc hoàn thành đúng hạn / trễ, việc đang trễ hạn, điểm danh chào cờ, giờ live ở Phòng Live và số thao tác trên CRM.',
+        'steps' => [
+            'Mở Nhân sự & KPI › Bảng điểm tuần. Bấm Tuần trước / Tuần sau để xem các tuần khác, chọn phòng ban để lọc.',
+            'Bấm số ở cột "Đang trễ hạn" để mở danh sách công việc của người đó và nhắc xử lý.',
+            'Bấm tên nhân viên để mở hồ sơ.',
+        ],
+        'auto' => ['Điểm = 10 × việc xong đúng hạn + 6 × việc xong trễ − 5 × việc đang trễ hạn + 3 × lần điểm danh + 4 × giờ live (tối đa 40) + 1 điểm mỗi 10 thao tác trên CRM (tối đa 10).', 'Sáng thứ Hai (8h–12h) quản trị nhận thông báo bảng điểm tuần trước: 3 người dẫn đầu và ai đang có việc trễ hạn.'],
+        'note' => ['Việc xong tính theo thời điểm chuyển trạng thái sang Hoàn thành. Giờ live chỉ tính cho người live đã gắn tài khoản đăng nhập trong Phòng Live.'],
+        'links' => [['Bảng điểm tuần', 'bang-diem', []]],
+    ],
     'phong-live' => [
         'title' => 'Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)',
         'for' => 'Đội livestream, phòng TMĐT, Kinh doanh; quản lý cài lương, quy định, ghi vi phạm',
