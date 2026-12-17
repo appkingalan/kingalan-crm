@@ -834,3 +834,8 @@ a.sky-item:hover .sky-txt { filter: drop-shadow(0 0 10px rgba(255, 210, 110, .7)
 
 /* Link tới mục chưa được cấp quyền: làm mờ, không bấm được (Perm::lockLinks) */
 a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
+
+/* Văn phòng: đang live (Phòng Live) */
+.widget.schedule .onair { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 9px; background: rgba(229, 72, 77, .14); border: 1px solid rgba(229, 72, 77, .45); color: #ffd1d3; font-size: 12.5px; text-decoration: none; }
+.widget.schedule .onair i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 8px #ff4d5e; }
+.widget.schedule .onair b { color: #fff; letter-spacing: .05em; }
