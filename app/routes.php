@@ -795,7 +795,8 @@ switch ($page) {
             Records::log('ai', 'ai', (int) $_POST['id'], 'Việc tăng trưởng Q.P: ' . (string) $_POST['status']);
         }
         redirect(url('ka-ai', ['muc' => 'viec']) . '#tang-truong');
-
+    // ------------------------------------------------------------ AI AGENT KA: chạy lại cả chuỗi agent (nút "Chạy lại cả chuỗi ngay")
+    case 'agent-chuoi':
         if ($method !== 'POST' || !Perm::isAdmin()) {
             deny($shared, 'Chỉ quản trị được chạy lại cả chuỗi agent.');
         }
@@ -803,7 +804,8 @@ switch ($page) {
         Records::log('ai', 'ai', 0, 'Chạy lại cả chuỗi AI AGENT KA');
         flash('rec', 'ok|Đã xếp lịch chạy cả chuỗi: từ lượt cron kế tiếp (≤ 10 phút), mỗi lượt một agent theo thứ tự, cuối cùng là Kết luận cho CEO. Trang này hiện tiến độ.');
         redirect(url('ka-ai'));
-
+    // ------------------------------------------------------------ AI soạn sẵn trả lời tin nhắn khách (JSON)
+    case 'agent-cskh':
         if ($method !== 'POST' || !Agents::can('cskh')) {
             json_out(['error' => 'Tài khoản chưa được cấp quyền Chăm sóc khách hàng.'], 403);
         }
