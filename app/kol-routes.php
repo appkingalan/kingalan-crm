@@ -6,7 +6,7 @@ declare(strict_types=1);
  * tải lại hội thoại, duyệt / từ chối mẫu thử. Nạp sau khi đã đăng nhập; có sẵn $page, $method.
  * @var string $page @var string $method
  */
-if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol-mau-tin', 'kol-moi'], true)) {
+if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol-mau-tin', 'kol-moi', 'kol-nhan'], true)) {
     if (!Perm::canPage('kol-koc')) {
         http_response_code(403);
         flash('kol', 'bad|Tài khoản chưa được cấp quyền phân hệ Marketing / KOL.');
@@ -38,6 +38,25 @@ if (in_array($page, ['kol-anh', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau', 'kol
         Settings::set('kol_mau_tin', mb_substr($t, 0, 2000));
         Records::log('update', 'tiktok_mau_thu', 0, 'Sửa tin nhắn tự gửi khi duyệt mẫu: ' . ($t === '' ? '(tắt)' : mb_substr($t, 0, 200)));
         flash('kol', 'ok|' . ($t === '' ? 'Đã tắt tin nhắn tự động khi duyệt mẫu.' : 'Đã lưu mẫu tin nhắn tự gửi khi duyệt mẫu.'));
+        redirect($back);
+    }
+    if ($page === 'kol-nhan') { // mở (hoặc tạo) hội thoại TikTok với creator rồi chuyển sang hộp thư để nhắn
+        $u = mb_strtolower(ltrim(trim((string) ($_POST['nhan'] ?? '')), '@'));
+        $back = safe_back($_POST['back'] ?? null, url('kol-koc', ['tab' => 'tim']));
+        if ($method !== 'POST' || !csrf_valid() || $u === '') {
+            flash('kol', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+            redirect($back);
+        }
+        try {
+            $shopId = (string) ($_POST['shop'] ?? '');
+            if (!TikTokShop::shop($shopId)) {
+                throw new TikTokShopError('Không tìm thấy shop TikTok.');
+            }
+            $cid = TikTokCreators::openConversation($shopId, $u);
+            redirect(url('kol-koc', ['tab' => 'tin-nhan', 'c' => $cid]));
+        } catch (TikTokShopError $e) {
+            flash('kol', 'bad|Chưa mở được hội thoại với @' . $u . ': ' . TikTokAffiliate::friendly($e->getMessage(), 'inbox'));
+        }
         redirect($back);
     }
     if ($page === 'kol-moi') { // mời creator làm affiliate (kế hoạch hợp tác riêng trên TikTok Shop)
