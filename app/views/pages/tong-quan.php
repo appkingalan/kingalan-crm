@@ -56,6 +56,21 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
         </a>
     </div>
 
+    <?php if (Perm::isAdmin()): $setup = Setup::items(); $todo = array_values(array_filter($setup, static fn ($i) => !$i['done'])); if ($todo): ?>
+    <section class="panel setup-list">
+        <?= ph('settings', 'Thiết lập để CRM chạy đủ', '<span class="pill gold">' . num(count($setup) - count($todo)) . '/' . num(count($setup)) . ' xong</span>', '(chỉ quản trị viên thấy, tự ẩn khi xong hết)') ?>
+        <?= bar(100 * (count($setup) - count($todo)) / count($setup), 'gold') ?>
+        <ul class="su-items">
+            <?php foreach ($todo as $i): ?>
+                <li><span class="su-ic"><?= icon($i['icon']) ?></span><div><b><?= e($i['label']) ?></b><small><?= e($i['detail']) ?></small></div><a class="btn-ghost sm" href="<?= e($i['link']) ?>">Làm ngay <?= icon('chevron-right', 'ico sm') ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+        <?php $ok = array_filter($setup, static fn ($i) => $i['done']); if ($ok): ?>
+            <details class="su-done"><summary><?= num(count($ok)) ?> mục đã xong</summary><ul><?php foreach ($ok as $i): ?><li><?= icon('check', 'ico sm') ?> <?= e($i['label']) ?> <small class="muted"><?= e($i['detail']) ?></small></li><?php endforeach; ?></ul></details>
+        <?php endif; ?>
+    </section>
+    <?php endif; endif; ?>
+
     <?php if ($canMk) { require __DIR__ . '/_ban-hang.php'; } ?>
 
     <div class="dash-grid">

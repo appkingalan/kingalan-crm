@@ -62,6 +62,7 @@ return [
             '"Dashboard CFO" mở trang Tài chính.',
             '"Báo cáo nhanh" chia đôi: bên trái là tổng doanh số tháng (mọi kênh) và % mục tiêu đã đạt, dự kiến cả tháng, số cần bán mỗi ngày còn lại; bên phải là việc cần xử lý hôm nay gồm 3 thẻ: Nhân viên báo (báo cáo công việc gửi lên), Báo việc (cập nhật trên công việc hôm nay), Nhắc nhở (việc quá hạn / đến hạn, lịch hôm nay, đề xuất chờ duyệt, phiếu CSKH đến hạn). Bên dưới là báo cáo doanh thu chi tiết theo kỳ.',
             'CEO đặt mục tiêu doanh số tháng ngay trên trang Báo cáo nhanh (ô "Mục tiêu doanh số tháng", bấm Lưu).',
+            'Quản trị viên thấy khung "Thiết lập để CRM chạy đủ" ở đầu Dashboard CEO: liệt kê mục còn thiếu (nhân sự chưa có tài khoản, SKU chưa có giá vốn, tồn tối thiểu, mục tiêu, đội live, kết nối TikTok / quảng cáo / Shopee, khoá AI, duyệt máy lạ). Bấm "Làm ngay" để tới đúng chỗ; khung tự ẩn khi xong hết.',
         ],
         'auto' => ['Số liệu tự tính lại mỗi lần mở trang, lấy từ đơn hàng, sổ thu chi, dự án và các sàn đã kết nối.'],
         'note' => ['Doanh thu chỉ gồm đơn không bị huỷ. Lợi nhuận tháng = Thu - Chi đã ghi sổ trong tháng.'],
