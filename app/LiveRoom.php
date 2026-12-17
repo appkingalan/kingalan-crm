@@ -705,6 +705,31 @@ final class LiveRoom
         return $out;
     }
 
+    /**
+     * Phiên LIVE TikTok (số liệu chính thức từ TikTok Shop Analytics, bảng tiktok_lives) trùng giờ nhiều nhất với phiên CRM.
+     * Chỉ có khi app CRM được cấp quyền Analytics; TikTok trả sau khi phiên kết thúc.
+     */
+    public static function tiktokLive(array $r): ?array
+    {
+        if (!preg_match('/^tiktok:(.+)$/', (string) $r['channel'], $m) || $r['ended_at'] === null) {
+            return null;
+        }
+        [$a, $b] = [(int) $r['started_at'], (int) $r['ended_at']];
+        try {
+            $best = null;
+            $bestOv = 0;
+            foreach (Records::query('SELECT * FROM tiktok_lives WHERE shop_id = ? AND start_time < ? AND end_time > ?', [$m[1], $b, $a]) as $l) {
+                $ov = min($b, (int) $l['end_time']) - max($a, (int) $l['start_time']);
+                if ($ov > $bestOv) {
+                    [$best, $bestOv] = [$l, $ov];
+                }
+            }
+            return $best && $bestOv >= 0.3 * ($b - $a) ? $best : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     /** Phiên trong khoảng ngày (theo giờ bắt đầu), kèm số liệu. Nhân viên chỉ thấy phiên của mình. */
     public static function runs(string $from, string $to, ?int $hostId = null): array
     {
