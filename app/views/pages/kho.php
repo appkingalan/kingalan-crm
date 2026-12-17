@@ -33,6 +33,27 @@
                 </section>
                 <?php endif; ?>
             </div>
+            <?php if (!empty($info['reorder'])):
+                $ro = $info['reorder'];
+                $tot = array_sum(array_map(static fn ($r) => (float) ($r['amount'] ?? 0), $ro));
+                $noCost = count(array_filter($ro, static fn ($r) => $r['cost'] === null));
+                $desc = "Đề xuất nhập hàng tự tính từ tồn kho CRM (" . date('d/m/Y') . "):\n" . implode("\n", array_map(static fn ($r) => '- ' . $r['sku'] . ' ' . $r['name'] . ': nhập ' . num($r['qty'])
+                    . ' (tồn ' . num($r['stock']) . ', tối thiểu ' . num($r['min']) . ', bán 30 ngày ' . num($r['sold30']) . ')' . ($r['amount'] !== null ? ' ≈ ' . vnd($r['amount']) : ' – chưa có giá vốn'), $ro));
+                $prop = url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Mua hàng', 'title' => 'Nhập hàng ' . count($ro) . ' SKU sắp hết (' . date('d/m') . ')',
+                    'amount' => (string) (int) round($tot), 'level' => 'Cao', 'description' => $desc]); ?>
+                <section class="panel">
+                    <?= ph('download', 'Đề xuất nhập hàng', (Perm::can('cong-viec') ? '<a class="btn-gold sm" href="' . e($prop) . '">' . icon('send', 'ico sm') . ' Tạo đề xuất mua hàng</a>' : ''), '(' . count($ro) . ' SKU · ≈ ' . money_short($tot) . ')') ?>
+                    <div class="tbl-wrap"><table class="tbl rec-tbl">
+                        <thead><tr><th>SKU</th><th>Sản phẩm</th><th style="text-align:right">Tồn</th><th style="text-align:right">Tối thiểu</th><th style="text-align:right">Bán 30 ngày</th><th style="text-align:right">Nên nhập</th><th style="text-align:right">Thành tiền (giá vốn)</th></tr></thead>
+                        <tbody><?php foreach ($ro as $r): ?>
+                            <tr data-href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><td style="white-space:nowrap"><a href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><b><?= e($r['sku']) ?></b></a></td><td><?= e($r['name']) ?></td>
+                                <td style="text-align:right" class="<?= $r['stock'] <= 0 ? 'bad' : '' ?>"><?= num($r['stock']) ?></td><td style="text-align:right"><?= num($r['min']) ?></td><td style="text-align:right"><?= num($r['sold30']) ?></td>
+                                <td style="text-align:right"><b class="gold"><?= num($r['qty']) ?></b></td><td style="text-align:right"><?= $r['amount'] !== null ? vnd($r['amount']) : '<span class="muted">chưa có giá vốn</span>' ?></td></tr>
+                        <?php endforeach; ?></tbody>
+                    </table></div>
+                    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nên nhập = đủ bán 30 ngày (theo số bán trên TikTok Shop) nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Bấm "Tạo đề xuất mua hàng" để mở phiếu đề xuất đã điền sẵn; khoản trong hạn mức tự chuyển CFO duyệt, vượt hạn mức chuyển CEO.<?= $noCost ? ' ' . $noCost . ' SKU chưa có giá vốn nên chưa tính tiền: nhập giá vốn ở Sản phẩm / SKU.' : '' ?></p>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'shield') ?>
             <?php if (isset($info['moves'])): ?><?= table_panel($info['moves'], 'download') ?><?php endif; ?>
             <?= list_panel($info['side'], 'store', 'store') ?>

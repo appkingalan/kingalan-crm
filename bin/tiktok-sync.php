@@ -20,6 +20,14 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Phòng Live lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Bảng điểm tuần: sáng thứ Hai gửi CEO
+try {
+    if ($m = Scorecard::cron()) {
+        printf("[%s] Bảng điểm: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Bảng điểm lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 foreach (AutoSync::run(540, true) as $line) {
     printf("[%s] %s\n", date('Y-m-d H:i'), $line);
 }

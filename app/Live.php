@@ -341,6 +341,34 @@ final class Live
         ];
     }
 
+    /**
+     * Đề xuất nhập hàng: SKU đang bán có tồn ≤ mức tối thiểu. Số nên nhập = đủ bán 30 ngày (theo số bán 30 ngày trên sàn)
+     * nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Tiền = số nhập × giá vốn.
+     */
+    public static function reorder(): array
+    {
+        try {
+            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'tiktok_sku_stats'");
+            $rows = Records::query("SELECT p.id, p.sku, p.name, p.cost, COALESCE(p.min_stock,0) min_stock,
+                (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock"
+                . ($hasStats ? ", (SELECT COALESCE(SUM(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku IN (p.sku, p.tiktok_sku)) sold30" : ', 0 sold30')
+                . " FROM ka_products p WHERE (p.status IS NULL OR p.status = 'Đang bán') AND COALESCE(p.min_stock,0) > 0
+                HAVING stock <= min_stock ORDER BY stock - min_stock, name LIMIT 30");
+        } catch (Throwable) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $need = (int) ceil(max(2 * (float) $r['min_stock'], (float) $r['sold30']) - (float) $r['stock']);
+            if ($need <= 0) {
+                continue;
+            }
+            $out[] = ['id' => (int) $r['id'], 'sku' => (string) $r['sku'], 'name' => (string) $r['name'], 'stock' => (float) $r['stock'], 'min' => (float) $r['min_stock'],
+                'sold30' => (int) $r['sold30'], 'qty' => $need, 'cost' => $r['cost'] !== null ? (float) $r['cost'] : null, 'amount' => $r['cost'] !== null ? $need * (float) $r['cost'] : null];
+        }
+        return $out;
+    }
+
     private static function p_kho(array $info): array
     {
         $s = self::stockNumbers();
@@ -359,7 +387,9 @@ final class Live
             $out[] = self::n('SELECT COALESCE(-SUM(qty),0) FROM ka_stock_moves WHERE qty < 0 AND move_date >= ? AND move_date < ?', [$start, $end]);
         }
         $wh = Records::rows('warehouses', ['limit' => 6]);
+        $reorder = self::reorder();
         return [
+            'reorder' => $reorder,
             'stats' => [
                 self::stat('Giá trị tồn kho (giá vốn)', money_short($s['value'])),
                 self::stat('SKU đang bán', num($s['skus'])),
