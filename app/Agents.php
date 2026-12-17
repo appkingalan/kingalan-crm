@@ -14,7 +14,7 @@ final class Agents
     public const LIST = [
         'tong-hop' => ['Tổng hợp cho CEO (kết luận cuối)', 'brain', 'Chạy sau cùng mỗi sáng: đọc kết quả của tất cả agent (doanh số, đối thủ, giá, quảng cáo, tồn kho, khách hàng, nội dung) rồi chốt một kết luận: tình hình, 5 việc ưu tiên hôm nay, ai làm, đo bằng gì.', 'Điều hành'],
         'tang-truong' => ['Tăng trưởng Q.P (số 1 bông tẩy trang)', 'trending', 'Trực 24/7: phân tích từng SKU (bán, lãi, giá vốn, tồn), sản phẩm mới, thị trường và đối thủ; mỗi ngày giao CEO 5–7 việc cụ thể để tăng doanh số và lợi nhuận không dựa vào KOL / quảng cáo, rồi đo hiệu quả việc đã làm.', 'Điều hành'],
-        'bao-cao' => ['Báo cáo sáng cho CEO', 'chart', 'Mỗi sáng 8:00 tự gửi CEO: doanh số hôm qua, kênh / shop nào tăng giảm, sản phẩm bán chạy, tồn kho và 3 việc nên làm hôm nay.', 'Điều hành'],
+        'bao-cao' => ['Báo cáo sáng cho CEO', 'chart', 'Mỗi sáng 8:00 tự gửi CEO: doanh số hôm qua, kênh / shop nào tăng giảm, sản phẩm bán chạy, tồn kho, phiên live và 3 việc nên làm hôm nay.', 'Điều hành'],
         'chien-luoc' => ['Chiến lược & phân tích đối thủ', 'crown', 'Tìm thông tin đối thủ trên web, đặt cạnh số liệu thật của mình, tư vấn CEO chiến lược cụ thể có bước làm và KPI.', 'Điều hành'],
         'doi-thu' => ['Theo dõi đối thủ', 'eye', 'Quét Shopee, TikTok Shop, Lazada và Google: giá, khuyến mãi, sản phẩm mới của các shop bông tẩy trang đối thủ (tự tìm đối thủ nếu chưa có danh sách); tự chạy mỗi sáng, báo khi có biến động.', 'Điều hành'],
         'gia-km' => ['Tối ưu giá & khuyến mãi', 'coins', 'Gợi ý mức giá, combo, voucher, flash sale từ doanh số thật và giá đối thủ.', 'Bán hàng'],
@@ -588,10 +588,23 @@ final class Agents
         foreach ($low as $r) {
             $lines[] = '   • ' . $r['name'] . ': còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')';
         }
+        try {
+            $runs = LiveRoom::runs($day, $day);
+        } catch (Throwable) {
+            $runs = [];
+        }
+        if ($runs) {
+            $hosts = LiveRoom::hosts();
+            $g = LiveRoom::byHost($runs);
+            $lines[] = '5. Phòng Live: ' . count($runs) . ' phiên · ' . LiveRoom::dur((int) array_sum(array_column($g, 'sec'))) . ' · ' . num(array_sum(array_column($g, 'orders'))) . ' đơn · ' . vnd(array_sum(array_column($g, 'rev')));
+            foreach (array_slice($g, 0, 5) as $x) {
+                $lines[] = '   • ' . ($hosts[$x['host_id']]['name'] ?? '?') . ': ' . LiveRoom::dur($x['sec']) . ' · ' . num($x['orders']) . ' đơn · ' . vnd($x['rev']) . ' (' . vnd($x['per_hour']) . '/giờ)';
+            }
+        }
         $text = implode("\n", $lines);
         $todo = null;
         if ($withAi && Ai::ready()) {
-            $r = Ai::converse([['role' => 'user', 'content' => "Đây là báo cáo ngày (số liệu thật). Viết mục \"5. 3 việc nên làm hôm nay\" đúng 3 gạch đầu dòng ngắn, cụ thể cho CEO (ai làm, làm gì), không lặp lại số, không bịa:\n\n" . $text]], 3);
+            $r = Ai::converse([['role' => 'user', 'content' => "Đây là báo cáo ngày (số liệu thật). Viết mục \"3 việc nên làm hôm nay\" đúng 3 gạch đầu dòng ngắn, cụ thể cho CEO (ai làm, làm gì), không lặp lại số, không bịa:\n\n" . $text]], 3);
             if (!$r['error'] && $r['text']) {
                 $todo = trim((string) $r['text']);
             }
@@ -623,7 +636,7 @@ final class Agents
             $todo[] = 'Duyệt ' . $n . ' đề xuất đang chờ.';
         }
         $todo[] = 'Xem lại chiến dịch quảng cáo lỗ trong trang Quảng cáo TikTok.';
-        return "5. 3 việc nên làm hôm nay:\n" . implode("\n", array_map(static fn ($t) => '   • ' . $t, array_slice($todo, 0, 3)));
+        return "► 3 việc nên làm hôm nay:\n" . implode("\n", array_map(static fn ($t) => '   • ' . $t, array_slice($todo, 0, 3)));
     }
 
     private static function pct(float $cur, float $prev): string
