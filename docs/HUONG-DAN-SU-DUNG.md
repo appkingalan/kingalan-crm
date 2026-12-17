@@ -171,6 +171,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. Tab Đang live: chọn người live + kênh tính doanh thu, bấm "Bắt đầu live". Trang hiện đồng hồ, tổng đơn, doanh thu, đơn huỷ và tự làm mới 30 giây / lần. Xuống live bấm "Kết thúc live".
 4. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
 5. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
+6. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
 
 ### Hệ thống tự làm
 

@@ -173,3 +173,6 @@
 .lr-rank li:nth-child(-n+3) .no { background: var(--gold-grad); color: #1a1205; }
 .lr-rank .lr-who { flex: 1; min-width: 120px; }
 .pill.gray { background: rgba(255, 255, 255, .06); color: var(--muted); }
+.lr-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; margin-top: 14px; }
+.lr-ai-t { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-right: 6px; }
+.lr-ai button { white-space: normal; text-align: left; }

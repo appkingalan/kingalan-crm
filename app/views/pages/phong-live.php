@@ -485,4 +485,14 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
         </section>
     <?php endif; ?>
 <?php endif; ?>
+<?php
+$aiAsks = ['hoat-dong' => ['Phiên live hôm nay đang thế nào so với hôm qua?', 'Ai đang live hiệu quả nhất tuần này (doanh thu / giờ)?'],
+    'lich' => ['Khung giờ nào bán chạy nhất 30 ngày qua để xếp thêm ca live?', 'Tuần sau còn ca live trống nào cần người?'],
+    'bao-cao' => ['Tóm tắt báo cáo live 7 ngày qua và 3 việc cần cải thiện', 'So sánh doanh thu / giờ giữa các người live tháng này'],
+    'vi-pham' => ['Người live nào vi phạm nhiều nhất tháng này?', 'Gợi ý thêm quy định cho phòng live']][$tab] ?? ['Phiên live hôm nay thế nào?'];
+?>
+<section class="panel lr-ai">
+    <span class="lr-ai-t"><?= icon('bot', 'ico sm gold') ?> Hỏi KA AI về phòng live</span>
+    <?php foreach ($aiAsks as $q): ?><button type="button" class="btn-ghost sm" data-ai-ask="<?= e($q) ?>"><?= e($q) ?></button><?php endforeach; ?>
+</section>
 </div>
