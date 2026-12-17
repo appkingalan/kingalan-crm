@@ -24,10 +24,14 @@ final class Setup
             Perm::isAdmin() ? url('tai-khoan') : url('nhan-su'));
 
         $prod = $n("SELECT COUNT(*) FROM ka_products WHERE $active");
-        $noCost = $n("SELECT COUNT(*) FROM ka_products WHERE $active AND (cost IS NULL OR cost <= 0)");
+        // Cùng điều kiện với bộ lọc "Đang bán, thiếu giá vốn" ở danh sách Sản phẩm (bán được trong 30 ngày).
+        $sold = Records::def('products')['virtual']['sold30']['sql'] ?? null;
+        $noCost = $sold !== null
+            ? $n("SELECT COUNT(*) FROM ka_products t WHERE (t.cost IS NULL OR t.cost = 0) AND $sold > 0")
+            : $n("SELECT COUNT(*) FROM ka_products WHERE $active AND (cost IS NULL OR cost <= 0)");
         $add('cost', 'coins', 'Giá vốn sản phẩm đang bán', $prod > 0 && $noCost === 0,
-            $prod === 0 ? 'Chưa có sản phẩm đang bán.' : ($noCost > 0 ? num($noCost) . '/' . num($prod) . ' SKU chưa có giá vốn: lãi lỗ và ROI quảng cáo bị thiếu.' : 'Đủ giá vốn cho ' . num($prod) . ' SKU.'),
-            url('ql', ['e' => 'products']));
+            $prod === 0 ? 'Chưa có sản phẩm đang bán.' : ($noCost > 0 ? num($noCost) . ' SKU đang bán ra chưa có giá vốn: lãi lỗ và ROI quảng cáo bị thiếu.' : 'Đủ giá vốn cho ' . num($prod) . ' SKU.'),
+            url('ql', ['e' => 'products', 'thieu_gia_von' => 1]));
 
         $noMin = $n("SELECT COUNT(*) FROM ka_products WHERE $active AND COALESCE(min_stock, 0) <= 0");
         $add('min', 'package', 'Tồn tối thiểu để cảnh báo hết hàng', $prod > 0 && $noMin < $prod,

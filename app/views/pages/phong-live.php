@@ -335,6 +335,17 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
         <?php endif; ?>
     </section>
 
+    <?php $bs = LiveRoom::bySlot(array_filter($runs, static fn ($r) => $r['m']['sec'] >= 600)); if (count($bs) > 1): $avgH = $tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) : 0; ?>
+    <section class="panel">
+        <?= ph('clock', 'Hiệu quả theo khung giờ', '<span class="pill">' . count($bs) . ' khung</span>', 'Gom phiên theo khung giờ bắt đầu, xếp theo doanh thu mỗi giờ (bỏ phiên dưới 10 phút). Dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.') ?>
+        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>Khung giờ</th><th class="num">Phiên</th><th class="num">Người live</th><th class="num">Giờ live</th><th class="num">Đơn / giờ</th><th class="num">DT / giờ (đ)</th><th class="num">So trung bình</th></tr></thead><tbody>
+        <?php foreach ($bs as $i => $x): $vs = $avgH > 0 ? ($x['per_hour'] / $avgH - 1) * 100 : 0; ?>
+            <tr><td><b><?= e($x['label']) ?></b><?php if ($i === 0 && $x['rev'] > 0): ?> <span class="pill gold">Tốt nhất</span><?php elseif ($i === count($bs) - 1): ?> <span class="pill red">Yếu nhất</span><?php endif; ?></td><td class="num"><?= num($x['n']) ?></td><td class="num"><?= num($x['hosts']) ?></td><td class="num"><?= e($hrs((int) $x['sec'])) ?></td><td class="num"><?= num($x['orders_hour'], 1) ?></td><td class="num"><b><?= $money($x['per_hour']) ?></b></td><td class="num <?= $vs >= 0 ? 'ok' : 'bad' ?>"><?= ($vs >= 0 ? '+' : '') . num($vs) ?>%</td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+    </section>
+    <?php endif; ?>
+
     <div class="lr-subtabs">
         <a class="<?= $sub === 'auto' ? 'on' : '' ?>" href="<?= e($self(['from' => $from, 'to' => $to, 'loai' => 'auto'])) ?>"><?= icon('bot', 'ico sm') ?> Báo cáo tự động</a>
         <a class="<?= $sub === 'manual' ? 'on' : '' ?>" href="<?= e($self(['from' => $from, 'to' => $to, 'loai' => 'manual'])) ?>"><?= icon('edit', 'ico sm') ?> Báo cáo thủ công</a>
