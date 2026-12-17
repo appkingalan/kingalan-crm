@@ -102,7 +102,12 @@ $cell = static function (string $cell): string {
             </div>
         </div>
 
-    <?php elseif ($type === 'assign' && Records::ready()): $depts = Records::options('departments'); $projs = Records::options('projects'); ?>
+    <?php elseif ($type === 'assign' && Records::ready()): $depts = Records::options('departments'); $projs = Records::options('projects');
+        $meU = (string) (Auth::user()['username'] ?? '');
+        $given = Records::query("SELECT id, title, assignee, deadline, status, progress FROM ka_tasks WHERE created_by = ? ORDER BY (status IN ('Hoàn thành','Tạm dừng')), deadline IS NULL, deadline ASC, id DESC LIMIT 12", [$meU]);
+        $gStat = Records::query("SELECT SUM(status NOT IN ('Hoàn thành','Tạm dừng')) open_n, SUM(status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < NOW()) late_n, SUM(status = 'Chờ duyệt') wait_n FROM ka_tasks WHERE created_by = ?", [$meU])[0] ?? [];
+        $nm = Users::names(); ?>
+        <div class="assign-wrap">
         <form class="card form assign-form" method="post" action="<?= e(url('ql-save')) ?>">
             <?= csrf_field() ?><input type="hidden" name="e" value="tasks"><input type="hidden" name="status" value="Cần làm"><input type="hidden" name="progress" value="0">
             <div class="form-grid">
@@ -127,6 +132,22 @@ $cell = static function (string $cell): string {
             </div>
             <p class="muted" style="margin:10px 0 0;font-size:12.5px">Người nhận có thông báo ngay; theo dõi và trao đổi trong trang chi tiết công việc.</p>
         </form>
+        <aside class="card ag-side">
+            <h3><?= icon('assign', 'ico sm gold') ?> Việc tôi đã giao</h3>
+            <div class="ag-stats">
+                <a href="<?= e(url('ql', ['e' => 'tasks'])) ?>"><b><?= num((int) ($gStat['open_n'] ?? 0)) ?></b><small>đang mở</small></a>
+                <a class="<?= (int) ($gStat['late_n'] ?? 0) ? 'bad' : '' ?>" href="<?= e(url('ql', ['e' => 'tasks'])) ?>"><b><?= num((int) ($gStat['late_n'] ?? 0)) ?></b><small>trễ hạn</small></a>
+                <a href="<?= e(url('ql', ['e' => 'tasks', 'status' => 'Chờ duyệt'])) ?>"><b><?= num((int) ($gStat['wait_n'] ?? 0)) ?></b><small>chờ tôi duyệt</small></a>
+            </div>
+            <?php if (!$given): ?><p class="muted">Chưa giao việc nào. Việc anh/chị giao sẽ hiện ở đây để theo dõi.</p><?php endif; ?>
+            <?php foreach ($given as $t): $done = in_array($t['status'], ['Hoàn thành', 'Tạm dừng'], true); $late = !$done && $t['deadline'] && strtotime((string) $t['deadline']) < time(); ?>
+                <a class="ag-row<?= $done ? ' done' : '' ?>" href="<?= e(url('ql', ['e' => 'tasks', 'id' => $t['id']])) ?>">
+                    <span><b><?= e($t['title']) ?></b><small><?= e($nm[$t['assignee']] ?? ($t['assignee'] ?: 'Chưa giao')) ?><?= $t['deadline'] ? ' · hạn ' . e(date('H:i d/m', strtotime((string) $t['deadline']))) : '' ?></small></span>
+                    <em class="pill <?= $late ? 'red' : ($done ? 'green' : ($t['status'] === 'Chờ duyệt' ? 'gold' : '')) ?>"><?= $late ? 'Trễ hạn' : e($t['status']) ?></em>
+                </a>
+            <?php endforeach; ?>
+        </aside>
+        </div>
 
     <?php elseif ($type === 'notifications' && Records::ready()): $list = Notify::latest(100); ?>
         <div class="hero-btns" style="margin-top:-4px">

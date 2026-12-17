@@ -839,3 +839,19 @@ a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
 .widget.schedule .onair { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 9px; background: rgba(229, 72, 77, .14); border: 1px solid rgba(229, 72, 77, .45); color: #ffd1d3; font-size: 12.5px; text-decoration: none; }
 .widget.schedule .onair i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 8px #ff4d5e; }
 .widget.schedule .onair b { color: #fff; letter-spacing: .05em; }
+/* Giao việc: form + cột "Việc tôi đã giao" */
+.assign-wrap { display: grid; grid-template-columns: minmax(0, 860px) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.assign-wrap .assign-form { max-width: none; }
+.ag-side h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 16px; }
+.ag-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.ag-stats a { display: flex; flex-direction: column; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.ag-stats b { font-size: 20px; color: var(--gold-2); }
+.ag-stats a.bad b { color: var(--bad); }
+.ag-stats small { color: var(--muted); font-size: 12px; }
+.ag-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.ag-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ag-row b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-row small { color: var(--muted); font-size: 12px; }
+.ag-row.done { opacity: .6; }
+.ag-row em { font-style: normal; white-space: nowrap; }
+@media (max-width: 1100px) { .assign-wrap { grid-template-columns: 1fr; } }
