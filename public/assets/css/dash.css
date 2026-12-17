@@ -1514,3 +1514,23 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
   .top-th .hero h1 { font-size: clamp(26px, 2.6vw, 40px); }
 }
 @media (min-width: 901px) { .top-th > .hero { align-self: start; position: sticky; top: 90px; } }
+
+/* Bản tin sáng đọc đầy đủ (AI AGENT KA ?muc=ban-tin) */
+.edition .ed-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.edition .ed-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.edition .ed-nav select { padding: 6px 8px; }
+.edition .ed-toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 4px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); font-size: 13.5px; }
+.edition .ed-item { border-top: 1px solid rgba(255, 255, 255, .08); padding: 16px 0 6px; scroll-margin-top: 70px; }
+.edition .ed-item h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 17px; }
+.edition .ed-item h3 .more { margin-left: auto; font-size: 13px; font-weight: 400; }
+.edition .ed-text { white-space: pre-wrap; word-break: break-word; line-height: 1.7; font-size: 15px; max-width: 980px; }
+.edition .ed-text .ed-h { color: var(--gold, #e8c36a); }
+.edition .ed-up { display: inline-block; margin-top: 8px; font-size: 12.5px; opacity: .7; }
+@media print {
+    body * { visibility: hidden; }
+    .edition, .edition * { visibility: visible; }
+    .edition { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; box-shadow: none !important; }
+    .edition .ed-text .ed-h, .edition .muted { color: #000 !important; }
+    .edition .no-print { display: none !important; }
+    .edition .ed-item { break-inside: auto; border-color: #ccc; }
+}

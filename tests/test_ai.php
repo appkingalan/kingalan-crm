@@ -298,12 +298,18 @@ $r3 = Agents::autoRun('tong-hop');
 $fin = Agents::lastOutput('tong-hop');
 $ok($r3['status'] === 'done' && $fin && (int) $fin['id'] === $r3['id'], 'chain: final CEO conclusion produced');
 $ok(str_contains(Agents::upstream('tong-hop'), 'Nội dung & SEO'), 'chain: final agent reads all agents');
+$ed = Agents::edition(date('Y-m-d'));
+$edA = array_column($ed, 'agent');
+$ok(($edA[0] ?? '') === 'tong-hop' && in_array('doi-thu', $edA, true) && in_array('noi-dung', $edA, true) && str_contains((string) $ed[0]['output'], (string) $fin['output']) && in_array(date('Y-m-d'), Agents::editionDays(), true), 'edition: full morning bulletin = conclusion first, then every auto run of the day');
+$ok(Agents::edition('2001-01-01') === [], 'edition: empty for a day without runs');
 $ok(str_contains(Agents::reviewPrompt([]), 'TỰ GOM') && str_contains(Agents::strategyPrompt([]), 'TỰ XÁC ĐỊNH'), 'auto: empty inputs => agents collect data themselves');
 $cs = Agents::start('cskh', 'Nháp thử', [], 'tiktok|acc1|conv1');
 Agents::finish($cs, 'Bản nháp AI', null);
 $ok(Agents::savedDraft('tiktok', 'acc1', 'conv1', time() - 60) === 'Bản nháp AI' && Agents::savedDraft('tiktok', 'acc1', 'conv1', time() + 60) === null, 'cskh: auto draft saved, ignored after newer customer message');
 $asUser(['level' => 'staff', 'modules' => array_merge(Perm::BASE, ['marketing'])]);
 $ok(Agents::run($r2['id']) !== null && Agents::run($r3['id']) === null, 'auto runs: staff sees shared content run, not CEO conclusion');
+$edS = array_column(Agents::edition(date('Y-m-d')), 'agent');
+$ok(in_array('noi-dung', $edS, true) && !in_array('tong-hop', $edS, true) && !in_array('doi-thu', $edS, true), 'edition: staff sees only shared agents in the bulletin');
 $ok(Agents::upstream('tong-hop') === '' || !str_contains(Agents::upstream('tong-hop'), 'Theo dõi đối thủ'), 'chain: staff context never pulls manager-only results');
 $asUser($admin);
 // 14b. Đội Media: nghiên cứu → kiểu video → kịch bản (tự vào lịch đăng) → xây kênh

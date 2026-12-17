@@ -62,7 +62,7 @@ foreach (Agents::LIST as $k => $a) {
 }
 $gSlug = static fn (string $g): string => ['Điều hành' => 'dieu-hanh', 'Bán hàng' => 'ban-hang', 'Khách hàng' => 'khach-hang', 'Marketing' => 'marketing', 'Đội Media' => 'doi-media', 'Vận hành' => 'van-hanh'][$g] ?? 'nhom-' . substr(md5($g), 0, 6);
 $gIcon = ['Điều hành' => 'crown', 'Bán hàng' => 'cart', 'Khách hàng' => 'headset', 'Marketing' => 'megaphone', 'Đội Media' => 'video', 'Vận hành' => 'package'];
-$tabs = [];
+$tabs = ['ban-tin' => ['file', 'Bản tin sáng (đọc đủ)']];
 if ($chain) {
     $tabs['ket-luan'] = ['brain', 'Kết luận cho CEO'];
 }
@@ -76,7 +76,7 @@ $tabs['lich-su'] = ['clock', 'Lịch sử chạy'];
 $focus = $agentKey !== '' ? $agentKey : (string) ($run['agent'] ?? '');
 $tab = (string) ($_GET['muc'] ?? '');
 if (!isset($tabs[$tab])) {
-    $tab = $focus !== '' && isset(Agents::LIST[$focus]) ? $gSlug(Agents::LIST[$focus][3]) : ($chain ? 'ket-luan' : 'viec');
+    $tab = $focus !== '' && isset(Agents::LIST[$focus]) ? $gSlug(Agents::LIST[$focus][3]) : 'ban-tin';
 }
 ?>
 <div class="dash">
@@ -88,6 +88,71 @@ if (!isset($tabs[$tab])) {
     <nav class="tabs agent-tabs" aria-label="Các mục AI AGENT KA">
         <?php foreach ($tabs as $tk => [$tic, $tl]): ?><a class="<?= $tk === $tab ? 'on' : '' ?>" href="<?= e(url('ka-ai', ['muc' => $tk])) ?>"><?= icon($tic, 'ico sm') ?> <?= e($tl) ?></a><?php endforeach; ?>
     </nav>
+
+    <?php if ($tab === 'ban-tin'):
+        $edDays = [];
+        $ed = [];
+        $edDay = (string) ($_GET['ngay'] ?? '');
+        if (Records::ready()) {
+            try {
+                $edDays = Agents::editionDays(30);
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $edDay)) {
+                    $edDay = $edDays[0] ?? date('Y-m-d');
+                }
+                $ed = Agents::edition($edDay);
+            } catch (Throwable) {
+            }
+        }
+        $edDay = $edDay !== '' ? $edDay : date('Y-m-d');
+        $edIdx = array_search($edDay, $edDays, true);
+        $edPrev = $edIdx !== false ? ($edDays[$edIdx + 1] ?? null) : ($edDays[0] ?? null);
+        $edNext = $edIdx !== false && $edIdx > 0 ? $edDays[$edIdx - 1] : null;
+        $wd = ['CN', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][(int) date('w', strtotime($edDay))];
+        // Văn bản agent (thường, không markdown) => dòng tiêu đề in đậm, link bấm được
+        $edFmt = static function (string $t): string {
+            $html = [];
+            foreach (preg_split('/\R/u', trim($t)) as $ln) {
+                $x = e($ln);
+                $x = preg_replace('~(https?://[^\s<]+)~u', '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>', $x);
+                $head = trim(explode(':', $ln, 2)[0]);
+                $isHead = preg_match('/^\s*(\d+\)|={3}|#+\s)/u', $ln) || (mb_strlen($head) >= 4 && mb_strlen($head) <= 80 && preg_match('/\p{Lu}{3}/u', $head) && mb_strtoupper($head) === $head);
+                $html[] = $isHead ? '<b class="ed-h">' . preg_replace('/^#+\s*/', '', $x) . '</b>' : $x;
+            }
+            return implode("\n", $html);
+        }; ?>
+        <section class="panel edition" id="ban-tin">
+            <div class="ed-top">
+                <div><h2 style="margin:0;font-size:20px"><?= icon('file') ?> Bản tin sáng AI AGENT KA</h2>
+                    <p class="muted" style="margin:4px 0 0"><?= e($wd) ?>, <?= e(date('d/m/Y', strtotime($edDay))) ?> · <?= count($ed) ?> báo cáo, đọc liền một mạch từ Kết luận cho CEO đến từng agent. Agent chạy theo tuần lấy bản gần nhất trong 7 ngày.</p></div>
+                <div class="ed-nav no-print">
+                    <?php if ($edPrev): ?><a class="btn-ghost sm" href="<?= e(url('ka-ai', ['muc' => 'ban-tin', 'ngay' => $edPrev])) ?>">‹ Ngày trước</a><?php endif; ?>
+                    <form method="get" action="" style="display:inline"><input type="hidden" name="p" value="ka-ai"><input type="hidden" name="muc" value="ban-tin">
+                        <select name="ngay" onchange="this.form.submit()" aria-label="Chọn ngày"><?php foreach ($edDays ?: [$edDay] as $d): ?><option value="<?= e($d) ?>"<?= $d === $edDay ? ' selected' : '' ?>><?= e(date('d/m/Y', strtotime($d))) ?></option><?php endforeach; ?></select></form>
+                    <?php if ($edNext): ?><a class="btn-ghost sm" href="<?= e(url('ka-ai', ['muc' => 'ban-tin', 'ngay' => $edNext])) ?>">Ngày sau ›</a><?php endif; ?>
+                    <button type="button" class="btn-ghost sm" onclick="window.print()"><?= icon('file', 'ico sm') ?> In / lưu PDF</button>
+                </div>
+            </div>
+            <?php if (!$ed): ?>
+                <p class="muted">Chưa có báo cáo tự chạy nào ngày này. Chuỗi agent tự chạy mỗi sáng từ 8:00 (mỗi 10 phút một agent), Kết luận cho CEO chạy sau cùng.</p>
+            <?php else: ?>
+                <nav class="ed-toc no-print" aria-label="Mục lục bản tin"><b>Mục lục:</b>
+                    <?php foreach ($ed as $i => $r): ?><a href="#ed-<?= e($r['agent']) ?>"><?= $i + 1 ?>. <?= e(Agents::name($r['agent'])) ?></a><?php endforeach; ?></nav>
+                <?php foreach ($ed as $i => $r): ?>
+                    <article class="ed-item" id="ed-<?= e($r['agent']) ?>">
+                        <h3><?= icon(Agents::LIST[$r['agent']][1] ?? 'bot') ?> <?= $i + 1 ?>. <?= e(Agents::name($r['agent'])) ?>
+                            <small class="muted"><?= e(date('H:i d/m', strtotime($r['created_at']))) ?><?= $r['old'] ? ' · bản tuần này' : '' ?></small>
+                            <a class="more no-print" href="<?= e(url('ka-ai', ['run' => $r['id']])) ?>">Mở riêng</a></h3>
+                        <?php if ($r['status'] === 'error'): ?>
+                            <p class="bad"><?= icon('shield', 'ico sm') ?> Lượt chạy lỗi: <?= e((string) $r['error']) ?></p>
+                        <?php else: ?>
+                            <div class="ed-text"><?= $edFmt((string) $r['output']) ?></div>
+                        <?php endif; ?>
+                        <a class="ed-up no-print" href="#ban-tin">↑ Lên đầu</a>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <?php if ($tab === 'viec'): ?>
         <?php // Việc "nhập hàng" kiểu cũ (ghi tắt) => tính lại ngay để ghi rõ sản phẩm, SKU, kho
@@ -146,6 +211,7 @@ if (!isset($tabs[$tab])) {
             </div>
             <?php if ($final): ?>
                 <pre class="agent-out" style="max-height:420px"><?= e((string) $final['output']) ?></pre>
+                <p style="margin:8px 0 0"><a class="btn-ghost sm" href="<?= e(url('ka-ai', ['muc' => 'ban-tin'])) ?>"><?= icon('file', 'ico sm') ?> Đọc đầy đủ bản tin sáng (tất cả agent)</a></p>
             <?php else: ?>
                 <p class="muted">Chưa có kết luận. Chuỗi tự chạy mỗi sáng từ 8:00 (mỗi 10 phút một agent), Kết luận cho CEO chạy sau cùng.</p>
             <?php endif; ?>
