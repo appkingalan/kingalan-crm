@@ -211,10 +211,11 @@ final class KocFinder
             'total' => count($all), 'product' => $title !== '' ? $title : $productId, 'product_id' => $productId];
     }
 
-    /** Creator thuộc ngành mỹ phẩm / làm đẹp: có ngành trùng ngành cấp 1 của bông tẩy trang hoặc tên ngành chứa từ khoá làm đẹp. */
+    /** Creator thuộc ngành mỹ phẩm / làm đẹp: ngành chính trùng ngành cấp 1 của bông tẩy trang hoặc tên ngành chứa từ khoá làm đẹp. */
     public static function isBeauty(array $cats, string $parentId = ''): bool
     {
-        foreach ($cats as $c) {
+        // Chỉ xét ngành CHÍNH (ngành đầu tiên TikTok trả): creator đồ gia dụng có thêm chút làm đẹp không tính
+        foreach (array_slice(array_values($cats), 0, 1) as $c) {
             $id = (string) ($c['id'] ?? '');
             $n = mb_strtolower((string) ($c['name'] ?? ''));
             if (($parentId !== '' && $id === $parentId) || array_filter(self::BEAUTY_WORDS, static fn ($w) => str_contains($n, $w))) {

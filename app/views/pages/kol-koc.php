@@ -839,7 +839,7 @@ $btns = '<div class="hero-btns">'
                         <p class="muted" style="margin:0 0 8px;font-size:13px">Ngành lấy từ sản phẩm "<?= e(mb_strimwidth((string) ($niche['product'] ?? ''), 0, 60, '…')) ?>" của shop<?= ($niche['parent_name'] ?? '') !== '' ? ' (' . e($niche['parent_name'] . (($niche['child_name'] ?? '') !== '' ? ' › ' . $niche['child_name'] : '')) . ')' : '' ?>. Số liệu 30 ngày gần nhất của TikTok, GMV là doanh số creator bán cho mọi shop.</p>
                         <?php endif; ?>
                         <div class="tbl-wrap"><table class="tbl">
-                            <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" onclick="document.querySelectorAll('#koc-moi input[name=&quot;u[]&quot;]').forEach(function(c){if(!c.disabled){c.checked=this.checked}},this);kocCount()"></th><th>Creator</th><th class="num">Follower</th><th class="num">GMV 30 ngày</th><th class="num">GMV video / live</th><th class="num">View TB video</th><th class="num">Đã bán</th><th>Ghi chú</th><th>Với shop</th></tr></thead>
+                            <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" onclick="document.querySelectorAll('#koc-moi input[name=&quot;u[]&quot;]').forEach(function(c){if(!c.disabled){c.checked=this.checked}},this);kocCount()"></th><th>Creator</th><th class="num">Follower</th><th class="num">GMV 30 ngày</th><th class="num">GMV video / live</th><th class="num">View TB video</th><th class="num">Đã bán</th><th>Ghi chú</th><th>Với shop</th><th>Thao tác</th></tr></thead>
                             <tbody>
                             <?php foreach ($rows as $r): $u = (string) $r['username']; ?>
                                 <tr>
@@ -853,9 +853,11 @@ $btns = '<div class="hero-btns">'
                                     <td class="num"><?= isset($r['units']) && $r['units'] !== null ? num((int) $r['units']) : e(($r['units_range'] ?? '') !== '' ? $r['units_range'] : '—') ?></td>
                                     <td><?= ($r['reason'] ?? '') !== '' ? '<small style="display:block">' . e($r['reason']) . '</small>' : '' ?><?= !empty($r['cats']) ? '<small class="muted" style="display:block">Ngành: ' . e(implode(', ', array_slice($r['cats'], 0, 3))) . '</small>' : '' ?><?= isset($r['female']) && $r['female'] !== null ? '<small class="muted" style="display:block">Follower nữ ' . (int) $r['female'] . '%' . (($r['ages'] ?? '') !== '' ? ' · tuổi ' . e($r['ages']) : '') . '</small>' : '' ?><?= ($r['video_url'] ?? '') !== '' ? '<a class="more" target="_blank" rel="noopener" style="font-size:12px" href="' . e($r['video_url']) . '">Xem video nổi bật</a> ' : '' ?><?= ($r['tags'] ?? '') !== '' ? '<span class="pill gold">' . e($r['tags']) . '</span> ' : '' ?><?= ($r['mcn'] ?? '') !== '' ? '<small class="muted">MCN ' . e($r['mcn']) . '</small>' : '' ?></td>
                                     <td><?= $r['shop_orders'] ? cell_html('ok|Đã bán ' . num($r['shop_orders']) . ' đơn') : '' ?><?= $r['invited_at'] ? '<small class="muted" style="display:block">Đã mời ' . e(date('d/m', $r['invited_at'])) . ($r['invited_by'] !== '' ? ' (' . e($r['invited_by']) . ')' : '') . '</small>' : '' ?><?= !$r['shop_orders'] && !$r['invited_at'] ? '<small class="muted">Chưa hợp tác</small>' : '' ?></td>
+                                    <td style="white-space:nowrap"><?php if (($r['open_id'] ?? '') !== ''): ?><button type="button" class="btn-gold sm" onclick="kocOne('<?= e($u) ?>')"><?= icon('send', 'ico sm') ?> Mời</button>
+                                        <button type="submit" class="btn-ghost sm" formaction="<?= e(url('kol-nhan')) ?>" formnovalidate name="nhan" value="<?= e($u) ?>"><?= icon('chat', 'ico sm') ?> Nhắn tin</button><?php else: ?><small class="muted">Chưa có mã creator</small><?php endif; ?></td>
                                 </tr>
                             <?php endforeach; ?>
-                            <?php if (!$rows): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px"><?= $che === 'goi-y' ? 'Trang này không còn creator phù hợp. Bấm "Trang sau", đổi cách gợi ý / sản phẩm, hoặc bỏ tích "Chỉ ngành mỹ phẩm, làm đẹp".' : 'Không có creator khớp điều kiện. Thử "Mở rộng: cả ngành", bỏ bớt điều kiện follower / view, hoặc bỏ "Chưa mời trong 90 ngày".' ?></td></tr><?php endif; ?>
+                            <?php if (!$rows): ?><tr><td colspan="10" class="muted" style="text-align:center;padding:18px"><?= $che === 'goi-y' ? 'Trang này không còn creator phù hợp. Bấm "Trang sau", đổi cách gợi ý / sản phẩm, hoặc bỏ tích "Chỉ ngành mỹ phẩm, làm đẹp".' : 'Không có creator khớp điều kiện. Thử "Mở rộng: cả ngành", bỏ bớt điều kiện follower / view, hoặc bỏ "Chưa mời trong 90 ngày".' ?></td></tr><?php endif; ?>
                             </tbody>
                         </table></div>
                         <nav class="rec-pager">
@@ -863,7 +865,11 @@ $btns = '<div class="hero-btns">'
                             <?php if ($fr['next'] !== '' && ($rows || $che === 'goi-y')): ?><a href="<?= e($flink(['sk' => $fr['key'], 'tk' => $fr['next'], 'tr' => $fpage + 1])) ?>">Trang sau ›</a><?php endif; ?>
                         </nav>
                     </section>
-                    <section class="panel">
+                    <div id="koc-bar" style="display:none;position:sticky;bottom:10px;z-index:20;margin:0 auto;max-width:560px;padding:10px 14px;border-radius:14px;background:rgba(20,24,38,.96);border:1px solid rgba(242,195,81,.6);box-shadow:0 8px 24px rgba(0,0,0,.4);align-items:center;justify-content:space-between;gap:10px">
+                        <b id="koc-bar-n">Đã chọn 0 creator</b>
+                        <button type="button" class="btn-gold sm" onclick="document.getElementById('koc-form-moi').scrollIntoView({behavior:'smooth',block:'start'})"><?= icon('send', 'ico sm') ?> Mời hợp tác các creator đã chọn</button>
+                    </div>
+                    <section class="panel" id="koc-form-moi">
                         <?= ph('send', 'Mời làm affiliate (gửi thẳng lên TikTok Shop)', '<span class="pill gold" id="koc-n">Đã chọn 0 creator</span>') ?>
                         <?php if ($quota): ?><p style="margin:0 0 6px;font-size:13px"><?= $quota['unlimited'] ? 'Lượt mời creator: <b>không giới hạn</b>' : 'Lượt mời creator còn <b>' . num($quota['left']) . '</b> / ' . num($quota['sum']) . ($quota['end'] ? ' (đến ' . e(date('d/m', $quota['end'])) . ')' : '') ?><?= $quota['max_followers'] ? ' · mời được creator tới ' . num($quota['max_followers']) . ' follower' : '' ?></p><?php endif; ?>
                         <p class="muted" style="margin:0 0 10px;font-size:13px">Tạo "kế hoạch hợp tác riêng" trên TikTok Shop: creator nhận lời mời trong hộp thư TikTok, đồng ý là được thêm sản phẩm vào giỏ với % hoa hồng này. Tối đa 50 creator mỗi kế hoạch (chọn nhiều hơn CRM tự tách).</p>
@@ -894,7 +900,14 @@ $btns = '<div class="hero-btns">'
                         </div>
                     </section>
                 </form>
-                <script>function kocCount(){var n=document.querySelectorAll('#koc-moi input[name="u[]"]:checked').length;var el=document.getElementById('koc-n');if(el){el.textContent='Đã chọn '+n+' creator';}return n;}</script>
+                <script>
+                function kocCount(){var n=document.querySelectorAll('#koc-moi input[name="u[]"]:checked').length;var t='Đã chọn '+n+' creator';var el=document.getElementById('koc-n');if(el){el.textContent=t;}var b=document.getElementById('koc-bar');if(b){b.style.display=n?'flex':'none';document.getElementById('koc-bar-n').textContent=t;}return n;}
+                // Nút "Mời" trên 1 dòng: chỉ mời creator đó, dùng % hoa hồng / sản phẩm / lời nhắn đang điền ở khung mời
+                function kocOne(u){var f=document.getElementById('koc-moi');f.querySelectorAll('input[name="u[]"]').forEach(function(c){c.checked=c.value===u;});kocCount();
+                    if(!f.querySelector('input[name="sp[]"]:checked')){alert('Chọn ít nhất 1 sản phẩm ở khung "Mời làm affiliate" bên dưới.');document.getElementById('koc-form-moi').scrollIntoView({behavior:'smooth'});return;}
+                    var hh=f.querySelector('input[name="hh"]').value;if(!f.querySelector('input[name="sdt"]').value&&!f.querySelector('input[name="email"]').value){alert('Nhập SĐT hoặc email liên hệ của shop ở khung mời bên dưới (TikTok bắt buộc).');document.getElementById('koc-form-moi').scrollIntoView({behavior:'smooth'});return;}
+                    if(confirm('Gửi lời mời hợp tác cho @'+u+' với hoa hồng '+hh+'%?')){f.requestSubmit?f.requestSubmit():f.submit();}}
+                </script>
             <?php endif; ?>
             <section class="panel">
                 <?= ph('check', 'Lời mời đã gửi từ CRM', '', num(count($recent)) . ' gần nhất') ?>

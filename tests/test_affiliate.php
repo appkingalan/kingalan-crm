@@ -233,6 +233,8 @@ $ok($qt && $qt['left'] === 180 && $qt['sum'] === 300, 'outreach quota');
 $html = $render(['p' => 'kol-koc', 'tab' => 'tim']);
 $ok(str_contains($html, 'Nhà sáng tạo TikTok gợi ý') && str_contains($html, '@goi.y.da') && !str_contains($html, '@goi.y.bep') && !str_contains($html, 'name="u[]" value="bong.koc"')
     && str_contains($html, 'Chọn tất cả 2 để mời') && str_contains($html, 'còn <b>180</b>') && str_contains($html, 'ẩn 1 creator'), 'suggested tab: beauty only, invited hidden, select all, quota');
+$ok(str_contains($html, "kocOne('goi.y.da')") && str_contains($html, 'name="nhan" value="goi.y.da"') && str_contains($html, 'Mời hợp tác các creator đã chọn'), 'per-row invite + message buttons, sticky bar');
+$ok(!KocFinder::isBeauty([['id' => '1', 'name' => 'Home Supplies'], ['id' => '2', 'name' => 'Beauty & Personal Care']]) && KocFinder::isBeauty([['id' => '2', 'name' => 'Beauty & Personal Care'], ['id' => '1', 'name' => 'Home Supplies']]), 'beauty = main category only');
 $html = $render(['p' => 'kol-koc', 'tab' => 'tim', 'che' => 'loc']);
 $ok(str_contains($html, 'Tìm KOC &amp; mời') && str_contains($html, '@bong.koc') && str_contains($html, 'Đúng ngành: Chăm sóc da mặt') && str_contains($html, 'Gửi lời mời cho creator đã chọn')
     && str_contains($html, 'Đã mời') && str_contains($html, 'Trang sau') && str_contains($html, 'Lời mời đã gửi từ CRM'), 'find tab renders results + invite form');
