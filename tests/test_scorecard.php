@@ -26,5 +26,11 @@ $ok(is_string($msg) && str_contains($msg, 'Bảng điểm tuần'), 'Monday repo
 $ok(Scorecard::cron($monday9 + 600) === null, 'report sent once per week');
 $ok(Scorecard::cron(strtotime($mon . ' 09:00:00 +1 day')) === null, 'no report on other days');
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'SC test%'");
+// Đề xuất nhập hàng: SKU dưới mức tối thiểu => số nên nhập + tiền theo giá vốn
+$pdo->exec("DELETE FROM ka_products WHERE sku = 'RO-TEST'");
+$pdo->exec("INSERT INTO ka_products (sku, name, cost, min_stock, status) VALUES ('RO-TEST', 'Hàng test nhập', 10000, 15, 'Đang bán')");
+$ro = array_values(array_filter(Live::reorder(), static fn ($r) => $r['sku'] === 'RO-TEST'));
+$ok($ro && $ro[0]['qty'] === 30 && (int) $ro[0]['amount'] === 300000, 'reorder suggests 2 × min stock with cost');
+$pdo->exec("DELETE FROM ka_products WHERE sku = 'RO-TEST'");
 echo $fails ? "SCORECARD FAIL\n" : "SCORECARD OK\n";
 exit($fails ? 1 : 0);

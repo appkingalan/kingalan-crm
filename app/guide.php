@@ -393,6 +393,7 @@ return [
         'for' => 'Kho vận, Kế toán, Ecommerce',
         'what' => 'Tồn kho theo sản phẩm và theo kho, phiếu nhập/xuất, cảnh báo sắp hết hàng, nhà cung cấp.',
         'steps' => [
+            'Khối "Đề xuất nhập hàng" trên trang Kho liệt kê SKU đang bán có tồn ≤ mức tối thiểu, số nên nhập (đủ bán 30 ngày, không dưới 2 × mức tối thiểu) và tiền theo giá vốn. Bấm "Tạo đề xuất mua hàng" để mở phiếu Phê duyệt loại Mua hàng đã điền sẵn danh sách; trong hạn mức tự chuyển CFO, vượt hạn mức chuyển CEO.',
             'Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.',
             'Nhập kho: bấm "Nhập / xuất kho", chọn loại Nhập, sản phẩm, kho, số lượng, giá vốn.',
             'Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.',
