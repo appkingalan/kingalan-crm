@@ -8,6 +8,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Trung tâm điều hành (trang chủ 3D) và Chào cờ · điểm danh](#office)
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
 - [AI AGENT KA (18 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
+- [Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)](#phong-live)
 - [Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)](#studio-live)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
@@ -153,6 +154,34 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Agent trả lời khách hiện soạn sẵn để nhân viên xem lại rồi gửi; tự gửi 24/7 không cần người duyệt sẽ bật khi Facebook duyệt quyền nhắn tin (App Review) và TikTok duyệt quyền Customer Service. Agent đánh giá tự gom tin nhắn khách trong CRM và đánh giá công khai tìm được trên web; đọc trực tiếp toàn bộ đánh giá trong Seller Center cần quyền đọc đánh giá của TikTok Shop / Shopee. Tắt tự chạy: KA_AGENT_AUTO=0 (cả chuỗi), KA_AGENT_CSKH=0 (soạn sẵn tin), KA_AGENT_DOI_THU=0 (quét đối thủ) trong .env.
 
 **Mở nhanh:** `/?p=ka-ai` (Trợ lý KA AI) · `/?p=ql&e=prompts` (Thư viện Prompt) · `/?p=tu-dong-hoa` (Tự động hoá)
+
+<a id="phong-live"></a>
+
+## Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)
+
+**Ai dùng:** Đội livestream, phòng TMĐT, Kinh doanh; quản lý cài lương, quy định, ghi vi phạm
+
+**Dùng để:** Người live bấm Bắt đầu khi lên live và Kết thúc khi xuống live. Hệ thống đếm giờ, tính số đơn và doanh thu của kênh (shop TikTok / Shopee đã kết nối) đặt trong giờ live, đơn huỷ riêng, thu nhập phiên = giờ live × lương / giờ + doanh thu × % hoa hồng. Số liệu không lưu cứng: mỗi lần đồng bộ sàn (đơn mới, đơn huỷ) báo cáo tự cập nhật.
+
+### Các bước
+
+1. Quản lý mở tab Người live: thêm tên, ảnh, lương / giờ, % hoa hồng và gắn tài khoản đăng nhập (để người live tự bấm Bắt đầu / Kết thúc và tự đăng ký ca).
+2. Tab Lịch live: chọn người, ngày, khung giờ (Cố định theo khung đã cài, hoặc Tuỳ chọn giờ bất kỳ) rồi bấm Đăng ký; hoặc bấm ô "Ca trống" trên lịch tuần. Một khung giờ / ngày chỉ một người. "Copy ca trống" chép danh sách ca còn trống để gửi nhóm. Quản lý bấm "Cài đặt khung giờ" để đổi khung (VD 08:00-11:00, 23:00-02:00).
+3. Tab Đang live: chọn người live + kênh tính doanh thu, bấm "Bắt đầu live". Trang hiện đồng hồ, tổng đơn, doanh thu, đơn huỷ và tự làm mới 30 giây / lần. Xuống live bấm "Kết thúc live".
+4. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
+5. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
+
+### Hệ thống tự làm
+
+- Đơn của phiên = đơn sàn của kênh đặt trong giờ live (trừ đơn chưa thanh toán, đơn huỷ tính riêng); doanh thu = GMV sàn (thiếu thì giá bán × số lượng). Đơn sàn tự đồng bộ 10 phút / lần.
+- Một kênh chỉ một phiên đang live cùng lúc để không tính trùng đơn. Lương, hoa hồng lấy theo lúc bắt đầu phiên nên đổi lương sau không làm sai phiên cũ.
+
+### Lưu ý
+
+- Đơn trong giờ live gồm mọi đơn của shop trong khung giờ đó (sàn chưa cho biết đơn nào đến từ live), nên phù hợp khi kênh live là nguồn đơn chính lúc đó.
+- Nhân viên chỉ thấy và thao tác phiên, ca, thu nhập của chính mình; quản lý thấy tất cả. Xoá phiên / quy định / vi phạm vẫn giữ dữ liệu trong hệ thống.
+
+**Mở nhanh:** `/?p=phong-live` (Phòng Live) · `/?p=phong-live&tab=lich` (Lịch live) · `/?p=phong-live&tab=bao-cao` (Báo cáo phiên live)
 
 <a id="studio-live"></a>
 

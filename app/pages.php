@@ -35,6 +35,10 @@ return [
         'title' => 'Kinh doanh Offline', 'icon' => 'trending',
         'desc'  => 'Nhà phân phối, chuỗi siêu thị / bán lẻ, đại lý và đơn hàng sỉ.',
     ],
+    'phong-live' => [
+        'title' => 'Phòng Live', 'icon' => 'video',
+        'desc'  => 'Bắt đầu / kết thúc phiên live, lịch đăng ký ca, đơn và doanh thu sàn tự tính theo giờ live, thu nhập người live, quy định và vi phạm.',
+    ],
     'studio-live' => [
         'title' => 'Studio Live KA', 'icon' => 'video',
         'desc'  => 'Team live: khung giờ vàng từ đơn thật, lịch ca, nhân sự, KPI và nhật ký từng phiên live.',

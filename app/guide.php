@@ -93,6 +93,21 @@ return [
         ],
         'links' => [['Trợ lý KA AI', 'ka-ai', []], ['Thư viện Prompt', 'ql', ['e' => 'prompts']], ['Tự động hoá', 'tu-dong-hoa', []]],
     ],
+    'phong-live' => [
+        'title' => 'Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)',
+        'for' => 'Đội livestream, phòng TMĐT, Kinh doanh; quản lý cài lương, quy định, ghi vi phạm',
+        'what' => 'Người live bấm Bắt đầu khi lên live và Kết thúc khi xuống live. Hệ thống đếm giờ, tính số đơn và doanh thu của kênh (shop TikTok / Shopee đã kết nối) đặt trong giờ live, đơn huỷ riêng, thu nhập phiên = giờ live × lương / giờ + doanh thu × % hoa hồng. Số liệu không lưu cứng: mỗi lần đồng bộ sàn (đơn mới, đơn huỷ) báo cáo tự cập nhật.',
+        'steps' => [
+            'Quản lý mở tab Người live: thêm tên, ảnh, lương / giờ, % hoa hồng và gắn tài khoản đăng nhập (để người live tự bấm Bắt đầu / Kết thúc và tự đăng ký ca).',
+            'Tab Lịch live: chọn người, ngày, khung giờ (Cố định theo khung đã cài, hoặc Tuỳ chọn giờ bất kỳ) rồi bấm Đăng ký; hoặc bấm ô "Ca trống" trên lịch tuần. Một khung giờ / ngày chỉ một người. "Copy ca trống" chép danh sách ca còn trống để gửi nhóm. Quản lý bấm "Cài đặt khung giờ" để đổi khung (VD 08:00-11:00, 23:00-02:00).',
+            'Tab Đang live: chọn người live + kênh tính doanh thu, bấm "Bắt đầu live". Trang hiện đồng hồ, tổng đơn, doanh thu, đơn huỷ và tự làm mới 30 giây / lần. Xuống live bấm "Kết thúc live".',
+            'Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.',
+            'Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.',
+        ],
+        'auto' => ['Đơn của phiên = đơn sàn của kênh đặt trong giờ live (trừ đơn chưa thanh toán, đơn huỷ tính riêng); doanh thu = GMV sàn (thiếu thì giá bán × số lượng). Đơn sàn tự đồng bộ 10 phút / lần.', 'Một kênh chỉ một phiên đang live cùng lúc để không tính trùng đơn. Lương, hoa hồng lấy theo lúc bắt đầu phiên nên đổi lương sau không làm sai phiên cũ.'],
+        'note' => ['Đơn trong giờ live gồm mọi đơn của shop trong khung giờ đó (sàn chưa cho biết đơn nào đến từ live), nên phù hợp khi kênh live là nguồn đơn chính lúc đó.', 'Nhân viên chỉ thấy và thao tác phiên, ca, thu nhập của chính mình; quản lý thấy tất cả. Xoá phiên / quy định / vi phạm vẫn giữ dữ liệu trong hệ thống.'],
+        'links' => [['Phòng Live', 'phong-live', []], ['Lịch live', 'phong-live', ['tab' => 'lich']], ['Báo cáo phiên live', 'phong-live', ['tab' => 'bao-cao']]],
+    ],
     'studio-live' => [
         'title' => 'Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)',
         'for' => 'Phòng TMĐT, Kinh doanh; lương và doanh thu chỉ CEO / quản lý xem',
