@@ -957,6 +957,11 @@ final class Live
             ['Yêu cầu hỗ trợ được giao', 'Báo nhân viên chăm sóc khách hàng', $c($notif('headset')), 'CSKH'],
             ['Tạo kỳ đối soát TMĐT', 'Tự cộng doanh thu đơn sàn trong kỳ, tự xếp Khớp / Lệch', $c('SELECT COUNT(*) FROM ka_ecom_settlements'), 'TMĐT → Tài chính'],
             ['Tin nhắn chat mới', 'Báo thành viên phòng chat', $c($notif('chat')), 'Chat'],
+            ['Mỗi 10 phút', 'Kéo đơn, sản phẩm, tồn kho, tiền về ví từ TikTok Shop / Shopee; báo cáo, Phòng Live tự cập nhật theo đơn mới / huỷ', $c("SELECT COUNT(*) FROM ka_settings WHERE k = 'tt_auto_at'") === '0' ? '—' : 'liên tục', 'Sàn → CRM'],
+            ['Ca live sắp tới / bắt đầu trễ / quên bấm Kết thúc', 'Nhắc người live trước 40 phút, báo quản lý khi ca trễ 10 phút, nhắc kết thúc phiên', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Sắp tới ca live%' OR body LIKE 'Chưa bắt đầu live%' OR body LIKE 'Phiên live của%'"), 'Phòng Live'],
+            ['8h sáng mỗi ngày', 'Báo cáo sáng cho CEO + tổng kết live hôm qua cho quản lý', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Tổng kết live%'") . ' tổng kết live', 'AI AGENT KA → CEO'],
+            ['Sáng thứ Hai', 'Gửi CEO bảng điểm tuần trước (top 3, ai đang trễ việc)', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Bảng điểm tuần%'"), 'Nhân sự'],
+            ['Ghi vi phạm cho người live', 'Báo người live, trừ tiền phạt vào thu nhập kỳ báo cáo', $c('SELECT COUNT(*) FROM ka_live_violations WHERE deleted_at IS NULL'), 'Phòng Live'],
         ];
         return [
             'stats' => [
