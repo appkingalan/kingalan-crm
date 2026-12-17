@@ -20,6 +20,14 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Phòng Live lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Sinh nhật nhân sự: sáng 8–12h báo cả công ty, nhắc quản trị trước 1 ngày
+try {
+    foreach (Birthdays::cron() as $m) {
+        printf("[%s] Sinh nhật: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Birthdays: ' . $e->getMessage() . "\n");
+}
 // Bảng điểm tuần: sáng thứ Hai gửi CEO
 try {
     if ($m = Scorecard::cron()) {

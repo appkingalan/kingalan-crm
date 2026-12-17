@@ -387,7 +387,7 @@ return [
             'Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.',
             'Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.',
         ],
-        'auto' => ['Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.', 'Trang tổng quan Nhân sự tự vẽ KPI trung bình theo phòng ban (tháng hiện tại), cơ cấu nhân sự theo phòng ban và các vị trí đang tuyển từ dữ liệu thật.'],
+        'auto' => ['Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.', 'Trang tổng quan Nhân sự tự vẽ KPI trung bình theo phòng ban (tháng hiện tại), cơ cấu nhân sự theo phòng ban và các vị trí đang tuyển từ dữ liệu thật.', 'Sinh nhật: điền Ngày sinh trong Hồ sơ nhân sự. Sáng đúng ngày (8h–12h) cả công ty nhận thông báo để gửi lời chúc, người có sinh nhật nhận lời chúc riêng; quản trị viên được nhắc trước 1 ngày để chuẩn bị quà.'],
         'note' => ['Lương và thông tin riêng chỉ quản lý xem được.'],
         'links' => [['Tổng quan nhân sự', 'nhan-su', []], ['Hồ sơ nhân sự', 'ql', ['e' => 'employees']], ['KPI', 'ql', ['e' => 'kpis']], ['Tuyển dụng', 'ql', ['e' => 'recruitments']]],
     ],
