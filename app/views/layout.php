@@ -65,6 +65,15 @@ unset($navItem);
         <?php endif; ?>
 
         <div class="top-actions">
+            <?php
+            // Chip LIVE: có phiên đang live ở Phòng Live (chỉ hiện với người được vào Phòng Live)
+            $onAir = [];
+            if (Perm::canPage('phong-live')) {
+                try { $onAir = LiveRoom::active(); } catch (Throwable) { $onAir = []; }
+            }
+            if ($onAir): $h0 = LiveRoom::host((int) $onAir[0]['host_id']); ?>
+                <a class="top-live" href="<?= e(url('phong-live')) ?>" title="Đang live: <?= e(implode(', ', array_map(static fn ($r) => (LiveRoom::host((int) $r['host_id'])['name'] ?? '?') . ' · ' . LiveRoom::channelName((string) $r['channel']), $onAir))) ?>"><i></i><b>LIVE</b><span><?= e($h0['name'] ?? '') ?><?= count($onAir) > 1 ? ' +' . (count($onAir) - 1) : '' ?></span></a>
+            <?php endif; ?>
             <div class="dropdown">
                 <button class="icon-btn" type="button" data-dropdown aria-label="Thông báo">
                     <?= icon('bell') ?><?php if ($unread): ?><span class="badge"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?>
