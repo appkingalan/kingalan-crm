@@ -8,6 +8,9 @@ $asAdmin = static fn () => (new ReflectionProperty(Perm::class, 'me'))->setValue
     'level' => 'admin', 'modules' => array_keys(Perm::MODULES), 'department_id' => null, 'active' => 1, 'id' => 0]);
 $asAdmin();
 $pdo = LiveRoom::db();
+foreach (['ka_live_hosts', 'ka_live_shifts', 'ka_live_runs', 'ka_live_rules', 'ka_live_violations'] as $t) { $pdo->exec("DELETE FROM $t"); }
+$pdo->exec("DELETE FROM tiktok_orders WHERE shop_id = 'LIVE1'");
+Settings::set('live_nhac', null);
 
 $s = LiveRoom::parseSlots("08:00-11:00, 23h-02h\n14-17");
 $ok($s === [[480, 660], [840, 1020], [1380, 1560]], 'parse slots incl. overnight');
@@ -65,6 +68,21 @@ $f = LiveRoom::fines(date('Y-m-d'), date('Y-m-d'));
 $ok(($f[$vy]['sum'] ?? 0) === 50000, 'violation uses rule fine');
 LiveRoom::deleteRun($run);
 $ok(LiveRoom::run($run) === null && (int) Records::query('SELECT COUNT(*) c FROM ka_live_runs WHERE id = ?', [$run])[0]['c'] === 1, 'delete keeps data (soft delete)');
+
+// Nhắc ca + phát hiện trễ (cron)
+$nowMin = (int) date('G') * 60 + (int) date('i');
+if ($nowMin >= 30 && $nowMin < 1300) {
+    $sid = LiveRoom::register($vy, date('Y-m-d'), $nowMin - 20, $nowMin + 60);
+    $sent = LiveRoom::cron();
+    $ok((bool) array_filter($sent, static fn ($m) => str_contains($m, 'Chưa bắt đầu live: Kiều Vy Test')), 'cron warns shift not started');
+    $ok(LiveRoom::cron() === [], 'cron warns only once');
+    $r2 = LiveRoom::start($vy, 'tiktok:LIVE1');
+    $pdo->prepare('UPDATE ka_live_runs SET started_at = ? WHERE id = ?')->execute([strtotime('today') + ($nowMin - 5) * 60, $r2]);
+    $ok(LiveRoom::lateMin(LiveRoom::run($r2)) === 15, 'late minutes vs registered shift');
+    LiveRoom::stop($r2);
+} else {
+    echo "SKIP cron test near midnight\n";
+}
 
 // Nhân viên: chỉ thao tác cho chính mình
 (new ReflectionProperty(Perm::class, 'me'))->setValue(null, ['username' => 'nv-live', 'name' => 'NV', 'role' => '', 'initials' => 'N', 'level' => 'staff', 'modules' => ['tmdt'], 'department_id' => null, 'active' => 1, 'id' => 0]);

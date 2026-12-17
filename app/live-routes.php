@@ -46,6 +46,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu'], true
         }
         echo json_encode(['now' => time(), 'runs' => $out, 'synced' => (int) Settings::get('tt_auto_at', '0')], JSON_UNESCAPED_UNICODE);
         try {
+            LiveRoom::quickSync(); // đang live: kéo đơn mới của kênh 2 phút / lần
             AutoSync::afterResponse(); // đơn sàn cũ hơn 10 phút thì kéo về luôn để số phiên live mới nhất
         } catch (Throwable) {
         }

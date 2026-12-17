@@ -72,7 +72,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
                         <button class="lr-btn-stop"><?= icon('x', 'ico sm') ?> Kết thúc live</button></form>
                 <?php endif; ?>
             </div>
-            <div class="lr-ch"><span class="lr-ch-ico"><?= icon('cart') ?></span><div><b>Kênh tính doanh thu</b><br><small class="muted">Đơn sàn của kênh đặt trong giờ live (đồng bộ tự động 10 phút / lần)</small></div><span class="lr-chip"><i class="dot"></i><?= e(LiveRoom::channelName((string) $r['channel'])) ?></span></div>
+            <div class="lr-ch"><span class="lr-ch-ico"><?= icon('cart') ?></span><div><b>Kênh tính doanh thu</b><br><small class="muted">Đơn sàn của kênh đặt trong giờ live (đang live: tự kéo đơn mới 2 phút / lần)</small></div><span class="lr-chip"><i class="dot"></i><?= e(LiveRoom::channelName((string) $r['channel'])) ?></span></div>
             <div class="lr-cards">
                 <div class="lr-card dark"><small>DỮ LIỆU LIVESTREAM</small><div class="lr-card-row"><span>Tổng đơn<b data-orders><?= $m['orders'] ?></b></span><span class="r">Doanh thu<b data-rev><?= $see ? $money($m['rev']) : '—' ?></b></span></div></div>
                 <div class="lr-card red"><small>ĐÃ HUỶ / HOÀN</small><div class="lr-card-row"><span>Tổng huỷ<b data-cancel><?= $m['cancel_orders'] ?></b></span><span class="r">Doanh thu huỷ<b data-cancel-rev><?= $see ? $money($m['cancel_rev']) : '—' ?></b></span></div></div>
@@ -335,7 +335,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
         <div class="table-wrap"><table class="table lr-table"><thead><tr><th>Người live</th><th>Phiên live</th><th class="num">Đơn</th><th class="num">Doanh thu (đ)</th><?php if ($sub === 'auto'): ?><th class="num">Huỷ</th><?php endif; ?><th class="num">Lương / giờ</th><th class="num">Thu nhập (đ)</th><th></th></tr></thead><tbody>
             <?php foreach ($list as $r): $h = $hosts[(int) $r['host_id']] ?? null; $m = $r['m']; ?>
                 <tr><td><span class="lr-who"><?= LiveRoom::avatar($h, 'lr-av sm') ?><?= e($h['name'] ?? '?') ?></span></td>
-                    <td><b><?= e(date('H:i', (int) $r['started_at'])) ?> – <?= $r['ended_at'] ? e(date('H:i', (int) $r['ended_at'])) : '<span class="pill red">đang live</span>' ?></b> <small class="muted"><?= e(date('d/m', (int) $r['started_at'])) ?></small><br><small class="muted"><?= e($hrs($m['sec'])) ?><?= $r['kind'] === 'auto' ? ' · ' . e(LiveRoom::channelName((string) $r['channel'])) : '' ?><?= $r['note'] !== '' ? ' · ' . e($r['note']) : '' ?></small></td>
+                    <td><b><?= e(date('H:i', (int) $r['started_at'])) ?> – <?= $r['ended_at'] ? e(date('H:i', (int) $r['ended_at'])) : '<span class="pill red">đang live</span>' ?></b> <small class="muted"><?= e(date('d/m', (int) $r['started_at'])) ?></small><?php $late = $r['kind'] === 'auto' ? LiveRoom::lateMin($r) : 0; if ($late): ?> <span class="pill red">Trễ <?= $late ?> phút</span><?php if ($mgr): ?> <a class="lr-mini" href="<?= e(url('phong-live', ['tab' => 'vi-pham', 'h' => $r['host_id'], 'n' => 'Bắt đầu live trễ ' . $late . ' phút (' . date('H:i d/m', (int) $r['started_at']) . ')', 'd' => date('Y-m-d', (int) $r['started_at'])])) ?>#ghi-vp">Ghi vi phạm</a><?php endif; endif; ?><br><small class="muted"><?= e($hrs($m['sec'])) ?><?= $r['kind'] === 'auto' ? ' · ' . e(LiveRoom::channelName((string) $r['channel'])) : '' ?><?= $r['note'] !== '' ? ' · ' . e($r['note']) : '' ?></small></td>
                     <td class="num"><?= num($m['orders']) ?></td><td class="num"><?= $money($m['rev']) ?></td><?php if ($sub === 'auto'): ?><td class="num muted"><?= $m['cancel_orders'] ?: '' ?></td><?php endif; ?>
                     <td class="num"><?= $money($r['wage_hour']) ?><br><small class="muted">Hoa hồng <?= e($pct($r['commission_pct'])) ?>%</small></td>
                     <td class="num ok"><b><?= $money($m['income']) ?></b></td>
@@ -356,12 +356,14 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
         <section class="panel">
             <?= ph('shield', 'Danh sách vi phạm', '<span class="muted">' . count($vio) . ' lần</span>') ?>
             <?php if ($mgr && $rules && $active): ?>
-                <form class="lr-form" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="violation">
-                    <label>Người vi phạm<select name="host_id" required><option value="">— chọn —</option><?= $hostOpts(null) ?></select></label>
-                    <label>Quy định<select name="rule_id" required><option value="">— chọn —</option><?php foreach ($rules as $ru): ?><option value="<?= (int) $ru['id'] ?>"><?= e($ru['title']) ?> (<?= $money($ru['fine']) ?>đ)</option><?php endforeach; ?></select></label>
-                    <label>Ngày<input type="date" name="vdate" value="<?= e(date('Y-m-d')) ?>"></label>
+                <?php $preH = (int) ($_GET['h'] ?? 0) ?: null; $preN = mb_substr((string) ($_GET['n'] ?? ''), 0, 200); $preD = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['d'] ?? '')) ? (string) $_GET['d'] : date('Y-m-d');
+                $preR = 0; if ($preN !== '') { foreach ($rules as $ru) { if (mb_stripos($ru['title'], 'trễ') !== false) { $preR = (int) $ru['id']; break; } } } ?>
+                <form class="lr-form" id="ghi-vp" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="violation">
+                    <label>Người vi phạm<select name="host_id" required><option value="">— chọn —</option><?= $hostOpts($preH) ?></select></label>
+                    <label>Quy định<select name="rule_id" required><option value="">— chọn —</option><?php foreach ($rules as $ru): ?><option value="<?= (int) $ru['id'] ?>" <?= $preR === (int) $ru['id'] ? 'selected' : '' ?>><?= e($ru['title']) ?> (<?= $money($ru['fine']) ?>đ)</option><?php endforeach; ?></select></label>
+                    <label>Ngày<input type="date" name="vdate" value="<?= e($preD) ?>"></label>
                     <label>Tiền phạt (đ)<input name="fine" inputmode="numeric" placeholder="Để trống = theo quy định"></label>
-                    <label class="wide">Ghi chú<input name="note" placeholder="VD: vào live trễ 15 phút"></label>
+                    <label class="wide">Ghi chú<input name="note" value="<?= e($preN) ?>" placeholder="VD: vào live trễ 15 phút"></label>
                     <div class="wide"><button class="btn-gold sm"><?= icon('plus', 'ico sm') ?> Ghi vi phạm</button> <small class="muted">Người live có tài khoản sẽ nhận thông báo.</small></div>
                 </form>
             <?php elseif ($mgr && !$rules): ?><p class="muted">Thêm quy định ở khung bên cạnh trước khi ghi vi phạm.</p><?php endif; ?>

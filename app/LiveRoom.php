@@ -534,6 +534,118 @@ final class LiveRoom
         Records::log('delete', 'live_runs', $id, 'Xoá phiên live ' . date('d/m H:i', (int) $r['started_at']));
     }
 
+    /**
+     * Đang có phiên live trên kênh TikTok: kéo đơn mới của shop đó tối đa 2 phút / lần (chạy nền sau khi trả trang),
+     * để số đơn / doanh thu phiên gần thời gian thực thay vì chờ lượt đồng bộ đầy đủ 10 phút.
+     */
+    public static function quickSync(): void
+    {
+        if (!function_exists('fastcgi_finish_request') || (int) Settings::get('live_quick_at', '0') > time() - 120) {
+            return;
+        }
+        $shops = [];
+        foreach (self::active() as $r) {
+            if (preg_match('/^tiktok:(.+)$/', (string) $r['channel'], $m)) {
+                $shops[$m[1]] = true;
+            }
+        }
+        if (!$shops || !TikTokShop::configured()) {
+            return;
+        }
+        Settings::set('live_quick_at', (string) time());
+        register_shutdown_function(static function () use ($shops): void {
+            @fastcgi_finish_request();
+            ignore_user_abort(true);
+            $pdo = Records::pdo();
+            if (!$pdo || (int) $pdo->query("SELECT GET_LOCK('ka_tiktok_sync', 0)")->fetchColumn() !== 1) {
+                return; // lượt đồng bộ đầy đủ đang chạy: nó cũng kéo đơn
+            }
+            try {
+                foreach (array_keys($shops) as $id) {
+                    TikTokShop::syncOrdersQuick((string) $id, 25);
+                }
+            } catch (Throwable $e) {
+                error_log('Live quick sync: ' . $e->getMessage());
+            } finally {
+                $pdo->query("SELECT RELEASE_LOCK('ka_tiktok_sync')");
+            }
+        });
+    }
+
+    /** Giờ bắt đầu thật (timestamp) của 1 ca đăng ký. */
+    public static function shiftTs(array $s): array
+    {
+        $base = strtotime($s['live_date'] . ' 00:00:00');
+        return [$base + (int) $s['start_min'] * 60, $base + (int) $s['end_min'] * 60];
+    }
+
+    /** Phiên bắt đầu trễ so với ca đăng ký: số phút trễ (0 = đúng giờ / không có ca). */
+    public static function lateMin(array $r): int
+    {
+        $s = self::shiftAt((int) $r['host_id'], (int) $r['started_at']);
+        if (!$s) {
+            return 0;
+        }
+        $late = intdiv((int) $r['started_at'] - self::shiftTs($s)[0], 60);
+        return $late >= 5 ? $late : 0;
+    }
+
+    /**
+     * Chạy theo cron 10 phút / lần: nhắc người live trước ca 40 phút, báo quản lý khi ca đã bắt đầu 10 phút mà chưa ai bấm
+     * Bắt đầu, nhắc bấm Kết thúc khi phiên chạy quá giờ ca 45 phút (hoặc quá 6 tiếng không có ca). Mỗi việc nhắc 1 lần.
+     */
+    public static function cron(?int $now = null): array
+    {
+        $now ??= time();
+        self::db();
+        $done = json_decode((string) Settings::get('live_nhac', ''), true) ?: [];
+        $done = array_filter($done, static fn ($t) => $t > $now - 3 * 86400);
+        $mgrs = array_column(Records::query("SELECT username FROM users WHERE level IN ('admin', 'manager') AND active = 1"), 'username');
+        $hosts = self::hosts();
+        $sent = [];
+        $notify = static function (array $users, string $key, string $msg, string $icon) use (&$done, &$sent, $now): void {
+            if (isset($done[$key])) {
+                return;
+            }
+            $done[$key] = $now;
+            foreach (array_unique(array_filter($users)) as $u) {
+                try {
+                    Notify::send((string) $u, $icon, $msg, url('phong-live'));
+                } catch (Throwable) {
+                }
+            }
+            $sent[] = $msg;
+        };
+        $shifts = self::q('SELECT * FROM ka_live_shifts WHERE live_date BETWEEN ? AND ?', [date('Y-m-d', $now - 86400), date('Y-m-d', $now + 86400)]);
+        foreach ($shifts as $s) {
+            $h = $hosts[(int) $s['host_id']] ?? null;
+            if (!$h || !$h['active']) {
+                continue;
+            }
+            [$a, $b] = self::shiftTs($s);
+            $label = $h['name'] . ' · ca ' . self::slotLabel((int) $s['start_min'], (int) $s['end_min']) . ' ' . date('d/m', $a);
+            if ($a > $now && $a - $now <= 40 * 60) {
+                $notify([(string) $h['username']], 'nhac-' . $s['id'], 'Sắp tới ca live của bạn: ' . $label . '. Nhớ có mặt trước giờ và bấm Bắt đầu live.', 'clock');
+            }
+            if ($now >= $a + 600 && $now < $b) {
+                $started = (int) (self::q('SELECT COUNT(*) c FROM ka_live_runs WHERE host_id = ? AND deleted_at IS NULL AND started_at >= ? AND started_at < ?', [(int) $h['id'], $a - 1800, $b])[0]['c'] ?? 0);
+                if (!$started) {
+                    $notify(array_merge($mgrs, [(string) $h['username']]), 'tre-' . $s['id'], 'Chưa bắt đầu live: ' . $label . ' (đã quá giờ ' . intdiv($now - $a, 60) . ' phút).', 'shield');
+                }
+            }
+        }
+        foreach (self::active() as $r) {
+            $h = $hosts[(int) $r['host_id']] ?? null;
+            $s = self::shiftAt((int) $r['host_id'], (int) $r['started_at']);
+            $over = $s ? $now - self::shiftTs($s)[1] > 45 * 60 : $now - (int) $r['started_at'] > 6 * 3600;
+            if ($over) {
+                $notify(array_merge($mgrs, [(string) ($h['username'] ?? '')]), 'quen-' . $r['id'], 'Phiên live của ' . ($h['name'] ?? '?') . ' bắt đầu ' . date('H:i d/m', (int) $r['started_at']) . ' vẫn chưa bấm Kết thúc. Nếu đã xuống live, bấm Kết thúc hoặc quản lý sửa giờ ở Báo cáo phiên.', 'clock');
+            }
+        }
+        Settings::set('live_nhac', json_encode($done));
+        return $sent;
+    }
+
     public static function dur(int $sec): string
     {
         $sec = max(0, $sec);
