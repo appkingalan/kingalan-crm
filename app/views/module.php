@@ -18,6 +18,7 @@ $cell = static function (string $cell): string {
 ?>
 <div class="dash">
     <?= hero_deco($info['icon'], $info['title'], $info['desc'], hero_buttons($info, !in_array($type, ['apps'], true))) ?>
+    <?php if (Records::ready()) { $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; } ?>
 
     <?php if ($type === 'apps'): ?>
         <div class="apps-grid">
@@ -145,7 +146,39 @@ $cell = static function (string $cell): string {
                 <?php if (!empty($info['chart'])): $c = $info['chart']; ?>
                     <section class="panel"><?= ph('chart', $c['title'], data_tag(!empty($info['real']))) ?><?= chart_bars($c['labels'], $c['values'], ['labels' => true, 'height' => 240]) ?></section>
                 <?php endif; ?>
-                <?php if (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
+                <?php if ($slug === 'phe-duyet' && Records::ready()):
+                    // Hàng chờ duyệt: duyệt / từ chối ngay tại đây (cùng quyền với trang chi tiết)
+                    $pend = Records::rows('approvals', ['where' => "t.status = 'Chờ duyệt'", 'order' => "FIELD(t.level,'Khẩn cấp','Cao','Bình thường'), t.created_at ASC", 'limit' => 50]);
+                    $meU = $user['username'];
+                    $unames = Users::names();
+                ?>
+                    <section class="panel">
+                        <?= ph('shield', 'Đề xuất chờ duyệt', '<span class="pill">' . count($pend) . '</span> ' . more_link_url(url('ql', ['e' => 'approvals']), 'Xem tất cả')) ?>
+                        <?php if (!$pend): ?><p class="muted">Không còn đề xuất nào chờ duyệt.</p><?php endif; ?>
+                        <div class="ap-list">
+                        <?php foreach ($pend as $ap): $can = Perm::isAdmin() || $ap['approver'] === $meU || (!$ap['approver'] && Perm::isManager()); $back = url('phe-duyet'); ?>
+                            <div class="ap-item lv-<?= e(mb_strtolower(str_replace(' ', '-', (string) $ap['level']))) ?>">
+                                <div class="ap-main">
+                                    <a href="<?= e(url('ql', ['e' => 'approvals', 'id' => $ap['id']])) ?>"><strong><?= e($ap['title']) ?></strong></a>
+                                    <small class="muted"><?= e($ap['kind'] ?: 'Đề xuất') ?> · <?= e($unames[$ap['created_by']] ?? (string) $ap['created_by']) ?> · <?= e(date('H:i d/m', strtotime($ap['created_at']))) ?><?= $ap['approver'] ? ' · người duyệt: ' . e($unames[$ap['approver']] ?? $ap['approver']) : '' ?></small>
+                                    <?php if (!empty($ap['description'])): ?><p class="ap-desc"><?= e(mb_strimwidth((string) $ap['description'], 0, 220, '…')) ?></p><?php endif; ?>
+                                </div>
+                                <div class="ap-side">
+                                    <?php if ((float) $ap['amount'] > 0): ?><b class="gold"><?= vnd((float) $ap['amount']) ?></b><?php endif; ?>
+                                    <?php if ($ap['level'] !== 'Bình thường'): ?><span class="pill <?= $ap['level'] === 'Khẩn cấp' ? 'red' : 'gold' ?>"><?= e($ap['level']) ?></span><?php endif; ?>
+                                    <?php if ($can): ?>
+                                        <form method="post" action="<?= e(url('ql-duyet')) ?>" class="ap-act"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $ap['id'] ?>"><input type="hidden" name="back" value="<?= e($back) ?>">
+                                            <input type="text" name="note" placeholder="Ý kiến (không bắt buộc)" aria-label="Ý kiến">
+                                            <button class="ap-ok" name="decision" value="Đã duyệt"><?= icon('check', 'ico sm') ?> Duyệt</button>
+                                            <button class="ap-no" name="decision" value="Từ chối" onclick="return confirm('Từ chối đề xuất này?')"><?= icon('x', 'ico sm') ?> Từ chối</button>
+                                        </form>
+                                    <?php else: ?><small class="muted">Chờ <?= e($unames[$ap['approver']] ?? 'quản lý') ?> duyệt</small><?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php elseif (!empty($info['table'])): ?><?= table_panel($info['table']) ?><?php endif; ?>
                 <?php if (!empty($info['side'])): ?><?= list_panel($info['side']) ?><?php endif; ?>
             </div>
             <div class="dash-side">
