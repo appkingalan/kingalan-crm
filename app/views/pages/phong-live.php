@@ -264,7 +264,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? (string) $_GET['to'] : $from;
     if ($to < $from) { [$from, $to] = [$to, $from]; }
     if ((strtotime($to) - strtotime($from)) > 92 * 86400) { $from = date('Y-m-d', strtotime($to . ' -92 day')); }
-    $runs = LiveRoom::runs($from, $to, $mgr ? null : ($me ? (int) $me['id'] : -1));
+    $fh = $mgr ? ((int) ($_GET['host'] ?? 0) ?: null) : null;
+    $runs = LiveRoom::runs($from, $to, $mgr ? $fh : ($me ? (int) $me['id'] : -1));
     $agg = LiveRoom::byHost($runs);
     $fines = LiveRoom::fines($from, $to);
     $tot = ['tt_orders' => 0, 'sp_orders' => 0, 'tt_rev' => 0.0, 'sp_rev' => 0.0, 'sec' => 0, 'income' => 0.0, 'orders' => 0, 'rev' => 0.0];
@@ -279,8 +280,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $kpiH = (int) Settings::get('live_kpi_hour', '0');
 ?>
     <section class="panel lr-rep-head">
-        <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '"><button class="btn-ghost sm">Xem</button>'
-            . '<a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-d', strtotime('-6 day')), 'to' => date('Y-m-d')])) . '">7 ngày</a><a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-01'), 'to' => date('Y-m-d')])) . '">Tháng này</a></form>',
+        <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '">' . ($mgr ? '<select name="host" onchange="this.form.submit()"><option value="">Tất cả người live</option>' . $hostOpts($fh) . '</select>' : '') . '<button class="btn-ghost sm">Xem</button>'
+            . '<a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-d', strtotime('-6 day')), 'to' => date('Y-m-d')] + ($fh ? ['host' => $fh] : []))) . '">7 ngày</a><a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-01'), 'to' => date('Y-m-d')] + ($fh ? ['host' => $fh] : []))) . '">Tháng này</a><a class="btn-ghost sm" href="' . e(url('phong-live-csv', ['from' => $from, 'to' => $to] + ($fh ? ['host' => $fh] : []))) . '">' . icon('download', 'ico sm') . ' Xuất Excel</a></form>',
             'Kết quả từng phiên live, đơn và doanh thu TikTok, Shopee, thu nhập của từng người live') ?>
     </section>
     <?= kpi_row([
