@@ -1501,3 +1501,16 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
   .bh-sku img, .bh-sku .noimg { width: 34px; height: 34px; }
   .bh-sku li .v:last-child { display: none; }
 }
+
+/* Thương hiệu: màn 901–1600px — tên thương hiệu không bị cắt, KPI 2x2 */
+@media (min-width: 901px) and (max-width: 1600px) {
+  .top-th .row.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .th-stage { grid-template-columns: minmax(0, 1fr) 130px minmax(0, 1fr); }
+  .th-core img { width: 96px; }
+  .bshow-id { flex-wrap: wrap; }
+  .bshow-id b { font-size: 15px; }
+  .bshow-id small { margin-left: 0; text-align: left; flex-basis: 100%; }
+  .bshow-logo { height: 34px; }
+  .top-th .hero h1 { font-size: clamp(26px, 2.6vw, 40px); }
+}
+@media (min-width: 901px) { .top-th > .hero { align-self: start; position: sticky; top: 90px; } }

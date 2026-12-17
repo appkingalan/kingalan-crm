@@ -384,7 +384,8 @@ final class Live
         $m = self::month();
         $thu = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
         $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
-        $wait = self::n("SELECT COUNT(*) FROM ka_transactions WHERE status = 'Chờ duyệt'");
+        $wait = self::n("SELECT COUNT(*) FROM ka_transactions WHERE status = 'Chờ duyệt'")
+            + self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND kind IN ('" . implode("','", Settings::PAY_KINDS) . "')");
         $debt = self::salesNumbers()['debt'];
         $mm = self::months(6);
         $net = array_fill_keys($mm['keys'], 0.0);
@@ -398,7 +399,7 @@ final class Live
                 self::stat('Tổng thu tháng', money_short($thu)),
                 self::stat('Tổng chi tháng', money_short($chi)),
                 self::stat('Chênh lệch thu – chi', money_short($thu - $chi), $thu - $chi >= 0 ? 'dương' : 'âm', $thu - $chi >= 0 ? 'flat' : 'down'),
-                self::stat('Phiếu chờ duyệt', num($wait), 'công nợ phải thu ' . money_short($debt)),
+                self::stat('Phiếu / đề xuất chi chờ duyệt', num($wait), 'công nợ phải thu ' . money_short($debt)),
             ],
             'chart' => ['title' => 'Thu – chi ròng 6 tháng (triệu đồng)', 'labels' => $mm['labels'], 'values' => array_map(static fn ($v) => max(0, $v), array_values($net))],
             'table' => self::table('transactions', 'Thu – chi gần đây', ['code', 'tx_date', 'kind', 'category', 'amount', 'status']),
