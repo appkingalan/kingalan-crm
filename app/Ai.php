@@ -30,6 +30,26 @@ final class Ai
         return self::hasKey() && self::hasSdk();
     }
 
+    /**
+     * Gợi ý vì sao khoá bị từ chối, chỉ nói về DẠNG của khoá (độ dài, tiền tố chuẩn, ký tự lạ), không bao giờ in ra khoá.
+     */
+    public static function keyHint(): string
+    {
+        $k = (string) env('ANTHROPIC_API_KEY', '');
+        $tips = [];
+        if (!str_starts_with($k, 'sk-ant-')) {
+            $tips[] = 'khoá không bắt đầu bằng "sk-ant-" (có thể đã dán nhầm nội dung khác)';
+        }
+        if (preg_match('/[\s"\'`]/', $k)) {
+            $tips[] = 'khoá có dấu cách hoặc dấu nháy thừa';
+        }
+        if (strlen($k) < 90) {
+            $tips[] = 'khoá chỉ có ' . strlen($k) . ' ký tự (khoá đầy đủ thường hơn 100 ký tự, có thể dán thiếu)';
+        }
+        return $tips ? ' Kiểm tra dòng ANTHROPIC_API_KEY trong .env: ' . implode('; ', $tips) . '.'
+            : ' Dạng khoá đúng (' . strlen($k) . ' ký tự): có thể khoá đã bị xoá / tắt trên platform.claude.com, hoặc tạo trong workspace khác.';
+    }
+
     /** Lý do chưa dùng được (null = sẵn sàng). */
     public static function problem(): ?string
     {
@@ -100,7 +120,7 @@ final class Ai
             $out['text'] = trim($text);
         } catch (APIStatusException $e) {
             $out['error'] = match ((int) $e->status) {
-                401 => 'Khoá ANTHROPIC_API_KEY không hợp lệ hoặc đã bị thu hồi.',
+                401 => 'Khoá ANTHROPIC_API_KEY không hợp lệ hoặc đã bị thu hồi.' . self::keyHint(),
                 402, 403 => 'Tài khoản Anthropic chưa đủ điều kiện (kiểm tra thanh toán / quyền của khoá API).',
                 429 => 'KA AI đang nhận quá nhiều yêu cầu, thử lại sau ít phút.',
                 529, 503 => 'Máy chủ AI đang quá tải, thử lại sau ít phút.',
@@ -430,7 +450,7 @@ TXT;
             }
         } catch (APIStatusException $e) {
             $out['error'] = match ((int) $e->status) {
-                401 => 'Khoá ANTHROPIC_API_KEY không hợp lệ hoặc đã bị thu hồi.',
+                401 => 'Khoá ANTHROPIC_API_KEY không hợp lệ hoặc đã bị thu hồi.' . self::keyHint(),
                 402, 403 => 'Tài khoản Anthropic chưa đủ điều kiện (kiểm tra thanh toán / quyền của khoá API).',
                 429 => 'KA AI đang nhận quá nhiều yêu cầu, thử lại sau ít phút.',
                 529, 503 => 'Máy chủ AI đang quá tải, thử lại sau ít phút.',
