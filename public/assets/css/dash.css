@@ -1535,3 +1535,4 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
     .edition .no-print { display: none !important; }
     .edition .ed-item { break-inside: auto; border-color: #ccc; }
 }
+@media (max-width: 700px) { .panel-head:has(> form) { flex-wrap: wrap; } .panel-head:has(> form) h2 { flex: 1 1 100%; } }

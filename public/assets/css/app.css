@@ -854,7 +854,7 @@ a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
 .ag-row small { color: var(--muted); font-size: 12px; }
 .ag-row.done { opacity: .6; }
 .ag-row em { font-style: normal; white-space: nowrap; }
-@media (max-width: 1100px) { .assign-wrap { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .assign-wrap { grid-template-columns: minmax(0, 1fr); } }
 .clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 /* Chip LIVE trên thanh trên cùng khi Phòng Live có phiên đang live */
 .top-live { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(229, 72, 77, .16); border: 1px solid rgba(229, 72, 77, .55); color: #ffd1d3; font-size: 12.5px; text-decoration: none; white-space: nowrap; }
