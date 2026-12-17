@@ -318,6 +318,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Lưu ý
 
 - Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.
+- Dự án gắn sản phẩm có khối "Bán thật sau ra mắt": số sản phẩm và doanh thu hôm nay, 7 ngày, từ ngày ra mắt (TikTok Shop + Shopee + đơn tay, tự cập nhật theo đồng bộ sàn), trung bình mỗi ngày và theo kênh.
 - Bài toán giá trên trang dự án chỉ quản lý / CEO thấy (có giá vốn); phí sàn lấy theo số liệu TikTok Shop 30 ngày, chỉ để ước tính.
 
 **Mở nhanh:** `/?p=du-an` (Dự án) · `/?p=cong-viec` (Công việc) · `/?p=lich-lam-viec` (Lịch làm việc) · `/?p=ql&e=work_reports` (Báo cáo công việc)

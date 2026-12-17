@@ -189,7 +189,7 @@ return [
             'Việc đổi trạng thái → người giao việc được báo; % tiến độ dự án tự tính từ các việc.',
             'Gửi báo cáo công việc → người nhận (hoặc CEO / quản trị) có thông báo; người nhận cập nhật trạng thái → người gửi được báo.',
         ],
-        'note' => ['Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.', 'Bài toán giá trên trang dự án chỉ quản lý / CEO thấy (có giá vốn); phí sàn lấy theo số liệu TikTok Shop 30 ngày, chỉ để ước tính.'],
+        'note' => ['Việc quá hạn mà chưa xong được đếm là "trễ hạn" trên Dashboard CEO.', 'Dự án gắn sản phẩm có khối "Bán thật sau ra mắt": số sản phẩm và doanh thu hôm nay, 7 ngày, từ ngày ra mắt (TikTok Shop + Shopee + đơn tay, tự cập nhật theo đồng bộ sàn), trung bình mỗi ngày và theo kênh.', 'Bài toán giá trên trang dự án chỉ quản lý / CEO thấy (có giá vốn); phí sàn lấy theo số liệu TikTok Shop 30 ngày, chỉ để ước tính.'],
         'links' => [['Dự án', 'du-an', []], ['Công việc', 'cong-viec', []], ['Lịch làm việc', 'lich-lam-viec', []], ['Báo cáo công việc', 'ql', ['e' => 'work_reports']]],
     ],
     'kinh-doanh' => [

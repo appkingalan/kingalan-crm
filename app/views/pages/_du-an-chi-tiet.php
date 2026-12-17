@@ -161,6 +161,39 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
         </div>
 
         <div class="dash-side">
+            <?php if ($product):
+                // Bán thật của SKU dự án: TikTok Shop + Shopee + đơn tay (Metrics::productRanking), từ ngày ra mắt / bắt đầu dự án
+                $lFrom = (string) ($product['launch_date'] ?: ($p['start_date'] ?? '') ?: date('Y-m-d', strtotime('-29 day')));
+                $lFrom = substr($lFrom, 0, 10);
+                $sale = static function (string $a, string $b) use ($product): array {
+                    if ($a > $b) { return ['qty' => 0, 'rev' => 0.0, 'ch' => []]; }
+                    foreach (Metrics::productRanking($a, $b, '', false)['rows'] ?? [] as $r) {
+                        if ((int) $r['pid'] === (int) $product['id']) { return ['qty' => (int) $r['qty'], 'rev' => (float) $r['rev'], 'ch' => $r['channels'] ?? []]; }
+                    }
+                    return ['qty' => 0, 'rev' => 0.0, 'ch' => []];
+                };
+                $today = date('Y-m-d');
+                $sAll = $sale($lFrom, $today);
+                $s7 = $sale(max($lFrom, date('Y-m-d', strtotime('-6 day'))), $today);
+                $sT = $sale(max($lFrom, $today), $today);
+                $started = $lFrom <= $today;
+                $daysOn = $started ? (int) ((strtotime($today) - strtotime($lFrom)) / 86400) + 1 : 0; ?>
+                <section class="panel">
+                    <?= ph('trending', 'Bán thật sau ra mắt', data_tag(true), e($product['sku'])) ?>
+                    <?php if (!$started): ?>
+                        <p class="muted">Ra mắt ngày <?= e(date('d/m/Y', strtotime($lFrom))) ?> (còn <?= num((strtotime($lFrom) - strtotime($today)) / 86400) ?> ngày). Từ ngày đó CRM tự cộng đơn TikTok Shop, Shopee và đơn tay của SKU này.</p>
+                    <?php else: ?>
+                        <div class="pj-econ"><dl>
+                            <dt>Hôm nay</dt><dd><?= num($sT['qty']) ?> sp · <?= e(vnd($sT['rev'])) ?></dd>
+                            <dt>7 ngày</dt><dd><?= num($s7['qty']) ?> sp · <?= e(vnd($s7['rev'])) ?></dd>
+                            <dt>Từ <?= e(date('d/m', strtotime($lFrom))) ?> (<?= $daysOn ?> ngày)</dt><dd class="gold"><b><?= num($sAll['qty']) ?> sp · <?= e(vnd($sAll['rev'])) ?></b></dd>
+                            <dt>Trung bình / ngày</dt><dd><?= num($sAll['qty'] / max(1, $daysOn), 1) ?> sp</dd>
+                            <?php foreach ($sAll['ch'] as $chn => $v): ?><dt>· <?= e($chn) ?></dt><dd><?= e(vnd((float) $v)) ?></dd><?php endforeach; ?>
+                        </dl></div>
+                        <small class="muted">Đơn sàn tự đồng bộ 10 phút / lần, đơn huỷ / chưa thanh toán không tính. Ghép SKU theo mã SKU, mã TikTok, mã Shopee của sản phẩm.</small>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php if ($econ): ?>
                 <section class="panel">
                     <?= ph('coins', 'Bài toán giá') ?>
