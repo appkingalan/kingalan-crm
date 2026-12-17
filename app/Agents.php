@@ -862,6 +862,42 @@ final class Agents
         return $out;
     }
 
+    /**
+     * Bản tin sáng đọc đầy đủ (yêu cầu CEO 17/12): mọi kết quả TỰ CHẠY của chuỗi trong ngày $day, mỗi agent 1 bản mới nhất,
+     * Kết luận cho CEO lên đầu rồi theo thứ tự chuỗi. Agent chạy theo tuần lấy bản gần nhất trong 7 ngày (ghi rõ ngày).
+     * Chỉ trả agent người xem được phép đọc (nhân viên: các agent dùng chung).
+     */
+    public static function edition(string $day): array
+    {
+        $day = preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : date('Y-m-d');
+        $end = date('Y-m-d', strtotime($day . ' +1 day'));
+        $order = array_keys(self::AUTO);
+        usort($order, static fn ($a, $b) => ($b === 'tong-hop') <=> ($a === 'tong-hop'));
+        $out = [];
+        foreach ($order as $agent) {
+            if (!self::can($agent) || (!Perm::isManager() && !in_array($agent, self::SHARED, true))) {
+                continue;
+            }
+            $from = self::AUTO[$agent][0] === 'tuan' ? date('Y-m-d', strtotime($day . ' -6 day')) : $day;
+            $st = self::db()->prepare("SELECT id, agent, title, output, status, error, created_at, ms FROM ka_agent_runs
+                WHERE agent = ? AND username = ? AND ref = '' AND status IN ('done','error') AND created_at >= ? AND created_at < ? ORDER BY (status = 'done') DESC, id DESC LIMIT 1");
+            $st->execute([$agent, self::AUTO_USER, $from, $end]);
+            if ($r = $st->fetch()) {
+                $r['old'] = substr((string) $r['created_at'], 0, 10) !== $day;
+                $out[] = $r;
+            }
+        }
+        return $out;
+    }
+
+    /** Các ngày có bản tin (mới nhất trước). */
+    public static function editionDays(int $n = 30): array
+    {
+        $st = self::db()->prepare("SELECT DISTINCT DATE(created_at) d FROM ka_agent_runs WHERE username = ? AND ref = '' AND status = 'done' ORDER BY d DESC LIMIT " . max(1, min(90, $n)));
+        $st->execute([self::AUTO_USER]);
+        return array_map(static fn ($r) => (string) $r['d'], $st->fetchAll());
+    }
+
     /** Chạy dưới tên hệ thống: quyền quản trị cho agent điều hành, quyền nhân viên cho agent dùng chung (không đọc doanh thu). */
     private static function actAs(string $agent): void
     {
@@ -902,7 +938,7 @@ final class Agents
         }
         if ($msg && ($row['status'] ?? '') === 'done') {
             foreach (Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1") as $u) {
-                Notify::send($u['username'], self::LIST[$agent][1], $msg, url('ka-ai', ['run' => $id]));
+                Notify::send($u['username'], self::LIST[$agent][1], $msg, in_array($agent, ['bao-cao', 'tong-hop'], true) ? url('ka-ai', ['muc' => 'ban-tin']) : url('ka-ai', ['run' => $id]));
             }
         }
         return ['id' => $id, 'status' => $row['status'] ?? '?', 'error' => $row['error'] ?? null];
