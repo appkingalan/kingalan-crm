@@ -25,6 +25,7 @@ final class TikTokCreators
     private const PRODUCTS = '/affiliate_seller/202412/open_collaborations/search';
     /** Trang duyệt yêu cầu mẫu trên Affiliate Center của TikTok Shop (dùng khi API duyệt không mở cho shop). */
     public const SAMPLE_CENTER = 'https://affiliate.tiktok.com/product/sample-request?shop_region=VN';
+    private const OPEN_CONV = '/affiliate_seller/202508/conversations';
     private const REVIEW = '/affiliate_seller/202507/sample_applications/%s/review';
 
     private static bool $ready = false;
@@ -539,8 +540,9 @@ final class TikTokCreators
         if ($open === '') {
             throw new TikTokShopError('Chưa có mã creator (open_id) của @' . $u . ' để mở hội thoại.');
         }
-        $res = TikTokShop::shopCall($shop, 'POST', self::CONVS, [], ['creator_id' => $open, 'only_need_conversation_id' => true]);
-        $id = (string) ($res['conversation_id'] ?? $res['conversation']['id'] ?? $res['id'] ?? '');
+        // Get or Create Creator Conversation (202508): có sẵn thì trả hội thoại cũ, chưa có thì tạo mới
+        $res = TikTokShop::shopCall($shop, 'POST', self::OPEN_CONV, [], ['creator_open_id' => $open, 'only_need_conversation_id' => true]);
+        $id = (string) ($res['conversation_id'] ?? $res['conversation']['conversation_id'] ?? $res['conversation']['id'] ?? $res['id'] ?? '');
         if ($id === '') {
             throw new TikTokShopError('TikTok không trả mã hội thoại với @' . $u . '.');
         }
@@ -574,6 +576,11 @@ final class TikTokCreators
     {
         if (self::thanksText() === '') {
             return 0;
+        }
+        if (Settings::get('kol_thanks_retry1') === null) { // lần lỗi do sai phiên bản API mở hội thoại (36009004): gửi lại
+            self::db()->exec('UPDATE tiktok_aff_samples SET thanks_at = 0 WHERE thanks_at = 1');
+            Settings::set('kol_thanks_retry1', '1');
+            Settings::set('kol_thanks_err', '');
         }
         $st = "'" . implode("','", TikTokAffiliate::APPROVED_STATES) . "'";
         $rows = self::q("SELECT id FROM tiktok_aff_samples WHERE shop_id = ? AND thanks_at = 0 AND creator <> '' AND status IN ($st)

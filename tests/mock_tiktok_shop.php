@@ -100,11 +100,10 @@ switch ($path) {
                 'creator' => ['username' => 'tap.kol', 'nickname' => 'Tap KOL'], 'product' => ['id' => 'P1', 'title' => 'Nước tẩy trang Q.P']],
             ['id' => 'SA2', 'status' => 'COMPLETED', 'commission_rate' => '0.15', 'order_id' => 'SO2', 'tracking_number' => 'VN123', 'creator' => ['username' => 'beauty.linh'], 'product' => ['id' => 'P1', 'title' => 'Bông tẩy trang', 'sku_name' => 'Gói 150 Miếng Vuông']],
         ], 'next_page_token' => '', 'total_count' => 2]);
+    case '/affiliate_seller/202508/conversations': // Get or Create Creator Conversation
+        if (($body['creator_open_id'] ?? '') !== 'OPEN-TAP') { $out([], 36009004, 'creator_open_id invalid'); }
+        $out(['conversation_id' => 'CV9']);
     case '/affiliate_seller/202412/conversations':
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') { // tạo hội thoại mới với creator
-            if (($body['creator_id'] ?? '') !== 'OPEN-TAP') { $out([], 36009004, 'creator_id invalid'); }
-            $out(['conversation_id' => 'CV9']);
-        }
         if (($q['page_size'] ?? '') === '') { $out([], 36009004, 'page_size required'); }
         if (($q['only_need_conversation_id'] ?? 'true') !== 'false') { $out(['conversations' => [['id' => 'CV1'], ['id' => 'CV2']], 'has_more' => false]); } // giống TikTok thật
         $out(['conversations' => [
