@@ -385,7 +385,7 @@ final class Live
         $thu = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
         $chi = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
         $wait = self::n("SELECT COUNT(*) FROM ka_transactions WHERE status = 'Chờ duyệt'")
-            + self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND kind IN ('" . implode("','", Settings::PAY_KINDS) . "')");
+            + self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND kind IN ('" . implode("','", Finance::PAY_KINDS) . "')");
         $debt = self::salesNumbers()['debt'];
         $mm = self::months(6);
         $net = array_fill_keys($mm['keys'], 0.0);
