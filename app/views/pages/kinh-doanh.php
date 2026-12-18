@@ -159,6 +159,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     </div>
                 </section>
             </div>
+            <?php if ($real): $dl = Deals::attention(Perm::isManager() ? null : (string) $user['username'], 15); $nm = Users::names(); if ($dl): ?>
+                <section class="panel" id="co-hoi-cham">
+                    <?= ph('target', 'Cơ hội cần chăm', '<span class="pill red">' . count($dl) . ' cơ hội · ' . e(money_short(array_sum(array_column($dl, 'value')))) . '</span>', 'Đang mở mà quá ngày dự kiến chốt hoặc ' . Deals::STALE_DAYS . ' ngày chưa cập nhật. Sáng thứ Hai người phụ trách được nhắc.') ?>
+                    <ul class="list">
+                        <?php foreach ($dl as $d): ?>
+                            <li><?= icon('target') ?><a class="t" href="<?= e(url('ql', ['e' => 'deals', 'id' => $d['id']])) ?>"><?= e($d['name']) ?><br><small class="muted"><?= e(trim(($d['customer'] ?? '') . ' · ' . $d['stage'] . ' · ' . ($nm[$d['owner']] ?? 'chưa giao'), ' ·')) ?></small></a>
+                                <span><b><?= e(money_short($d['value'])) ?></b> <span class="pill <?= str_starts_with($d['why'], 'Quá') ? 'red' : 'gold' ?>"><?= e($d['why']) ?></span></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): ?>
                 <?= table_panel($info['orders'], 'cart') ?>
                 <?= table_panel($info['customers'], 'users') ?>

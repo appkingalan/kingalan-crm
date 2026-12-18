@@ -982,6 +982,7 @@ final class Live
             ['Ca live sắp tới / bắt đầu trễ / quên bấm Kết thúc', 'Nhắc người live trước 40 phút, báo quản lý khi ca trễ 10 phút, nhắc kết thúc phiên', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Sắp tới ca live%' OR body LIKE 'Chưa bắt đầu live%' OR body LIKE 'Phiên live của%'"), 'Phòng Live'],
             ['8h sáng mỗi ngày', 'Báo cáo sáng cho CEO + tổng kết live hôm qua cho quản lý', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Tổng kết live%'") . ' tổng kết live', 'AI AGENT KA → CEO'],
             ['Sáng thứ Hai', 'Gửi CEO bảng điểm tuần trước (top 3, ai đang trễ việc)', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Bảng điểm tuần%'"), 'Nhân sự'],
+            ['Sáng thứ Hai', 'Nhắc người phụ trách cơ hội bán hàng quá hạn chốt / 14 ngày chưa cập nhật', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE '%cơ hội bán hàng cần chăm%'"), 'Kinh doanh'],
             ['Sinh nhật nhân sự', 'Sáng ngày sinh nhật báo cả công ty + gửi lời chúc; nhắc quản trị trước 1 ngày', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE '%sinh nhật%'"), 'Nhân sự'],
             ['Ghi vi phạm cho người live', 'Báo người live, trừ tiền phạt vào thu nhập kỳ báo cáo', $c('SELECT COUNT(*) FROM ka_live_violations WHERE deleted_at IS NULL'), 'Phòng Live'],
         ];
