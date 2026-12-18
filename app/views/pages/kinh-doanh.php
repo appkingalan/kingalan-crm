@@ -155,6 +155,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                         <a href="<?= e(url('ql', ['e' => 'deals', 'new' => 1])) ?>"><?= icon('file', 'ico sm') ?>Thêm cơ hội / báo giá</a>
                         <a href="<?= e(url('ql', ['e' => 'orders', 'new' => 1])) ?>"><?= icon('package', 'ico sm') ?>Tạo đơn hàng</a>
                         <a href="<?= e(url('ql', ['e' => 'customers'])) ?>"><?= icon('handshake', 'ico sm') ?>Danh sách khách hàng</a>
+                        <a href="<?= e(url('bang-gia')) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico sm') ?>In bảng giá gửi đại lý</a>
                         <a href="<?= e(url('bao-cao')) ?>"><?= icon('chart', 'ico sm') ?>Báo cáo kinh doanh</a>
                     </div>
                 </section>
