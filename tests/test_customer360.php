@@ -37,6 +37,11 @@ Records::save('deals', ['stage' => 'Đàm phán', 'value' => '7500000'] + Record
 $sum = (string) (Records::query("SELECT summary FROM ka_activity WHERE entity = 'deals' AND record_id = ? ORDER BY id DESC LIMIT 1", [$did])[0]["summary"] ?? "");
 $ok(str_contains($sum, 'Giai đoạn: Tiếp cận → Đàm phán') && str_contains($sum, '5.000.000đ → 7.500.000đ'), 'change log keeps old → new values');
 $pdo->prepare('DELETE FROM ka_deals WHERE id = ?')->execute([$did]);
+[, $e1] = Records::save('customers', ['name' => 'C360 Dup', 'kind' => 'Khách lẻ', 'phone' => '+84 912.345.678']);
+$ok(is_string($e1) && str_contains($e1, 'C360 Test'), 'duplicate phone warns with existing customer name');
+[$dupId, $e2] = Records::save('customers', ['name' => 'C360 Dup', 'kind' => 'Khách lẻ', 'phone' => '+84 912.345.678']);
+$ok($e2 === null && $dupId > 0, 'saving again confirms it is a different customer');
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Dup'");
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'C360-%'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
