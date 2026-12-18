@@ -3,7 +3,7 @@
 $guide = require APP_PATH . '/guide.php';
 $alias = ['cong-viec' => 'du-an', 'giao-viec' => 'du-an', 'lich-lam-viec' => 'du-an', 'phe-duyet' => 'du-an', 'danh-ba' => 'chat', 'thong-bao' => 'chat',
     'bao-cao' => 'tong-quan', 'ho-tro' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'shopee' => 'tmdt', 'tu-dong-hoa' => 'ka-ai', 'bao-cao-quang-cao' => 'marketing',
-    'hoa-hong' => 'kol-koc', 'hieu-qua-video' => 'noi-dung', 'tai-khoan' => 'cai-dat', 'nhat-ky' => 'cai-dat', 'ka-ket-noi' => 'cai-dat', 'y-tuong' => 'quan-tri-chien-luoc'];
+    'hoa-hong' => 'kol-koc', 'hieu-qua-video' => 'noi-dung', 'dung-video' => 'dung-video', 'tai-khoan' => 'cai-dat', 'nhat-ky' => 'cai-dat', 'ka-ket-noi' => 'cai-dat', 'y-tuong' => 'quan-tri-chien-luoc'];
 $m = (string) ($_GET['m'] ?? '');
 $m = $alias[$m] ?? $m;
 $show = isset($guide[$m]) ? [$m => $guide[$m]] : $guide;

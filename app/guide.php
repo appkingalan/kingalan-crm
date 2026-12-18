@@ -360,6 +360,23 @@ return [
         'note' => ['Số liệu video hiện nhập tay; hệ thống chưa tự lấy từ TikTok/Facebook.'],
         'links' => [['Tổng quan nội dung', 'noi-dung', []], ['Hiệu quả video', 'hieu-qua-video', []]],
     ],
+    'dung-video' => [
+        'title' => 'Dựng video (KA Video Editor)',
+        'for' => 'Media, Digital Marketing, Design, TMĐT, người live',
+        'what' => 'Dựng video ngắn bán hàng ngay trên CRM, không cần cài CapCut: cắt ghép, chữ, phụ đề, sticker, logo, bộ lọc màu, tốc độ, nhạc nền, lồng tiếng, chuyển cảnh, xuất MP4 để đăng TikTok, Reels, Shopee Video.',
+        'steps' => [
+            'Mở Nội dung & Truyền thông > Dựng video (Editor). Bấm "Tải video / ảnh / nhạc từ máy" hoặc kéo thả tệp vào; nhiều video tự nối thành một trên track chính.',
+            'Chọn tỉ lệ khung (9:16 TikTok/Reels, 16:9 YouTube, 1:1, 4:5, 3:4). Video ngang trong khung dọc tự có nền mờ.',
+            'Cắt: đặt vạch phát rồi bấm Cắt (phím S); kéo mép trái / phải clip để bỏ đầu / đuôi; kéo clip ở track chính để đổi thứ tự.',
+            'Bấm vào clip để sửa ở cột phải: phóng to, xoay, độ trong, bộ lọc + chỉnh màu, hiệu ứng máy quay (zoom chậm, lia), chuyển cảnh, tốc độ 0,25x–3x, âm lượng, hiện dần / mờ dần.',
+            'Tab Chữ: 9 mẫu chữ (phụ đề TikTok, tiêu đề vàng, nhãn giá, neon, kêu gọi mua…) có hiệu ứng vào / ra; "Phụ đề nhanh" dán lời thoại, mỗi dòng thành một phụ đề. Tab Kịch bản lấy kịch bản Đội Media / KA AI đã viết để tạo phụ đề.',
+            'Tab Sticker, Thương hiệu (logo King Alan, Q.P, ALAN Farm, ảnh sản phẩm), Âm thanh (nhạc nền, thu âm lồng tiếng). "Tách âm" để chỉnh tiếng video riêng; "Dừng hình" chèn 2 giây khung hình tĩnh.',
+            'Bấm Xuất video: chọn 720p / 1080p / 2K, chờ dựng xong (theo thời gian thực, giữ tab mở) rồi tải tệp về đăng. Nút 📷 lưu khung hình làm ảnh bìa.',
+        ],
+        'auto' => ['Tự lưu dự án sau mỗi thao tác; mở lại trang là thấy dự án gần nhất. Hoàn tác / làm lại tới 80 bước.'],
+        'note' => ['Tệp video và dự án lưu trong trình duyệt của máy đang dùng (không tải lên máy chủ), nên mở trên máy khác sẽ không thấy. Xoá dữ liệu duyệt web sẽ mất dự án.', 'Xuất MP4 cần Chrome / Edge bản mới hoặc Safari; trình duyệt cũ xuất WebM (TikTok, Facebook vẫn nhận).', 'Nhạc nền nên dùng nhạc có bản quyền hoặc chọn nhạc trong thư viện TikTok khi đăng.'],
+        'links' => [['Dựng video', 'dung-video', []], ['Ý tưởng & kịch bản', 'ql', ['e' => 'contents', 'stage' => 'Ý tưởng']], ['Hiệu quả video', 'hieu-qua-video', []]],
+    ],
     'tai-chinh' => [
         'title' => 'Tài chính & Kế toán (Thu chi, Công nợ, Phân cấp duyệt chi, Đối soát TMĐT)',
         'for' => 'CEO, CFO, Kế toán',

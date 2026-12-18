@@ -145,6 +145,10 @@ return [
         'title' => 'Hoa hồng affiliate', 'icon' => 'coins',
         'desc'  => 'Hoa hồng phải trả, đã trả và còn nợ cho từng KOL/KOC.',
     ],
+    'dung-video' => [
+        'title' => 'Dựng video (KA Video Editor)', 'icon' => 'video',
+        'desc'  => 'Trình dựng video ngay trên CRM: cắt ghép, chữ, phụ đề, sticker, bộ lọc, nhạc, lồng tiếng, chuyển cảnh, xuất MP4.',
+    ],
     'hieu-qua-video' => [
         'title' => 'Hiệu quả video', 'icon' => 'video',
         'desc'  => 'Lượt xem, tương tác, đơn hàng và doanh thu của nội dung đã đăng.',
