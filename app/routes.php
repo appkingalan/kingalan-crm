@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tim', 'tim-api', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -103,6 +103,27 @@ switch ($page) {
     // ------------------------------------------------------------ Tìm nhanh toàn CRM (Ctrl+K)
     case 'tim-api':
         json_out(['q' => (string) ($_GET['q'] ?? ''), 'groups' => Search::run((string) ($_GET['q'] ?? ''), 4)]);
+
+    // ------------------------------------------------------------ In hoá đơn / phiếu giao hàng
+    case 'in-don':
+        if (!Perm::can('kinh-doanh')) {
+            deny($shared);
+        }
+        $o = Records::find('orders', $id);
+        if (!$o) {
+            flash('rec', 'bad|Không tìm thấy đơn hàng.');
+            redirect(url('ql', ['e' => 'orders']));
+        }
+        echo view('records/print-order', ['o' => $o, 'c' => $o['customer_id'] ? Records::find('customers', (int) $o['customer_id']) : null,
+            'co' => OrderPrint::company(), 'mau' => ($_GET['mau'] ?? '') === 'giao-hang' ? 'giao-hang' : 'hoa-don', 'admin' => Perm::isAdmin()]);
+        exit;
+
+    case 'in-don-luu':
+        if ($method === 'POST' && Perm::isAdmin()) {
+            OrderPrint::saveCompany($_POST);
+            Records::log('sua', 'orders', $id, 'Sửa thông tin công ty in trên hoá đơn');
+        }
+        redirect(url('in-don', array_filter(['id' => $id, 'mau' => ($_POST['mau'] ?? '') === 'giao-hang' ? 'giao-hang' : null])));
 
     case 'tim':
         $sq = trim((string) ($_GET['q'] ?? ''));

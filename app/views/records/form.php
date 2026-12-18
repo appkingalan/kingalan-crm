@@ -253,6 +253,16 @@ $products = null;
                     </section>
                 <?php endif; ?>
 
+                <?php if ($def['key'] === 'orders'): ?>
+                    <section class="panel">
+                        <?= ph('file', 'In đơn') ?>
+                        <div class="c360-btns">
+                            <a class="btn-gold sm" href="<?= e(url('in-don', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> Hoá đơn bán hàng</a>
+                            <a class="btn-ghost sm" href="<?= e(url('in-don', ['id' => $row['id'], 'mau' => 'giao-hang'])) ?>" target="_blank" rel="noopener"><?= icon('package', 'ico xs') ?> Phiếu giao hàng</a>
+                        </div>
+                        <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo.</p>
+                    </section>
+                <?php endif; ?>
                 <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>
 
                 <?php if ($canDelete): ?>
