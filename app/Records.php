@@ -638,6 +638,46 @@ final class Records
         return [$id, null];
     }
 
+    /** Trường đổi được hàng loạt trên danh sách: ô chọn / người, không readonly, không riêng tư. @return array<string,array> */
+    public static function bulkFields(array $d): array
+    {
+        return array_filter($d['fields'], static fn ($f) => in_array($f['type'], ['select', 'user'], true) && empty($f['readonly']) && empty($f['auto']) && empty($f['private']));
+    }
+
+    /** Đổi 1 trường của 1 bản ghi (dùng cho thao tác hàng loạt): kiểm tra giá trị, chạy hook, ghi nhật ký cũ → mới. Trả lỗi hoặc null. */
+    public static function setField(string $key, int $id, string $field, string $raw): ?string
+    {
+        $d = self::def($key);
+        $f = $d ? (self::bulkFields($d)[$field] ?? null) : null;
+        $old = $d ? self::find($key, $id) : null;
+        if (!$f || !$old) {
+            return 'Không đổi được.';
+        }
+        $val = self::parse($f, $raw);
+        if ($val === null && ($raw !== '' || !empty($f['required']))) {
+            return 'Giá trị không hợp lệ.';
+        }
+        if ((string) ($old[$field] ?? '') === (string) $val) {
+            return null;
+        }
+        $data = [];
+        foreach ($d['fields'] as $n => $ff) {
+            if (empty($ff['readonly']) && empty($ff['auto']) && $ff['type'] !== 'file' && array_key_exists($n, $old)) {
+                $data[$n] = $old[$n];
+            }
+        }
+        $data[$field] = $val;
+        $chk = Hooks::before($key, $data, $old);
+        if (is_string($chk)) {
+            return $chk;
+        }
+        self::pdo()->prepare("UPDATE {$d['table']} SET `$field` = ? WHERE id = ?")->execute([$val, $id]);
+        $new = self::find($key, $id);
+        Hooks::after($key, $id, $old, $new);
+        self::log('sua', $key, $id, 'Sửa ' . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '" (hàng loạt): ' . self::changeText($d, $field, $old, $new));
+        return null;
+    }
+
     /** "Trạng thái: Mới → Đã giao" cho trường ngắn (chọn, người, số tiền, ngày...); trường chữ dài chỉ ghi tên trường. */
     private static function changeText(array $d, string $c, array $old, ?array $new): string
     {

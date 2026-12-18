@@ -108,3 +108,31 @@
   const rl = document.querySelector('[data-reload]');
   if (rl) setTimeout(() => location.reload(), (Number(rl.dataset.reload) || 6) * 1000);
 })();
+
+// Đổi hàng loạt trên danh sách (quản lý): chọn dòng → chọn trường → giá trị → Áp dụng
+(function () {
+  const form = document.getElementById('recBulk');
+  if (!form) return;
+  const rows = Array.from(document.querySelectorAll('[data-bulk-row]'));
+  const all = document.querySelector('[data-bulk-all]');
+  const count = form.querySelector('[data-bulk-count]');
+  const field = form.querySelector('[data-bulk-field]');
+  const showValue = () => form.querySelectorAll('[data-bulk-value]').forEach((s) => { const on = s.dataset.bulkValue === field.value; s.hidden = !on; s.disabled = !on; });
+  const sync = () => {
+    const n = rows.filter((r) => r.checked).length;
+    count.textContent = n;
+    form.hidden = n === 0;
+    if (all) all.checked = n > 0 && n === rows.length;
+  };
+  rows.forEach((r) => r.addEventListener('change', sync));
+  if (all) all.addEventListener('change', () => { rows.forEach((r) => { r.checked = all.checked; }); sync(); });
+  field.addEventListener('change', showValue);
+  form.querySelector('[data-bulk-clear]').addEventListener('click', () => { rows.forEach((r) => { r.checked = false; }); sync(); });
+  form.addEventListener('submit', (e) => {
+    const n = rows.filter((r) => r.checked).length;
+    const v = form.querySelector('[data-bulk-value]:not([disabled])');
+    if (!n || !confirm('Đổi "' + field.options[field.selectedIndex].text + '" thành "' + (v ? v.options[v.selectedIndex].text : '') + '" cho ' + n + ' dòng?')) e.preventDefault();
+  });
+  showValue();
+  sync();
+})();
