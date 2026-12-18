@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * "Việc cần xử lý hôm nay" trên Tổng quan (quản lý / quản trị): gom các điểm nghẽn của cả công ty thành 1 danh sách
+ * có số lượng + link tới đúng chỗ xử lý. Chỉ hiện mục có việc; mỗi mục lỗi riêng thì bỏ qua.
+ */
+final class Today
+{
+    /** @return list<array{key:string,icon:string,tone:string,label:string,detail:string,link:string,n:int}> */
+    public static function items(?int $now = null): array
+    {
+        $now ??= time();
+        $out = [];
+        $add = static function (string $key, callable $fn) use (&$out): void {
+            try {
+                if ($it = $fn()) {
+                    $out[] = $it + ['key' => $key];
+                }
+            } catch (Throwable) {
+            }
+        };
+        $add('duyet', static function () use ($now): ?array {
+            $r = Records::query("SELECT COUNT(*) n, MIN(created_at) o, COALESCE(SUM(amount),0) s FROM ka_approvals WHERE status = 'Chờ duyệt'")[0] ?? null;
+            if (!$r || !(int) $r['n']) {
+                return null;
+            }
+            $days = (int) floor(($now - strtotime((string) $r['o'])) / 86400);
+            return ['icon' => 'shield', 'tone' => $days >= 1 ? 'red' : 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' đề xuất chờ duyệt',
+                'detail' => ((float) $r['s'] > 0 ? 'Tổng ' . money_short((float) $r['s']) . ' · ' : '') . ($days >= 1 ? 'cũ nhất chờ ' . $days . ' ngày' : 'mới gửi hôm nay'), 'link' => url('phe-duyet')];
+        });
+        $add('khach-nhan', static function (): ?array {
+            if (!Perm::canPage('tin-nhan-kh')) {
+                return null;
+            }
+            $n = (int) Records::scalar('SELECT COUNT(*) FROM cs_convs WHERE last_from_buyer = 1 AND can_reply = 1 AND last_time > ?', [time() - 3 * 86400]);
+            return $n ? ['icon' => 'chat', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' khách nhắn chưa được trả lời', 'detail' => 'Trong 3 ngày gần đây, mọi kênh', 'link' => url('tin-nhan-kh', ['loc' => 'unreplied'])] : null;
+        });
+        $add('cskh', static function () use ($now): ?array {
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND due_date IS NOT NULL AND due_date < ?", [date('Y-m-d', $now)]);
+            return $n ? ['icon' => 'headset', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' phiếu CSKH quá hạn', 'detail' => 'Khiếu nại / đổi trả để lâu dễ thành đánh giá xấu', 'link' => url('cskh')] : null;
+        });
+        $add('viec', static function () use ($now): ?array {
+            $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT assignee) p FROM ka_tasks WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND deadline < ?", [date('Y-m-d 00:00:00', $now)])[0] ?? null;
+            return $r && (int) $r['n'] ? ['icon' => 'tasks', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' việc quá hạn', 'detail' => 'Của ' . num((int) $r['p']) . ' người', 'link' => url('giao-viec')] : null;
+        });
+        $add('mua-lai', static function () use ($now): ?array {
+            $l = CustomerView::dueList(null, 500, $now);
+            $late = count(array_filter($l, static fn ($c) => $c['rhythm']['state'] === 'late'));
+            return $l ? ['icon' => 'users', 'tone' => $late ? 'red' : 'gold', 'n' => count($l), 'label' => num(count($l)) . ' khách / đại lý đến hạn mua lại', 'detail' => $late ? num($late) . ' khách đã trễ xa chu kỳ mua' : 'Gọi trước khi khách mua chỗ khác', 'link' => url('kinh-doanh') . '#khach-mua-lai'] : null;
+        });
+        $add('co-hoi', static function (): ?array {
+            $d = Deals::attention(null, 200);
+            return $d ? ['icon' => 'target', 'tone' => 'gold', 'n' => count($d), 'label' => num(count($d)) . ' cơ hội bán hàng cần chăm', 'detail' => 'Tổng ' . money_short(array_sum(array_column($d, 'value'))) . ' đang treo', 'link' => url('kinh-doanh') . '#co-hoi-cham'] : null;
+        });
+        $add('nhap-hang', static function (): ?array {
+            $r = Live::reorder();
+            return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' SKU sắp hết hàng', 'detail' => 'Tồn ≤ mức tối thiểu, có sẵn đề xuất nhập', 'link' => url('kho')] : null;
+        });
+        $add('cong-no', static function (): ?array {
+            $d = array_filter(Live::debtAging(500), static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'] > 0);
+            $s = array_sum(array_map(static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'], $d));
+            return $d ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($d), 'label' => 'Công nợ quá 30 ngày: ' . money_short($s), 'detail' => num(count($d)) . ' khách / đại lý cần thu', 'link' => url('tai-chinh')] : null;
+        });
+        return $out;
+    }
+}
