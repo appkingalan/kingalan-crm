@@ -234,3 +234,4 @@
 .c360-note { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
 .c360-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .c360-h { margin: 12px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.rec-hist .list .t { white-space: normal; overflow: visible; text-overflow: clip; font-size: 13px; line-height: 1.45; }

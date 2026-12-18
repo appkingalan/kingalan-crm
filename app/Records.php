@@ -634,8 +634,35 @@ final class Records
         Hooks::after($key, $id, $old, $new);
         $changed = $old ? array_keys(array_filter($data, static fn ($v, $k) => (string) ($old[$k] ?? '') !== (string) $v, ARRAY_FILTER_USE_BOTH)) : [];
         self::log($old ? 'sua' : 'tao', $key, $id, ($old ? 'Sửa ' : 'Tạo ') . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '"'
-            . ($changed ? ': ' . implode(', ', array_map(static fn ($c) => self::colLabel($d, $c), $changed)) : ''));
+            . ($changed ? ': ' . implode(', ', array_map(static fn ($c) => self::changeText($d, $c, $old, $new), $changed)) : ''));
         return [$id, null];
+    }
+
+    /** "Trạng thái: Mới → Đã giao" cho trường ngắn (chọn, người, số tiền, ngày...); trường chữ dài chỉ ghi tên trường. */
+    private static function changeText(array $d, string $c, array $old, ?array $new): string
+    {
+        $label = self::colLabel($d, $c);
+        $type = self::colType($d, $c);
+        if (!in_array($type, ['select', 'user', 'ref', 'money', 'number', 'percent', 'date', 'datetime', 'phone', 'email'], true) || !$new) {
+            return $label;
+        }
+        $fmt = static function (array $row) use ($d, $c, $type): string {
+            $v = self::plain($d, $c, $row);
+            if ($v === '') {
+                return '(trống)';
+            }
+            if ($type === 'money') {
+                return num((float) $v) . 'đ';
+            }
+            if (in_array($type, ['number', 'percent'], true)) {
+                return num((float) $v, fmod((float) $v, 1.0) ? 1 : 0) . ($type === 'percent' ? '%' : '');
+            }
+            if (($type === 'date' || $type === 'datetime') && ($t = strtotime($v))) {
+                return date($type === 'date' || date('H:i', $t) === '00:00' ? 'd/m/Y' : 'd/m/Y H:i', $t);
+            }
+            return mb_strimwidth($v, 0, 40, '…');
+        };
+        return $label . ': ' . $fmt($old) . ' → ' . $fmt($new);
     }
 
     /** Chuyển dữ liệu nhập về giá trị lưu DB. */
