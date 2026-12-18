@@ -74,7 +74,7 @@ $products = null;
                                         <?php foreach (array_merge($items, [['product_id' => 0, 'qty' => 1, 'price' => 0]]) as $i => $it): ?>
                                             <tr data-line<?= $i === count($items) && $items ? ' data-blank' : '' ?>>
                                                 <td><select name="items[product_id][]"<?= $dis ?>><option value="">— Chọn sản phẩm —</option>
-                                                    <?php foreach ($products as $p): ?><option value="<?= (int) $p['id'] ?>" data-price="<?= (int) ($p['wholesale_price'] ?: $p['price']) ?>" data-retail="<?= (int) $p['price'] ?>" <?= (int) $it['product_id'] === (int) $p['id'] ? 'selected' : '' ?>><?= e($p['sku'] . ' · ' . $p['name']) ?> (tồn <?= num((float) $p['stock']) ?>)</option><?php endforeach; ?>
+                                                    <?php foreach ($products as $p): ?><option value="<?= (int) $p['id'] ?>" data-price="<?= $def['key'] === 'purchase_orders' ? (Perm::isManager() ? (int) $p['cost'] : 0) : (int) ($p['wholesale_price'] ?: $p['price']) ?>" data-retail="<?= (int) $p['price'] ?>" <?= (int) $it['product_id'] === (int) $p['id'] ? 'selected' : '' ?>><?= e($p['sku'] . ' · ' . $p['name']) ?> (tồn <?= num((float) $p['stock']) ?>)</option><?php endforeach; ?>
                                                 </select></td>
                                                 <td><input name="items[qty][]" inputmode="decimal" value="<?= e(num((float) $it['qty'], fmod((float) $it['qty'], 1) ? 2 : 0)) ?>"<?= $dis ?>></td>
                                                 <td><input name="items[price][]" inputmode="numeric" value="<?= e(num((float) $it['price'])) ?>"<?= $dis ?>></td>
@@ -198,6 +198,18 @@ $products = null;
                         </ul>
                     </section>
                     <?= view('records/_customer360', ['row' => $row]) ?>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'suppliers'): $spos = Records::rows('purchase_orders', ['filters' => ['supplier_id' => $row['id']], 'limit' => 20]); ?>
+                    <section class="panel">
+                        <?= ph('download', 'Đơn mua hàng', '<a class="more" href="' . e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Lên đơn mua</a>') ?>
+                        <p class="muted" style="margin:0 0 8px">Còn phải trả NCC: <b class="<?= (float) $row['payable'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['payable'])) ?></b></p>
+                        <ul class="list">
+                            <?php foreach ($spos as $o): ?>
+                                <li><?= icon('download') ?><a class="t" href="<?= e(url('ql', ['e' => 'purchase_orders', 'id' => $o['id']])) ?>"><?= e($o['code']) ?> · <?= e(vnd((float) $o['total'])) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($o['order_date']))) ?></small></a><?= Records::display(Records::def('purchase_orders'), 'status', $o) ?></li>
+                            <?php endforeach; ?>
+                            <?php if (!$spos): ?><li class="muted">Chưa có đơn mua hàng.</li><?php endif; ?>
+                        </ul>
+                    </section>
                 <?php endif; ?>
                 <?php if ($def['key'] === 'employees' && Perm::isAdmin()): ?>
                     <section class="panel">

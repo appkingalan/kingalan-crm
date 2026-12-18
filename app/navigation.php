@@ -131,6 +131,7 @@ return [
             ['page' => 'kho', 'label' => 'Kho & Cung ứng', 'icon' => 'store', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'kho'],
                 ['label' => 'Tồn kho theo SKU', 'page' => 'ql', 'q' => ['e' => 'products']],
+                ['label' => 'Đơn mua hàng (NCC)', 'page' => 'ql', 'q' => ['e' => 'purchase_orders']],
                 ['label' => 'Nhập / xuất kho', 'page' => 'ql', 'q' => ['e' => 'stock_moves']],
                 ['label' => 'Kiểm kê kho', 'page' => 'kiem-ke'],
                 ['label' => 'Danh sách kho', 'page' => 'ql', 'q' => ['e' => 'warehouses']],

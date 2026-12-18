@@ -734,13 +734,14 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Kiểm kê kho (Kho & Cung ứng › Kiểm kê kho): chọn kho, đếm hàng thực tế rồi nhập vào cột "Đếm thực tế" (ô trống = không đếm). Cột Chênh lệch hiện ngay dư / thiếu. Bấm "Ghi kết quả kiểm kê": CRM tự tạo phiếu Điều chỉnh cho từng SKU lệch (chứng từ "Kiểm kê ngày…", ghi số hệ thống và số đếm), tồn kho khớp với thực tế. Chỉ quản lý hoặc thủ kho của kho đó ghi được; "Các lần kiểm kê gần đây" ở cuối trang.
-2. Mở 1 sản phẩm/SKU: khung Tồn kho cho biết bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày (đỏ dưới 7 ngày, vàng dưới 21 ngày), lãi gộp theo giá lẻ (chỉ quản lý thấy). Khi sắp hết hàng có gợi ý số lượng nên nhập cho ~45 ngày và nút "Đề xuất mua" điền sẵn phiếu phê duyệt.
-3. Khung "Hàng tồn chậm bán" liệt kê SKU đang bán còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop, xếp theo vốn nằm kho (tồn × giá vốn). Dùng để chọn hàng đưa vào live, combo, quà tặng hoặc mã giảm giá.
-4. Khối "Đề xuất nhập hàng" trên trang Kho liệt kê SKU đang bán có tồn ≤ mức tối thiểu, số nên nhập (đủ bán 30 ngày, không dưới 2 × mức tối thiểu) và tiền theo giá vốn. Bấm "Tạo đề xuất mua hàng" để mở phiếu Phê duyệt loại Mua hàng đã điền sẵn danh sách; trong hạn mức tự chuyển CFO, vượt hạn mức chuyển CEO.
-5. Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.
-6. Nhập kho: bấm "Nhập / xuất kho", chọn loại Nhập, sản phẩm, kho, số lượng, giá vốn.
-7. Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.
+1. Đơn mua hàng (Kho & Cung ứng › Đơn mua hàng NCC): chọn nhà cung cấp, thêm sản phẩm (đơn giá tự điền giá vốn với quản lý), ngày hẹn giao, kho nhập. Đơn "Đã đặt" tính là hàng đang về: khung "Đề xuất nhập hàng" trừ số này ra và có nút "Lên đơn mua NCC" điền sẵn. Khi hàng về, chuyển "Đã nhận": CRM tự tạo phiếu nhập kho từng dòng (giá mua, NCC); huỷ đơn thì gỡ phiếu. Tăng "Đã trả NCC" => tự ghi phiếu chi. Quá ngày hẹn chưa nhận => hiện ở "Hàng đang về" (trang Kho) và "Việc cần xử lý hôm nay". Mở nhà cung cấp thấy các đơn mua và số còn phải trả.
+2. Kiểm kê kho (Kho & Cung ứng › Kiểm kê kho): chọn kho, đếm hàng thực tế rồi nhập vào cột "Đếm thực tế" (ô trống = không đếm). Cột Chênh lệch hiện ngay dư / thiếu. Bấm "Ghi kết quả kiểm kê": CRM tự tạo phiếu Điều chỉnh cho từng SKU lệch (chứng từ "Kiểm kê ngày…", ghi số hệ thống và số đếm), tồn kho khớp với thực tế. Chỉ quản lý hoặc thủ kho của kho đó ghi được; "Các lần kiểm kê gần đây" ở cuối trang.
+3. Mở 1 sản phẩm/SKU: khung Tồn kho cho biết bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày (đỏ dưới 7 ngày, vàng dưới 21 ngày), lãi gộp theo giá lẻ (chỉ quản lý thấy). Khi sắp hết hàng có gợi ý số lượng nên nhập cho ~45 ngày và nút "Đề xuất mua" điền sẵn phiếu phê duyệt.
+4. Khung "Hàng tồn chậm bán" liệt kê SKU đang bán còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop, xếp theo vốn nằm kho (tồn × giá vốn). Dùng để chọn hàng đưa vào live, combo, quà tặng hoặc mã giảm giá.
+5. Khối "Đề xuất nhập hàng" trên trang Kho liệt kê SKU đang bán có tồn ≤ mức tối thiểu, số nên nhập (đủ bán 30 ngày, không dưới 2 × mức tối thiểu) và tiền theo giá vốn. Bấm "Tạo đề xuất mua hàng" để mở phiếu Phê duyệt loại Mua hàng đã điền sẵn danh sách; trong hạn mức tự chuyển CFO, vượt hạn mức chuyển CEO.
+6. Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.
+7. Nhập kho: bấm "Nhập / xuất kho", chọn loại Nhập, sản phẩm, kho, số lượng, giá vốn.
+8. Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.
 
 ### Hệ thống tự làm
 

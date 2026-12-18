@@ -16,7 +16,7 @@ $brands = ['Q.P Cosmétique', 'ALAN Farm', 'KING ALAN Group', 'KINGALAN Home', '
 $taskStatus = ['Cần làm', 'Đang làm', 'Chờ duyệt', 'Hoàn thành', 'Tạm dừng'];
 $priority = ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp'];
 $tones = [
-    'Hoàn thành' => 'ok', 'Đã duyệt' => 'ok', 'Đang hoạt động' => 'ok', 'Đã giao' => 'ok', 'Đã thanh toán' => 'ok', 'Đạt' => 'ok', 'Đúng tiến độ' => 'ok', 'Chính thức' => 'ok', 'Đã xử lý' => 'ok', 'Đang chạy' => 'ok', 'Chốt hợp đồng' => 'ok', 'Thu' => 'ok', 'Nhập' => 'ok', 'Đã ghi sổ' => 'ok',
+    'Hoàn thành' => 'ok', 'Đã duyệt' => 'ok', 'Đang hoạt động' => 'ok', 'Đã giao' => 'ok', 'Đã nhận' => 'ok', 'Đã đặt' => 'info', 'Đã thanh toán' => 'ok', 'Đạt' => 'ok', 'Đúng tiến độ' => 'ok', 'Chính thức' => 'ok', 'Đã xử lý' => 'ok', 'Đang chạy' => 'ok', 'Chốt hợp đồng' => 'ok', 'Thu' => 'ok', 'Nhập' => 'ok', 'Đã ghi sổ' => 'ok',
     'Đã đăng' => 'ok', 'Đang bán' => 'ok', 'Đang phát triển' => 'info', 'Chuẩn bị ra mắt' => 'warn', 'Đang hợp tác' => 'ok', 'Tốt' => 'ok', 'Cần theo dõi' => 'warn', 'Đã lên lịch' => 'info', 'Ý tưởng' => 'info', 'Đã lập kế hoạch' => 'info', 'Cần chỉnh sửa' => 'warn', 'Chờ CEO duyệt' => 'warn', 'Đang triển khai' => 'ok',
     'Đang làm' => 'info', 'Đang xử lý' => 'info', 'Đang giao' => 'info', 'Mới' => 'info', 'Thử việc' => 'info', 'Gửi báo giá' => 'info', 'Lên kế hoạch' => 'info', 'Đã xác nhận' => 'info', 'Cần làm' => 'info', 'Mở' => 'info', 'Chờ khách phản hồi' => 'warn', 'Đã giải quyết' => 'ok', 'Đóng' => 'ok', 'Khiếu nại' => 'bad', 'Đổi trả / hoàn tiền' => 'warn', 'Đánh giá xấu' => 'bad',
     'Chờ duyệt' => 'warn', 'Đàm phán' => 'warn', 'Chậm tiến độ' => 'warn', 'Thanh toán một phần' => 'warn', 'Tạm dừng' => 'warn', 'Cao' => 'warn', 'Chưa thanh toán' => 'warn', 'Chờ xử lý' => 'warn', 'Tiếp cận' => 'warn', 'Điều chỉnh' => 'warn',
@@ -254,7 +254,29 @@ return [
             'rating' => $f('Đánh giá', 'select', ['options' => ['Tốt', 'Đạt', 'Cần theo dõi', 'Không đạt'], 'default' => 'Đạt']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['name', 'supplies', 'contact', 'phone', 'rating'], 'order' => 'name', 'search' => ['name', 'supplies', 'contact', 'phone'], 'filters' => ['rating'],
+        'list' => ['name', 'supplies', 'contact', 'phone', 'rating', 'payable'], 'order' => 'name', 'search' => ['name', 'supplies', 'contact', 'phone'], 'filters' => ['rating'],
+        'virtual' => ['payable' => ['label' => 'Còn phải trả', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(po.total - COALESCE(po.paid,0)),0) FROM ka_purchase_orders po WHERE po.supplier_id = t.id AND po.status IN ('Đã đặt', 'Đã nhận'))"]],
+    ],
+
+    'purchase_orders' => [
+        'title' => 'Đơn mua hàng (nhập từ NCC)', 'one' => 'đơn mua hàng', 'icon' => 'download', 'module' => 'kho', 'page' => 'kho', 'label' => 'code',
+        'fields' => [
+            'code' => $f('Mã đơn mua', 'text', ['auto' => 'MH', 'readonly' => true]),
+            'supplier_id' => $f('Nhà cung cấp', 'ref', ['ref' => 'suppliers', 'required' => true]),
+            'order_date' => $f('Ngày đặt', 'date', ['default' => 'today', 'required' => true]),
+            'expected_date' => $f('Ngày hẹn giao', 'date', ['hint' => 'Quá ngày này mà chưa nhận hàng => CRM nhắc']),
+            'items' => $f('Sản phẩm', 'lines'),
+            'shipping' => $f('Phí vận chuyển', 'money'),
+            'total' => $f('Tổng tiền', 'money', ['readonly' => true]),
+            'paid' => $f('Đã trả NCC', 'money', ['hint' => 'Tăng số này => tự ghi phiếu chi "Nhập hàng / nguyên liệu" phần chênh lệch']),
+            'status' => $f('Trạng thái', 'select', ['options' => ['Nháp', 'Đã đặt', 'Đã nhận', 'Đã huỷ'], 'default' => 'Đã đặt']),
+            'warehouse_id' => $f('Nhập vào kho', 'ref', ['ref' => 'warehouses', 'hint' => 'Khi chuyển "Đã nhận", hệ thống tự tạo phiếu nhập kho theo từng dòng']),
+            'owner' => $f('Người phụ trách', 'user', ['default' => '@me']),
+            'note' => $f('Ghi chú', 'textarea'),
+        ],
+        'list' => ['code', 'supplier_id', 'order_date', 'expected_date', 'total', 'paid', 'status'], 'order' => 'order_date DESC, id DESC',
+        'filters' => ['status', 'supplier_id', 'warehouse_id', 'owner'], 'search' => ['code', 'note'],
+        'hidden' => ['stock_done' => 'TINYINT(1) NOT NULL DEFAULT 0'],
     ],
 
     // ---------------- Tài chính ----------------

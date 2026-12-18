@@ -286,7 +286,7 @@ switch ($page) {
         exit;
 
     case 'ql-nhap': // nhập hàng loạt từ Excel / CSV / dán bảng (quản lý)
-        if (!$def || !Perm::can($def['module']) || !Perm::isManager() || in_array($e, ['orders'], true)) {
+        if (!$def || !Perm::can($def['module']) || !Perm::isManager() || in_array($e, ['orders', 'purchase_orders'], true)) {
             deny($shared, 'Chỉ quản lý / quản trị nhập hàng loạt được (đơn hàng nhập từng đơn vì có dòng sản phẩm).');
         }
         $res = null; $step = 'chon';

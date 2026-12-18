@@ -42,16 +42,28 @@
                 $prop = url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Mua hàng', 'title' => 'Nhập hàng ' . count($ro) . ' SKU sắp hết (' . date('d/m') . ')',
                     'amount' => (string) (int) round($tot), 'level' => 'Cao', 'description' => $desc]); ?>
                 <section class="panel">
-                    <?= ph('download', 'Đề xuất nhập hàng', (Perm::can('cong-viec') ? '<a class="btn-gold sm" href="' . e($prop) . '">' . icon('send', 'ico sm') . ' Tạo đề xuất mua hàng</a>' : ''), '(' . count($ro) . ' SKU · ≈ ' . money_short($tot) . ')') ?>
+                    <?php $poUrl = url('ql', ['e' => 'purchase_orders', 'new' => 1, 'items' => json_encode(array_map(static fn ($r) => ['product_id' => $r['id'], 'qty' => $r['qty'], 'price' => (int) ($r['cost'] ?? 0)], $ro), JSON_UNESCAPED_UNICODE), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'note' => 'Nhập theo đề xuất tồn kho ' . date('d/m/Y')]); ?>
+                    <?= ph('download', 'Đề xuất nhập hàng', (Perm::can('cong-viec') ? '<a class="btn-gold sm" href="' . e($prop) . '">' . icon('send', 'ico sm') . ' Tạo đề xuất mua hàng</a>' : '') . (Perm::canPage('ql') && Perm::isManager() ? ' <a class="btn-ghost sm" href="' . e($poUrl) . '">' . icon('plus', 'ico sm') . ' Lên đơn mua NCC</a>' : ''), '(' . count($ro) . ' SKU · ≈ ' . money_short($tot) . ')') ?>
                     <div class="tbl-wrap"><table class="tbl rec-tbl">
-                        <thead><tr><th>SKU</th><th>Sản phẩm</th><th style="text-align:right">Tồn</th><th style="text-align:right">Tối thiểu</th><th style="text-align:right">Bán 30 ngày</th><th style="text-align:right">Nên nhập</th><th style="text-align:right">Thành tiền (giá vốn)</th></tr></thead>
+                        <thead><tr><th>SKU</th><th>Sản phẩm</th><th style="text-align:right">Tồn</th><th style="text-align:right">Tối thiểu</th><th style="text-align:right">Bán 30 ngày</th><th style="text-align:right">Đang về</th><th style="text-align:right">Nên nhập</th><th style="text-align:right">Thành tiền (giá vốn)</th></tr></thead>
                         <tbody><?php foreach ($ro as $r): ?>
                             <tr data-href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><td style="white-space:nowrap"><a href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><b><?= e($r['sku']) ?></b></a></td><td><?= e($r['name']) ?></td>
-                                <td style="text-align:right" class="<?= $r['stock'] <= 0 ? 'bad' : '' ?>"><?= num($r['stock']) ?></td><td style="text-align:right"><?= num($r['min']) ?></td><td style="text-align:right"><?= num($r['sold30']) ?></td>
+                                <td style="text-align:right" class="<?= $r['stock'] <= 0 ? 'bad' : '' ?>"><?= num($r['stock']) ?></td><td style="text-align:right"><?= num($r['min']) ?></td><td style="text-align:right"><?= num($r['sold30']) ?></td><td style="text-align:right"><?= $r['incoming'] > 0 ? num($r['incoming']) : '<span class="muted">–</span>' ?></td>
                                 <td style="text-align:right"><b class="gold"><?= num($r['qty']) ?></b></td><td style="text-align:right"><?= $r['amount'] !== null ? vnd($r['amount']) : '<span class="muted">chưa có giá vốn</span>' ?></td></tr>
                         <?php endforeach; ?></tbody>
                     </table></div>
-                    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nên nhập = đủ bán 30 ngày (theo số bán trên TikTok Shop) nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Bấm "Tạo đề xuất mua hàng" để mở phiếu đề xuất đã điền sẵn; khoản trong hạn mức tự chuyển CFO duyệt, vượt hạn mức chuyển CEO.<?= $noCost ? ' ' . $noCost . ' SKU chưa có giá vốn nên chưa tính tiền: nhập giá vốn ở Sản phẩm / SKU.' : '' ?></p>
+                    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nên nhập = đủ bán 30 ngày (theo số bán trên TikTok Shop) nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có và hàng đã đặt NCC đang về. Bấm "Tạo đề xuất mua hàng" để mở phiếu đề xuất đã điền sẵn; khoản trong hạn mức tự chuyển CFO duyệt, vượt hạn mức chuyển CEO.<?= $noCost ? ' ' . $noCost . ' SKU chưa có giá vốn nên chưa tính tiền: nhập giá vốn ở Sản phẩm / SKU.' : '' ?></p>
+                </section>
+            <?php endif; ?>
+            <?php $pos = Live::openPurchases(); if ($pos): $today = date('Y-m-d'); ?>
+                <section class="panel" id="hang-dang-ve">
+                    <?= ph('download', 'Hàng đang về (đơn mua NCC)', '<a class="more" href="' . e(url('ql', ['e' => 'purchase_orders', 'status' => 'Đã đặt'])) . '">Tất cả</a>', 'Khi hàng về, mở đơn và chuyển "Đã nhận": CRM tự tạo phiếu nhập kho') ?>
+                    <ul class="list">
+                        <?php foreach ($pos as $po): $late = $po['expected_date'] && $po['expected_date'] < $today; ?>
+                            <li><?= icon('download') ?><a class="t" href="<?= e(url('ql', ['e' => 'purchase_orders', 'id' => $po['id']])) ?>"><?= e($po['code'] . ' · ' . ($po['supplier'] ?? '')) ?><br><small class="muted"><?= e('Đặt ' . date('d/m', strtotime($po['order_date'])) . ' · ' . vnd((float) $po['total']) . ((float) $po['paid'] < (float) $po['total'] ? ' · còn nợ ' . money_short((float) $po['total'] - (float) $po['paid']) : '')) ?></small></a>
+                                <span class="pill <?= $late ? 'red' : '' ?>"><?= $po['expected_date'] ? e(($late ? 'Trễ hẹn ' : 'Hẹn ') . date('d/m', strtotime($po['expected_date']))) : 'Chưa hẹn ngày' ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
                 </section>
             <?php endif; ?>
             <?php $slow = Live::slowStock(); if ($slow): $sv = array_sum(array_map(static fn ($r) => (float) ($r['value'] ?? 0), $slow)); ?>

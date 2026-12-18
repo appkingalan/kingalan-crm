@@ -57,6 +57,11 @@ final class Today
             $r = Live::reorder();
             return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' SKU sắp hết hàng', 'detail' => 'Tồn ≤ mức tối thiểu, có sẵn đề xuất nhập', 'link' => url('kho')] : null;
         });
+        $add('mua-tre', static function () use ($now): ?array {
+            $r = Records::query("SELECT COUNT(*) n, MIN(expected_date) d FROM ka_purchase_orders WHERE status = 'Đã đặt' AND expected_date < ?", [date('Y-m-d', $now)])[0] ?? null;
+            $n = (int) ($r['n'] ?? 0);
+            return $n ? ['icon' => 'download', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' đơn mua NCC trễ hẹn giao', 'detail' => 'Trễ nhất từ ' . date('d/m', strtotime((string) $r['d'])) . ' · gọi nhà cung cấp hoặc cập nhật "Đã nhận"', 'link' => url('kho') . '#hang-dang-ve'] : null;
+        });
         $add('cong-no', static function (): ?array {
             $d = array_filter(Live::debtAging(500), static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'] > 0);
             $s = array_sum(array_map(static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'], $d));
