@@ -189,7 +189,8 @@ $products = null;
                 <?php if ($def['key'] === 'customers'): $corders = Records::rows('orders', ['filters' => ['customer_id' => $row['id']], 'limit' => 20]); ?>
                     <section class="panel">
                         <?= ph('cart', 'Đơn hàng', '<a class="more" href="' . e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Tạo đơn</a>') ?>
-                        <p class="muted" style="margin:0 0 8px">Doanh số: <b class="gold"><?= e(vnd((float) $row['revenue'])) ?></b> · Công nợ: <b class="<?= $row['debt'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['debt'])) ?></b></p>
+                        <p class="muted" style="margin:0 0 8px">Doanh số: <b class="gold"><?= e(vnd((float) $row['revenue'])) ?></b> · Công nợ: <b class="<?= $row['debt'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['debt'])) ?></b>
+                            <?php if ($corders): ?> · <a class="gold" href="<?= e(url('cong-no-kh', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ (chọn kỳ, in / lưu PDF gửi khách)">Đối chiếu công nợ</a><?php endif; ?></p>
                         <ul class="list">
                             <?php foreach ($corders as $o): ?>
                                 <li><?= icon('cart') ?><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $o['id']])) ?>"><?= e($o['code']) ?> · <?= e(vnd((float) $o['total'])) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($o['order_date']))) ?></small></a><?= Records::display(Records::def('orders'), 'status', $o) ?></li>
