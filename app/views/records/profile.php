@@ -88,6 +88,9 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
             <div class="hbars">
                 <?php foreach ($kpis as $k): $v = (float) $k['target'] > 0 ? 100 * (float) $k['actual'] / (float) $k['target'] : 0; ?>
                     <div style="grid-template-columns:minmax(0,1fr) 100px 50px"><span><?= e($k['metric']) ?><br><small class="muted"><?= e($k['period']) ?> · <?= num((float) $k['actual']) ?>/<?= num((float) $k['target']) ?> <?= e($k['unit'] ?? '') ?></small></span><?= bar(min(100, $v), $v >= 100 ? 'green' : ($v >= 70 ? 'gold' : 'yellow')) ?><b><?= num($v) ?>%</b></div>
+                    <?php $pc = $k['period'] === date('Y-m') ? KpiAuto::pace($k) : null; if ($pc && in_array($pc['state'], ['ok', 'warn', 'bad'], true)): ?>
+                        <small class="kpi-pace <?= e($pc['state']) ?>">Dự báo cuối tháng <?= num($pc['forecast']) ?>%<?= $pc['state'] !== 'ok' ? ' · cần khoảng ' . e(KpiAuto::fmt($pc['per_day'])) . ' ' . e(trim((string) ($k['unit'] ?? ''))) . '/ngày để kịp' : ' · đúng nhịp' ?></small>
+                    <?php endif; ?>
                 <?php endforeach; ?>
                 <?php if (!$kpis): ?><p class="muted">Chưa được giao KPI.</p><?php endif; ?>
             </div>

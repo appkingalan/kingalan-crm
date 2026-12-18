@@ -108,6 +108,7 @@ return [
             'Bấm số ở cột "Đang trễ hạn" để mở danh sách công việc của người đó và nhắc xử lý.',
             'Bấm tên nhân viên để mở hồ sơ.',
             'KPI tự tính: khi thêm chỉ tiêu KPI (Nhân sự & KPI › KPI), chọn "Cách tính thực đạt" = Tự động (Doanh số đơn hàng, Tiền đã thu, Số đơn hàng, Khách hàng mới, Việc hoàn thành, Phiếu CSKH đã giải quyết). CRM tự đếm từ dữ liệu thật của nhân sự đó / cả phòng ban / cả công ty (để trống cả hai) trong tháng của kỳ, cập nhật khi lưu và 30 phút/lần. Đơn vị có chữ "triệu" thì doanh số tự đổi sang triệu đồng. KPI "Nhập tay" giữ nguyên số bạn nhập.',
+            'Tiến độ KPI: hồ sơ cá nhân hiện "Dự báo cuối tháng" (giữ nhịp hiện tại) và cần thêm bao nhiêu mỗi ngày để kịp. Trang Nhân sự & KPI có khung "KPI tháng này đang chậm" (dự báo dưới 100%). Ngày 10 và 20 hằng tháng, người có KPI dự báo dưới 80% nhận nhắc, quản trị nhận danh sách.',
         ],
         'auto' => ['Điểm = 10 × việc xong đúng hạn + 6 × việc xong trễ − 5 × việc đang trễ hạn + 3 × lần điểm danh + 4 × giờ live (tối đa 40) + 1 điểm mỗi 10 thao tác trên CRM (tối đa 10).', 'Sáng thứ Hai (8h–12h) quản trị nhận thông báo bảng điểm tuần trước: 3 người dẫn đầu và ai đang có việc trễ hạn.'],
         'note' => ['Việc xong tính theo thời điểm chuyển trạng thái sang Hoàn thành. Giờ live chỉ tính cho người live đã gắn tài khoản đăng nhập trong Phòng Live.'],
