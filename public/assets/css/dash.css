@@ -1562,3 +1562,7 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .aging .table { font-size: 13px; }
 .aging .table th, .aging .table td { padding-left: 8px; padding-right: 8px; }
 .aging .table th { white-space: nowrap; }
+
+/* Việc cần xử lý hôm nay (Tổng quan) */
+.today-list .su-ic.td-red { color: #ff6b78; background: rgba(255, 107, 120, .12); }
+.today-list .su-ic.td-gold { color: var(--gold-2); }

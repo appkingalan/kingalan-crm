@@ -28,6 +28,8 @@ $pdo->prepare("UPDATE ka_customers SET owner = 'c360owner' WHERE id = ?")->execu
 $due = CustomerView::dueList('c360owner', 10, $now);
 $ok(count($due) === 1 && $due[0]['rhythm']['state'] === 'late', 'late customer listed for its owner');
 $ok((Reminders::digest($now)['c360owner']['buy'] ?? 0) === 1, 'morning digest counts customers due to re-buy');
+$ti = array_column(Today::items($now), null, 'key');
+$ok(isset($ti['mua-lai']) && $ti['mua-lai']['n'] >= 1 && str_contains($ti['mua-lai']['link'], 'khach-mua-lai'), 'Tổng quan "Việc cần xử lý hôm nay" lists re-buy customers');
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'C360-%'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
