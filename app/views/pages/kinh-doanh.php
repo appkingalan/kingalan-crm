@@ -181,6 +181,25 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     </ul>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $tr = CustomerView::tiers(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $tr = null; } $nm ??= Users::names(); if ($tr && array_sum(array_column($tr['tiers'], 'n')) > 0): ?>
+                <section class="panel" id="hang-khach">
+                    <?= ph('star', 'Phân hạng khách hàng', '<span class="pill">' . num(array_sum(array_column($tr['tiers'], 'n'))) . ' khách có mua</span>', 'Tự tính từ đơn thật 12 tháng (trừ đơn huỷ). Hạng hiện trên hồ sơ từng khách.') ?>
+                    <div class="tier-grid">
+                        <?php foreach (CustomerView::TIERS as $k => [$lb, $tone, $hint]): $t = $tr['tiers'][$k]; ?>
+                            <div class="<?= e($k) ?>" title="<?= e($hint) ?>"><small><?= e($lb) ?></small><b><?= num($t['n']) ?></b>
+                                <em><?= $k === 'ngu-dong' ? 'cần kích hoạt lại' : ($tr['total'] > 0 ? round($t['rev'] / $tr['total'] * 100) . '% doanh số' : '—') ?></em></div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if ($tr['vip']): ?>
+                        <ul class="list">
+                            <?php foreach (array_slice($tr['vip'], 0, 8) as $c): ?>
+                                <li><?= icon('star') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e($c['n12'] . ' đơn / 12 tháng · lần cuối ' . date('d/m/Y', strtotime($c['last'])) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao')) ?></small></a>
+                                    <span class="pill gold"><?= e(vnd($c['rev'])) ?></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $bd = Birthdays::customers(Perm::isManager() ? null : (string) $user['username'], 7); } catch (Throwable) { $bd = []; } $nm ??= Users::names(); if ($bd): ?>
                 <section class="panel" id="sinh-nhat-khach">
                     <?= ph('gift', 'Sinh nhật khách 7 ngày tới', '<span class="pill gold">' . count($bd) . ' khách</span>', 'Gọi / nhắn chúc mừng và tặng ưu đãi sinh nhật để giữ khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>
