@@ -360,6 +360,23 @@ return [
         'note' => ['Số liệu video hiện nhập tay; hệ thống chưa tự lấy từ TikTok/Facebook.'],
         'links' => [['Tổng quan nội dung', 'noi-dung', []], ['Hiệu quả video', 'hieu-qua-video', []]],
     ],
+    'may-noi-dung' => [
+        'title' => 'Bộ não nội dung (tự động)',
+        'for' => 'CEO, Trưởng phòng Marketing, Media, Content, người trực Fanpage',
+        'what' => 'Ra một câu lệnh, AI tự làm cả chiến dịch Facebook: kịch bản video AI từng cảnh (kèm prompt cho công cụ tạo video AI), tự tạo dự án + giao việc, bộ hướng dẫn Dự án Claude, lịch đăng Fanpage tự đăng đúng giờ, soạn trả lời bình luận, bài riêng cho từng hội nhóm, bộ dựng fanpage mới.',
+        'steps' => [
+            'Mở Nội dung & Truyền thông > Bộ não nội dung (hoặc Dự án & Công việc > Bộ não nội dung). Tab "Ra lệnh cho bộ não": gõ mục tiêu, chọn sản phẩm, fanpage, số video, số ngày; tích "Cần fanpage mới" nếu muốn trang mới. Bấm "Bộ não làm luôn", chờ 1–4 phút (trang tự tải lại).',
+            'Xong sẽ có: Dự án mới (Dự án & Công việc) với việc giao cho người phòng Marketing; mỗi video một bản ghi trong Nội dung & lịch đăng (kịch bản + prompt AI từng cảnh); tài liệu "Dự án Claude" và "Bộ dựng fanpage mới" trong Kho tri thức.',
+            'Người được giao video: mở kịch bản, dán prompt tiếng Anh của từng cảnh vào công cụ video AI (Veo, Kling, Runway…) hoặc quay thật; dựng trong Dựng video (Editor), xuất MP4.',
+            'Tab "Lịch đăng Fanpage": sửa nội dung / giờ / fanpage từng bài, bấm "Tải video" (hoặc ảnh) cho bài, rồi Duyệt (hoặc "Duyệt tất cả"). Bài đã duyệt tự đăng đúng giờ; "Đăng ngay" để đăng luôn.',
+            'Tab "Bình luận": bình luận mới trên các bài đã đăng tự về 30 phút / lần, AI soạn sẵn câu trả lời; sửa nếu cần rồi bấm "Gửi trả lời", hoặc "Bỏ qua".',
+            'Tab "Hội nhóm": thêm các nhóm công ty tham gia (link, chủ đề, luật nhóm). Mỗi lần ra lệnh, AI soạn bài riêng cho từng nhóm và giao việc; người đăng bấm "Sao chép nội dung", đăng bằng tài khoản thật, rồi dán link bấm "Đã đăng" (việc tự đóng).',
+            'Tab "Cài đặt" (quản lý): bật tự ra lệnh mỗi sáng thứ Hai, tự duyệt bài, AI tự gửi trả lời bình luận; chọn fanpage, sản phẩm, câu lệnh mặc định.',
+        ],
+        'auto' => ['10 phút / lần: đăng các bài đã duyệt tới giờ (bài video chỉ đăng khi đã có video), báo người phụ trách nếu lỗi.', '30 phút / bài: lấy bình luận mới của bài đăng 14 ngày gần nhất, AI soạn trả lời (tự gửi nếu bật).', 'Sáng thứ Hai (nếu bật): tự ra lệnh chiến dịch tuần mới từ nghiên cứu khách hàng mới nhất của Đội Media.'],
+        'note' => ['Cần khoá AI trên máy chủ và fanpage đã kết nối có quyền pages_manage_posts, pages_manage_engagement, pages_read_user_content (thêm vào cấu hình Đăng nhập Facebook của app rồi kết nối lại Fanpage).', 'Facebook không cho phần mềm tự tạo fanpage và đã đóng API đăng vào hội nhóm (04/2024); bot tự đăng / tự bình luận trong nhóm bằng tài khoản giả bị khoá rất nhanh, nên phần tạo trang và đăng nhóm do người làm, AI soạn sẵn mọi thứ.', 'Claude không tự vẽ ảnh / tạo video: bộ não viết prompt chi tiết (ảnh giống ảnh chụp thật) để dán vào công cụ tạo ảnh / video AI.', 'Tệp tải lên tối đa 25 MB (hoặc giới hạn tải lên của máy chủ nếu nhỏ hơn).'],
+        'links' => [['Bộ não nội dung', 'may-noi-dung', []], ['Lịch đăng Fanpage', 'may-noi-dung', ['tab' => 'lich']], ['Dự án', 'du-an', []], ['Dựng video', 'dung-video', []]],
+    ],
     'dung-video' => [
         'title' => 'Dựng video (KA Video Editor)',
         'for' => 'Media, Digital Marketing, Design, TMĐT, người live',

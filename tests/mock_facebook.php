@@ -42,4 +42,21 @@ switch ($path) {
         if (($body['message']['text'] ?? '') === 'qua24h') { $out(['error' => ['message' => 'This message is sent outside of allowed window.', 'code' => 10, 'error_subcode' => 2018278]]); }
         $out(['recipient_id' => $body['recipient']['id'] ?? '', 'message_id' => isset($body['message']) ? 'm_sent1' : null]);
 }
+// Bộ não nội dung: đăng bài / ảnh / video, bình luận (multipart => $_POST, $_FILES)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && preg_match('#^/(PG1|PG2)/(feed|photos|videos)$#', $path, $m)) {
+    file_put_contents('/tmp/ka_mock_fb.log', 'POSTFORM ' . $path . ' ' . json_encode($_POST, JSON_UNESCAPED_UNICODE) . ' FILE=' . (isset($_FILES['source']) ? $_FILES['source']['size'] : '-') . "\n", FILE_APPEND);
+    if ($m[1] === 'PG2') { $out(['error' => ['message' => '(#200) The user hasn\'t authorized the application to perform this action: pages_manage_posts', 'code' => 200]]); }
+    if ($m[2] === 'feed') { $out(['id' => 'PG1_post' . substr(md5((string) ($_POST['message'] ?? '')), 0, 6)]); }
+    if ($m[2] === 'photos') { $out(['id' => 'ph1', 'post_id' => 'PG1_photo1']); }
+    $out(['id' => 'vid1']);
+}
+if (preg_match('#^/(PG1_[\w]+|vid1)/comments$#', $path)) {
+    $out(['data' => [
+        ['id' => 'cm1', 'from' => ['id' => 'U1', 'name' => 'Thu Trang'], 'message' => 'Bông này giá bao nhiêu vậy shop?', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 300)],
+        ['id' => 'cm2', 'from' => ['id' => 'PG1', 'name' => 'Fanpage Q.P'], 'message' => 'Shop trả lời', 'created_time' => gmdate('Y-m-d\TH:i:sO', time() - 200)],
+    ]]);
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && preg_match('#^/cm\d+/comments$#', $path)) {
+    $out(['id' => 'rep1']);
+}
 $out(['error' => ['message' => 'Unknown path ' . $path, 'code' => 803]]);

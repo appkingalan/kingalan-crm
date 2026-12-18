@@ -696,6 +696,9 @@ require APP_PATH . '/security-routes.php';
 // ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
 require APP_PATH . '/cs-routes.php';
 
+// ---- Bộ não nội dung: lệnh AI, lịch đăng Fanpage, bình luận, hội nhóm ----
+require APP_PATH . '/content-routes.php';
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);
