@@ -241,3 +241,13 @@
 .rec-bulk[hidden] { display: none; }
 .rec-bulk select { min-width: 140px; }
 .rec-tbl .rec-cb { width: 34px; text-align: center; }
+
+/* Câu trả lời nhanh (Tin nhắn khách hàng) */
+.cs-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 0; border-top: 1px solid var(--line-soft); align-items: flex-start; }
+.cs-quick .chip { font-size: 12px; padding: 5px 10px; border-radius: 99px; border: 1px solid rgba(231,182,74,.35); background: rgba(231,182,74,.08); color: inherit; cursor: pointer; list-style: none; }
+.cs-quick .chip:hover { background: rgba(231,182,74,.18); }
+.cs-quick-edit { width: auto; }
+.cs-quick-edit[open] { width: 100%; }
+.cs-quick-edit[open] summary { margin-bottom: 8px; }
+.cs-quick-edit form { display: grid; gap: 6px; }
+.cs-quick-edit textarea { width: 100%; }

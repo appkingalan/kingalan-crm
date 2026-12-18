@@ -277,6 +277,19 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                     </div>
                     <?php if ((int) $cur['can_reply']): $aiDraft = (int) $cur['last_from_buyer'] && Agents::can('cskh') ? Agents::savedDraft($tab, (string) $cur['account'], (string) $cur['id'], (int) $cur['last_time']) : null; ?>
                         <?php if ($aiDraft): ?><p class="muted" style="margin:0;padding:8px 16px 0;border-top:1px solid var(--line-soft)"><?= icon('sparkles', 'ico sm') ?> AI AGENT KA đã soạn sẵn câu trả lời bên dưới. Anh/chị xem lại, sửa nếu cần rồi bấm Gửi.</p><?php endif; ?>
+                        <?php $qk = CsInbox::quick(); $tenKh = trim((string) $cur['buyer_name']) !== '' ? (string) $cur['buyer_name'] : 'anh/chị'; ?>
+                        <div class="cs-quick">
+                            <?php foreach ($qk as [$qt, $qx]): ?><button type="button" class="chip" data-quick="<?= e(str_replace('{ten}', $tenKh, $qx)) ?>" title="<?= e(str_replace('{ten}', $tenKh, $qx)) ?>"><?= e($qt) ?></button><?php endforeach; ?>
+                            <?php if (Perm::isManager()): ?>
+                                <details class="cs-quick-edit"><summary class="chip">Sửa mẫu</summary>
+                                    <form method="post" action="<?= e(url('cs-mau')) ?>"><?= csrf_field() . $hidden ?>
+                                        <textarea name="mau" rows="6" placeholder="Mỗi dòng: Tiêu đề | Nội dung. {ten} = tên khách"><?= e(implode("\n", array_map(static fn ($x) => $x[0] . ' | ' . $x[1], $qk))) ?></textarea>
+                                        <small class="muted">Mỗi dòng 1 câu: <b>Tiêu đề | Nội dung</b>. Viết {ten} để tự điền tên khách. Tối đa 30 câu.</small>
+                                        <button class="btn-gold sm" type="submit">Lưu câu trả lời nhanh</button>
+                                    </form>
+                                </details>
+                            <?php endif; ?>
+                        </div>
                         <form method="post" action="<?= e(url('cs-gui')) ?>" style="display:flex;gap:8px;padding:12px 16px;<?= $aiDraft ? '' : 'border-top:1px solid var(--line-soft)' ?>">
                             <?= csrf_field() . $hidden ?>
                             <textarea name="text" rows="<?= $aiDraft ? 4 : 2 ?>" maxlength="2000" required placeholder="Trả lời <?= e($cur['buyer_name'] ?: 'khách') ?>... (gửi thẳng qua <?= e(CsInbox::PLATFORMS[$tab]) ?>)" style="flex:1;resize:vertical;min-height:44px"><?= e((string) $aiDraft) ?></textarea>
@@ -288,7 +301,8 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                     <?php else: ?>
                         <p class="muted" style="margin:0;padding:12px 16px;border-top:1px solid var(--line-soft)"><?= icon('bell', 'ico sm') ?> <?= e(CsInbox::PLATFORMS[$tab]) ?> không cho shop nhắn hội thoại này lúc này (khách lâu không tương tác). Chỉ xem được tin.</p>
                     <?php endif; ?>
-                    <script>(function(){var b=document.getElementById('csChat');if(b){b.scrollTop=b.scrollHeight;}})();</script>
+                    <script>(function(){var b=document.getElementById('csChat');if(b){b.scrollTop=b.scrollHeight;}
+                        document.querySelectorAll('[data-quick]').forEach(function(q){q.addEventListener('click',function(){var t=document.querySelector('form[action*="cs-gui"] textarea[name=text]');if(!t)return;t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+' ':'')+q.dataset.quick;t.focus();});});})();</script>
                 <?php else: ?>
                     <div style="padding:30px;text-align:center" class="muted"><?= icon('chat', 'ico gold') ?><p>Chọn một hội thoại để xem toàn bộ tin nhắn và trả lời khách.</p></div>
                 <?php endif; ?>

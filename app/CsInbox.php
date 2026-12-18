@@ -494,6 +494,39 @@ final class CsInbox
     }
 
     /** Lỗi thiếu quyền => nói đúng ô cần tích. */
+    /** Câu mẫu gợi ý lần đầu (quản lý sửa / xoá được). */
+    public const QUICK_DEFAULT = [
+        ['Chào khách', 'Dạ em chào {ten} ạ! Shop có thể hỗ trợ gì cho mình ạ?'],
+        ['Xin SĐT + địa chỉ', 'Dạ {ten} cho em xin số điện thoại và địa chỉ nhận hàng để em lên đơn cho mình nhé ạ.'],
+        ['Đã lên đơn', 'Dạ em đã lên đơn cho {ten} rồi ạ, hàng sẽ được giao trong 2–4 ngày. Mình để ý điện thoại giúp em nhé!'],
+        ['Cảm ơn', 'Dạ shop cảm ơn {ten} đã ủng hộ ạ! Dùng thấy ưng mình để lại đánh giá giúp shop nhé ❤️'],
+    ];
+
+    /** Câu trả lời nhanh (ka_settings cs_quick). @return list<array{0:string,1:string}> */
+    public static function quick(): array
+    {
+        $raw = Settings::get('cs_quick');
+        if ($raw === null || $raw === '') {
+            return self::QUICK_DEFAULT;
+        }
+        $l = json_decode((string) $raw, true);
+        return is_array($l) ? array_values(array_filter($l, static fn ($x) => is_array($x) && count($x) === 2)) : self::QUICK_DEFAULT;
+    }
+
+    /** Lưu từ ô nhập: mỗi dòng "Tiêu đề | Nội dung". Trả số mẫu đã lưu. */
+    public static function saveQuick(string $text): int
+    {
+        $out = [];
+        foreach (preg_split('/\R/', $text) ?: [] as $line) {
+            $parts = array_map('trim', explode('|', $line, 2));
+            if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
+                $out[] = [mb_substr($parts[0], 0, 30), mb_substr($parts[1], 0, 1000)];
+            }
+        }
+        Settings::set('cs_quick', json_encode(array_slice($out, 0, 30), JSON_UNESCAPED_UNICODE));
+        return count(array_slice($out, 0, 30));
+    }
+
     public static function friendly(string $platform, string $msg): string
     {
         $m = strtolower($msg);
