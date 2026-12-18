@@ -50,6 +50,14 @@ $raw = json_encode($ev);
 $ok(Zalo::verifyWebhook($raw, 'mac=' . hash('sha256', 'zapp' . $raw . $ev['timestamp'] . 'oasec')) && !Zalo::verifyWebhook($raw, 'mac=bad'), 'webhook signature checked when OA secret set');
 unset($_ENV['ZALO_OA_SECRET']);
 
+// Tốc độ trả lời: khách nhắn 2 tin liền rồi shop trả lời sau 10 phút => 1 lượt 600 giây
+$db->exec("INSERT INTO cs_msgs (platform, account, id, conv_id, type, content, from_buyer, sent_by, create_time) VALUES
+    ('zalo','OA9','rt1','RT','TEXT','{}',1,'',1000),('zalo','OA9','rt2','RT','TEXT','{}',1,'',1100),('zalo','OA9','rt3','RT','TEXT','{}',0,'tester',1600),('zalo','OA9','rt4','RT','TEXT','{}',1,'',2000)");
+$rs = CsInbox::responseStats(1, 1000 + 86400 - 1);
+$ok(($rs['platform']['zalo']['n'] ?? 0) === 1 && $rs['platform']['zalo']['median'] === 600 && ($rs['staff']['tester']['n'] ?? 0) === 1 && $rs['waiting'] === 1, 'response time per platform + staff, waiting customer counted');
+$ok(CsInbox::dur(5400) === '1 giờ 30 phút' && CsInbox::dur(75) === '1 phút', 'duration text');
+$db->exec("DELETE FROM cs_msgs WHERE conv_id = 'RT'");
+
 // Trả lời / đọc / tải lại
 CsInbox::send('zalo', 'OA9', 'U1', 'Dạ còn hàng chị nhé');
 $ok((bool) $db->query("SELECT 1 FROM cs_msgs WHERE platform = 'zalo' AND id = 'zsent1' AND sent_by = 'tester'")->fetch()

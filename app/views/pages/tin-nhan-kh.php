@@ -64,6 +64,22 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
             </div>
         </section>
 
+        <?php $rs = CsInbox::responseStats(7); if ($rs['platform']): $nmU = Users::names(); ?>
+            <details class="panel" style="padding:10px 16px"<?= isset($_GET['toc-do']) ? ' open' : '' ?>>
+                <summary style="cursor:pointer"><b><?= icon('clock', 'ico sm') ?> Tốc độ trả lời khách 7 ngày</b>
+                    <small class="muted">· <?= e(implode(' · ', array_map(static fn ($pf, $x) => (CsInbox::PLATFORMS[$pf] ?? $pf) . ' ' . CsInbox::dur($x['median']), array_keys($rs['platform']), $rs['platform']))) ?><?= $rs['waiting'] ? ' · ' . num($rs['waiting']) . ' khách chờ quá 1 giờ' : '' ?></small></summary>
+                <div class="row c2" style="margin-top:10px">
+                    <div class="table-wrap"><table class="table"><thead><tr><th>Kênh</th><th class="num">Lượt trả lời</th><th class="num">Trung vị</th><th class="num">Trung bình</th><th class="num">≤ 15 phút</th></tr></thead><tbody>
+                        <?php foreach ($rs['platform'] as $pf => $x): ?><tr><td><?= e(CsInbox::PLATFORMS[$pf] ?? $pf) ?></td><td class="num"><?= num($x['n']) ?></td><td class="num"><b><?= e(CsInbox::dur($x['median'])) ?></b></td><td class="num"><?= e(CsInbox::dur($x['avg'])) ?></td><td class="num"><span class="pill <?= $x['fast'] >= 80 ? 'green' : ($x['fast'] >= 50 ? 'gold' : 'red') ?>"><?= num($x['fast']) ?>%</span></td></tr><?php endforeach; ?>
+                    </tbody></table></div>
+                    <div class="table-wrap"><table class="table"><thead><tr><th>Người trả lời</th><th class="num">Lượt</th><th class="num">Trung vị</th><th class="num">≤ 15 phút</th></tr></thead><tbody>
+                        <?php foreach ($rs['staff'] as $u => $x): ?><tr><td><?= $u === '' ? '<span class="muted">Trả lời trên app sàn / Zalo / Messenger</span>' : e($nmU[$u] ?? $u) ?></td><td class="num"><?= num($x['n']) ?></td><td class="num"><b><?= e(CsInbox::dur($x['median'])) ?></b></td><td class="num"><span class="pill <?= $x['fast'] >= 80 ? 'green' : ($x['fast'] >= 50 ? 'gold' : 'red') ?>"><?= num($x['fast']) ?>%</span></td></tr><?php endforeach; ?>
+                    </tbody></table></div>
+                </div>
+                <p class="muted" style="font-size:12.5px;margin:8px 0 0">Mỗi lượt = từ tin đầu tiên của khách (chuỗi tin liền nhau) tới tin trả lời đầu tiên của shop. Trung vị là mức điển hình, ít bị kéo lệch bởi vài tin trả lời rất muộn. Mục tiêu nên đặt: trả lời ≥ 80% khách trong 15 phút giờ hành chính.</p>
+            </details>
+        <?php endif; ?>
+
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
             <nav class="tabs">
                 <?php foreach (CsInbox::PLATFORMS as $k => $label): $n = $counts[$k]['unread_convs']; ?>

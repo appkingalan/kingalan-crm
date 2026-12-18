@@ -301,6 +301,78 @@ final class CsInbox
         return $out;
     }
 
+    /**
+     * Tốc độ trả lời khách trong $days ngày: mỗi lượt khách nhắn (chuỗi tin liền nhau của khách) tính tới tin đầu tiên của shop.
+     * Theo kênh và theo người trả lời (sent_by = gửi từ CRM; trống = trả lời trên app sàn / Zalo / Messenger).
+     * @return array{platform: array<string,array>, staff: array<string,array>, waiting: int}
+     */
+    public static function responseStats(int $days = 7, ?int $now = null): array
+    {
+        $now ??= time();
+        $from = $now - $days * 86400;
+        $rows = self::q("SELECT platform, account, conv_id, from_buyer, sent_by, create_time FROM cs_msgs WHERE create_time >= ? AND create_time <= ? AND type <> 'SYSTEM'
+            ORDER BY platform, account, conv_id, create_time, id", [$from, $now]);
+        $plat = [];
+        $staff = [];
+        $waiting = 0;
+        $add = static function (array &$bucket, string $k, int $rt): void {
+            $bucket[$k]['times'][] = $rt;
+        };
+        $key = '';
+        $pending = null;
+        $flush = static function () use (&$pending, &$waiting, $now): void {
+            if ($pending !== null && $now - $pending > 3600) {
+                $waiting++;
+            }
+        };
+        foreach ($rows as $r) {
+            $k = $r['platform'] . '|' . $r['account'] . '|' . $r['conv_id'];
+            if ($k !== $key) {
+                $flush();
+                $key = $k;
+                $pending = null;
+            }
+            $t = (int) $r['create_time'];
+            if ((int) $r['from_buyer']) {
+                $pending ??= $t;
+            } elseif ($pending !== null) {
+                $rt = max(0, $t - $pending);
+                $add($plat, (string) $r['platform'], $rt);
+                $add($staff, (string) $r['sent_by'], $rt);
+                $pending = null;
+            }
+        }
+        $flush();
+        $sum = static function (array $b): array {
+            $out = [];
+            foreach ($b as $k => $x) {
+                $ts = $x['times'];
+                sort($ts);
+                $n = count($ts);
+                $out[$k] = ['n' => $n, 'median' => $ts[intdiv($n, 2)], 'avg' => (int) round(array_sum($ts) / $n),
+                    'fast' => (int) round(100 * count(array_filter($ts, static fn ($v) => $v <= 900)) / $n)];
+            }
+            uasort($out, static fn ($a, $b) => $a['median'] <=> $b['median']);
+            return $out;
+        };
+        return ['platform' => $sum($plat), 'staff' => $sum($staff), 'waiting' => $waiting];
+    }
+
+    /** 75 giây => "1 phút", 5400 => "1 giờ 30 phút". */
+    public static function dur(int $s): string
+    {
+        if ($s < 60) {
+            return $s . ' giây';
+        }
+        if ($s < 3600) {
+            return intdiv($s, 60) . ' phút';
+        }
+        if ($s < 86400) {
+            return intdiv($s, 3600) . ' giờ' . (intdiv($s % 3600, 60) ? ' ' . intdiv($s % 3600, 60) . ' phút' : '');
+        }
+        return intdiv($s, 86400) . ' ngày' . (intdiv($s % 86400, 3600) ? ' ' . intdiv($s % 86400, 3600) . ' giờ' : '');
+    }
+
     /** Tình trạng từng sàn: đã cấu hình app chưa, tài khoản nào đã kết nối, lần cập nhật, lỗi. */
     public static function status(): array
     {
