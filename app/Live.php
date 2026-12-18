@@ -363,6 +363,30 @@ final class Live
     }
 
     /**
+     * Hàng tồn chậm bán: SKU đang bán còn tồn nhưng 60 ngày không có phiếu xuất và 30 ngày không bán trên TikTok Shop.
+     * Vốn nằm kho = tồn × giá vốn. Gợi ý xả: live, combo, quà tặng kèm.
+     * @return list<array{id:int,sku:string,name:string,stock:float,cost:?float,value:?float,last_out:?string}>
+     */
+    public static function slowStock(int $limit = 20): array
+    {
+        try {
+            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'tiktok_sku_stats'");
+            $rows = Records::query("SELECT p.id, p.sku, p.name, p.cost,
+                (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock,
+                (SELECT MAX(m.move_date) FROM ka_stock_moves m WHERE m.product_id = p.id AND m.qty < 0 AND m.kind = 'Xuất') last_out"
+                . ($hasStats ? ", (SELECT COALESCE(SUM(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku IN (p.sku, p.tiktok_sku)) sold30" : ', 0 sold30')
+                . " FROM ka_products p WHERE (p.status IS NULL OR p.status = 'Đang bán')
+                HAVING stock > 0 AND sold30 = 0 AND (last_out IS NULL OR last_out < ?)
+                ORDER BY stock * COALESCE(p.cost, 0) DESC, stock DESC LIMIT " . max(1, $limit), [date('Y-m-d', strtotime('-60 day'))]);
+        } catch (Throwable) {
+            return [];
+        }
+        return array_map(static fn ($r) => ['id' => (int) $r['id'], 'sku' => (string) $r['sku'], 'name' => (string) $r['name'], 'stock' => (float) $r['stock'],
+            'cost' => $r['cost'] !== null && (float) $r['cost'] > 0 ? (float) $r['cost'] : null,
+            'value' => $r['cost'] !== null && (float) $r['cost'] > 0 ? (float) $r['stock'] * (float) $r['cost'] : null, 'last_out' => $r['last_out']], $rows);
+    }
+
+    /**
      * Đề xuất nhập hàng: SKU đang bán có tồn ≤ mức tối thiểu. Số nên nhập = đủ bán 30 ngày (theo số bán 30 ngày trên sàn)
      * nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Tiền = số nhập × giá vốn.
      */

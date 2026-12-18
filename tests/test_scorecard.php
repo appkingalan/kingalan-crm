@@ -49,5 +49,18 @@ $ag = array_values(array_filter(Live::debtAging(500), static fn ($r) => $r['id']
 $ok($ag && (int) $ag['b90'] === 600000 && (int) $ag['b30'] === 200000 && (int) $ag['debt'] === 800000 && $ag['orders'] === 2, 'debt aging buckets, cancelled orders excluded');
 $pdo->exec("DELETE FROM ka_orders WHERE customer_id = $cid");
 $pdo->exec("DELETE FROM ka_customers WHERE id = $cid");
+// Hàng tồn chậm bán: còn tồn, không xuất 60 ngày => có; vừa xuất tuần trước => không.
+$pdo->exec("INSERT INTO ka_products (sku, name, status, cost) VALUES ('SL-SLOW', 'SL chậm', 'Đang bán', 10000), ('SL-FAST', 'SL nhanh', 'Đang bán', 10000)");
+$slowId = (int) Records::scalar("SELECT id FROM ka_products WHERE sku = 'SL-SLOW'");
+$fastId = (int) Records::scalar("SELECT id FROM ka_products WHERE sku = 'SL-FAST'");
+$mv = $pdo->prepare('INSERT INTO ka_stock_moves (code, move_date, kind, product_id, qty) VALUES (?, ?, ?, ?, ?)');
+$mv->execute(['SLT1', date('Y-m-d', strtotime('-100 day')), 'Nhập', $slowId, 50]);
+$mv->execute(['SLT2', date('Y-m-d', strtotime('-90 day')), 'Xuất', $slowId, -5]);
+$mv->execute(['SLT3', date('Y-m-d', strtotime('-100 day')), 'Nhập', $fastId, 50]);
+$mv->execute(['SLT4', date('Y-m-d', strtotime('-7 day')), 'Xuất', $fastId, -5]);
+$sl = array_column(Live::slowStock(500), null, 'sku');
+$ok(isset($sl['SL-SLOW']) && (int) $sl['SL-SLOW']['value'] === 450000 && !isset($sl['SL-FAST']), 'slow stock: no out-move 60 days, value = stock × cost');
+$pdo->exec("DELETE FROM ka_stock_moves WHERE code IN ('SLT1','SLT2','SLT3','SLT4')");
+$pdo->exec("DELETE FROM ka_products WHERE sku IN ('SL-SLOW','SL-FAST')");
 echo $fails ? "SCORECARD FAIL\n" : "SCORECARD OK\n";
 exit($fails ? 1 : 0);
