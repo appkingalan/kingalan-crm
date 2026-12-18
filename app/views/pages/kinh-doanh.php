@@ -181,6 +181,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     </ul>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $bd = Birthdays::customers(Perm::isManager() ? null : (string) $user['username'], 7); } catch (Throwable) { $bd = []; } $nm ??= Users::names(); if ($bd): ?>
+                <section class="panel" id="sinh-nhat-khach">
+                    <?= ph('gift', 'Sinh nhật khách 7 ngày tới', '<span class="pill gold">' . count($bd) . ' khách</span>', 'Gọi / nhắn chúc mừng và tặng ưu đãi sinh nhật để giữ khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>
+                    <ul class="list">
+                        <?php foreach (array_slice($bd, 0, 12) as $c): ?>
+                            <li><?= icon('gift') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . ($c['age'] ? 'tròn ' . $c['age'] . ' tuổi · ' : '') . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
+                                <span class="pill <?= $c['in'] === 0 ? 'red' : ($c['in'] <= 2 ? 'gold' : '') ?>"><?= e(Birthdays::when($c)) ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): ?>
                 <?= table_panel($info['orders'], 'cart') ?>
                 <?= table_panel($info['customers'], 'users') ?>

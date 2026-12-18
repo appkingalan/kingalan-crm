@@ -133,6 +133,7 @@ return [
             'kind' => $f('Loại', 'select', ['options' => ['Khách lẻ', 'Đại lý', 'Nhà phân phối', 'Spa / Clinic', 'Siêu thị / Chuỗi', 'Doanh nghiệp', 'CTV'], 'default' => 'Đại lý']),
             'phone' => $f('Điện thoại', 'phone'),
             'email' => $f('Email', 'email'),
+            'birthday' => $f('Ngày sinh', 'date', ['hint' => 'Để CRM nhắc người phụ trách chúc mừng / tặng ưu đãi sinh nhật']),
             'province' => $f('Tỉnh / Thành', 'text'),
             'address' => $f('Địa chỉ', 'text'),
             'brand' => $f('Thương hiệu chính', 'select', ['options' => $brands]),
