@@ -1,0 +1,49 @@
+<?php
+// Hạn mức công nợ: nợ hiện tại / quá hạn, đơn vượt hạn mức hoặc khách nợ quá hạn => nhắc, Lưu lần nữa mới tạo; thu tiền không bị chặn.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$pdo = Records::pdo();
+Records::def('customers');
+Records::rows('customers', ['limit' => 1]); // đảm bảo cột mới đã có
+$clean = static function () use ($pdo): void {
+    $pdo->exec("DELETE FROM ka_orders WHERE note = 'CRT'");
+    $pdo->exec("DELETE FROM ka_customers WHERE name = 'CRT đại lý'");
+    $pdo->exec("DELETE FROM ka_products WHERE name = 'CRT sản phẩm'");
+};
+$clean();
+$pdo->exec("INSERT INTO ka_customers (name, credit_limit, pay_days) VALUES ('CRT đại lý', 10000000, 30)");
+$cid = (int) $pdo->lastInsertId();
+$item = static fn (int $v) => json_encode([['product_id' => 0, 'name' => 'Hàng CRT', 'qty' => 1, 'price' => $v]]);
+$ins = $pdo->prepare("INSERT INTO ka_orders (customer_id, order_date, items, total, paid, status, note) VALUES (?, ?, ?, ?, ?, ?, 'CRT')");
+$ins->execute([$cid, date('Y-m-d', strtotime('-40 day')), $item(3000000), 3000000, 1000000, 'Đã giao']); // nợ 2tr quá hạn 10 ngày
+$ins->execute([$cid, date('Y-m-d', strtotime('-5 day')), $item(5000000), 5000000, 0, 'Đã giao']);          // nợ 5tr trong hạn
+$ins->execute([$cid, date('Y-m-d', strtotime('-60 day')), $item(9000000), 9000000, 0, 'Đã huỷ']);          // huỷ: không tính
+$s = Credit::status($cid);
+$ok($s['debt'] === 7000000.0 && $s['overdue'] === 2000000.0 && $s['late_orders'] === 1 && $s['late_days'] === 10, 'status: debt 7tr, overdue 2tr, 10 days late: ' . json_encode($s));
+unset($_SESSION['ka_credit_ok']);
+$new = ['customer_id' => $cid, 'total' => 1000000, 'paid' => 0, 'status' => 'Mới'];
+$w = Credit::check($new, null);
+$ok($w !== null && str_contains($w, 'quá hạn') && !str_contains($w, 'vượt hạn mức'), 'new order within limit but overdue debt warns: ' . $w);
+$ok(Credit::check($new, null) === null, 'second save goes through');
+$big = ['customer_id' => $cid, 'total' => 4000000, 'paid' => 0, 'status' => 'Mới'];
+$w = Credit::check($big, null);
+$ok($w !== null && str_contains($w, 'vượt hạn mức'), 'over limit warns');
+$ok(Credit::check(['status' => 'Đã huỷ'] + $big, null) === null, 'cancelled order never blocked');
+unset($_SESSION['ka_credit_ok']);
+$oid = (int) Records::query("SELECT id FROM ka_orders WHERE note = 'CRT' AND total = 5000000")[0]['id'];
+$old = Records::find('orders', $oid);
+$ok(Credit::check(['paid' => 2000000] + $old, $old) === null, 'payment on existing order not blocked');
+$ok(Credit::check(['total' => 9000000] + $old, $old) !== null, 'raising existing order over limit warns');
+unset($_SESSION['ka_credit_ok']);
+// Qua Records::save (Hooks::before)
+$pid = (int) (Records::query('SELECT id FROM ka_products ORDER BY id LIMIT 1')[0]['id'] ?? 0);
+if (!$pid) { $pdo->exec("INSERT INTO ka_products (name) VALUES ('CRT sản phẩm')"); $pid = (int) $pdo->lastInsertId(); }
+$in = ['customer_id' => (string) $cid, 'order_date' => date('Y-m-d'), 'items' => ['product_id' => [$pid], 'qty' => ['1'], 'price' => ['4000000']], 'status' => 'Mới', 'note' => 'CRT'];
+[$id1, $err] = Records::save('orders', $in);
+$ok(is_string($err) && str_contains($err, 'Lưu thêm lần nữa'), 'save refused first time: ' . var_export($err, true));
+[$id2, $err] = Records::save('orders', $in);
+$ok($err === null && $id2 > 0, 'save again creates order');
+$clean();
+echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
+exit($fails ? 1 : 0);

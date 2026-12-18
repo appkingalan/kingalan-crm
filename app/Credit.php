@@ -1,0 +1,71 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Hạn mức công nợ khách hàng / đại lý: nợ hiện tại (đơn chưa huỷ, tổng - đã trả), nợ quá hạn theo
+ * "Hạn thanh toán (ngày)" tính từ ngày đặt. Đơn làm nợ vượt hạn mức hoặc khách đang có nợ quá hạn
+ * => báo trước khi lưu (bấm Lưu lần nữa để vẫn tạo), quản lý được báo khi nhân viên vẫn lưu.
+ */
+final class Credit
+{
+    /** @return array{limit:float,days:int,debt:float,overdue:float,late_days:int,late_orders:int} */
+    public static function status(int $cid, int $exceptOrder = 0, ?int $now = null): array
+    {
+        $now ??= time();
+        $c = Records::query('SELECT credit_limit, pay_days FROM ka_customers WHERE id = ?', [$cid])[0] ?? [];
+        $days = max(0, (int) ($c['pay_days'] ?? 0));
+        $out = ['limit' => (float) ($c['credit_limit'] ?? 0), 'days' => $days, 'debt' => 0.0, 'overdue' => 0.0, 'late_days' => 0, 'late_orders' => 0];
+        $today = strtotime(date('Y-m-d', $now));
+        foreach (Records::query("SELECT order_date, total - COALESCE(paid, 0) owe FROM ka_orders WHERE customer_id = ? AND id <> ? AND status <> 'Đã huỷ' AND total - COALESCE(paid, 0) > 0", [$cid, $exceptOrder]) as $o) {
+            $out['debt'] += (float) $o['owe'];
+            $due = strtotime((string) $o['order_date'] . ' +' . $days . ' day');
+            if ($days > 0 && $due < $today) {
+                $out['overdue'] += (float) $o['owe'];
+                $out['late_orders']++;
+                $out['late_days'] = max($out['late_days'], (int) round(($today - $due) / 86400));
+            }
+        }
+        return $out;
+    }
+
+    /** Kiểm tra đơn sắp lưu (đã tính total). Trả về lời nhắc hoặc null. */
+    public static function check(array $data, ?array $old): ?string
+    {
+        $cid = (int) ($data['customer_id'] ?? 0);
+        if ($cid <= 0 || ($data['status'] ?? '') === 'Đã huỷ') {
+            return null;
+        }
+        $owe = (float) ($data['total'] ?? 0) - (float) ($data['paid'] ?? 0);
+        $was = $old && ($old['status'] ?? '') !== 'Đã huỷ' && (int) ($old['customer_id'] ?? 0) === $cid ? (float) $old['total'] - (float) ($old['paid'] ?? 0) : 0.0;
+        if ($owe <= $was) { // không làm nợ tăng (thu tiền, đổi trạng thái...) => không chặn
+            return null;
+        }
+        $s = self::status($cid, (int) ($old['id'] ?? 0));
+        $why = [];
+        if ($s['limit'] > 0 && $s['debt'] + $owe > $s['limit']) {
+            $why[] = 'nợ sau đơn này ' . vnd($s['debt'] + $owe) . ' vượt hạn mức ' . vnd($s['limit']);
+        }
+        if (!$old && $s['overdue'] > 0) {
+            $why[] = 'đang nợ quá hạn ' . vnd($s['overdue']) . ' (' . $s['late_orders'] . ' đơn, trễ nhất ' . $s['late_days'] . ' ngày)';
+        }
+        if (!$why) {
+            return null;
+        }
+        $key = $cid . '|' . $owe . '|' . ($old['id'] ?? 'new');
+        if (($_SESSION['ka_credit_ok'] ?? '') !== $key) {
+            $_SESSION['ka_credit_ok'] = $key;
+            return 'Khách này ' . implode('; ', $why) . '. Nên thu bớt nợ trước. Nếu vẫn bán, bấm Lưu thêm lần nữa (quản lý sẽ được báo).';
+        }
+        unset($_SESSION['ka_credit_ok']);
+        $me = Perm::me()['username'] ?? '';
+        if (!Perm::isManager()) {
+            $name = (string) (Records::query('SELECT name FROM ka_customers WHERE id = ?', [$cid])[0]['name'] ?? '');
+            foreach (Records::query("SELECT username FROM users WHERE level IN ('admin', 'manager') AND active = 1") as $u) {
+                if ($u['username'] !== $me) {
+                    Notify::send($u['username'], 'wallet', (Users::names()[$me] ?? $me) . ' vẫn lên đơn ' . vnd($owe) . ' cho "' . $name . '": ' . implode('; ', $why) . '.', url('ql', ['e' => 'customers', 'id' => $cid]));
+                }
+            }
+        }
+        return null;
+    }
+}
