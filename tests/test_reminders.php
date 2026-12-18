@@ -15,7 +15,13 @@ $t->execute(['RM test trễ', $admin, date('Y-m-d 17:00:00', strtotime('-2 day',
 $t->execute(['RM test xong', $admin, date('Y-m-d 17:00:00', strtotime('-2 day', $now)), 'Hoàn thành']);
 $pdo->prepare("INSERT INTO ka_cskh_cases (code, title, kind, assignee, due_date, status, created_at, updated_at) VALUES ('RMT1', 'RM test phiếu', 'Khiếu nại', ?, ?, 'Đang xử lý', NOW(), NOW())")
     ->execute([$admin, date('Y-m-d', strtotime('-1 day', $now))]);
+$pdo->exec("DELETE FROM ka_approvals WHERE title LIKE 'RM test%'");
+$ap = $pdo->prepare("INSERT INTO ka_approvals (title, kind, approver, status, created_at, updated_at) VALUES (?, 'Khác', ?, ?, ?, NOW())");
+$ap->execute(['RM test đề xuất cũ', $admin, 'Chờ duyệt', date('Y-m-d H:i:s', $now - 2 * 86400)]);
+$ap->execute(['RM test đề xuất mới', $admin, 'Chờ duyệt', date('Y-m-d H:i:s', $now - 3600)]);
+$ap->execute(['RM test đã duyệt', $admin, 'Đã duyệt', date('Y-m-d H:i:s', $now - 2 * 86400)]);
 $d = Reminders::digest($now)[$admin] ?? null;
+$ok($d && $d['appr'] === ($base['appr'] ?? 0) + 1, 'approver reminded of approvals pending > 1 day only');
 $ok($d && $d['today'] === $base['today'] + 1 && $d['late'] === $base['late'] + 1 && $d['cs'] === $base['cs'] + 1, 'digest counts due today, overdue, overdue CSKH (skips done)');
 Settings::set('remind_sent', null);
 $ok(Reminders::cron(strtotime('today 13:00')) === [], 'nothing after 12h');
@@ -25,5 +31,6 @@ $ok((bool) array_filter($out, static fn ($m) => str_contains($m, 'phiếu khách
 $ok(Reminders::cron($now + 600) === [], 'once per day');
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'RM test%'");
+$pdo->exec("DELETE FROM ka_approvals WHERE title LIKE 'RM test%'");
 echo $fails ? "REMINDERS FAIL\n" : "REMINDERS OK\n";
 exit($fails ? 1 : 0);
