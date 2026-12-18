@@ -581,10 +581,11 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
-2. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
-3. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
-4. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
+1. Khung "Tuổi nợ phải thu" liệt kê khách / đại lý còn nợ theo nhóm ≤ 30, 31–60, 61–90, > 90 ngày (tính từ ngày đặt đơn, bỏ đơn huỷ), nợ lâu nhất lên đầu. Bấm "Nhắc thu" để mở sẵn công việc giao người phụ trách khách (hạn 2 ngày, ưu tiên Cao nếu nợ quá 30 ngày). Khách trả tiền thì cập nhật "Đã thanh toán" trên đơn.
+2. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
+3. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
+4. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
+5. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
 
 ### Hệ thống tự làm
 

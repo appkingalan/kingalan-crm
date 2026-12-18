@@ -1553,3 +1553,12 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .su-done li{padding:3px 0}
 .su-done .ico{color:#3ecf8e;vertical-align:-2px}
 @media (max-width:700px){.su-items{grid-template-columns:1fr}.su-items li{flex-wrap:wrap}.su-items .btn-ghost{margin-left:44px}}
+
+/* Tài chính: tuổi nợ phải thu */
+.aging td.warn { color: #f2c351; }
+.aging td.bad { color: var(--bad, #ff5c6c); }
+.aging tr.sum td { border-top: 1px solid rgba(255,255,255,.12); }
+.aging .btn-ghost { white-space: nowrap; }
+.aging .table { font-size: 13px; }
+.aging .table th, .aging .table td { padding-left: 8px; padding-right: 8px; }
+.aging .table th { white-space: nowrap; }

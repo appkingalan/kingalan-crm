@@ -342,6 +342,27 @@ final class Live
     }
 
     /**
+     * Tuổi nợ phải thu theo khách: đơn tay chưa thu đủ (trừ đơn huỷ), chia theo số ngày từ ngày đặt.
+     * @return list<array{id:int,name:string,owner:?string,phone:?string,debt:float,b30:float,b60:float,b90:float,b90p:float,orders:int,oldest:string}>
+     */
+    public static function debtAging(int $limit = 30): array
+    {
+        $rows = Records::query("SELECT c.id, c.name, c.owner, c.phone, COUNT(*) orders, MIN(o.order_date) oldest,
+                SUM(o.total - COALESCE(o.paid,0)) debt,
+                SUM(IF(DATEDIFF(CURDATE(), o.order_date) <= 30, o.total - COALESCE(o.paid,0), 0)) b30,
+                SUM(IF(DATEDIFF(CURDATE(), o.order_date) BETWEEN 31 AND 60, o.total - COALESCE(o.paid,0), 0)) b60,
+                SUM(IF(DATEDIFF(CURDATE(), o.order_date) BETWEEN 61 AND 90, o.total - COALESCE(o.paid,0), 0)) b90,
+                SUM(IF(DATEDIFF(CURDATE(), o.order_date) > 90, o.total - COALESCE(o.paid,0), 0)) b90p
+            FROM ka_orders o JOIN ka_customers c ON c.id = o.customer_id
+            WHERE o.status <> 'Đã huỷ' AND o.total - COALESCE(o.paid,0) > 0
+            GROUP BY c.id, c.name, c.owner, c.phone
+            ORDER BY b90p DESC, b90 DESC, b60 DESC, debt DESC LIMIT " . max(1, $limit));
+        return array_map(static fn ($r) => ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'owner' => $r['owner'], 'phone' => $r['phone'],
+            'debt' => (float) $r['debt'], 'b30' => (float) $r['b30'], 'b60' => (float) $r['b60'], 'b90' => (float) $r['b90'], 'b90p' => (float) $r['b90p'],
+            'orders' => (int) $r['orders'], 'oldest' => (string) $r['oldest']], $rows);
+    }
+
+    /**
      * Đề xuất nhập hàng: SKU đang bán có tồn ≤ mức tối thiểu. Số nên nhập = đủ bán 30 ngày (theo số bán 30 ngày trên sàn)
      * nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Tiền = số nhập × giá vốn.
      */

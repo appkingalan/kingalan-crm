@@ -363,6 +363,7 @@ return [
         'for' => 'CEO, CFO, Kế toán',
         'what' => 'Sổ thu chi, công nợ khách hàng, chỉ số tài chính, hạn mức duyệt chi của CFO và đối soát tiền sàn.',
         'steps' => [
+            'Khung "Tuổi nợ phải thu" liệt kê khách / đại lý còn nợ theo nhóm ≤ 30, 31–60, 61–90, > 90 ngày (tính từ ngày đặt đơn, bỏ đơn huỷ), nợ lâu nhất lên đầu. Bấm "Nhắc thu" để mở sẵn công việc giao người phụ trách khách (hạn 2 ngày, ưu tiên Cao nếu nợ quá 30 ngày). Khách trả tiền thì cập nhật "Đã thanh toán" trên đơn.',
             'Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.',
             'CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").',
             'Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.',

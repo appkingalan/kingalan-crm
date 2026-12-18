@@ -51,6 +51,22 @@
                     </ul>
                 </section>
             <?php endif; ?>
+            <?php $aging = Perm::can('kinh-doanh') || Perm::isManager() ? Live::debtAging() : []; if ($aging): $nm ??= Users::names();
+                $sum = ['debt' => 0, 'b30' => 0, 'b60' => 0, 'b90' => 0, 'b90p' => 0]; foreach ($aging as $a) { foreach ($sum as $k => $_) { $sum[$k] += $a[$k]; } } ?>
+                <section class="panel aging" id="tuoi-no">
+                    <?= ph('clock', 'Tuổi nợ phải thu', '<span class="pill ' . ($sum['b60'] + $sum['b90'] + $sum['b90p'] > 0 ? 'red' : 'green') . '">' . e(money_short($sum['b60'] + $sum['b90'] + $sum['b90p'])) . ' nợ quá 30 ngày</span>', 'Đơn tay chưa thu đủ, tính từ ngày đặt. Nợ lâu nhất lên đầu, bấm Nhắc thu để giao việc cho người phụ trách.') ?>
+                    <div class="table-wrap"><table class="table"><thead><tr><th>Khách hàng / đại lý</th><th>Phụ trách</th><th class="num">≤ 30 ngày</th><th class="num">31–60</th><th class="num">61–90</th><th class="num">&gt; 90 ngày</th><th class="num">Tổng nợ</th><th></th></tr></thead><tbody>
+                    <?php foreach ($aging as $a): $days = (int) floor((time() - strtotime($a['oldest'])) / 86400); ?>
+                        <tr><td><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $a['id']])) ?>"><b><?= e($a['name']) ?></b></a><br><small class="muted"><?= num($a['orders']) ?> đơn · đơn cũ nhất <?= num($days) ?> ngày<?= $a['phone'] ? ' · ' . e($a['phone']) : '' ?></small></td>
+                            <td><?= e($nm[$a['owner']] ?? '—') ?></td>
+                            <?php foreach (['b30' => '', 'b60' => 'warn', 'b90' => 'bad', 'b90p' => 'bad'] as $k => $tone): ?><td class="num <?= $a[$k] > 0 ? $tone : 'muted' ?>"><?= $a[$k] > 0 ? e(money_short($a[$k])) : '—' ?></td><?php endforeach; ?>
+                            <td class="num"><b><?= e(money_short($a['debt'])) ?></b></td>
+                            <td><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Thu công nợ ' . $a['name'] . ': ' . vnd($a['debt']), 'priority' => $a['b60'] + $a['b90'] + $a['b90p'] > 0 ? 'Cao' : 'Bình thường', 'deadline' => date('Y-m-d\TH:i', strtotime('+2 day 17:00')), 'description' => 'Khách còn nợ ' . vnd($a['debt']) . ' trên ' . $a['orders'] . ' đơn, đơn cũ nhất từ ' . date('d/m/Y', strtotime($a['oldest'])) . '. Liên hệ thu tiền, cập nhật "Đã thanh toán" trên đơn khi khách trả.', 'back' => url('tai-chinh') . '#tuoi-no'] + ($a['owner'] ? ['assignee' => (string) $a['owner']] : []))) ?>">Nhắc thu</a></td></tr>
+                    <?php endforeach; ?>
+                    <tr class="sum"><td><b>Tổng</b></td><td></td><?php foreach (['b30', 'b60', 'b90', 'b90p'] as $k): ?><td class="num"><b><?= e(money_short($sum[$k])) ?></b></td><?php endforeach; ?><td class="num"><b><?= e(money_short($sum['debt'])) ?></b></td><td></td></tr>
+                    </tbody></table></div>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'file') ?>
             <div class="row c2">
                 <?= list_panel($info['side'], 'clock', 'clock') ?>
