@@ -37,7 +37,7 @@ final class Perm
     public const PAGES = [
         'tong-quan' => 'bao-cao', 'bao-cao' => 'bao-cao', 'thu-ky-ceo' => 'bao-cao',
         'kinh-doanh' => 'kinh-doanh', 'cskh' => 'kinh-doanh', 'tin-nhan-kh' => ['kinh-doanh', 'tmdt'], 'studio-live' => ['tmdt', 'kinh-doanh'], 'phong-live' => ['tmdt', 'kinh-doanh'],
-        'thuong-hieu' => 'kho', 'kho' => 'kho',
+        'thuong-hieu' => 'kho', 'kho' => 'kho', 'kiem-ke' => 'kho',
         'marketing' => 'marketing', 'kol-koc' => 'marketing', 'noi-dung' => 'marketing',
         'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'tiktok-doi-chieu' => 'tmdt', 'shopee-ads' => 'tmdt', 'shopee-check' => 'tmdt', 'sp-shopee' => 'kho', 'sp-tiktok' => 'kho', 'gia-von-quy-cach' => 'kho', 'ka-ket-noi' => 'tmdt',
         'tai-chinh' => 'tai-chinh',

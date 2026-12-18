@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-hang-loat', 'don-thu-tien', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -250,6 +250,21 @@ switch ($page) {
             $err === null ? $okN++ : $errs[$err] = true;
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
+        redirect($back);
+
+    case 'kiem-ke-luu': // ghi kết quả kiểm kê => phiếu điều chỉnh cho phần chênh lệch
+        $wh = (int) ($_POST['kho'] ?? 0);
+        $back = url('kiem-ke', array_filter(['kho' => $wh ?: null]));
+        $sdef = Records::def('stock_moves');
+        if ($method !== 'POST' || !Perm::can('kho') || !Perm::can($sdef['module'])) {
+            deny($shared, 'Bạn không có quyền kho.');
+        }
+        if (!Perm::isManager() && !($wh && Records::query('SELECT 1 FROM ka_warehouses WHERE id = ? AND manager = ?', [$wh, Perm::me()['username']]))) {
+            deny($shared, 'Chỉ quản lý hoặc thủ kho của kho này ghi kiểm kê được.');
+        }
+        $res = StockCount::apply((array) ($_POST['dem'] ?? []), $wh ?: null, trim((string) ($_POST['ghi_chu'] ?? '')));
+        flash('rec', ($res['errors'] ? 'warn|' : 'ok|') . ($res['lines'] ? 'Đã tạo ' . $res['lines'] . ' phiếu điều chỉnh: tăng ' . StockCount::n($res['up']) . ', giảm ' . StockCount::n($res['down'])
+            . (Perm::isManager() && $res['value'] != 0 ? ', giá trị chênh ' . vnd($res['value']) : '') . '.' : 'Số đếm khớp hệ thống, không cần điều chỉnh.') . ($res['errors'] ? ' Lỗi: ' . implode('; ', array_slice($res['errors'], 0, 5)) : ''));
         redirect($back);
 
     case 'don-thu-tien': // ghi nhận khách trả tiền cho 1 đơn => cộng "Đã thanh toán" + tự tạo phiếu thu
