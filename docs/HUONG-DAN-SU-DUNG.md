@@ -341,9 +341,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Khung "Cơ hội cần chăm" liệt kê cơ hội đang mở đã quá ngày dự kiến chốt hoặc 14 ngày chưa cập nhật (nhân viên chỉ thấy cơ hội của mình). Sáng thứ Hai người phụ trách nhận 1 thông báo tổng hợp; mở cơ hội để cập nhật giai đoạn hoặc dời ngày dự kiến chốt.
 2. Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ.
-3. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
-4. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
-5. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+3. Mở 1 khách hàng: khung "Chăm sóc khách 360°" cho biết số đơn, giá trị trung bình, lần mua gần nhất, chu kỳ mua và nhận định (đều đặn / đến hạn / trễ mua lại). Có nút Gọi, Zalo, Giao việc gọi khách (điền sẵn), tạo Phiếu CSKH, tạo Cơ hội; kèm cơ hội đang mở, phiếu CSKH (khớp cả theo số điện thoại) và hội thoại khách có nhắn số này.
+4. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
+5. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
+6. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 

@@ -34,6 +34,7 @@ require APP_PATH . '/Birthdays.php';
 require APP_PATH . '/Deals.php';
 require APP_PATH . '/Reminders.php';
 require APP_PATH . '/Search.php';
+require APP_PATH . '/CustomerView.php';
 require APP_PATH . '/Zalo.php';
 require APP_PATH . '/CsZalo.php';
 require APP_PATH . '/MediaTeam.php';

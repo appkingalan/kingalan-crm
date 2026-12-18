@@ -225,3 +225,12 @@
 .db-ib { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-soft); color: var(--gold-2); background: rgba(255, 255, 255, .03); }
 .db-ib:hover { border-color: var(--gold); }
 .pf-score { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(231, 182, 74, .06); text-decoration: none; color: inherit; }
+
+/* Hồ sơ khách 360° */
+.c360-kpi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+.c360-kpi div { background: rgba(255, 255, 255, .04); border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; }
+.c360-kpi small { display: block; color: var(--muted); font-size: 11px; }
+.c360-kpi b { font-size: 15px; }
+.c360-note { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.c360-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.c360-h { margin: 12px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
