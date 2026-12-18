@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -117,6 +117,37 @@ switch ($page) {
         echo view('records/print-order', ['o' => $o, 'c' => $o['customer_id'] ? Records::find('customers', (int) $o['customer_id']) : null,
             'co' => OrderPrint::company(), 'mau' => in_array($_GET['mau'] ?? '', ['giao-hang', 'bao-gia'], true) ? (string) $_GET['mau'] : 'hoa-don', 'admin' => Perm::isAdmin()]);
         exit;
+
+    case 'so-quy': // sổ quỹ theo tài khoản (Tiền mặt / Ngân hàng / Ví sàn), in / PDF
+        if (!Perm::can('tai-chinh')) {
+            deny($shared, 'Sổ quỹ chỉ dành cho bộ phận Tài chính.');
+        }
+        $qTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
+        $qFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['tu'] ?? '')) ? (string) $_GET['tu'] : date('Y-m-01', strtotime($qTo));
+        if ($qFrom > $qTo) {
+            [$qFrom, $qTo] = [$qTo, $qFrom];
+        }
+        $qAcc = in_array($_GET['tk'] ?? '', CashBook::ACCOUNTS, true) ? (string) $_GET['tk'] : '';
+        Records::log('xem', 'transactions', 0, 'Xem sổ quỹ ' . ($qAcc ?: 'tất cả tài khoản') . ' ' . date('d/m/Y', strtotime($qFrom)) . ' – ' . date('d/m/Y', strtotime($qTo)));
+        echo view('records/cashbook', ['co' => OrderPrint::company(), 'acc' => $qAcc, 'from' => $qFrom, 'to' => $qTo, 'book' => CashBook::book($qAcc, $qFrom, $qTo),
+            'openings' => CashBook::openings(), 'canSet' => CashBook::canSet()]);
+        exit;
+
+    case 'so-quy-dau': // khai số dư đầu 1 tài khoản quỹ
+        if ($method !== 'POST' || !CashBook::canSet()) {
+            deny($shared, 'Chỉ CEO / quản lý tài chính khai được số dư đầu.');
+        }
+        $qAcc = (string) ($_POST['tk'] ?? '');
+        $qDate = (string) ($_POST['ngay'] ?? '');
+        $qAmt = (float) Records::parse(['type' => 'money'], $_POST['so_du'] ?? '');
+        $old = CashBook::openings()[$qAcc] ?? null;
+        if (!CashBook::setOpening($qAcc, $qDate, $qAmt)) {
+            flash('rec', 'err|Chọn tài khoản và ngày hợp lệ.');
+        } else {
+            Records::log('sua', 'settings', 0, 'Số dư đầu ' . $qAcc . ': ' . ($old ? vnd($old['amount']) . ' ngày ' . date('d/m/Y', strtotime($old['date'])) . ' → ' : '') . vnd($qAmt) . ' ngày ' . date('d/m/Y', strtotime($qDate)));
+            flash('rec', 'ok|Đã khai số dư đầu ' . $qAcc . ': ' . vnd($qAmt) . ' ngày ' . date('d/m/Y', strtotime($qDate)) . '.');
+        }
+        redirect(url('tai-chinh') . '#so-du-quy');
 
     case 'gia-cu': // giá lần trước theo sản phẩm của 1 khách (đơn bán) hoặc 1 NCC (đơn mua), JSON cho ô dòng sản phẩm
         $gNcc = ($_GET['loai'] ?? '') === 'ncc';

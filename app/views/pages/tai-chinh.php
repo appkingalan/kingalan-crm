@@ -51,6 +51,36 @@
                     </ul>
                 </section>
             <?php endif; ?>
+            <?php $cash = isset($info['payments']) ? CashBook::balances() : []; if ($cash): $cOps = CashBook::openings(); ?>
+                <section class="panel" id="so-du-quy">
+                    <?= ph('wallet', 'Số dư quỹ', '<a class="more" href="' . e(url('so-quy')) . '">' . icon('file', 'ico xs') . ' Sổ quỹ / in</a>', 'Tồn từng tài khoản = số dư đầu khai báo + phiếu thu − phiếu chi đã ghi sổ. Đối chiếu với tiền mặt thực tế và sao kê ngân hàng.') ?>
+                    <?php if (!isset($info['payments'])) { $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; } ?>
+                    <div class="cash-accs">
+                        <?php foreach ($cash as $c): ?>
+                            <a class="cash-acc<?= $c['balance'] < 0 ? ' neg' : '' ?>" href="<?= e(url('so-quy', ['tk' => $c['acc']])) ?>">
+                                <small class="muted"><?= e($c['acc']) ?></small>
+                                <strong><?= e(vnd($c['balance'])) ?></strong>
+                                <small>Tháng này: <span class="ok">+<?= e(money_short($c['thu'])) ?></span> · <span class="bad">−<?= e(money_short($c['chi'])) ?></span></small>
+                                <small class="muted"><?= $c['set'] ? 'Số dư đầu ' . e(money_short($cOps[$c['acc']]['amount'])) . ' ngày ' . e(date('d/m/Y', strtotime($cOps[$c['acc']]['date']))) : 'Chưa khai số dư đầu' ?></small>
+                                <?php if ($c['balance'] < 0): ?><small class="bad">Âm quỹ: thiếu phiếu thu hoặc chưa khai số dư đầu</small><?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if (CashBook::canSet()): ?>
+                        <details class="cash-open"<?= count($cOps) < count(CashBook::ACCOUNTS) ? ' open' : '' ?>>
+                            <summary>Khai số dư đầu tài khoản</summary>
+                            <form method="post" action="<?= e(url('so-quy-dau')) ?>" class="form cfo-limit-form">
+                                <?= csrf_field() ?>
+                                <label><span>Tài khoản</span><select name="tk"><?php foreach (CashBook::ACCOUNTS as $a): ?><option><?= e($a) ?></option><?php endforeach; ?></select></label>
+                                <label><span>Ngày chốt</span><input type="date" name="ngay" value="<?= e(date('Y-m-01')) ?>" required></label>
+                                <label><span>Số dư đầu ngày đó</span><input name="so_du" placeholder="VD: 15.000.000" data-num required></label>
+                                <button class="btn-gold"><?= icon('check', 'ico sm') ?> Lưu</button>
+                            </form>
+                            <small class="muted">Đếm tiền mặt / xem số dư ngân hàng đầu ngày chốt rồi nhập. Phiếu trước ngày chốt không cộng thêm vào tồn quỹ.</small>
+                        </details>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php $aging = Perm::can('kinh-doanh') || Perm::isManager() ? Live::debtAging() : []; if ($aging): $nm ??= Users::names();
                 $sum = ['debt' => 0, 'b30' => 0, 'b60' => 0, 'b90' => 0, 'b90p' => 0]; foreach ($aging as $a) { foreach ($sum as $k => $_) { $sum[$k] += $a[$k]; } } ?>
                 <section class="panel aging" id="tuoi-no">
