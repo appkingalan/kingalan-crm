@@ -180,6 +180,7 @@ return [
         'for' => 'Mọi người dùng (nhân viên thấy việc của mình và việc chung)',
         'what' => 'Tạo dự án, giao việc có hạn chót, theo dõi tiến độ, lên lịch họp.',
         'steps' => [
+            'Việc lặp lại (báo cáo ngày, kiểm kho tuần, chốt công nợ tháng...): khi tạo việc chọn "Lặp lại" Hằng ngày / Ngày làm việc (T2–T6) / Hằng tuần / Hằng tháng. Bấm Hoàn thành là CRM tự tạo việc kỳ sau cho cùng người, hạn dời đúng chu kỳ (bỏ qua thứ 7, CN nếu chọn ngày làm việc), người được giao nhận thông báo.',
             'Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách. Dự án ra mắt / bán một sản phẩm: chọn "Sản phẩm của dự án", giá combo, đối tác / KOL.',
             'Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.',
             'Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.',

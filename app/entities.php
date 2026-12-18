@@ -73,6 +73,7 @@ return [
             'phase' => $f('Giai đoạn trong dự án', 'text', ['hint' => 'VD: 1. Chuẩn bị. Trang dự án nhóm việc theo giai đoạn']),
             'deadline' => $f('Hạn hoàn thành', 'datetime'),
             'priority' => $f('Mức ưu tiên', 'select', ['options' => $priority, 'default' => 'Bình thường']),
+            'repeat' => $f('Lặp lại', 'select', ['options' => ['Không lặp', 'Hằng ngày', 'Ngày làm việc (T2–T6)', 'Hằng tuần', 'Hằng tháng'], 'default' => 'Không lặp', 'hint' => 'Bấm Hoàn thành thì CRM tự tạo việc kỳ sau cho cùng người, hạn dời theo chu kỳ']),
             'status' => $f('Trạng thái', 'select', ['options' => $taskStatus, 'default' => 'Cần làm']),
             'progress' => $f('Tiến độ', 'percent', ['default' => 0]),
             'description' => $f('Mô tả, kết quả cần đạt', 'textarea'),
