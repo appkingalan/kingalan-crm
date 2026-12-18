@@ -32,6 +32,7 @@ require APP_PATH . '/Scorecard.php';
 require APP_PATH . '/Setup.php';
 require APP_PATH . '/Birthdays.php';
 require APP_PATH . '/Deals.php';
+require APP_PATH . '/Reminders.php';
 require APP_PATH . '/MediaTeam.php';
 require APP_PATH . '/TikTokLive.php';
 require APP_PATH . '/Knowledge.php';

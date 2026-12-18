@@ -1,0 +1,29 @@
+<?php
+// Nhắc việc buổi sáng: gộp việc đến hạn / quá hạn / phiếu CSKH quá hạn theo người, mỗi ngày 1 lần.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$pdo = Records::pdo();
+$admin = Records::query("SELECT username FROM users WHERE level = 'admin' AND active = 1 ORDER BY id LIMIT 1")[0]['username'];
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'RM test%'");
+$pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'RM test%'");
+$now = strtotime('today 09:00');
+$base = Reminders::digest($now)[$admin] ?? ['today' => 0, 'late' => 0, 'cs' => 0];
+$t = $pdo->prepare('INSERT INTO ka_tasks (title, assignee, deadline, status, progress, created_at, updated_at) VALUES (?, ?, ?, ?, 0, NOW(), NOW())');
+$t->execute(['RM test hôm nay', $admin, date('Y-m-d 17:00:00', $now), 'Cần làm']);
+$t->execute(['RM test trễ', $admin, date('Y-m-d 17:00:00', strtotime('-2 day', $now)), 'Đang làm']);
+$t->execute(['RM test xong', $admin, date('Y-m-d 17:00:00', strtotime('-2 day', $now)), 'Hoàn thành']);
+$pdo->prepare("INSERT INTO ka_cskh_cases (code, title, kind, assignee, due_date, status, created_at, updated_at) VALUES ('RMT1', 'RM test phiếu', 'Khiếu nại', ?, ?, 'Đang xử lý', NOW(), NOW())")
+    ->execute([$admin, date('Y-m-d', strtotime('-1 day', $now))]);
+$d = Reminders::digest($now)[$admin] ?? null;
+$ok($d && $d['today'] === $base['today'] + 1 && $d['late'] === $base['late'] + 1 && $d['cs'] === $base['cs'] + 1, 'digest counts due today, overdue, overdue CSKH (skips done)');
+Settings::set('remind_sent', null);
+$ok(Reminders::cron(strtotime('today 13:00')) === [], 'nothing after 12h');
+$out = Reminders::cron($now);
+$ok((bool) array_filter($out, static fn ($m) => str_starts_with($m, $admin . ': Chào buổi sáng!')), 'user gets one morning digest');
+$ok((bool) array_filter($out, static fn ($m) => str_contains($m, 'phiếu khách hàng đang quá hạn')), 'admins get company CSKH overdue count');
+$ok(Reminders::cron($now + 600) === [], 'once per day');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'RM test%'");
+$pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'RM test%'");
+echo $fails ? "REMINDERS FAIL\n" : "REMINDERS OK\n";
+exit($fails ? 1 : 0);

@@ -18,6 +18,7 @@ return [
             'Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.',
             'Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).',
             'Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).',
+            'Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn và phiếu CSKH quá hạn của mình; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.',
         ],
         'auto' => ['Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).'],
         'note' => [
