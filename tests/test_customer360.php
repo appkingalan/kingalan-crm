@@ -1,0 +1,28 @@
+<?php
+// Hồ sơ khách 360°: chu kỳ mua, dự kiến mua lại, phiếu CSKH khớp theo SĐT.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$now = strtotime('2026-12-18 10:00');
+$ok(CustomerView::phone('+84 905.777 888') === '0905777888' && CustomerView::phone('12') === '', 'phone normalize');
+$ok(CustomerView::rhythm([], 0, $now)['state'] === 'none', 'no orders');
+$r = CustomerView::rhythm(['2026-12-10'], 500000, $now);
+$ok($r['state'] === 'one' && $r['since'] === 8, 'one order: days since');
+$r = CustomerView::rhythm(['2026-10-01', '2026-10-31', '2026-11-30'], 3000000, $now);
+$ok($r['cycle'] === 30 && $r['next'] === '2026-12-30' && $r['state'] === 'ok' && $r['avg'] == 1000000, 'regular 30-day cycle, next 30/12');
+$r = CustomerView::rhythm(['2026-09-01', '2026-09-21', '2026-10-11'], 1, $now);
+$ok($r['cycle'] === 20 && $r['state'] === 'late' && str_contains($r['note'], 'trễ'), 'late re-purchase flagged');
+$r = CustomerView::rhythm(['2026-10-19', '2026-11-18'], 1, $now);
+$ok($r['state'] === 'due', 'due this week');
+$pdo = Records::pdo();
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
+$pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
+$pdo->prepare("INSERT INTO ka_customers (name, kind, phone, status) VALUES ('C360 Test', 'Khách lẻ', '0912 345 678', 'Đang hoạt động')")->execute();
+$cid = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO ka_cskh_cases (code, title, kind, phone, status) VALUES ('CS-T1', 'C360 hỏi giao hàng', 'Giao hàng', '84912345678', 'Mới'), ('CS-T2', 'C360 khác', 'Khác', '0999999999', 'Mới')")->execute();
+$d = CustomerView::data(['id' => $cid, 'phone' => '0912 345 678', 'name' => 'C360 Test']);
+$ok(count($d['cases']) === 1 && $d['openCases'] === 1 && $d['cases'][0]['code'] === 'CS-T1', 'CSKH case matched by phone (84 form), other phone ignored');
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
+$pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
+echo $fails ? "C360 FAIL\n" : "C360 OK\n";
+exit($fails ? 1 : 0);

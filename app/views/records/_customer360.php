@@ -1,0 +1,53 @@
+<?php
+/** Hồ sơ khách 360° (khung bên phải khi mở 1 khách hàng). @var array $row */
+try { $cv = CustomerView::data($row); } catch (Throwable) { return; }
+$r = $cv['rhythm'];
+$tone = ['late' => 'bad', 'due' => 'warn', 'one' => 'info', 'ok' => 'ok', 'none' => 'info'][$r['state']];
+$back = $_SERVER['REQUEST_URI'] ?? '';
+$pf = ['customer_name' => $row['name'], 'phone' => $row['phone'] ?? '', 'customer_id' => $row['id']];
+$platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Facebook', 'zalo' => 'Zalo OA'];
+?>
+<section class="panel c360">
+    <?= ph('target', 'Chăm sóc khách 360°') ?>
+    <div class="c360-kpi">
+        <div><small>Số đơn</small><b><?= num($r['orders']) ?></b></div>
+        <div><small>TB / đơn</small><b><?= $r['orders'] ? e(vnd($r['avg'])) : '—' ?></b></div>
+        <div><small>Mua gần nhất</small><b><?= $r['last'] ? e(date('d/m/Y', strtotime($r['last']))) : '—' ?></b></div>
+        <div><small>Chu kỳ mua</small><b><?= $r['cycle'] ? $r['cycle'] . ' ngày' : '—' ?></b></div>
+    </div>
+    <p class="c360-note"><?= cell_html($tone . '|' . ['late' => 'Trễ mua lại', 'due' => 'Đến hạn mua lại', 'one' => 'Mới mua 1 lần', 'ok' => 'Đều đặn', 'none' => 'Chưa mua'][$r['state']]) ?> <?= e($r['note']) ?></p>
+    <div class="c360-btns">
+        <?php if ($cv['phone'] !== ''): ?>
+            <a class="btn-ghost sm" href="tel:<?= e($cv['phone']) ?>"><?= icon('phone', 'ico xs') ?> Gọi</a>
+            <a class="btn-ghost sm" href="https://zalo.me/<?= e($cv['phone']) ?>" target="_blank" rel="noopener noreferrer"><?= icon('chat', 'ico xs') ?> Zalo</a>
+        <?php endif; ?>
+        <?php if (in_array($r['state'], ['late', 'due', 'one'], true) && Perm::can('cong-viec')): ?>
+            <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Gọi chăm sóc ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' - mời mua lại', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => $r['state'] === 'late' ? 'Cao' : 'Bình thường', 'back' => $back])) ?>"><?= icon('tasks', 'ico xs') ?> Giao việc gọi khách</a>
+        <?php endif; ?>
+        <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'cskh_cases', 'new' => 1, 'back' => $back] + array_filter($pf))) ?>"><?= icon('plus', 'ico xs') ?> Phiếu CSKH</a>
+        <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'deals', 'new' => 1, 'customer_id' => $row['id'], 'back' => $back])) ?>"><?= icon('plus', 'ico xs') ?> Cơ hội</a>
+    </div>
+    <?php if ($cv['deals']): ?>
+        <h4 class="c360-h">Cơ hội đang mở</h4>
+        <ul class="list">
+            <?php foreach ($cv['deals'] as $d): ?>
+                <li><?= icon('target') ?><a class="t" href="<?= e(url('ql', ['e' => 'deals', 'id' => $d['id']])) ?>"><?= e($d['name']) ?><br><small class="muted"><?= e(vnd((float) $d['value'])) ?></small></a><?= cell_html((Records::tone((string) $d['stage']) ?? 'info') . '|' . $d['stage']) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <h4 class="c360-h">Phiếu CSKH<?= $cv['openCases'] ? ' · <span class="gold">' . $cv['openCases'] . ' đang mở</span>' : '' ?></h4>
+    <ul class="list">
+        <?php foreach ($cv['cases'] as $cs): ?>
+            <li><?= icon('headset') ?><a class="t" href="<?= e(url('ql', ['e' => 'cskh_cases', 'id' => $cs['id']])) ?>"><?= e($cs['title']) ?><br><small class="muted"><?= e($cs['code']) ?> · <?= e(date('d/m/Y', strtotime($cs['created_at']))) ?></small></a><?= cell_html((Records::tone((string) $cs['status']) ?? 'info') . '|' . $cs['status']) ?></li>
+        <?php endforeach; ?>
+        <?php if (!$cv['cases']): ?><li class="muted">Chưa có phiếu CSKH nào.</li><?php endif; ?>
+    </ul>
+    <?php if ($cv['convs']): ?>
+        <h4 class="c360-h">Hội thoại có số của khách</h4>
+        <ul class="list">
+            <?php foreach ($cv['convs'] as $c): ?>
+                <li><?= icon('chat') ?><a class="t" href="<?= e(url('tin-nhan-kh', ['tab' => $c['platform'], 'a' => $c['account'], 'c' => $c['id']])) ?>"><?= e($c['buyer_name'] ?: 'Khách') ?><br><small class="muted"><?= e($platforms[$c['platform']] ?? $c['platform']) ?><?= $c['last_time'] ? ' · ' . e(date('d/m H:i', (int) $c['last_time'])) : '' ?></small></a></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>

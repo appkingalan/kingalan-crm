@@ -197,6 +197,7 @@ $products = null;
                             <?php if (!$corders): ?><li class="muted">Chưa có đơn hàng.</li><?php endif; ?>
                         </ul>
                     </section>
+                    <?= view('records/_customer360', ['row' => $row]) ?>
                 <?php endif; ?>
                 <?php if ($def['key'] === 'employees' && Perm::isAdmin()): ?>
                     <section class="panel">
