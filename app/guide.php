@@ -225,6 +225,7 @@ return [
             'Khách khiếu nại / đổi trả: bấm "Tạo phiếu CSKH" ngay trong hội thoại, CRM điền sẵn kênh, tên khách, mã đơn.',
             'Facebook: quản lý bấm "Kết nối Facebook", đăng nhập tài khoản quản trị fanpage và tích chọn các trang của công ty.',
             'Zalo OA (làm 1 lần): vào developers.zalo.me tạo ứng dụng, liên kết với Zalo OA của công ty; ở mục Đăng nhập > Official Account khai Callback URL https://app.kingalan.com.vn/zalo-callback.php; ở mục Webhook khai https://app.kingalan.com.vn/zalo-webhook.php và bật sự kiện người dùng gửi tin / OA gửi tin. Ghi ZALO_APP_ID, ZALO_APP_SECRET (và ZALO_OA_SECRET để kiểm chữ ký webhook) vào .env trên máy chủ. Sau đó quản lý mở tab Zalo OA bấm "Kết nối Zalo OA" và đăng nhập bằng tài khoản quản trị OA.',
+            'Bấm "Tốc độ trả lời khách 7 ngày" (đầu trang) để xem thời gian trả lời trung vị, trung bình và % khách được trả lời trong 15 phút theo từng kênh và từng nhân viên; số khách đang chờ quá 1 giờ hiện ngay trên dòng tiêu đề.',
             'Gửi ZNS (tab Zalo OA, chỉ quản lý): mở "Gửi tin ZNS", tải danh sách mẫu đã được Zalo duyệt, chọn mẫu, nhập số điện thoại và tham số rồi Gửi. Mỗi tin ZNS tính phí theo bảng giá Zalo.',
         ],
         'auto' => [
