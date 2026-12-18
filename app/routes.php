@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tim', 'tim-api', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -99,6 +99,14 @@ switch ($page) {
     // ------------------------------------------------------------ Danh mục dữ liệu
     case 'du-lieu':
         render_page($shared, 'Dữ liệu các phân hệ', '', view('records/hub', $shared));
+
+    // ------------------------------------------------------------ Tìm nhanh toàn CRM (Ctrl+K)
+    case 'tim-api':
+        json_out(['q' => (string) ($_GET['q'] ?? ''), 'groups' => Search::run((string) ($_GET['q'] ?? ''), 4)]);
+
+    case 'tim':
+        $sq = trim((string) ($_GET['q'] ?? ''));
+        render_page($shared, 'Tìm nhanh', '', view('partials/search-page', ['q' => $sq, 'groups' => Search::run($sq, 10)]));
 
     case 'nhat-ky':
         if (!Perm::isManager()) {
