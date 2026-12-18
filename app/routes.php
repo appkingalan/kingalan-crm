@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -218,16 +218,24 @@ switch ($page) {
             $mineCol = $def['own'][0] ?? 'created_by';
             $filters[$mineCol] = $user['username'];
         }
-        $per = 50;
-        $pg = max(1, (int) ($_GET['trang'] ?? 1));
+        $board = ($_GET['xem'] ?? '') === 'the' && Board::conf($e);
+        $per = $board ? Board::LIMIT : 50;
+        $pg = $board ? 1 : max(1, (int) ($_GET['trang'] ?? 1));
         $extra = [];
         if ($e === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1') {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
         $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra);
-        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec')]);
+        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
         render_page($shared, $def['title'], $active, $content);
+
+    case 'ql-keo': // kéo thẻ sang giai đoạn / trạng thái khác (dạng thẻ)
+        if (!$def || $method !== 'POST') {
+            json_out(['ok' => false, 'error' => 'Sai yêu cầu.']);
+        }
+        $err = Board::move($e, $id, (string) ($_POST['to'] ?? ''));
+        json_out(['ok' => $err === null, 'error' => $err]);
 
     case 'ql-hang-loat': // đổi trạng thái / người phụ trách... cho nhiều bản ghi cùng lúc (quản lý)
         $back = safe_back($_POST['back'] ?? null, url('ql', ['e' => $e]));

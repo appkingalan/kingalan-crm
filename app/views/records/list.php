@@ -1,8 +1,9 @@
 <?php
-/** @var array $def @var array $res @var array $filters @var int $pg @var int $per @var ?string $flash */
+/** @var array $def @var array $res @var array $filters @var int $pg @var int $per @var ?string $flash @var bool $board */
+$board = !empty($board);
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -77,7 +78,11 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         <?php endforeach; ?>
         <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
         <label class="rec-check"><input type="checkbox" name="mine" value="1" <?= ($_GET['mine'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Của tôi</label>
+        <?php if ($board): ?><input type="hidden" name="xem" value="the"><?php endif; ?>
         <button class="btn-ghost sm" type="submit">Lọc</button>
+        <?php if (Board::conf($def['key'])): $tq = $query; unset($tq['xem']); ?>
+            <span class="view-tog"><a class="<?= $board ? '' : 'on' ?>" href="<?= e(url('ql', $tq)) ?>"><?= icon('layers', 'ico xs') ?> Bảng</a><a class="<?= $board ? 'on' : '' ?>" href="<?= e(url('ql', $tq + ['xem' => 'the'])) ?>"><?= icon('apps', 'ico xs') ?> Dạng thẻ</a></span>
+        <?php endif; ?>
         <?php if (count($query) > 1): ?><a class="more" href="<?= e(url('ql', ['e' => $def['key']])) ?>">Xoá lọc</a><?php endif; ?>
     </form>
 
@@ -99,6 +104,26 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         </section>
     <?php endif; ?>
 
+    <?php if ($board): $bc = Board::conf($def['key']); $cols3 = Board::columns($def, $res['rows']); ?>
+        <?php if ($res['total'] > count($res['rows'])): ?><p class="muted" style="margin:0">Đang hiện <?= count($res['rows']) ?>/<?= num($res['total']) ?> <?= e($def['one']) ?> đầu tiên, lọc thêm để xem phần còn lại.</p><?php endif; ?>
+        <div class="kb" data-kb="<?= e($def['key']) ?>" data-kb-url="<?= e(url('ql-keo')) ?>" data-csrf="<?= e(csrf_token()) ?>">
+            <?php foreach ($cols3 as $name => $col): ?>
+                <section class="kb-col" data-kb-col="<?= e($name) ?>">
+                    <header><b><?= e($name) ?></b> <span class="pill"><?= count($col['rows']) ?></span><?php if ($bc['sum']): ?><small data-kb-sum><?= $col['sum'] > 0 ? e(money_short($col['sum'])) : '' ?></small><?php endif; ?></header>
+                    <div class="kb-list">
+                        <?php foreach ($col['rows'] as $r): ?>
+                            <a class="kb-card" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
+                                <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b>
+                                <?php if ($bc['sum'] && (float) ($r[$bc['sum']] ?? 0) > 0): ?><span class="kb-val"><?= e(vnd((float) $r[$bc['sum']])) ?></span><?php endif; ?>
+                                <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', $bits)); ?></small>
+                            </a>
+                        <?php endforeach; ?>
+                        <?php if (!$col['rows']): ?><p class="kb-empty">Kéo thẻ vào đây</p><?php endif; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
     <section class="panel">
         <?php if (!$res['rows']): ?>
             <div class="rec-empty">
@@ -159,4 +184,5 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             <?php endif; ?>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 </div>

@@ -191,3 +191,44 @@
   });
   ta.addEventListener('blur', () => setTimeout(close, 150));
 })();
+
+// Dạng thẻ (kanban): kéo thẻ sang cột khác => đổi giai đoạn / trạng thái ngay, lỗi thì trả thẻ về chỗ cũ
+(() => {
+  const kb = document.querySelector('[data-kb]');
+  if (!kb) return;
+  let drag = null, from = null;
+  const short = v => v >= 1e9 ? (Math.round(v / 1e8) / 10).toLocaleString('vi-VN') + ' tỷ' : v >= 1e6 ? Math.round(v / 1e6).toLocaleString('vi-VN') + ' tr' : v > 0 ? Math.round(v).toLocaleString('vi-VN') + ' đ' : '';
+  const count = col => {
+    const cards = col.querySelectorAll('.kb-card');
+    const p = col.querySelector('header .pill'); if (p) p.textContent = cards.length;
+    const s = col.querySelector('[data-kb-sum]'); if (s) s.textContent = short([...cards].reduce((a, c) => a + (+c.dataset.kbVal || 0), 0));
+    const em = col.querySelector('.kb-empty'); if (em) em.hidden = cards.length > 0;
+  };
+  kb.addEventListener('dragstart', ev => {
+    const c = ev.target.closest('.kb-card'); if (!c) return;
+    drag = c; from = c.parentElement; c.classList.add('drag');
+    ev.dataTransfer.effectAllowed = 'move';
+    ev.dataTransfer.setData('text/plain', c.dataset.kbId);
+  });
+  kb.addEventListener('dragend', () => { if (drag) drag.classList.remove('drag'); kb.querySelectorAll('.kb-col.over').forEach(c => c.classList.remove('over')); });
+  kb.addEventListener('dragover', ev => { const col = ev.target.closest('.kb-col'); if (!col || !drag) return; ev.preventDefault(); kb.querySelectorAll('.kb-col.over').forEach(c => c !== col && c.classList.remove('over')); col.classList.add('over'); });
+  kb.addEventListener('drop', async ev => {
+    const col = ev.target.closest('.kb-col'); if (!col || !drag) return;
+    ev.preventDefault(); col.classList.remove('over');
+    const list = col.querySelector('.kb-list');
+    if (list === from) return;
+    const card = drag, back = from;
+    list.prepend(card); count(col); count(back.closest('.kb-col'));
+    const fd = new FormData();
+    fd.append('_csrf', kb.dataset.csrf); fd.append('e', kb.dataset.kb); fd.append('id', card.dataset.kbId); fd.append('to', col.dataset.kbCol);
+    try {
+      const r = await fetch(kb.dataset.kbUrl, { method: 'POST', body: fd, credentials: 'same-origin' });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'Không đổi được.');
+      card.classList.add('moved'); setTimeout(() => card.classList.remove('moved'), 900);
+    } catch (err) {
+      back.prepend(card); count(col); count(back.closest('.kb-col'));
+      alert(err.message);
+    }
+  });
+})();
