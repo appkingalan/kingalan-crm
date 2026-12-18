@@ -209,6 +209,34 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real && Perm::isManager()): try { $pm = Profit::month(); $pp = Profit::month(date('Y-m', strtotime('first day of last month'))); } catch (Throwable) { $pm = null; } if ($pm && $pm['orders']): ?>
+                <section class="panel" id="lai-gop">
+                    <?= ph('chart', 'Lãi gộp đơn hàng tháng ' . date('m/Y'), $pm['pct'] !== null ? '<span class="pill ' . ($pm['pct'] < 15 ? 'gold' : 'green') . '">' . num($pm['pct'], 1) . '%</span>' : '', 'Đơn sỉ / offline (trừ đơn huỷ), giá vốn hiện tại · chỉ quản lý xem') ?>
+                    <div class="c360-kpi">
+                        <div><small>Doanh thu hàng</small><b><?= e(money_short($pm['rev'])) ?></b></div>
+                        <div><small>Lãi gộp</small><b class="gold"><?= e(money_short($pm['gp'])) ?></b></div>
+                        <div><small>Tháng trước</small><b><?= $pp['orders'] ? e(money_short($pp['gp'])) . ($pp['pct'] !== null ? ' · ' . num($pp['pct'], 1) . '%' : '') : '—' ?></b></div>
+                        <div><small>Số đơn</small><b><?= num($pm['orders']) ?></b></div>
+                    </div>
+                    <?php if ($pm['missing']): ?><p class="muted" style="margin:6px 0 0;font-size:12.5px"><?= num($pm['missing']) ?> đơn có SKU chưa nhập giá vốn: lãi gộp đang cao hơn thực tế. <a class="gold" href="<?= e(url('ql', ['e' => 'products', 'thieu_gia_von' => 1])) ?>">Nhập giá vốn</a></p><?php endif; ?>
+                    <?php if ($pm['products']): ?>
+                        <h4 class="c360-h">Sản phẩm lãi nhiều nhất</h4>
+                        <ul class="list">
+                            <?php foreach (array_slice($pm['products'], 0, 5, true) as $pid => $x): ?>
+                                <li><?= icon('package') ?><a class="t" href="<?= e(url('ql', ['e' => 'products', 'id' => $pid])) ?>"><?= e($x['name']) ?><br><small class="muted"><?= e(num($x['qty']) . ' sp · doanh thu ' . money_short($x['rev'])) ?></small></a><span class="pill <?= $x['gp'] < 0 ? 'red' : 'gold' ?>"><?= e(money_short($x['gp'])) ?><?= $x['rev'] > 0 ? ' · ' . num($x['gp'] * 100 / $x['rev'], 0) . '%' : '' ?></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                    <?php if ($pm['low']): $cn = Records::options('customers'); ?>
+                        <h4 class="c360-h">Đơn lãi thấp (&lt; 15%)</h4>
+                        <ul class="list">
+                            <?php foreach (array_slice($pm['low'], 0, 6) as $o): ?>
+                                <li><?= icon('cart') ?><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $o['id']])) ?>"><?= e($o['code'] . ' · ' . ($cn[$o['customer_id']] ?? '')) ?><br><small class="muted"><?= e('Doanh thu ' . money_short($o['rev']) . ' · lãi ' . money_short($o['gp'])) ?></small></a><span class="pill <?= $o['pct'] < 0 ? 'red' : 'gold' ?>"><?= num($o['pct'], 1) ?>%</span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $rk = Credit::risky(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $rk = []; } $nm ??= Users::names(); if ($rk): ?>
                 <section class="panel" id="no-qua-han">
                     <?= ph('wallet', 'Khách nợ quá hạn / vượt hạn mức', '<span class="pill red">' . count($rk) . ' khách</span>', 'Tính theo "Hạn mức công nợ" và "Hạn thanh toán (ngày)" đặt ở từng khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>
