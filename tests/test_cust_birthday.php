@@ -23,6 +23,8 @@ $ok($far === [359], 'past birthday wraps to next year');
 $ok(Birthdays::customers('nobody-xyz', 7, $now) === [], 'owner filter');
 $d = Reminders::digest($now);
 $ok(($d[$admin]['bday'] ?? 0) >= 2, 'morning digest counts upcoming customer birthdays for owner');
+$t = array_values(array_filter(Today::items($now), static fn ($i) => $i['key'] === 'sinh-nhat'));
+$ok($t && str_contains($t[0]['detail'], 'BD test hôm nay'), 'today panel lists customer birthdays today');
 $pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'BD test%'");
 echo $fails ? "CUST BIRTHDAY FAIL\n" : "CUST BIRTHDAY OK\n";
 exit($fails ? 1 : 0);
