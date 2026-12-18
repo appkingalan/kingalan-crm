@@ -54,6 +54,20 @@
                     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nên nhập = đủ bán 30 ngày (theo số bán trên TikTok Shop) nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Bấm "Tạo đề xuất mua hàng" để mở phiếu đề xuất đã điền sẵn; khoản trong hạn mức tự chuyển CFO duyệt, vượt hạn mức chuyển CEO.<?= $noCost ? ' ' . $noCost . ' SKU chưa có giá vốn nên chưa tính tiền: nhập giá vốn ở Sản phẩm / SKU.' : '' ?></p>
                 </section>
             <?php endif; ?>
+            <?php $slow = Live::slowStock(); if ($slow): $sv = array_sum(array_map(static fn ($r) => (float) ($r['value'] ?? 0), $slow)); ?>
+                <section class="panel" id="cham-ban">
+                    <?= ph('clock', 'Hàng tồn chậm bán', '<span class="pill gold">' . count($slow) . ' SKU · vốn ≈ ' . e(money_short($sv)) . '</span>', 'Còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop') ?>
+                    <div class="tbl-wrap"><table class="tbl rec-tbl">
+                        <thead><tr><th>SKU</th><th>Sản phẩm</th><th style="text-align:right">Tồn</th><th style="text-align:right">Vốn nằm kho</th><th>Xuất kho gần nhất</th></tr></thead>
+                        <tbody><?php foreach ($slow as $r): ?>
+                            <tr data-href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><td style="white-space:nowrap"><a href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><b><?= e($r['sku']) ?></b></a></td><td><?= e($r['name']) ?></td>
+                                <td style="text-align:right"><?= num($r['stock']) ?></td><td style="text-align:right"><?= $r['value'] !== null ? vnd($r['value']) : '<span class="muted">chưa có giá vốn</span>' ?></td>
+                                <td><?= $r['last_out'] ? e(date('d/m/Y', strtotime($r['last_out']))) : '<span class="muted">chưa từng</span>' ?></td></tr>
+                        <?php endforeach; ?></tbody>
+                    </table></div>
+                    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Gợi ý giải phóng vốn: đưa vào giỏ live, làm combo với SKU bán chạy, tặng kèm đơn lớn hoặc chạy mã giảm giá. Bán trên Shopee / đơn tay chưa tạo phiếu xuất thì nhớ lập phiếu xuất để số tồn đúng.</p>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'shield') ?>
             <?php if (isset($info['moves'])): ?><?= table_panel($info['moves'], 'download') ?><?php endif; ?>
             <?= list_panel($info['side'], 'store', 'store') ?>
