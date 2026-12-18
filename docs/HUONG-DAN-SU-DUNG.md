@@ -50,7 +50,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 5. Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.
 6. Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).
 7. Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).
-8. Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn và phiếu CSKH quá hạn của mình; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.
+8. Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.
 
 ### Hệ thống tự làm
 
