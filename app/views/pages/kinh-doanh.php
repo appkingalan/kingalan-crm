@@ -198,6 +198,15 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
+                    <?php if ($tr['sleep']): ?>
+                        <h4 class="c360-h">Khách ngủ đông nên gọi lại (từng mua nhiều nhất)</h4>
+                        <ul class="list">
+                            <?php foreach (array_slice($tr['sleep'], 0, 6) as $c): ?>
+                                <li><?= icon('phone') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(($c['phone'] ? $c['phone'] . ' · ' : '') . $c['n'] . ' đơn, tổng ' . money_short($c['tot']) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao')) ?></small></a>
+                                    <?php if (Perm::can('cong-viec')): ?><a class="pill red" title="Giao việc gọi kích hoạt lại" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Gọi kích hoạt lại ' . $c['name'] . ($c['phone'] ? ' (' . $c['phone'] . ')' : '') . ' - ' . $c['days'] . ' ngày chưa mua', 'assignee' => $c['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'back' => url('kinh-doanh') . '#hang-khach'])) ?>"><?= $c['days'] ?> ngày · Giao gọi</a><?php else: ?><span class="pill red"><?= $c['days'] ?> ngày</span><?php endif; ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
             <?php if ($real): try { $bd = Birthdays::customers(Perm::isManager() ? null : (string) $user['username'], 7); } catch (Throwable) { $bd = []; } $nm ??= Users::names(); if ($bd): ?>

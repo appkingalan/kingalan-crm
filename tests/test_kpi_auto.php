@@ -55,6 +55,8 @@ $ok($p['state'] === 'bad' && $p['forecast'] > 35 && $p['forecast'] < 45 && $p['l
 $ok(KpiAuto::pace(['period' => '2027-03', 'target' => 10, 'actual' => 10], $now)['state'] === 'done', 'pace: done');
 $ok(KpiAuto::pace(['period' => '2027-02', 'target' => 10, 'actual' => 5], $now)['forecast'] === 50.0, 'pace: past month forecast = actual');
 $ok(KpiAuto::pace(['period' => '2027-04', 'target' => 10, 'actual' => 0], $now) === null, 'pace: future month null');
+$t = array_values(array_filter(Today::items($now), static fn ($i) => $i['key'] === 'kpi'));
+$ok($t && $t[0]['n'] >= 1, 'today panel shows KPI unlikely to be met');
 Settings::set('kpi_pace_sent', null);
 $sent = implode("\n", KpiAuto::paceCron($now));
 $ok(str_contains($sent, 'kpit_a: KPI "KPIT doanh số A"'), 'day-10 reminder to employee behind pace');

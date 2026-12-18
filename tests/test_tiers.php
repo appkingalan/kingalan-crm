@@ -37,6 +37,10 @@ $ok(($m[$ids['Tier Sleep']] ?? '') === 'ngu-dong', 'no order in 180 days = Ngủ
 $ok(!isset($m[$ids['Tier Cancel']]), 'cancelled orders ignored');
 $ok(abs($r['total'] - (70000000 + 6 * 7000000 + 3000000)) < 1, 'total = active 12-month revenue');
 $ok($r['tiers']['than-thiet']['n'] + $r['tiers']['vip']['n'] === 7 && $r['tiers']['ngu-dong']['n'] === 1, 'tier counts');
+$ok(count($r['sleep']) === 1 && $r['sleep'][0]['name'] === 'Tier Sleep' && $r['sleep'][0]['tot'] === 90000000.0 && $r['sleep'][0]['days'] > 180, 'sleepers list with lifetime total + days');
+// Today: khách ngủ đông chỉ báo khi ≥ 20% khách đã từng mua (ở đây 1/9 => không báo)
+$keys = array_column(Today::items($now), 'key');
+$ok(!in_array('ngu-dong', $keys, true) || CustomerView::tiers(null, $now)['tiers']['ngu-dong']['n'] > 1, 'today: dormant item only when share is large');
 $pdo->exec("DELETE o FROM ka_orders o JOIN ka_customers c ON c.id = o.customer_id WHERE c.owner = '$own'");
 $pdo->exec("DELETE FROM ka_customers WHERE owner = '$own'");
 echo $fails ? "TIERS FAIL\n" : "TIERS OK\n";

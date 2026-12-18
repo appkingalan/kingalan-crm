@@ -62,6 +62,23 @@ final class Today
             $s = array_sum(array_map(static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'], $d));
             return $d ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($d), 'label' => 'Công nợ quá 30 ngày: ' . money_short($s), 'detail' => num(count($d)) . ' khách / đại lý cần thu', 'link' => url('tai-chinh')] : null;
         });
+        $add('sinh-nhat', static function () use ($now): ?array {
+            $b = array_filter(Birthdays::customers(null, 1, $now), static fn ($c) => $c['in'] === 0);
+            return $b ? ['icon' => 'gift', 'tone' => 'gold', 'n' => count($b), 'label' => num(count($b)) . ' khách sinh nhật hôm nay', 'detail' => implode(', ', array_slice(array_column($b, 'name'), 0, 3)) . (count($b) > 3 ? '…' : '') . ' · gọi chúc + tặng ưu đãi', 'link' => url('kinh-doanh') . '#sinh-nhat-khach'] : null;
+        });
+        $add('kpi', static function () use ($now): ?array {
+            if ((int) date('j', $now) < 5) {
+                return null; // đầu tháng chưa đủ dữ liệu để đánh giá nhịp
+            }
+            $b = array_filter(KpiAuto::behind($now), static fn ($k) => $k['pace']['state'] === 'bad');
+            return $b ? ['icon' => 'target', 'tone' => 'red', 'n' => count($b), 'label' => num(count($b)) . ' KPI tháng này khó đạt', 'detail' => 'Dự báo cuối tháng dưới 80% nếu giữ nhịp hiện tại', 'link' => url('nhan-su') . '#kpi-cham'] : null;
+        });
+        $add('ngu-dong', static function () use ($now): ?array {
+            $t = CustomerView::tiers(null, $now);
+            $n = $t['tiers']['ngu-dong']['n'];
+            $all = array_sum(array_column($t['tiers'], 'n'));
+            return $n && $all >= 5 && $n / $all >= 0.2 ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' khách ngủ đông (> 180 ngày chưa mua)', 'detail' => round(100 * $n / $all) . '% khách từng mua · nên chạy chương trình kích hoạt lại', 'link' => url('kinh-doanh') . '#hang-khach'] : null;
+        });
         return $out;
     }
 }
