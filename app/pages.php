@@ -145,6 +145,10 @@ return [
         'title' => 'Hoa hồng affiliate', 'icon' => 'coins',
         'desc'  => 'Hoa hồng phải trả, đã trả và còn nợ cho từng KOL/KOC.',
     ],
+    'may-noi-dung' => [
+        'title' => 'Bộ não nội dung (tự động)', 'icon' => 'bulb',
+        'desc'  => 'Một câu lệnh: AI viết kịch bản video AI, tự tạo dự án + giao việc, lên lịch và tự đăng Fanpage, soạn trả lời bình luận, bài cho hội nhóm.',
+    ],
     'dung-video' => [
         'title' => 'Dựng video (KA Video Editor)', 'icon' => 'video',
         'desc'  => 'Trình dựng video ngay trên CRM: cắt ghép, chữ, phụ đề, sticker, bộ lọc, nhạc, lồng tiếng, chuyển cảnh, xuất MP4.',

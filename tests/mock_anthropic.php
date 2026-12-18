@@ -43,6 +43,22 @@ if (is_array($last['content'] ?? null)) {
     $reply([['type' => 'text', 'text' => implode("\n", $parts)]], 'end_turn');
     exit;
 }
+// Bộ não nội dung: yêu cầu kết quả theo khuôn JSON => trả kế hoạch mẫu
+if (($body['output_config']['format']['type'] ?? '') === 'json_schema' && str_contains((string) ($last['content'] ?? ''), 'BỘ NÃO NỘI DUNG')) {
+    $scene = ['time' => '0-3s', 'visual' => 'Cận cảnh bông', 'ai_prompt' => 'Close-up of soft cotton pads, 9:16', 'voiceover' => 'Da nhạy cảm thì sao?', 'on_screen_text' => 'Bông mịn'];
+    $v = static fn ($t) => ['title' => $t, 'hook' => 'Hook mạnh', 'duration_s' => 20, 'format' => 'Trước/sau', 'scenes' => [$scene, $scene], 'caption' => 'Cap', 'hashtags' => '#qp', 'cta' => 'Mua ngay', 'music' => 'Nhẹ'];
+    $plan = ['project_name' => 'Chiến dịch Bông Mịn test', 'summary' => 'Tóm tắt', 'audience' => 'Nữ 20-35', 'key_message' => 'Mịn, không xơ',
+        'videos' => [$v('Video A test'), $v('Video B test')],
+        'posts' => [['day' => 1, 'time' => '19:00', 'video_index' => 0, 'title' => 'Bài video A', 'message' => 'Nội dung bài video A', 'image_prompt' => ''],
+            ['day' => 2, 'time' => '11:30', 'video_index' => -1, 'title' => 'Bài chữ', 'message' => 'Mẹo tẩy trang', 'image_prompt' => 'Photo of a woman holding cotton pad, natural light'],
+            ['day' => 3, 'time' => '25:99', 'video_index' => 1, 'title' => 'Bài video B', 'message' => 'Nội dung bài video B', 'image_prompt' => '']],
+        'group_posts' => [['angle' => 'Chia sẻ', 'message' => 'Mình chia sẻ cách tẩy trang']],
+        'comment_guide' => 'Thân thiện',
+        'claude_project' => ['name' => 'Q.P Bông Mịn', 'instructions' => 'Bạn là content của Q.P'],
+        'page_kit' => ['needed' => true, 'name' => 'Q.P Skincare Club', 'username' => 'qpclub', 'bio' => 'Bio', 'about' => 'About', 'cta_button' => 'Nhắn tin', 'avatar_brief' => 'Logo prompt', 'cover_brief' => 'Cover prompt', 'first_posts' => '1. Chào']];
+    $reply([['type' => 'text', 'text' => json_encode($plan, JSON_UNESCAPED_UNICODE)]], 'end_turn');
+    exit;
+}
 $q = (string) ($last['content'] ?? '');
 if (preg_match('/TOOL:([a-z_]+):(\{.*\})/su', $q, $m)) {
     $reply([['type' => 'text', 'text' => 'Em tra cứu nhé.'], ['type' => 'tool_use', 'id' => 'toolu_' . bin2hex(random_bytes(5)), 'name' => $m[1], 'input' => json_decode($m[2], true) ?: new stdClass()]], 'tool_use');

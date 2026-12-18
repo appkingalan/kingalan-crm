@@ -442,6 +442,7 @@ return [
             'channel' => $f('Kênh đăng', 'select', ['options' => ['TikTok', 'Facebook', 'YouTube', 'Instagram', 'Shopee', 'Zalo', 'Website', 'Khác'], 'default' => 'TikTok']),
             'owner' => $f('Người phụ trách', 'user', ['default' => '@me']),
             'campaign_id' => $f('Thuộc chiến dịch', 'ref', ['ref' => 'campaigns']),
+            'project_id' => $f('Thuộc dự án', 'ref', ['ref' => 'projects']),
             'stage' => $f('Giai đoạn', 'select', ['options' => ['Ý tưởng', 'Viết kịch bản', 'Quay / thiết kế', 'Dựng / hoàn thiện', 'Chờ duyệt', 'Đã lên lịch', 'Đã đăng'], 'default' => 'Ý tưởng']),
             'publish_at' => $f('Lịch đăng', 'datetime'),
             'link' => $f('Link bài đăng', 'text'),
@@ -455,7 +456,7 @@ return [
             'file' => $f('Tệp (kịch bản, thiết kế)', 'file'),
         ],
         'list' => ['title', 'channel', 'owner', 'publish_at', 'views', 'stage'], 'order' => "stage = 'Đã đăng', publish_at IS NULL, publish_at",
-        'filters' => ['stage', 'channel', 'brand', 'owner'], 'search' => ['title', 'script'], 'own' => ['owner'],
+        'filters' => ['stage', 'channel', 'brand', 'owner', 'project_id'], 'search' => ['title', 'script'], 'own' => ['owner'],
     ],
 
     // ---------------- Tri thức, chiến lược, danh bạ ----------------

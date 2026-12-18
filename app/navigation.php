@@ -50,6 +50,7 @@ return [
                 ['label' => 'Công việc', 'page' => 'cong-viec'],
                 ['label' => 'Giao việc', 'page' => 'giao-viec'],
                 ['label' => 'Lịch làm việc', 'page' => 'lich-lam-viec'],
+                ['label' => 'Bộ não nội dung (AI tự tạo dự án)', 'page' => 'may-noi-dung'],
             ]],
             ['page' => 'chat', 'label' => 'Chat & Giao tiếp', 'icon' => 'chat', 'sub' => [
                 ['label' => 'Trò chuyện nội bộ', 'page' => 'chat'],
@@ -114,6 +115,7 @@ return [
                 ['label' => 'Tổng quan', 'page' => 'noi-dung'],
                 ['label' => 'Lịch đăng nội dung', 'page' => 'ql', 'q' => ['e' => 'contents']],
                 ['label' => 'Ý tưởng & kịch bản', 'page' => 'ql', 'q' => ['e' => 'contents', 'stage' => 'Ý tưởng']],
+                ['label' => 'Bộ não nội dung (tự động)', 'page' => 'may-noi-dung'],
                 ['label' => 'Dựng video (Editor)', 'page' => 'dung-video'],
                 ['label' => 'Hiệu quả video', 'page' => 'hieu-qua-video'],
             ]],

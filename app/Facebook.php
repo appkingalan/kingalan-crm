@@ -11,11 +11,13 @@ final class FacebookError extends RuntimeException
  *   Đăng nhập bằng Facebook cho doanh nghiệp), tuỳ chọn FB_GRAPH_VERSION (mặc định v26.0).
  * - Đăng nhập Facebook (OAuth) => token người dùng dài hạn => /me/accounts lấy token từng trang (không hết hạn).
  * - Redirect: https://app.kingalan.com.vn/facebook-callback.php
- * Quyền xin: pages_show_list, pages_messaging, pages_manage_metadata, pages_read_engagement, business_management.
+ * Quyền xin: pages_show_list, pages_messaging, pages_manage_metadata, pages_read_engagement, business_management,
+ * + đăng bài / trả lời bình luận (Bộ não nội dung, app/ContentEngine.php): pages_manage_posts, pages_manage_engagement, pages_read_user_content.
  */
 final class Facebook
 {
-    public const SCOPES = ['pages_show_list', 'pages_messaging', 'pages_manage_metadata', 'pages_read_engagement', 'business_management'];
+    public const SCOPES = ['pages_show_list', 'pages_messaging', 'pages_manage_metadata', 'pages_read_engagement', 'business_management',
+        'pages_manage_posts', 'pages_manage_engagement', 'pages_read_user_content'];
 
     private static bool $ready = false;
 
@@ -137,6 +139,42 @@ final class Facebook
                 throw new FacebookError('Đã quá 24 giờ kể từ tin cuối của khách nên Facebook không cho trang nhắn từ CRM. Chờ khách nhắn lại hoặc trả lời trong Meta Business Suite.');
             }
             throw new FacebookError('(#' . $code . ') ' . $msg);
+        }
+        return $data;
+    }
+
+    /**
+     * Đăng bài có tệp (ảnh / video) lên trang: gửi multipart "source". Video dùng máy chủ graph-video (FB_VIDEO_HOST để kiểm thử).
+     * Không có tệp => gọi như thường (form). Trả về JSON của Facebook (id / post_id).
+     */
+    public static function upload(string $path, array $fields, string $token, ?string $file = null, bool $video = false): array
+    {
+        $host = self::graphHost();
+        if ($video && trim((string) env('FB_GRAPH_HOST', '')) === '') {
+            $host = 'https://graph-video.facebook.com';
+        }
+        $url = $host . '/' . self::version() . $path . '?' . http_build_query(['access_token' => $token, 'appsecret_proof' => hash_hmac('sha256', $token, self::secret())], '', '&', PHP_QUERY_RFC3986);
+        if ($file !== null) {
+            if (!is_file($file)) {
+                throw new FacebookError('Không thấy tệp để đăng (đã bị xoá khỏi máy chủ?).');
+            }
+            $fields['source'] = new CURLFile($file);
+        }
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $video ? 300 : 60, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $fields]);
+        $raw = curl_exec($ch);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($raw === false) {
+            throw new FacebookError('Không kết nối được tới Facebook: ' . $err);
+        }
+        $data = json_decode((string) $raw, true);
+        if (!is_array($data)) {
+            throw new FacebookError('Facebook trả về dữ liệu không đọc được.');
+        }
+        if (isset($data['error'])) {
+            $m = (string) ($data['error']['message'] ?? 'Lỗi Facebook');
+            throw new FacebookError(str_starts_with($m, '(#') ? $m : '(#' . (int) ($data['error']['code'] ?? 0) . ') ' . $m);
         }
         return $data;
     }

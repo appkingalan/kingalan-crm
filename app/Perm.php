@@ -45,7 +45,7 @@ final class Perm
         'quan-tri-chien-luoc' => 'chien-luoc', 'y-tuong' => 'chien-luoc',
         'cong-viec' => 'cong-viec', 'du-an' => 'cong-viec', 'giao-viec' => 'cong-viec', 'lich-lam-viec' => 'cong-viec', 'phe-duyet' => 'cong-viec', 'danh-ba' => 'cong-viec',
         'chat' => 'chat', 'tri-thuc' => 'tri-thuc',
-        'bao-cao-quang-cao' => 'marketing', 'hoa-hong' => 'marketing', 'hieu-qua-video' => 'marketing', 'dung-video' => ['marketing', 'tmdt', 'kho'],
+        'bao-cao-quang-cao' => 'marketing', 'hoa-hong' => 'marketing', 'hieu-qua-video' => 'marketing', 'dung-video' => ['marketing', 'tmdt', 'kho'], 'may-noi-dung' => 'marketing',
     ];
 
     private static ?array $me = null;

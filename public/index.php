@@ -696,6 +696,9 @@ require APP_PATH . '/security-routes.php';
 // ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
 require APP_PATH . '/cs-routes.php';
 
+// ---- Bộ não nội dung: lệnh AI, lịch đăng Fanpage, bình luận, hội nhóm ----
+require APP_PATH . '/content-routes.php';
+
 // ---- KA Video Editor: lưu dự án + tệp video lên máy chủ ----
 require APP_PATH . '/video-routes.php';
 

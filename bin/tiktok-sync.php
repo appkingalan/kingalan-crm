@@ -52,8 +52,24 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Bảng điểm lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Bộ não nội dung: đăng bài Fanpage tới giờ (chạy trước đồng bộ sàn cho đúng giờ), bình luận mới + AI soạn trả lời
+try {
+    foreach (ContentEngine::cron(90) as $line) {
+        printf("[%s] Bộ não nội dung: %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Bộ não nội dung lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 foreach (AutoSync::run(540, true) as $line) {
     printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+}
+// Bộ não nội dung: sáng thứ Hai tự ra lệnh chiến dịch tuần mới (nếu bật)
+try {
+    if ($line = ContentEngine::weeklyCron()) {
+        printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Bộ não nội dung tuần lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
 // Trung tâm bảo mật: phiên live TikTok ngoài lịch Phòng Live => báo động quản trị
 try {
