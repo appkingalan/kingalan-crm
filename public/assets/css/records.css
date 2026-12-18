@@ -255,3 +255,9 @@
 .pay-form input, .pay-form select { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; }
 .pay-form button { grid-column: 1 / -1; justify-content: center; }
 .c360-kpi b.red { color: #f08080; }
+.kk-tbl .kk-in { width: 100px; text-align: right; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; }
+.kk-diff.up { color: #6fd38a; font-weight: 600; }
+.kk-diff.down { color: #f08080; font-weight: 600; }
+.kk-diff.ok { color: var(--muted); }
+.kk-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.kk-foot input { flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; }

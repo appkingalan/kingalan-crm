@@ -1,0 +1,42 @@
+<?php
+// Kiểm kê kho: so số đếm với tồn hệ thống theo kho, tạo phiếu Điều chỉnh cho phần chênh lệch.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$pdo = Records::pdo();
+$clean = static function () use ($pdo): void {
+    $pdo->exec("DELETE m FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id WHERE p.sku LIKE 'KKT%'");
+    $pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'KKT%'");
+    $pdo->exec("DELETE FROM ka_warehouses WHERE name LIKE 'KKT%'");
+};
+$clean();
+$pdo->exec("INSERT INTO ka_warehouses (name) VALUES ('KKT Kho A'), ('KKT Kho B')");
+$wa = (int) Records::query("SELECT id FROM ka_warehouses WHERE name = 'KKT Kho A'")[0]['id'];
+$wb = (int) Records::query("SELECT id FROM ka_warehouses WHERE name = 'KKT Kho B'")[0]['id'];
+$p = $pdo->prepare("INSERT INTO ka_products (sku, name, cost, status) VALUES (?, ?, ?, 'Đang bán')");
+$p->execute(['KKT1', 'KKT Bông', 13000]); $p1 = (int) $pdo->lastInsertId();
+$p->execute(['KKT2', 'KKT Sữa rửa mặt', 50000]); $p2 = (int) $pdo->lastInsertId();
+$p->execute(['KKT3', 'KKT Toner', 80000]); $p3 = (int) $pdo->lastInsertId();
+$m = $pdo->prepare("INSERT INTO ka_stock_moves (code, move_date, kind, product_id, warehouse_id, qty) VALUES (?, CURDATE(), ?, ?, ?, ?)");
+$m->execute(['KKTM1', 'Nhập', $p1, $wa, 100]);
+$m->execute(['KKTM2', 'Xuất', $p1, $wa, -20]);
+$m->execute(['KKTM3', 'Nhập', $p1, $wb, 50]);
+$m->execute(['KKTM4', 'Nhập', $p2, $wa, 10]);
+$sys = array_column(StockCount::rows($wa), 'system', 'id');
+$ok($sys[$p1] === 80.0 && $sys[$p2] === 10.0 && $sys[$p3] === 0.0, 'system stock per warehouse');
+$ok(array_column(StockCount::rows(null), 'system', 'id')[$p1] === 130.0, 'all warehouses total');
+$r = StockCount::apply([$p1 => '77', $p2 => '10', $p3 => '2', 999999 => '5'], $wa, 'Lan đếm');
+$ok($r['lines'] === 2 && $r['up'] === 2.0 && $r['down'] === 3.0 && $r['errors'] === [], 'two adjustments, matching SKU skipped, unknown ignored');
+$ok($r['value'] === 2 * 80000.0 - 3 * 13000.0, 'value of difference at cost');
+$sys = array_column(StockCount::rows($wa), 'system', 'id');
+$ok($sys[$p1] === 77.0 && $sys[$p3] === 2.0, 'stock now equals counted');
+$ok(array_column(StockCount::rows($wb), 'system', 'id')[$p1] === 50.0, 'other warehouse untouched');
+$mv = Records::query("SELECT kind, qty, ref_doc, note, code FROM ka_stock_moves WHERE product_id = ? AND kind = 'Điều chỉnh'", [$p1])[0];
+$ok((float) $mv['qty'] === -3.0 && str_starts_with($mv['ref_doc'], 'Kiểm kê ') && str_contains($mv['note'], 'hệ thống 80, đếm thực tế 77. Lan đếm') && (string) $mv['code'] !== '', 'adjustment move content');
+$r = StockCount::apply([$p2 => '-4', $p1 => 'abc'], $wa);
+$ok($r['lines'] === 0 && count($r['errors']) === 2, 'invalid counts rejected');
+$h = array_values(array_filter(StockCount::history(20), static fn ($x) => (int) $x['warehouse_id'] === $wa));
+$ok($h && (int) $h[0]['n'] === 2, 'history groups by document + warehouse');
+$clean();
+echo $fails ? "STOCK COUNT FAIL\n" : "STOCK COUNT OK\n";
+exit($fails ? 1 : 0);

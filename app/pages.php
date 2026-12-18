@@ -35,6 +35,10 @@ return [
         'title' => 'Kinh doanh Offline', 'icon' => 'trending',
         'desc'  => 'Nhà phân phối, chuỗi siêu thị / bán lẻ, đại lý và đơn hàng sỉ.',
     ],
+    'kiem-ke' => [
+        'title' => 'Kiểm kê kho', 'icon' => 'package',
+        'desc'  => 'Nhập số đếm thực tế, CRM tự so với tồn hệ thống và tạo phiếu điều chỉnh chênh lệch.',
+    ],
     'bang-diem' => [
         'title' => 'Bảng điểm tuần', 'icon' => 'trophy',
         'desc'  => 'Điểm nhân viên theo tuần tự tính từ công việc, điểm danh, giờ live và thao tác CRM.',

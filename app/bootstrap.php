@@ -40,6 +40,7 @@ require APP_PATH . '/OrderPrint.php';
 require APP_PATH . '/CsAlert.php';
 require APP_PATH . '/Upcoming.php';
 require APP_PATH . '/KpiAuto.php';
+require APP_PATH . '/StockCount.php';
 require APP_PATH . '/Zalo.php';
 require APP_PATH . '/CsZalo.php';
 require APP_PATH . '/MediaTeam.php';
