@@ -845,6 +845,71 @@ final class TikTokAds
      * Tạo chiến dịch GMV Max mới (sản phẩm hoặc LIVE). Tiền nhập bằng đồng.
      * @param array{adv:string,type:string,name:string,budget:float,roi:float,spus:string[],identities:string[],affiliate:bool,fast:bool} $in
      */
+    /**
+     * Chạy lại chiến dịch GMV Max sản phẩm từ đầu khi danh sách video đã đầy (giới hạn 2.500 của TikTok):
+     * tạm dừng chiến dịch cũ (để nhả sản phẩm), tạo chiến dịch mới cùng sản phẩm / ngân sách / ROI / tài khoản TikTok.
+     * Tạo mới lỗi => bật lại chiến dịch cũ. Trả mã chiến dịch mới.
+     */
+    public static function restart(string $campaignId): string
+    {
+        $c = self::campaign($campaignId) ?? throw new TikTokAdsError('Không tìm thấy chiến dịch.');
+        if ($c['promotion_type'] === 'LIVE_GMV_MAX') {
+            throw new TikTokAdsError('Chỉ chạy lại được chiến dịch GMV Max sản phẩm.');
+        }
+        $adv = (string) $c['advertiser_id'];
+        $token = (string) $c['access_token'];
+        $spus = json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [];
+        $info = [];
+        try {
+            $info = self::call('GET', '/campaign/gmv_max/info/', ['advertiser_id' => $adv, 'campaign_id' => $campaignId], $token);
+        } catch (TikTokAdsError) {
+        }
+        $spus = array_values(array_unique(array_map('strval', $info['item_group_ids'] ?? $spus)));
+        if (!$spus) {
+            throw new TikTokAdsError('Chưa biết sản phẩm của chiến dịch này (chờ đồng bộ xong rồi thử lại).');
+        }
+        $rate = self::rateFor((string) $c['currency']);
+        $budget = (float) ($info['budget'] ?? $c['budget'] ?? 0) * $rate;
+        $roi = (float) ($info['roas_bid'] ?? $c['roas_bid'] ?? 0);
+        if ($budget <= 0 || $roi <= 0) {
+            throw new TikTokAdsError('Chưa biết ngân sách / ROI của chiến dịch này (chờ đồng bộ xong rồi thử lại).');
+        }
+        $idents = array_values(array_filter(array_map(static fn ($i) => (string) ($i['identity_id'] ?? ''), $info['identity_list'] ?? [])));
+        if (!$idents) {
+            $idents = array_column(array_filter(self::identities($adv, self::storeInfo($adv)), static fn ($i) => $i['product']), 'id');
+        }
+        $name = mb_substr(preg_replace('/\s*\(chạy lại [^)]*\)$/u', '', (string) $c['campaign_name']) . ' (chạy lại ' . date('d/m') . ')', 0, 120);
+        $wasOn = $c['operation_status'] === 'ENABLE';
+        if ($wasOn) {
+            try {
+                self::call('POST', '/campaign/status/update/', ['advertiser_id' => $adv, 'campaign_ids' => [$campaignId], 'operation_status' => 'DISABLE'], $token);
+            } catch (TikTokAdsError $e) {
+                throw new TikTokAdsError(str_contains($e->getMessage(), 'cấp quyền')
+                    ? 'Cần tạm dừng chiến dịch cũ trước nhưng app chưa có quyền bật / tắt chiến dịch. Bấm "Kết nối lại" ở trang Quảng cáo TikTok (quyền Campaign đã được duyệt) rồi thử lại.'
+                    : 'Chưa tạm dừng được chiến dịch cũ: ' . $e->getMessage());
+            }
+            self::db()->prepare("UPDATE tiktok_ads_campaigns SET operation_status = 'DISABLE' WHERE campaign_id = ?")->execute([$campaignId]);
+        }
+        try {
+            $new = self::createCampaign(['adv' => $adv, 'type' => 'PRODUCT', 'name' => $name, 'budget' => $budget, 'roi' => $roi, 'spus' => $spus,
+                'identities' => $idents, 'affiliate' => (bool) ($info['affiliate_posts_enabled'] ?? true),
+                'fast' => ($info['accelerate_testing_for_new_videos'] ?? Settings::get('tt_fast_' . $campaignId)) === 'ON']);
+        } catch (TikTokAdsError $e) {
+            if ($wasOn) {
+                try {
+                    self::call('POST', '/campaign/status/update/', ['advertiser_id' => $adv, 'campaign_ids' => [$campaignId], 'operation_status' => 'ENABLE'], $token);
+                    self::db()->prepare("UPDATE tiktok_ads_campaigns SET operation_status = 'ENABLE' WHERE campaign_id = ?")->execute([$campaignId]);
+                } catch (TikTokAdsError) {
+                }
+            }
+            throw new TikTokAdsError('Chưa tạo được chiến dịch mới' . ($wasOn ? ', đã bật lại chiến dịch cũ' : '') . ': ' . $e->getMessage());
+        }
+        self::db()->prepare('INSERT INTO tiktok_ads_edits (campaign_id, field, old_value, new_value, username) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$campaignId, 'restart', null, mb_substr('Chạy lại thành #' . $new, 0, 60), Perm::me()['username'] ?? '']);
+        Records::log('Chạy lại chiến dịch QC TikTok', 'tiktok_ads', 0, 'Chạy lại "' . $c['campaign_name'] . '" thành chiến dịch mới #' . $new . ' (chiến dịch cũ đã tạm dừng).');
+        return $new;
+    }
+
     public static function createCampaign(array $in): string
     {
         $adv = preg_replace('/\D/', '', (string) $in['adv']);
@@ -2444,8 +2509,17 @@ final class TikTokAds
         }
         foreach (array_chunk($list, 400) as $chunk) {
             try {
-                self::call('POST', '/campaign/gmv_max/creative/update/', ['advertiser_id' => (string) $c['advertiser_id'], 'campaign_id' => $campaignId,
-                    'action' => $action, 'item_list' => $chunk], (string) $c['access_token']);
+                $base = ['advertiser_id' => (string) $c['advertiser_id'], 'campaign_id' => $campaignId, 'action' => $action];
+                try {
+                    self::call('POST', '/campaign/gmv_max/creative/update/', $base + ['item_list' => $chunk], (string) $c['access_token']);
+                } catch (TikTokAdsError $e0) {
+                    $m0 = $e0->getMessage();
+                    if (!str_contains($m0, 'Rule count must be below') && !str_contains($m0, 'exceed upper limit')) {
+                        throw $e0;
+                    }
+                    // Thử cách gửi thứ 2 của TikTok (trường "items") trước khi kết luận danh sách đã đầy.
+                    self::call('POST', '/campaign/gmv_max/creative/update/', $base + ['items' => $chunk], (string) $c['access_token']);
+                }
             } catch (TikTokAdsError $e) {
                 $m = $e->getMessage();
                 if (!str_contains($m, 'Rule count must be below') && !str_contains($m, 'exceed upper limit')) {
@@ -2455,7 +2529,7 @@ final class TikTokAds
                 $ex = (int) ((self::exactCounts('v7:' . $campaignId) ?? [])['by']['EXCLUDED'] ?? 0);
                 throw new TikTokAdsError('TikTok không cho sửa danh sách video của chiến dịch này: danh sách loại / thêm video đã chạm giới hạn 2.500 video của TikTok'
                     . ($ex ? ' (đang loại ' . num($ex) . ' video)' : '') . ', kể cả thêm lại video cũ cũng bị từ chối. Cách xử lý: bớt danh sách loại ngay trong TikTok '
-                    . '(Seller Center hoặc Ads Manager › GMV Max › chiến dịch › Video đã loại), hoặc tạo chiến dịch GMV Max mới cho sản phẩm này (danh sách loại mới trống). '
+                    . '(Seller Center hoặc Ads Manager › GMV Max › chiến dịch › Video đã loại), hoặc bấm "Chạy lại chiến dịch mới" ở trang này: CRM tạm dừng chiến dịch cũ và tạo chiến dịch mới cùng sản phẩm, ngân sách, ROI (danh sách loại mới trống). '
                     . '(TikTok báo: ' . $m . ')');
             }
         }

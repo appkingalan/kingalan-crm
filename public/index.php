@@ -428,7 +428,7 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
         redirect(url());
     }
     // Đổi cấu hình / sửa chiến dịch: chỉ quản lý trở lên.
-    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add', 'tiktok-ads-video', 'tiktok-ads-create', 'tiktok-ads-products'], true) && !Perm::isManager()) {
+    if (in_array($page, ['tiktok-ads-connect', 'tiktok-ads-disconnect', 'tiktok-ads-edit', 'tiktok-ads-settings', 'tiktok-ads-group-add', 'tiktok-ads-video', 'tiktok-ads-create', 'tiktok-ads-products', 'tiktok-ads-restart'], true) && !Perm::isManager()) {
         flash('tiktok-ads', 'bad|Chỉ quản lý / quản trị mới được sửa quảng cáo và cài đặt.');
         redirect($back());
     }
@@ -478,6 +478,11 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                     'roi' => (float) str_replace(',', '.', (string) ($_POST['roi'] ?? '')), 'spus' => (array) ($_POST['spu'] ?? []),
                     'identities' => (array) ($_POST['identity'] ?? []), 'affiliate' => !empty($_POST['affiliate']), 'fast' => !empty($_POST['fast'])]);
                 flash('tiktok-ads', 'ok|Đã tạo chiến dịch mới trên TikTok (#' . $newId . '). Số liệu hiện sau khi chiến dịch bắt đầu chi tiền (TikTok chậm 1–3 giờ).');
+                redirect(url('tiktok-ads', ['c' => $newId]));
+            case 'tiktok-ads-restart':
+                $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
+                $newId = TikTokAds::restart($cid);
+                flash('tiktok-ads', 'ok|Đã chạy lại: chiến dịch cũ đã tạm dừng, chiến dịch mới #' . $newId . ' cùng sản phẩm, ngân sách, ROI đã tạo (danh sách video loại trống). TikTok cần 1–3 giờ để bắt đầu phân phối và hiện số liệu.');
                 redirect(url('tiktok-ads', ['c' => $newId]));
             case 'tiktok-ads-products':
                 $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));

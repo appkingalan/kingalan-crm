@@ -23,7 +23,7 @@ $hidden = static function (string $extra = '') use ($from, $to, $c): string {
         . ($c ? '<input type="hidden" name="c" value="' . e($c['id']) . '"><input type="hidden" name="campaign_id" value="' . e($c['id']) . '">' : '') . $extra;
 };
 $ago = static fn (int $t): string => $t <= 0 ? 'chưa lấy' : (time() - $t < 90 ? 'vừa xong' : (time() - $t < 3600 ? floor((time() - $t) / 60) . ' phút trước' : date('H:i d/m', $t)));
-$fieldLabel = ['budget' => 'Ngân sách ngày', 'roas_bid' => 'ROI mục tiêu', 'status' => 'Trạng thái', 'name' => 'Tên chiến dịch', 'video' => 'Video', 'create' => 'Tạo chiến dịch', 'products' => 'Sản phẩm', 'fast' => 'Tăng tốc video mới'];
+$fieldLabel = ['budget' => 'Ngân sách ngày', 'roas_bid' => 'ROI mục tiêu', 'status' => 'Trạng thái', 'name' => 'Tên chiến dịch', 'video' => 'Video', 'create' => 'Tạo chiến dịch', 'products' => 'Sản phẩm', 'fast' => 'Tăng tốc video mới', 'restart' => 'Chạy lại'];
 $fmtVal = static function (string $field, ?string $v) use ($money): string {
     if ($v === null || $v === '') { return '—'; }
     return match ($field) {
@@ -55,7 +55,10 @@ $fmtVal = static function (string $field, ?string $v) use ($money): string {
         </div>
     </header>
 
-    <?php if ($flashMsg): ?><div class="alert <?= e($flashTone) ?>"><?= e($flashMsg) ?></div><?php endif; ?>
+    <?php if ($flashMsg): ?><div class="alert <?= e($flashTone) ?>"><?= e($flashMsg) ?>
+        <?php if ($c && $canEdit && $c['type'] !== 'LIVE_GMV_MAX' && str_contains((string) $flashMsg, 'giới hạn 2.500')): ?>
+            <form method="post" action="<?= e(url('tiktok-ads-restart')) ?>" class="tta-restart" data-confirm="CHẠY LẠI chiến dịch &quot;<?= e($c['name']) ?>&quot;: CRM sẽ TẠM DỪNG chiến dịch này trên TikTok và TẠO chiến dịch mới cùng sản phẩm, ngân sách <?= e($money($c['budget'])) ?>/ngày, ROI <?= e($r2($c['roas_bid'])) ?>. Chiến dịch mới học lại từ đầu 3–7 ngày. Tiếp tục?"><?= csrf_field() ?><input type="hidden" name="campaign_id" value="<?= e($c['id']) ?>"><button class="btn-gold sm" type="submit"><?= icon('refresh', 'ico sm') ?> Chạy lại chiến dịch mới</button></form>
+        <?php endif; ?></div><?php endif; ?>
     <?php if ($error): ?><div class="alert bad"><?= e($error) ?></div><?php endif; ?>
 
     <?php if ($cd): $t = $cd['tot']; $vc = $cd['vcount']; $left = TikTokAds::MAX_EDITS_PER_DAY - $c['edits']; ?>
