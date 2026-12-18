@@ -20,6 +20,14 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Phòng Live lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Nhắc việc buổi sáng: việc đến hạn / quá hạn, phiếu CSKH quá hạn (mỗi người 1 thông báo gộp)
+try {
+    foreach (Reminders::cron() as $m) {
+        printf("[%s] Nhắc việc: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Reminders: ' . $e->getMessage() . "\n");
+}
 // Sinh nhật nhân sự: sáng 8–12h báo cả công ty, nhắc quản trị trước 1 ngày
 try {
     foreach (Birthdays::cron() as $m) {
