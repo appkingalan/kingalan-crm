@@ -6,7 +6,7 @@ declare(strict_types=1);
  * tải lại hội thoại, cập nhật ngay, kết nối / gỡ Fanpage Facebook. Nạp sau khi đã đăng nhập; có sẵn $page, $method.
  * @var string $page @var string $method
  */
-if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-ket-noi', 'fb-ngat', 'zalo-ket-noi', 'zalo-ngat', 'zalo-zns'], true)) {
+if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-ket-noi', 'fb-ngat', 'zalo-ket-noi', 'zalo-ngat', 'zalo-zns', 'cs-mau'], true)) {
     if (!Perm::canPage('tin-nhan-kh')) {
         http_response_code(403);
         flash('cs', 'bad|Tài khoản chưa được cấp quyền Chăm sóc khách hàng / Thương mại điện tử.');
@@ -40,6 +40,14 @@ if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-k
                 CsInbox::send($pf, $acc, $conv, (string) ($_POST['text'] ?? ''));
                 Records::log('create', 'cs_tin_nhan', 0, 'Trả lời khách ' . CsInbox::PLATFORMS[$pf] . ' "' . $c['buyer_name'] . '": ' . mb_substr(trim((string) $_POST['text']), 0, 200));
                 flash('cs', 'ok|Đã gửi tin cho ' . ($c['buyer_name'] ?: 'khách') . ' qua ' . CsInbox::PLATFORMS[$pf] . '.');
+                break;
+            case 'cs-mau':
+                if (!Perm::isManager()) {
+                    throw new RuntimeException('Chỉ quản lý sửa được câu trả lời nhanh.');
+                }
+                $n = CsInbox::saveQuick((string) ($_POST['mau'] ?? ''));
+                Records::log('sua', 'cs_tin_nhan', 0, 'Sửa câu trả lời nhanh (' . $n . ' câu)');
+                flash('cs', 'ok|Đã lưu ' . $n . ' câu trả lời nhanh.');
                 break;
             case 'cs-doc':
                 CsInbox::markRead($pf, $acc, $conv);
