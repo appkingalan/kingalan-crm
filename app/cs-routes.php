@@ -6,7 +6,7 @@ declare(strict_types=1);
  * tải lại hội thoại, cập nhật ngay, kết nối / gỡ Fanpage Facebook. Nạp sau khi đã đăng nhập; có sẵn $page, $method.
  * @var string $page @var string $method
  */
-if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-ket-noi', 'fb-ngat'], true)) {
+if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-ket-noi', 'fb-ngat', 'zalo-ket-noi', 'zalo-ngat', 'zalo-zns'], true)) {
     if (!Perm::canPage('tin-nhan-kh')) {
         http_response_code(403);
         flash('cs', 'bad|Tài khoản chưa được cấp quyền Chăm sóc khách hàng / Thương mại điện tử.');
@@ -74,6 +74,50 @@ if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-k
                 Records::log('delete', 'fb_pages', 0, 'Gỡ kết nối Fanpage ' . $p['name']);
                 flash('cs', 'ok|Đã gỡ trang ' . $p['name'] . ' khỏi CRM (tin nhắn cũ vẫn giữ).');
                 $back = url('tin-nhan-kh', ['tab' => 'facebook']);
+                break;
+            case 'zalo-ket-noi':
+                if (!Perm::isManager()) {
+                    throw new RuntimeException('Chỉ quản lý mới kết nối được Zalo OA.');
+                }
+                if (!Zalo::configured()) {
+                    throw new RuntimeException('Chưa khai báo ZALO_APP_ID / ZALO_APP_SECRET trong file .env trên server.');
+                }
+                $_SESSION['zalo_state'] = bin2hex(random_bytes(16));
+                $_SESSION['zalo_verifier'] = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+                $_SESSION['zalo_auth_started'] = time();
+                redirect(Zalo::authUrl($_SESSION['zalo_state'], $_SESSION['zalo_verifier']));
+            case 'zalo-ngat':
+                if (!Perm::isManager()) {
+                    throw new RuntimeException('Chỉ quản lý mới gỡ được Zalo OA.');
+                }
+                $o = Zalo::oa($acc) ?? throw new RuntimeException('Không tìm thấy Zalo OA.');
+                Zalo::disconnect($acc);
+                Records::log('delete', 'zalo_oas', 0, 'Gỡ kết nối Zalo OA ' . $o['name']);
+                flash('cs', 'ok|Đã gỡ Zalo OA ' . $o['name'] . ' khỏi CRM (tin nhắn cũ vẫn giữ).');
+                $back = url('tin-nhan-kh', ['tab' => 'zalo']);
+                break;
+            case 'zalo-zns':
+                if (!Perm::isManager()) {
+                    throw new RuntimeException('Chỉ quản lý mới gửi được ZNS.');
+                }
+                $o = Zalo::oa($acc) ?? throw new RuntimeException('Không tìm thấy Zalo OA.');
+                $tpl = preg_replace('/\D/', '', (string) ($_POST['template_id'] ?? '')) ?? '';
+                if ($tpl === '') {
+                    throw new RuntimeException('Chọn mẫu ZNS.');
+                }
+                $params = [];
+                foreach (preg_split('/\r?\n/', (string) ($_POST['params'] ?? '')) ?: [] as $line) {
+                    if (str_contains($line, '=')) {
+                        [$k, $v] = array_map('trim', explode('=', $line, 2));
+                        if ($k !== '') {
+                            $params[mb_substr($k, 0, 60)] = mb_substr($v, 0, 400);
+                        }
+                    }
+                }
+                $mid = Zalo::znsSend($o, (string) ($_POST['phone'] ?? ''), $tpl, $params);
+                Records::log('create', 'zalo_zns', 0, 'Gửi ZNS mẫu ' . $tpl . ' tới ' . Zalo::phone84((string) $_POST['phone']) . ' qua OA ' . $o['name'] . ($mid !== '' ? ' (msg ' . $mid . ')' : ''));
+                flash('cs', 'ok|Đã gửi ZNS tới ' . (string) $_POST['phone'] . '.');
+                $back = url('tin-nhan-kh', ['tab' => 'zalo']);
                 break;
         }
     } catch (Throwable $e) {

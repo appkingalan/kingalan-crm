@@ -23,7 +23,7 @@ SHOPEE_HOST=http://127.0.0.1:8093
 LINK_ALLOW_PRIVATE=1
 KA_DEVICE_GUARD=0
 ENV
-trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $LINKS 2>/dev/null || true' EXIT
+trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $MOCK6 $LINKS 2>/dev/null || true' EXIT
 # Trên GitHub Actions: in lỗi thành chú thích để đọc được từ trang PR.
 report() { [ -n "${GITHUB_ACTIONS:-}" ] || return 0; grep -E "PHP |Uncaught|FAIL|ERR|Error" /tmp/ka_php.log /tmp/ka_test.out 2>/dev/null | tail -n 8 | while read -r l; do echo "::error::${l:0:400}"; done; }
 trap 'echo "::error::Lỗi ở dòng $LINENO: $BASH_COMMAND"; report' ERR
@@ -34,6 +34,7 @@ php "${PHPTZ[@]}" -S 127.0.0.1:8093 tests/mock_shopee.php >/tmp/ka_mock3.log 2>&
 php "${PHPTZ[@]}" -S 127.0.0.1:8094 tests/mock_facebook.php >/tmp/ka_mock4.log 2>&1 & MOCK4=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8095 tests/mock_anthropic.php >/tmp/ka_mock5.log 2>&1 & MOCK5=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8096 -t tests/fixtures/links >/tmp/ka_links.log 2>&1 & LINKS=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8097 tests/mock_zalo.php >/tmp/ka_mock6.log 2>&1 & MOCK6=$!
 sleep 1
 for f in app/*.php app/views/*.php app/views/*/*.php public/*.php; do php -l "$f" >/dev/null; done
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_business.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
@@ -47,6 +48,7 @@ DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_sp_tiktok.py 2>&1 | tee /tmp/k
 php "${PHPTZ[@]}" tests/test_shopee.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_shopee_pages.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_cs_inbox.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_zalo.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_playbooks.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_ai.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_images.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }

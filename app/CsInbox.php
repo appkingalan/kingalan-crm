@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 final class CsInbox
 {
-    public const PLATFORMS = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Facebook'];
+    public const PLATFORMS = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Facebook', 'zalo' => 'Zalo OA'];
 
     private static bool $ready = false;
 
@@ -319,6 +319,8 @@ final class CsInbox
         $out['shopee'] = ['configured' => Shopee::configured(), 'accounts' => array_map(static fn ($s) => $acc('shopee', (string) $s['shop_id'], (string) ($s['shop_name'] ?: $s['shop_id'])), $sp), 'connect' => url('shopee')];
         $fb = Facebook::configured() ? Facebook::pages() : [];
         $out['facebook'] = ['configured' => Facebook::configured(), 'accounts' => array_map(static fn ($s) => $acc('facebook', (string) $s['page_id'], (string) $s['name']), $fb), 'connect' => url('fb-ket-noi')];
+        $zl = Zalo::configured() ? Zalo::oas() : [];
+        $out['zalo'] = ['configured' => Zalo::configured(), 'accounts' => array_map(static fn ($s) => $acc('zalo', (string) $s['oa_id'], (string) $s['name']), $zl), 'connect' => url('zalo-ket-noi')];
         return $out;
     }
 
@@ -342,6 +344,11 @@ final class CsInbox
         if (Facebook::configured()) {
             foreach (Facebook::pages() as $s) {
                 $jobs[] = ['facebook', (string) $s['page_id'], (string) $s['name'], static fn (int $d) => CsFacebook::sync($s, $d)];
+            }
+        }
+        if (Zalo::configured()) {
+            foreach (Zalo::oas() as $s) {
+                $jobs[] = ['zalo', (string) $s['oa_id'], (string) $s['name'], static fn (int $d) => CsZalo::sync($s, $d)];
             }
         }
         $left = count($jobs);
@@ -389,6 +396,9 @@ final class CsInbox
         if ($platform === 'facebook' && (str_contains($m, '(#200)') || str_contains($m, '(#10)') || str_contains($m, 'permission') || str_contains($m, '(#190)') || str_contains($m, 'session has expired'))) {
             return 'Facebook từ chối đọc tin nhắn trang (' . mb_substr($msg, 0, 160) . '). Bấm "Kết nối Facebook" lại và tích đủ các quyền trang + tin nhắn.';
         }
+        if ($platform === 'zalo' && (str_contains($m, '-216') || str_contains($m, '-220') || str_contains($m, 'hết hạn hoặc bị thu hồi'))) {
+            return 'Kết nối Zalo OA đã hết hạn hoặc bị thu hồi. Quản lý bấm "Kết nối Zalo OA" lại (đăng nhập bằng tài khoản quản trị OA).';
+        }
         return $msg;
     }
 
@@ -406,6 +416,7 @@ final class CsInbox
             'tiktok' => CsTikTok::send($account, $convId, $text),
             'shopee' => CsShopee::send($account, $c, $text),
             'facebook' => CsFacebook::send($account, $c, $text),
+            'zalo' => CsZalo::send($account, $c, $text),
         };
         self::saveMessages($platform, $account, $convId, [['id' => $id !== '' ? $id : 'crm-' . bin2hex(random_bytes(6)), 'type' => 'TEXT', 'content' => ['text' => $text],
             'from_buyer' => false, 'sender_name' => '', 'sent_by' => $me, 'create_time' => time()]]);
@@ -419,6 +430,7 @@ final class CsInbox
             'tiktok' => CsTikTok::markRead($account, $convId),
             'shopee' => CsShopee::markRead($account, $c),
             'facebook' => CsFacebook::markRead($account, $c),
+            'zalo' => null, // Zalo không có API "đã xem": chỉ đánh dấu trong CRM
         };
         self::exec('UPDATE cs_convs SET unread = 0 WHERE platform = ? AND account = ? AND id = ?', [$platform, $account, $convId]);
     }
@@ -430,6 +442,7 @@ final class CsInbox
             'tiktok' => CsTikTok::fetchMessages(TikTokShop::freshShop($account), $convId, 0, time() + 45), // lấy hết lịch sử
             'shopee' => CsShopee::fetchMessages(Shopee::freshShop((int) $account), $c, 5),
             'facebook' => CsFacebook::fetchMessages(Facebook::page($account) ?? throw new RuntimeException('Trang Facebook chưa kết nối.'), $c, 0, time() + 45),
+            'zalo' => CsZalo::fetchMessages(Zalo::oa($account) ?? throw new RuntimeException('Zalo OA chưa kết nối.'), $convId, 0, time() + 45),
         };
     }
 

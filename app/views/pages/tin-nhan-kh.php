@@ -2,7 +2,7 @@
 /**
  * Tin nhắn khách hàng (Chăm sóc khách hàng): hộp thư gom từ TikTok Shop, Shopee, Facebook Messenger, mỗi sàn 1 tab.
  * Dữ liệu thật lấy từ API từng sàn (CsInbox + CsTikTok / CsShopee / CsFacebook), tự cập nhật mỗi 10 phút.
- * ?tab=tiktok|shopee|facebook  ?loc=unread|unreplied  ?q= tìm  ?acc= lọc shop/trang  ?a=&c= mở 1 hội thoại.
+ * ?tab=tiktok|shopee|facebook|zalo  ?loc=unread|unreplied  ?q= tìm  ?acc= lọc shop/trang  ?a=&c= mở 1 hội thoại.
  * @var array $info @var array $user
  */
 $tab = array_key_exists($_GET['tab'] ?? '', CsInbox::PLATFORMS) ? (string) $_GET['tab'] : 'tiktok';
@@ -46,7 +46,7 @@ $btns = '<div class="hero-btns">'
 $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($t >= strtotime('-6 day', strtotime('today')) ? 'd/m H:i' : 'd/m'), $t) : '';
 ?>
 <div class="dash">
-    <?= hero_deco('chat', 'Tin nhắn khách hàng', 'Tin nhắn khách từ TikTok Shop, Shopee và Facebook, giữ nguyên tên, ảnh đại diện và toàn bộ nội dung. Xem và trả lời ngay trong CRM, tự cập nhật mỗi 10 phút.', $btns) ?>
+    <?= hero_deco('chat', 'Tin nhắn khách hàng', 'Tin nhắn khách từ TikTok Shop, Shopee, Facebook và Zalo OA, giữ nguyên tên, ảnh đại diện và toàn bộ nội dung. Xem và trả lời ngay trong CRM, tự cập nhật mỗi 10 phút.', $btns) ?>
 
     <?php if (!$ok): ?>
         <section class="panel" style="text-align:center;padding:36px"><?= icon('database', 'ico gold') ?><h2>Chưa đọc được dữ liệu</h2><p class="muted"><?= e($err) ?></p></section>
@@ -55,7 +55,7 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
 
         <section class="panel" style="padding:12px 16px">
             <?= ph('bell', 'Các mục cần lưu ý') ?>
-            <div class="row c3" style="margin-top:6px">
+            <div class="row c4" style="margin-top:6px">
                 <?php foreach (CsInbox::PLATFORMS as $k => $label): $c = $counts[$k]; $st = $status[$k]; ?>
                     <?= kpi('chat', $label . ': khách chờ đọc', $st['accounts'] ? num($c['unread_convs']) : '—', '',
                         $st['accounts'] ? num($c['unread_msgs']) . ' tin chưa đọc · ' . num($c['unreplied']) . ' chưa trả lời · ' . num($c['total']) . ' hội thoại' : 'Chờ kết nối',
@@ -72,7 +72,7 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
             </nav>
             <?php $st = $status[$tab]; $last = max(array_merge([0], array_column($st['accounts'], 'synced_at'))); ?>
             <small class="muted"><?= $last ? 'Cập nhật lúc ' . e(date('H:i d/m', $last)) : ($st['accounts'] ? 'Đang chờ lần cập nhật đầu tiên' : '') ?></small>
-            <?php $bf = CsInbox::backfill($tab); if (in_array($tab, ['tiktok', 'facebook'], true) && $bf['total'] > 0 && (!$bf['list_done'] || $bf['full'] < $bf['total'])): ?>
+            <?php $bf = CsInbox::backfill($tab); if (in_array($tab, ['tiktok', 'facebook', 'zalo'], true) && $bf['total'] > 0 && (!$bf['list_done'] || $bf['full'] < $bf['total'])): ?>
                 <small class="pill">Đang lấy toàn bộ lịch sử: <?= num($bf['full']) ?>/<?= num($bf['total']) ?> hội thoại đã đủ tin<?= $bf['list_done'] ? '' : ', còn đang quét hội thoại cũ' ?></small>
             <?php endif; ?>
         </div>
@@ -82,13 +82,16 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
             'tiktok' => !$st['configured'] ? 'Chưa khai báo app TikTok Shop trên server.' : (!$st['accounts'] ? 'Chưa kết nối shop TikTok. Vào trang TikTok Shop bấm "Kết nối TikTok Shop".' : ''),
             'shopee' => !$st['configured'] ? 'Shopee: chờ kết nối. Hồ sơ nhà phát triển Shopee đang được duyệt; sau khi có app và kết nối shop, tin nhắn tự về đây.' : (!$st['accounts'] ? 'Chưa kết nối shop Shopee. Vào trang Shopee bấm "Kết nối shop Shopee".' : ''),
             'facebook' => !$st['configured'] ? 'Facebook: chờ kết nối. Cần tạo app trên developers.facebook.com và khai báo FB_APP_ID / FB_APP_SECRET trên server (xem Hướng dẫn).' : (!$st['accounts'] ? 'Chưa kết nối Fanpage nào. Bấm "Kết nối Facebook" và chọn các fanpage của công ty.' : ''),
+            'zalo' => !$st['configured'] ? 'Zalo OA: chờ kết nối. Cần tạo app trên developers.zalo.me, liên kết với OA của công ty và khai báo ZALO_APP_ID / ZALO_APP_SECRET trên server (xem Hướng dẫn).' : (!$st['accounts'] ? 'Chưa kết nối Zalo OA nào. Bấm "Kết nối Zalo OA" và đăng nhập bằng tài khoản quản trị OA.' : ''),
         }; ?>
         <?php if ($connectMsg !== ''): ?>
             <section class="panel" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
                 <p style="margin:0"><?= icon('bell', 'ico sm') ?> <?= e($connectMsg) ?></p>
                 <?php if ($tab === 'facebook' && $st['configured'] && Perm::isManager()): ?>
                     <form method="post" action="<?= e(url('fb-ket-noi')) ?>"><?= csrf_field() ?><input type="hidden" name="pf" value="facebook"><button class="btn-gold sm" type="submit"><?= icon('plus', 'ico sm') ?> Kết nối Facebook</button></form>
-                <?php elseif ($tab !== 'facebook' && $st['configured']): ?>
+                <?php elseif ($tab === 'zalo' && $st['configured'] && Perm::isManager()): ?>
+                    <form method="post" action="<?= e(url('zalo-ket-noi')) ?>"><?= csrf_field() ?><input type="hidden" name="pf" value="zalo"><button class="btn-gold sm" type="submit"><?= icon('plus', 'ico sm') ?> Kết nối Zalo OA</button></form>
+                <?php elseif (!in_array($tab, ['facebook', 'zalo'], true) && $st['configured']): ?>
                     <a class="btn-ghost sm" href="<?= e($st['connect']) ?>">Mở trang <?= e(CsInbox::PLATFORMS[$tab]) ?></a>
                 <?php endif; ?>
             </section>
@@ -110,6 +113,40 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
             </section>
         <?php endif; ?>
 
+        <?php if ($tab === 'zalo' && $st['accounts']): ?>
+            <section class="panel" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px">
+                <small class="muted">Zalo OA đã kết nối:</small>
+                <?php foreach ($st['accounts'] as $a): ?>
+                    <span class="pill"><?= e($a['name']) ?></span>
+                    <?php if (Perm::isManager()): ?><form method="post" action="<?= e(url('zalo-ngat')) ?>" style="display:inline" onsubmit="return confirm('Gỡ Zalo OA này khỏi CRM? Tin nhắn cũ vẫn giữ.')"><?= csrf_field() ?><input type="hidden" name="pf" value="zalo"><input type="hidden" name="acc" value="<?= e($a['id']) ?>"><button class="btn-ghost sm" type="submit" title="Gỡ kết nối">×</button></form><?php endif; ?>
+                <?php endforeach; ?>
+                <?php if (Perm::isManager()): ?><form method="post" action="<?= e(url('zalo-ket-noi')) ?>" style="margin-left:auto"><?= csrf_field() ?><input type="hidden" name="pf" value="zalo"><button class="btn-ghost sm" type="submit"><?= icon('plus', 'ico sm') ?> Thêm / kết nối lại OA</button></form><?php endif; ?>
+                <?php if (Perm::isManager()): ?><small class="muted" style="flex-basis:100%">Webhook (để tin khách về ngay, không chờ 10 phút): khai báo <code><?= e(Zalo::webhookUrl()) ?></code> ở mục Webhook của app trên developers.zalo.me và bật sự kiện "Người dùng gửi tin nhắn", "OA gửi tin nhắn".</small><?php endif; ?>
+            </section>
+            <?php if (Perm::isManager()): $zOa = Zalo::oa((string) $st['accounts'][0]['id']); ?>
+                <details class="panel" style="padding:10px 14px">
+                    <summary style="cursor:pointer"><b><?= icon('send', 'ico sm') ?> Gửi tin ZNS (thông báo theo mẫu Zalo đã duyệt, gửi tới số điện thoại)</b></summary>
+                    <?php $tpls = []; $tplErr = ''; if (isset($_GET['zns']) && $zOa) { try { $tpls = Zalo::znsTemplates($zOa); } catch (Throwable $e) { $tplErr = $e->getMessage(); } } ?>
+                    <?php if (!isset($_GET['zns'])): ?>
+                        <p class="muted" style="margin:8px 0">ZNS dùng cho xác nhận đơn, nhắc lịch, chăm sóc sau mua. Mỗi tin tính phí theo bảng giá Zalo và chỉ gửi được mẫu đã được Zalo duyệt. <a class="gold" href="<?= e(url('tin-nhan-kh', ['tab' => 'zalo', 'zns' => 1])) ?>#zns">Tải danh sách mẫu ZNS</a></p>
+                    <?php elseif ($tplErr !== ''): ?>
+                        <p class="bad" style="margin:8px 0" id="zns"><?= e($tplErr) ?></p>
+                    <?php elseif (!$tpls): ?>
+                        <p class="muted" style="margin:8px 0" id="zns">OA chưa có mẫu ZNS nào được duyệt. Tạo mẫu ở account.zalo.cloud (ZNS) rồi quay lại.</p>
+                    <?php else: ?>
+                        <form method="post" action="<?= e(url('zalo-zns')) ?>" class="form" id="zns" style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:8px" onsubmit="return confirm('Gửi tin ZNS (có tính phí) tới số này?')">
+                            <?= csrf_field() ?><input type="hidden" name="pf" value="zalo"><input type="hidden" name="acc" value="<?= e((string) $zOa['oa_id']) ?>">
+                            <label><span>Mẫu ZNS</span><select name="template_id" required><?php foreach ($tpls as $tp): ?><option value="<?= e($tp['id']) ?>" data-params="<?= e(implode(',', $tp['params'])) ?>"><?= e($tp['name']) ?> (<?= e($tp['id']) ?>)</option><?php endforeach; ?></select></label>
+                            <label><span>Số điện thoại khách</span><input name="phone" required placeholder="0912 345 678"></label>
+                            <label style="grid-column:1/-1"><span>Tham số mẫu (mỗi dòng: tên = giá trị)</span><textarea name="params" rows="4" placeholder="customer_name = Nguyễn Văn A&#10;order_code = DH0123"><?= e(implode("\n", array_map(static fn ($x) => $x . ' = ', $tpls[0]['params']))) ?></textarea></label>
+                            <div><button class="btn-gold" type="submit"><?= icon('send', 'ico sm') ?> Gửi ZNS</button></div>
+                        </form>
+                        <script>(function(){var f=document.getElementById('zns');if(!f)return;var s=f.querySelector('[name=template_id]'),t=f.querySelector('[name=params]');s.addEventListener('change',function(){var p=(s.selectedOptions[0].dataset.params||'').split(',').filter(Boolean);t.value=p.map(function(x){return x+' = ';}).join('\n');});})();</script>
+                    <?php endif; ?>
+                </details>
+            <?php endif; ?>
+        <?php endif; ?>
+
         <style>
             .cs-inbox { display: grid; grid-template-columns: minmax(270px, 370px) 1fr; gap: 14px; align-items: start; }
             .cs-bub { max-width: 78%; padding: 9px 12px; border-radius: 14px; }
@@ -129,7 +166,7 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                     </select>
                     <?php if (count($st['accounts']) > 1): ?>
                         <select name="acc" onchange="this.form.submit()" aria-label="Lọc theo shop / trang">
-                            <option value="">Tất cả <?= $tab === 'facebook' ? 'trang' : 'shop' ?></option>
+                            <option value="">Tất cả <?= $tab === 'facebook' ? 'trang' : ($tab === 'zalo' ? 'OA' : 'shop') ?></option>
                             <?php foreach ($st['accounts'] as $a): ?><option value="<?= e($a['id']) ?>" <?= $accF === $a['id'] ? 'selected' : '' ?>><?= e($a['name']) ?></option><?php endforeach; ?>
                         </select>
                     <?php endif; ?>
@@ -158,7 +195,7 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                 <?php if ($cur): $msgs = CsInbox::messages($tab, (string) $cur['account'], (string) $cur['id']);
                     $hidden = '<input type="hidden" name="pf" value="' . e($tab) . '"><input type="hidden" name="acc" value="' . e($cur['account']) . '"><input type="hidden" name="conv" value="' . e($cur['id']) . '">';
                     $orderRef = ''; foreach (array_reverse($msgs) as $m) { $mc = json_decode((string) $m['content'], true) ?: []; if (($mc['order_id'] ?? '') !== '') { $orderRef = (string) $mc['order_id']; break; } }
-                    $case = url('ql', ['e' => 'cskh_cases', 'new' => 1, 'channel' => $tab === 'facebook' ? 'Facebook / Zalo' : CsInbox::PLATFORMS[$tab], 'customer_name' => $cur['buyer_name'],
+                    $case = url('ql', ['e' => 'cskh_cases', 'new' => 1, 'channel' => in_array($tab, ['facebook', 'zalo'], true) ? 'Facebook / Zalo' : CsInbox::PLATFORMS[$tab], 'customer_name' => $cur['buyer_name'],
                         'order_ref' => $orderRef, 'title' => mb_substr((string) $cur['last_text'], 0, 180), 'back' => $_SERVER['REQUEST_URI'] ?? '']); ?>
                     <header style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap">
                         <span style="display:flex;gap:10px;align-items:center;min-width:0"><?= CsInbox::avatarHtml($cur, 44) ?>
