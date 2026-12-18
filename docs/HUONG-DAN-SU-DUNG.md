@@ -343,7 +343,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Khung "Cơ hội cần chăm" liệt kê cơ hội đang mở đã quá ngày dự kiến chốt hoặc 14 ngày chưa cập nhật (nhân viên chỉ thấy cơ hội của mình). Sáng thứ Hai người phụ trách nhận 1 thông báo tổng hợp; mở cơ hội để cập nhật giai đoạn hoặc dời ngày dự kiến chốt.
 2. Khung "Khách đến hạn mua lại" liệt kê khách/đại lý có từ 2 đơn đã đến hoặc quá chu kỳ mua quen thuộc của chính họ (trễ nhiều nhất lên đầu; nhân viên chỉ thấy khách mình phụ trách). Người phụ trách được nhắc trong thông báo buổi sáng.
-3. Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ.
+3. Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ. Nếu số điện thoại đã có ở khách khác (gõ +84, có dấu cách vẫn nhận ra), CRM báo tên khách cũ để tránh tạo trùng; đúng là khách khác thì bấm Lưu thêm lần nữa.
 4. Mở 1 khách hàng: khung "Chăm sóc khách 360°" cho biết số đơn, giá trị trung bình, lần mua gần nhất, chu kỳ mua và nhận định (đều đặn / đến hạn / trễ mua lại). Có nút Gọi, Zalo, Giao việc gọi khách (điền sẵn), tạo Phiếu CSKH, tạo Cơ hội; kèm cơ hội đang mở, phiếu CSKH (khớp cả theo số điện thoại) và hội thoại khách có nhắn số này.
 5. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
 6. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).

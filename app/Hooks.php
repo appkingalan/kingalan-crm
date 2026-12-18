@@ -20,6 +20,19 @@ final class Hooks
             }
         }
         switch ($key) {
+            case 'customers':
+                // Trùng số điện thoại với khách đã có => báo trước (lưu lại lần nữa nếu đúng là khách khác)
+                $ph = CustomerView::phone($data['phone'] ?? '');
+                if ($ph !== '' && $ph !== CustomerView::phone($old['phone'] ?? '')) {
+                    $dup = Records::query("SELECT id, name FROM ka_customers WHERE id <> ? AND REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', ''), '+84', '0') IN (?, ?) LIMIT 1",
+                        [(int) ($old['id'] ?? 0), $ph, '84' . substr($ph, 1)])[0] ?? null;
+                    if ($dup && ($_SESSION['ka_dup_ok'] ?? '') !== $ph) {
+                        $_SESSION['ka_dup_ok'] = $ph;
+                        return 'Số ' . $ph . ' đã có ở khách "' . $dup['name'] . '" (mở: Kinh doanh › Khách hàng, tìm ' . $ph . '). Nếu đúng là khách khác, bấm Lưu thêm lần nữa.';
+                    }
+                    unset($_SESSION['ka_dup_ok']);
+                }
+                break;
             case 'game_redemptions':
                 if (!$old) {
                     return 'Phiếu đổi quà được tạo khi nhân viên bấm "Đổi" ở Khu thư giãn › Cửa hàng vật phẩm.';
