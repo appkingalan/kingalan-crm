@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Nhắc việc buổi sáng (8–12h, mỗi ngày 1 lần, ka_settings remind_sent): mỗi người nhận 1 thông báo gộp
- * việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn của mình. Quản trị nhận thêm số phiếu CSKH quá hạn toàn công ty.
+ * việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, khách mình phụ trách đến hạn mua lại. Quản trị nhận thêm số phiếu CSKH quá hạn toàn công ty.
  */
 final class Reminders
 {
@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -30,6 +30,14 @@ final class Reminders
         foreach (Records::query("SELECT assignee u, COUNT(*) n FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND assignee IS NOT NULL AND assignee <> ''
             AND due_date IS NOT NULL AND due_date < ? GROUP BY assignee", [date('Y-m-d', $now)]) as $r) {
             $put((string) $r['u'], 'cs', (int) $r['n'], null);
+        }
+        try {
+            foreach (CustomerView::dueList(null, 500, $now) as $c) { // khách đến hạn / trễ mua lại => người phụ trách
+                if ($c['owner'] !== '') {
+                    $put($c['owner'], 'buy', 1, null);
+                }
+            }
+        } catch (Throwable) {
         }
         return $out;
     }
@@ -53,8 +61,9 @@ final class Reminders
             if ($x['today']) { $parts[] = $x['today'] . ' việc đến hạn hôm nay'; }
             if ($x['late']) { $parts[] = $x['late'] . ' việc quá hạn'; }
             if ($x['cs']) { $parts[] = $x['cs'] . ' phiếu CSKH quá hạn'; }
+            if ($x['buy']) { $parts[] = $x['buy'] . ' khách đến hạn mua lại'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';
-            Notify::send($u, 'clock', $msg, $x['today'] + $x['late'] > 0 ? url('ql', ['e' => 'tasks', 'mine' => 1]) : url('ql', ['e' => 'cskh_cases', 'mine' => 1]));
+            Notify::send($u, 'clock', $msg, $x['today'] + $x['late'] > 0 ? url('ql', ['e' => 'tasks', 'mine' => 1]) : ($x['cs'] ? url('ql', ['e' => 'cskh_cases', 'mine' => 1]) : url('kinh-doanh') . '#khach-mua-lai'));
             $out[] = $u . ': ' . $msg;
         }
         $cs = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND due_date IS NOT NULL AND due_date < ?", [$today]);

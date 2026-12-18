@@ -22,6 +22,13 @@ $cid = (int) $pdo->lastInsertId();
 $pdo->prepare("INSERT INTO ka_cskh_cases (code, title, kind, phone, status) VALUES ('CS-T1', 'C360 hỏi giao hàng', 'Giao hàng', '84912345678', 'Mới'), ('CS-T2', 'C360 khác', 'Khác', '0999999999', 'Mới')")->execute();
 $d = CustomerView::data(['id' => $cid, 'phone' => '0912 345 678', 'name' => 'C360 Test']);
 $ok(count($d['cases']) === 1 && $d['openCases'] === 1 && $d['cases'][0]['code'] === 'CS-T1', 'CSKH case matched by phone (84 form), other phone ignored');
+// Danh sách khách đến hạn mua lại (Kinh doanh + nhắc sáng)
+$pdo->prepare("INSERT INTO ka_orders (code, customer_id, order_date, total, paid, status, owner) VALUES ('C360-1', ?, '2026-09-01', 100, 0, 'Đã giao', 'hoang'), ('C360-2', ?, '2026-09-21', 100, 0, 'Đã giao', 'hoang'), ('C360-3', ?, '2026-10-11', 100, 0, 'Đã giao', 'hoang')")->execute([$cid, $cid, $cid]);
+$pdo->prepare("UPDATE ka_customers SET owner = 'c360owner' WHERE id = ?")->execute([$cid]);
+$due = CustomerView::dueList('c360owner', 10, $now);
+$ok(count($due) === 1 && $due[0]['rhythm']['state'] === 'late', 'late customer listed for its owner');
+$ok((Reminders::digest($now)['c360owner']['buy'] ?? 0) === 1, 'morning digest counts customers due to re-buy');
+$pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'C360-%'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
 echo $fails ? "C360 FAIL\n" : "C360 OK\n";
