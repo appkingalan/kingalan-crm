@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -251,6 +251,49 @@ switch ($page) {
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
         redirect($back);
+
+    case 'ql-nhap-mau': // tệp CSV mẫu (dòng tiêu đề) để điền rồi nhập lại
+        if (!$def || !Perm::can($def['module']) || !Perm::isManager()) {
+            deny($shared);
+        }
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="mau-nhap-' . $e . '.csv"');
+        echo "\xEF\xBB\xBF" . Import::template($def);
+        exit;
+
+    case 'ql-nhap': // nhập hàng loạt từ Excel / CSV / dán bảng (quản lý)
+        if (!$def || !Perm::can($def['module']) || !Perm::isManager() || in_array($e, ['orders'], true)) {
+            deny($shared, 'Chỉ quản lý / quản trị nhập hàng loạt được (đơn hàng nhập từng đơn vì có dòng sản phẩm).');
+        }
+        $res = null; $step = 'chon';
+        if ($method === 'POST') {
+            $text = (string) ($_POST['dan'] ?? '');
+            $f = $_FILES['tep'] ?? null;
+            if ($f && ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && ($f['size'] ?? 0) <= 2_000_000) {
+                $text = (string) file_get_contents((string) $f['tmp_name']);
+            }
+            if (($_POST['buoc'] ?? '') === 'luu') {
+                $text = (string) ($_SESSION['ka_import'][$e] ?? '');
+            }
+            $rows = Import::parse($text);
+            if (count($rows) < 2) {
+                flash('rec', 'bad|Chưa có dữ liệu: cần dòng tiêu đề + ít nhất 1 dòng. Excel: Tệp › Lưu thành › CSV UTF-8, hoặc chọn vùng bảng rồi dán vào ô.');
+                redirect(url('ql-nhap', ['e' => $e]));
+            }
+            if (($_POST['buoc'] ?? '') === 'luu') {
+                $res = Import::run($e, $rows, false);
+                unset($_SESSION['ka_import'][$e]);
+                Records::log('tao', $e, 0, 'Nhập hàng loạt ' . $def['title'] . ': ' . $res['ok'] . '/' . $res['total'] . ' dòng thành công');
+                flash('rec', ($res['errors'] ? 'warn|' : 'ok|') . 'Đã nhập ' . $res['ok'] . '/' . $res['total'] . ' ' . $def['one'] . '.' . ($res['errors'] ? ' ' . count($res['errors']) . ' dòng lỗi (xem danh sách bên dưới).' : ''));
+                $step = 'xong';
+            } else {
+                $_SESSION['ka_import'][$e] = mb_substr($text, 0, 1_500_000);
+                $res = Import::run($e, $rows, true);
+                $step = 'xem';
+            }
+        }
+        render_page($shared, 'Nhập ' . $def['title'], $def['page'] ?? '', view('records/import', $shared + ['def' => $def, 'res' => $res, 'step' => $step,
+            'rows' => $res ? array_slice(Import::parse((string) ($_SESSION['ka_import'][$e] ?? ($text ?? ''))), 0, 6) : [], 'flash' => flash('rec')]));
 
     case 'kiem-ke-luu': // ghi kết quả kiểm kê => phiếu điều chỉnh cho phần chênh lệch
         $wh = (int) ($_POST['kho'] ?? 0);

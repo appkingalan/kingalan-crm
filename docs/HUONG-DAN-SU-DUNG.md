@@ -356,8 +356,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 8. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
 9. In đơn: mở 1 đơn hàng, khung "In đơn" có Hoá đơn bán hàng (đơn giá, chiết khấu, phí ship, đã trả, còn phải thu) và Phiếu giao hàng (chỉ số lượng + tiền thu khi giao), khổ A5, có số tiền bằng chữ và chỗ ký. Bấm "In / Lưu PDF" để in hoặc lưu PDF gửi khách. Quản trị điền tên, địa chỉ, điện thoại, mã số thuế, tài khoản ngân hàng công ty ngay trên trang in (lưu 1 lần, dùng cho mọi phiếu). Mẫu "Báo giá" in giá từng sản phẩm, tổng cộng và hạn hiệu lực 15 ngày để gửi khách trước khi chốt.
 10. Tạo đơn giống đơn cũ: trong khung "In đơn" bấm "Tạo đơn giống đơn này" để mở đơn mới cùng khách, cùng kênh, cùng sản phẩm và số lượng; giá lấy theo bảng giá hiện tại (giá sỉ nếu có), sản phẩm đã ngừng bán tự bỏ. Kiểm tra rồi bấm Lưu.
-11. Thu tiền đơn: mở 1 đơn hàng, khung "Thanh toán" hiện Đã thu / Còn phải thu. Nhập số tiền khách trả (gõ 3tr, 500k hoặc 1.500.000 đều được), chọn Ngân hàng / Tiền mặt / Ví sàn rồi bấm "Ghi nhận thu": CRM cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính, ghi vào lịch sử thay đổi.
-12. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+11. Nhập từ Excel (quản lý): ở danh sách khách hàng, sản phẩm, nhà cung cấp, nhân sự, công việc… bấm "Nhập từ Excel", dán bảng từ Excel / Google Sheets (gồm dòng tiêu đề) hoặc tải tệp CSV. CRM tự khớp cột theo tên trường (bấm "Tải tệp mẫu" để có sẵn tiêu đề), đổi tên phòng ban / khách / người phụ trách thành dữ liệu trong CRM, ngày dd/mm/yyyy, thêm lại số 0 đầu số điện thoại. Bấm "Xem trước" để thấy dòng hợp lệ và dòng lỗi (trùng số điện thoại, thiếu trường bắt buộc…) rồi mới "Lưu". Tối đa 1.000 dòng mỗi lần; đơn hàng vẫn tạo từng đơn.
+12. Thu tiền đơn: mở 1 đơn hàng, khung "Thanh toán" hiện Đã thu / Còn phải thu. Nhập số tiền khách trả (gõ 3tr, 500k hoặc 1.500.000 đều được), chọn Ngân hàng / Tiền mặt / Ví sàn rồi bấm "Ghi nhận thu": CRM cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính, ghi vào lịch sử thay đổi.
+13. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 
