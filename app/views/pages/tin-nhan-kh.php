@@ -223,6 +223,21 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                             <a class="btn-ghost sm" href="<?= e($ilink(['a' => null, 'c' => null])) ?>">Đóng</a>
                         </div>
                     </header>
+                    <?php $phs = CsInbox::phones($msgs); if ($phs): $canKd = Perm::can('kinh-doanh'); $back = $_SERVER['REQUEST_URI'] ?? ''; ?>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line-soft);background:rgba(242,195,81,.05)">
+                            <small class="muted"><?= icon('phone', 'ico sm') ?> Khách đã gửi số:</small>
+                            <?php foreach ($phs as $ph): ?>
+                                <b class="gold"><?= e($ph['phone']) ?></b>
+                                <?php if ($ph['customer']): ?>
+                                    <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'customers', 'id' => $ph['customer']['id']])) ?>"><?= icon('user', 'ico sm') ?> Khách cũ: <?= e($ph['customer']['name']) ?></a>
+                                    <?php if ($canKd): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => (string) $ph['customer']['id'], 'channel' => in_array($tab, ['facebook', 'zalo'], true) ? 'Facebook / Zalo' : 'Khác', 'note' => 'Đơn từ tin nhắn ' . CsInbox::PLATFORMS[$tab], 'back' => $back])) ?>"><?= icon('cart', 'ico sm') ?> Tạo đơn</a><?php endif; ?>
+                                <?php elseif ($canKd): ?>
+                                    <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'customers', 'new' => 1, 'name' => $cur['buyer_name'], 'phone' => $ph['phone'], 'kind' => 'Khách lẻ', 'status' => 'Đang hoạt động', 'note' => 'Khách nhắn qua ' . CsInbox::PLATFORMS[$tab] . ' (' . ($accName[$cur['account']] ?? $cur['account']) . ')', 'back' => $back])) ?>"><?= icon('user-plus', 'ico sm') ?> Lưu khách hàng</a>
+                                <?php endif; ?>
+                                <a class="btn-ghost sm" href="tel:<?= e($ph['phone']) ?>" title="Gọi"><?= icon('phone', 'ico sm') ?></a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                     <div style="display:flex;flex-direction:column;gap:8px;padding:14px 16px;max-height:600px;overflow-y:auto" id="csChat">
                         <?php $day = ''; foreach ($msgs as $m): $c = json_decode((string) $m['content'], true) ?: []; $mine = !(int) $m['from_buyer']; $t = (string) $m['type'];
                             if (date('Y-m-d', (int) $m['create_time']) !== $day): $day = date('Y-m-d', (int) $m['create_time']); ?>

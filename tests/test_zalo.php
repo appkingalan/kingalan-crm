@@ -58,6 +58,14 @@ $ok(($rs['platform']['zalo']['n'] ?? 0) === 1 && $rs['platform']['zalo']['median
 $ok(CsInbox::dur(5400) === '1 giờ 30 phút' && CsInbox::dur(75) === '1 phút', 'duration text');
 $db->exec("DELETE FROM cs_msgs WHERE conv_id = 'RT'");
 
+// Số điện thoại khách gõ trong tin => nhận ra, khớp khách cũ
+$pm = [['from_buyer' => 1, 'content' => json_encode(['text' => 'SĐT em 0912.345.678 nha, hoặc +84 98 765 4321'])], ['from_buyer' => 0, 'content' => json_encode(['text' => 'shop 0901111111'])]];
+Records::pdo()->exec("DELETE FROM ka_customers WHERE name = 'PH test'");
+Records::pdo()->exec("INSERT INTO ka_customers (name, phone, status) VALUES ('PH test', '0987 654 321', 'Đang hoạt động')");
+$phs = CsInbox::phones($pm);
+$ok(array_column($phs, 'phone') === ['0912345678', '0987654321'] && $phs[0]['customer'] === null && ($phs[1]['customer']['name'] ?? '') === 'PH test', 'phones from customer messages only, +84 normalized, existing customer matched');
+Records::pdo()->exec("DELETE FROM ka_customers WHERE name = 'PH test'");
+
 // Trả lời / đọc / tải lại
 CsInbox::send('zalo', 'OA9', 'U1', 'Dạ còn hàng chị nhé');
 $ok((bool) $db->query("SELECT 1 FROM cs_msgs WHERE platform = 'zalo' AND id = 'zsent1' AND sent_by = 'tester'")->fetch()
@@ -87,8 +95,10 @@ $render = static function (array $get): string {
     include __DIR__ . '/../app/views/pages/tin-nhan-kh.php';
     return (string) ob_get_clean();
 };
+CsInbox::saveMessages('zalo', 'OA9', 'U1', [['id' => 'zph1', 'type' => 'TEXT', 'content' => ['text' => 'Số em 0933 222 111'], 'from_buyer' => true, 'create_time' => time()]]);
+$_SESSION['user']['level'] = 'admin';
 $h = $render(['tab' => 'zalo', 'a' => 'OA9', 'c' => 'U1']);
-$ok(str_contains($h, 'Thu Trang') && str_contains($h, 'Q.P Official') && str_contains($h, 'Zalo OA') && str_contains($h, 'name="text"') && str_contains($h, 'zalo-webhook.php'), 'zalo tab: conversation, OA strip, webhook hint');
+$ok(str_contains($h, 'Thu Trang') && str_contains($h, 'Q.P Official') && str_contains($h, 'Zalo OA') && str_contains($h, 'name="text"') && str_contains($h, 'zalo-webhook.php') && str_contains($h, '0933222111'), 'zalo tab: conversation, OA strip, webhook hint, phone detected');
 unset($_ENV['ZALO_APP_ID']);
 $h = $render(['tab' => 'zalo']);
 $ok(str_contains($h, 'Zalo OA: chờ kết nối'), 'not configured => waiting message');

@@ -358,6 +358,44 @@ final class CsInbox
         return ['platform' => $sum($plat), 'staff' => $sum($staff), 'waiting' => $waiting];
     }
 
+    /**
+     * Số điện thoại khách tự gõ trong hội thoại (tin của khách, mới nhất trước), chuẩn hoá 0xxxxxxxxx,
+     * kèm khách hàng CRM trùng số (nếu có). @return list<array{phone:string,customer:?array}>
+     */
+    public static function phones(array $msgs): array
+    {
+        $found = [];
+        foreach (array_reverse($msgs) as $m) {
+            if (!(int) $m['from_buyer']) {
+                continue;
+            }
+            $text = (string) ((json_decode((string) $m['content'], true) ?: [])['text'] ?? '');
+            if (!preg_match_all('/(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)/', $text, $mm)) {
+                continue;
+            }
+            foreach ($mm[0] as $raw) {
+                $d = preg_replace('/\D/', '', $raw) ?? '';
+                $d = str_starts_with($d, '84') ? '0' . substr($d, 2) : $d;
+                if (preg_match('/^0[35789]\d{8}$/', $d)) {
+                    $found[$d] = true;
+                }
+            }
+            if (count($found) >= 3) {
+                break;
+            }
+        }
+        $out = [];
+        foreach (array_keys($found) as $ph) {
+            $c = null;
+            try {
+                $c = Records::query("SELECT id, name FROM ka_customers WHERE REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', '') IN (?, ?) ORDER BY id LIMIT 1", [$ph, '84' . substr($ph, 1)])[0] ?? null;
+            } catch (Throwable) {
+            }
+            $out[] = ['phone' => $ph, 'customer' => $c];
+        }
+        return $out;
+    }
+
     /** 75 giây => "1 phút", 5400 => "1 giờ 30 phút". */
     public static function dur(int $s): string
     {
