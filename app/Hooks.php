@@ -172,6 +172,14 @@ final class Hooks
         $me = Perm::me();
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
+            case 'transactions':
+                if (($new['kind'] ?? '') === 'Chi' && ($new['status'] ?? '') === 'Đã ghi sổ' && substr((string) $new['tx_date'], 0, 7) === date('Y-m')) {
+                    try {
+                        Budget::alert((string) ($new['category'] ?? 'Khác'));
+                    } catch (Throwable) {
+                    }
+                }
+                break;
             case 'kpis':
                 try {
                     KpiAuto::refresh($id);

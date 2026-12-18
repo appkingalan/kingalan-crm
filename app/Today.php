@@ -62,6 +62,13 @@ final class Today
             $n = (int) ($r['n'] ?? 0);
             return $n ? ['icon' => 'download', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' đơn mua NCC trễ hẹn giao', 'detail' => 'Trễ nhất từ ' . date('d/m', strtotime((string) $r['d'])) . ' · gọi nhà cung cấp hoặc cập nhật "Đã nhận"', 'link' => url('kho') . '#hang-dang-ve'] : null;
         });
+        $add('ngan-sach', static function () use ($now): ?array {
+            if (!Perm::can('tai-chinh')) {
+                return null;
+            }
+            $r = array_values(array_filter(Budget::status($now)['rows'], static fn ($b) => $b['state'] === 'over'));
+            return $r ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' khoản mục vượt ngân sách chi tháng', 'detail' => implode(', ', array_map(static fn ($b) => $b['cat'] . ' ' . num((float) $b['pct'], 0) . '%', array_slice($r, 0, 3))), 'link' => url('tai-chinh') . '#ngan-sach'] : null;
+        });
         $add('tra-ncc', static function () use ($now): ?array {
             if (!Perm::can('tai-chinh')) {
                 return null;

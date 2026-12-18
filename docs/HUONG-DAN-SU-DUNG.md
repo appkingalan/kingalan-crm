@@ -685,12 +685,13 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Các bước
 
 1. Khung "Số dư quỹ" hiện tồn từng tài khoản (Tiền mặt, Ngân hàng, Ví sàn TMĐT) = số dư đầu khai báo + phiếu thu − phiếu chi đã ghi sổ, kèm thu chi tháng này. Lần đầu, CEO / CFO / quản lý tài chính mở "Khai số dư đầu tài khoản", chọn tài khoản, ngày chốt và số tiền thực có đầu ngày đó (phiếu trước ngày chốt không cộng thêm). Bấm vào một tài khoản hoặc "Sổ quỹ / in" để xem sổ quỹ theo kỳ: từng phiếu, tồn quỹ luỹ kế sau mỗi dòng, tổng thu, tổng chi, tồn cuối kỳ, in hoặc lưu PDF có chỗ ký. Quỹ âm là dấu hiệu thiếu phiếu thu hoặc chưa khai số dư đầu.
-2. Khung "Dòng tiền 14 ngày & phải trả NCC" cộng tồn quỹ hôm nay với tiền khách đến hạn trả (theo "Hạn thanh toán" của khách, gồm nợ đã quá hạn) rồi trừ tiền nhà cung cấp đến hạn, ra số tiền dự kiến sau 14 ngày; âm là sắp thiếu tiền. Bảng bên dưới chia nợ từng NCC thành quá hạn, trong 7 ngày và sau 7 ngày. Hạn trả mỗi đơn mua = ngày hẹn giao (không có thì ngày đặt) + "Hạn thanh toán (ngày)" ghi trên nhà cung cấp. Nợ NCC quá hạn cũng hiện ở "Việc cần xử lý hôm nay".
-3. Khung "Tuổi nợ phải thu" liệt kê khách / đại lý còn nợ theo nhóm ≤ 30, 31–60, 61–90, > 90 ngày (tính từ ngày đặt đơn, bỏ đơn huỷ), nợ lâu nhất lên đầu. Bấm "Nhắc thu" để mở sẵn công việc giao người phụ trách khách (hạn 2 ngày, ưu tiên Cao nếu nợ quá 30 ngày). Khách trả tiền thì cập nhật "Đã thanh toán" trên đơn.
-4. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
-5. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
-6. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
-7. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
+2. Khung "Ngân sách chi tháng": CEO / CFO / quản lý tài chính mở "Đặt ngân sách chi mỗi tháng", nhập mức chi tối đa cho từng khoản mục (Quảng cáo, KOL / KOC, Lương & thưởng, Mặt bằng...), để trống là không giới hạn. Mỗi khoản mục có thanh đã chi / ngân sách và vạch mờ là phần tháng đã qua: thanh vượt vạch là đang chi nhanh hơn kế hoạch. Phiếu chi chờ duyệt hiện riêng. Khi một khoản mục chạm 80% và 100%, CRM tự báo CEO, quản lý và CFO (mỗi mức một lần mỗi tháng); khoản vượt ngân sách hiện trong "Việc cần xử lý hôm nay".
+3. Khung "Dòng tiền 14 ngày & phải trả NCC" cộng tồn quỹ hôm nay với tiền khách đến hạn trả (theo "Hạn thanh toán" của khách, gồm nợ đã quá hạn) rồi trừ tiền nhà cung cấp đến hạn, ra số tiền dự kiến sau 14 ngày; âm là sắp thiếu tiền. Bảng bên dưới chia nợ từng NCC thành quá hạn, trong 7 ngày và sau 7 ngày. Hạn trả mỗi đơn mua = ngày hẹn giao (không có thì ngày đặt) + "Hạn thanh toán (ngày)" ghi trên nhà cung cấp. Nợ NCC quá hạn cũng hiện ở "Việc cần xử lý hôm nay".
+4. Khung "Tuổi nợ phải thu" liệt kê khách / đại lý còn nợ theo nhóm ≤ 30, 31–60, 61–90, > 90 ngày (tính từ ngày đặt đơn, bỏ đơn huỷ), nợ lâu nhất lên đầu. Bấm "Nhắc thu" để mở sẵn công việc giao người phụ trách khách (hạn 2 ngày, ưu tiên Cao nếu nợ quá 30 ngày). Khách trả tiền thì cập nhật "Đã thanh toán" trên đơn.
+5. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
+6. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
+7. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
+8. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
 
 ### Hệ thống tự làm
 
