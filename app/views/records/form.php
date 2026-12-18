@@ -253,6 +253,24 @@ $products = null;
                     </section>
                 <?php endif; ?>
 
+                <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (float) $row['total'] > 0): $oleft = round((float) $row['total'] - (float) $row['paid']); ?>
+                    <section class="panel">
+                        <?= ph('wallet', 'Thanh toán', '<span class="pill ' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'gold' : 'red') : 'green') . '">' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'Thu một phần' : 'Chưa thu') : 'Đã thu đủ') . '</span>') ?>
+                        <div class="c360-kpi">
+                            <div><small>Đã thu</small><b><?= e(vnd((float) $row['paid'])) ?></b></div>
+                            <div><small>Còn phải thu</small><b class="<?= $oleft > 0 ? 'red' : '' ?>"><?= e(vnd(max(0, $oleft))) ?></b></div>
+                        </div>
+                        <?php if ($oleft > 0 && Perm::canEdit($def, $row)): ?>
+                            <form class="pay-form" method="post" action="<?= e(url('don-thu-tien', ['id' => $row['id']])) ?>">
+                                <?= csrf_field() ?>
+                                <input name="amount" inputmode="numeric" value="<?= e(number_format($oleft, 0, ',', '.')) ?>" aria-label="Số tiền thu" required>
+                                <select name="account" aria-label="Nhận vào"><option>Ngân hàng</option><option>Tiền mặt</option><option>Ví sàn TMĐT</option></select>
+                                <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Ghi nhận thu</button>
+                            </form>
+                            <p class="muted" style="margin:6px 0 0;font-size:12px">Cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính. Khách trả một phần thì sửa số tiền.</p>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'orders'): ?>
                     <section class="panel">
                         <?= ph('file', 'In đơn') ?>

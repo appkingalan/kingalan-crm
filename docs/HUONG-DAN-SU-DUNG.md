@@ -355,7 +355,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 7. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
 8. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
 9. In đơn: mở 1 đơn hàng, khung "In đơn" có Hoá đơn bán hàng (đơn giá, chiết khấu, phí ship, đã trả, còn phải thu) và Phiếu giao hàng (chỉ số lượng + tiền thu khi giao), khổ A5, có số tiền bằng chữ và chỗ ký. Bấm "In / Lưu PDF" để in hoặc lưu PDF gửi khách. Quản trị điền tên, địa chỉ, điện thoại, mã số thuế, tài khoản ngân hàng công ty ngay trên trang in (lưu 1 lần, dùng cho mọi phiếu).
-10. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+10. Thu tiền đơn: mở 1 đơn hàng, khung "Thanh toán" hiện Đã thu / Còn phải thu. Nhập số tiền khách trả (gõ 3tr, 500k hoặc 1.500.000 đều được), chọn Ngân hàng / Tiền mặt / Ví sàn rồi bấm "Ghi nhận thu": CRM cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính, ghi vào lịch sử thay đổi.
+11. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 

@@ -1,0 +1,30 @@
+<?php
+// Thu tiền đơn: setField có lý do (cho phép trường money), cộng đã thanh toán, tự tạo phiếu thu đúng tài khoản.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$pdo = Records::pdo();
+$pdo->exec("DELETE FROM ka_transactions WHERE note LIKE '%PAYT1%'");
+$pdo->exec("DELETE FROM ka_orders WHERE code = 'PAYT1'");
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'PAYT khách'");
+$pdo->exec("INSERT INTO ka_customers (name) VALUES ('PAYT khách')");
+$cid = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO ka_orders (code, customer_id, order_date, items, total, paid, status) VALUES ('PAYT1', ?, CURDATE(), ?, 9050000, 0, 'Đã giao')")->execute([$cid, json_encode([['product_id' => 0, 'name' => 'Hàng test', 'qty' => 1, 'price' => 9050000]])]);
+$oid = (int) $pdo->lastInsertId();
+$ok(Records::setField('orders', $oid, 'paid', '5000000') !== null, 'bulk mode still refuses money field');
+Hooks::$payAccount = 'Tiền mặt';
+$err = Records::setField('orders', $oid, 'paid', '5000000', 'thu tiền');
+Hooks::$payAccount = null;
+$ok($err === null, 'pay with reason allowed');
+$ok((float) Records::query('SELECT paid FROM ka_orders WHERE id = ?', [$oid])[0]['paid'] === 5000000.0, 'paid updated');
+$tx = Records::query("SELECT amount, account, kind, customer_id FROM ka_transactions WHERE note LIKE '%PAYT1%'");
+$ok(count($tx) === 1 && (float) $tx[0]['amount'] === 5000000.0 && $tx[0]['account'] === 'Tiền mặt' && $tx[0]['kind'] === 'Thu' && (int) $tx[0]['customer_id'] === $cid, 'receipt created with chosen account');
+Records::setField('orders', $oid, 'paid', '9050000', 'thu tiền');
+$tx = Records::query("SELECT amount, account FROM ka_transactions WHERE note LIKE '%PAYT1%' ORDER BY id");
+$ok(count($tx) === 2 && (float) $tx[1]['amount'] === 4050000.0 && $tx[1]['account'] === 'Ngân hàng', 'second payment = delta, default bank');
+$ok(Records::setField('orders', $oid, 'code', 'X', 'thu tiền') !== null, 'readonly field refused');
+$pdo->exec("DELETE FROM ka_transactions WHERE note LIKE '%PAYT1%'");
+$pdo->exec("DELETE FROM ka_orders WHERE code = 'PAYT1'");
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'PAYT khách'");
+echo $fails ? "ORDER PAY FAIL\n" : "ORDER PAY OK\n";
+exit($fails ? 1 : 0);

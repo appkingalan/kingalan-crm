@@ -251,3 +251,7 @@
 .cs-quick-edit[open] summary { margin-bottom: 8px; }
 .cs-quick-edit form { display: grid; gap: 6px; }
 .cs-quick-edit textarea { width: 100%; }
+.pay-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.pay-form input, .pay-form select { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; }
+.pay-form button { grid-column: 1 / -1; justify-content: center; }
+.c360-kpi b.red { color: #f08080; }
