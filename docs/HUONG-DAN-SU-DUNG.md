@@ -715,11 +715,12 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Khung "Hàng tồn chậm bán" liệt kê SKU đang bán còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop, xếp theo vốn nằm kho (tồn × giá vốn). Dùng để chọn hàng đưa vào live, combo, quà tặng hoặc mã giảm giá.
-2. Khối "Đề xuất nhập hàng" trên trang Kho liệt kê SKU đang bán có tồn ≤ mức tối thiểu, số nên nhập (đủ bán 30 ngày, không dưới 2 × mức tối thiểu) và tiền theo giá vốn. Bấm "Tạo đề xuất mua hàng" để mở phiếu Phê duyệt loại Mua hàng đã điền sẵn danh sách; trong hạn mức tự chuyển CFO, vượt hạn mức chuyển CEO.
-3. Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.
-4. Nhập kho: bấm "Nhập / xuất kho", chọn loại Nhập, sản phẩm, kho, số lượng, giá vốn.
-5. Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.
+1. Mở 1 sản phẩm/SKU: khung Tồn kho cho biết bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày (đỏ dưới 7 ngày, vàng dưới 21 ngày), lãi gộp theo giá lẻ (chỉ quản lý thấy). Khi sắp hết hàng có gợi ý số lượng nên nhập cho ~45 ngày và nút "Đề xuất mua" điền sẵn phiếu phê duyệt.
+2. Khung "Hàng tồn chậm bán" liệt kê SKU đang bán còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop, xếp theo vốn nằm kho (tồn × giá vốn). Dùng để chọn hàng đưa vào live, combo, quà tặng hoặc mã giảm giá.
+3. Khối "Đề xuất nhập hàng" trên trang Kho liệt kê SKU đang bán có tồn ≤ mức tối thiểu, số nên nhập (đủ bán 30 ngày, không dưới 2 × mức tối thiểu) và tiền theo giá vốn. Bấm "Tạo đề xuất mua hàng" để mở phiếu Phê duyệt loại Mua hàng đã điền sẵn danh sách; trong hạn mức tự chuyển CFO, vượt hạn mức chuyển CEO.
+4. Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.
+5. Nhập kho: bấm "Nhập / xuất kho", chọn loại Nhập, sản phẩm, kho, số lượng, giá vốn.
+6. Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.
 
 ### Hệ thống tự làm
 

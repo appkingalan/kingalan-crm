@@ -214,6 +214,36 @@ $products = null;
                 <?php if ($def['key'] === 'products'): $moves = Records::rows('stock_moves', ['filters' => ['product_id' => $row['id']], 'limit' => 15]); ?>
                     <section class="panel">
                         <?= ph('package', 'Tồn kho: ' . num((float) $row['stock']) . ' ' . ($row['unit'] ?? ''), '<a class="more" href="' . e(url('ql', ['e' => 'stock_moves', 'new' => 1, 'product_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Nhập / xuất</a>') ?>
+                        <?php
+                        // Sức bán: tồn đủ bán bao nhiêu ngày theo tốc độ bán 30 ngày (TikTok + đơn tay), lãi gộp / đơn vị
+                        $stock = (float) $row['stock'];
+                        $sold = (float) ($row['sold30'] ?? 0);
+                        try {
+                            foreach (Records::query("SELECT items FROM ka_orders WHERE status <> 'Đã huỷ' AND order_date >= ? AND items LIKE ?", [date('Y-m-d', strtotime('-30 days')), '%"product_id":' . (int) $row['id'] . '%']) as $o) {
+                                foreach (json_decode((string) $o['items'], true) ?: [] as $it) {
+                                    $sold += (int) ($it['product_id'] ?? 0) === (int) $row['id'] ? (float) ($it['qty'] ?? 0) : 0;
+                                }
+                            }
+                        } catch (Throwable) {
+                        }
+                        $perDay = $sold / 30;
+                        $days = $perDay > 0 ? (int) floor(max(0, $stock) / $perDay) : null;
+                        $min = (float) ($row['min_stock'] ?? 0);
+                        $need = $perDay > 0 ? (int) max(0, ceil($perDay * 45 - $stock)) : (int) max(0, ceil($min * 2 - $stock));
+                        $margin = Perm::isManager() && $row['cost'] !== null && (float) $row['cost'] > 0 && (float) $row['price'] > 0 ? (float) $row['price'] - (float) $row['cost'] : null;
+                        $dtone = $days === null ? 'info' : ($days < 7 ? 'bad' : ($days < 21 ? 'warn' : 'ok'));
+                        ?>
+                        <div class="c360-kpi">
+                            <div><small>Bán 30 ngày</small><b><?= num($sold) ?></b></div>
+                            <div><small>Tồn đủ bán</small><b><?= $days === null ? ($stock > 0 ? 'Chưa bán' : '—') : cell_html($dtone . '|' . ($days > 365 ? '> 1 năm' : $days . ' ngày')) ?></b></div>
+                            <?php if ($margin !== null): ?><div><small>Lãi gộp / <?= e($row['unit'] ?: 'đơn vị') ?> (giá lẻ)</small><b><?= e(vnd($margin)) ?> · <?= num($margin / (float) $row['price'] * 100) ?>%</b></div><?php endif; ?>
+                        </div>
+                        <?php if ($need > 0 && ($row['status'] ?? '') !== 'Ngừng' && ($days === null ? $stock < $min : $days < 21) && Perm::can('cong-viec')): ?>
+                            <p class="c360-note"><?= cell_html($dtone . '|Nên nhập') ?> khoảng <b><?= num($need) ?></b> <?= e($row['unit'] ?: '') ?> để đủ bán ~45 ngày.
+                                <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Mua hàng', 'level' => $days !== null && $days < 7 ? 'Cao' : 'Bình thường',
+                                    'title' => 'Nhập hàng ' . $row['sku'] . ' (' . date('d/m') . ')', 'amount' => $row['cost'] ? (string) (int) round($need * (float) $row['cost']) : null,
+                                    'description' => 'Nhập ' . num($need) . ' ' . ($row['unit'] ?: '') . ' ' . $row['sku'] . ' ' . $row['name'] . ': tồn ' . num($stock) . ', bán 30 ngày ' . num($sold) . ($days !== null ? ', đủ bán ' . $days . ' ngày' : '') . '.', 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('send', 'ico xs') ?> Đề xuất mua</a></p>
+                        <?php endif; ?>
                         <ul class="list">
                             <?php foreach ($moves as $m): ?>
                                 <li><?= icon($m['qty'] > 0 ? 'download' : 'upload') ?><span class="t"><?= e($m['kind']) ?> <?= e(num((float) $m['qty'])) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($m['move_date']))) ?> · <?= e($m['ref_doc'] ?: $m['code']) ?></small></span></li>
