@@ -114,6 +114,7 @@ return [
                 ['label' => 'Tổng quan', 'page' => 'noi-dung'],
                 ['label' => 'Lịch đăng nội dung', 'page' => 'ql', 'q' => ['e' => 'contents']],
                 ['label' => 'Ý tưởng & kịch bản', 'page' => 'ql', 'q' => ['e' => 'contents', 'stage' => 'Ý tưởng']],
+                ['label' => 'Dựng video (Editor)', 'page' => 'dung-video'],
                 ['label' => 'Hiệu quả video', 'page' => 'hieu-qua-video'],
             ]],
         ],

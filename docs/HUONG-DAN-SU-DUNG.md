@@ -22,6 +22,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [MCN/KOL/KOC & Affiliate (KOL, Booking & livestream, Hoa hồng)](#kol-koc)
 - [Thương mại điện tử (TikTok Shop, Shopee, Chăm sóc khách hàng)](#tmdt)
 - [Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)](#noi-dung)
+- [Dựng video (KA Video Editor)](#dung-video)
 - [Tài chính & Kế toán (Thu chi, Công nợ, Phân cấp duyệt chi, Đối soát TMĐT)](#tai-chinh)
 - [Nhân sự & KPI (Phòng ban, Hồ sơ nhân sự, KPI, Tuyển dụng)](#nhan-su)
 - [Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)](#kho)
@@ -572,6 +573,36 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Số liệu video hiện nhập tay; hệ thống chưa tự lấy từ TikTok/Facebook.
 
 **Mở nhanh:** `/?p=noi-dung` (Tổng quan nội dung) · `/?p=hieu-qua-video` (Hiệu quả video)
+
+<a id="dung-video"></a>
+
+## Dựng video (KA Video Editor)
+
+**Ai dùng:** Media, Digital Marketing, Design, TMĐT, người live
+
+**Dùng để:** Dựng video ngắn bán hàng ngay trên CRM, không cần cài CapCut: cắt ghép, chữ, phụ đề, sticker, logo, bộ lọc màu, tốc độ, nhạc nền, lồng tiếng, chuyển cảnh, xuất MP4 để đăng TikTok, Reels, Shopee Video.
+
+### Các bước
+
+1. Mở Nội dung & Truyền thông > Dựng video (Editor). Bấm "Tải video / ảnh / nhạc từ máy" hoặc kéo thả tệp vào; nhiều video tự nối thành một trên track chính.
+2. Chọn tỉ lệ khung (9:16 TikTok/Reels, 16:9 YouTube, 1:1, 4:5, 3:4). Video ngang trong khung dọc tự có nền mờ.
+3. Cắt: đặt vạch phát rồi bấm Cắt (phím S); kéo mép trái / phải clip để bỏ đầu / đuôi; kéo clip ở track chính để đổi thứ tự.
+4. Bấm vào clip để sửa ở cột phải: phóng to, xoay, độ trong, bộ lọc + chỉnh màu, hiệu ứng máy quay (zoom chậm, lia), chuyển cảnh, tốc độ 0,25x–3x, âm lượng, hiện dần / mờ dần.
+5. Tab Chữ: 9 mẫu chữ (phụ đề TikTok, tiêu đề vàng, nhãn giá, neon, kêu gọi mua…) có hiệu ứng vào / ra; "Phụ đề nhanh" dán lời thoại, mỗi dòng thành một phụ đề. Tab Kịch bản lấy kịch bản Đội Media / KA AI đã viết để tạo phụ đề.
+6. Tab Sticker, Thương hiệu (logo King Alan, Q.P, ALAN Farm, ảnh sản phẩm), Âm thanh (nhạc nền, thu âm lồng tiếng). "Tách âm" để chỉnh tiếng video riêng; "Dừng hình" chèn 2 giây khung hình tĩnh.
+7. Bấm Xuất video: chọn 720p / 1080p / 2K, chờ dựng xong (theo thời gian thực, giữ tab mở) rồi tải tệp về đăng. Nút 📷 lưu khung hình làm ảnh bìa.
+
+### Hệ thống tự làm
+
+- Tự lưu dự án sau mỗi thao tác; mở lại trang là thấy dự án gần nhất. Hoàn tác / làm lại tới 80 bước.
+
+### Lưu ý
+
+- Tệp video và dự án lưu trong trình duyệt của máy đang dùng (không tải lên máy chủ), nên mở trên máy khác sẽ không thấy. Xoá dữ liệu duyệt web sẽ mất dự án.
+- Xuất MP4 cần Chrome / Edge bản mới hoặc Safari; trình duyệt cũ xuất WebM (TikTok, Facebook vẫn nhận).
+- Nhạc nền nên dùng nhạc có bản quyền hoặc chọn nhạc trong thư viện TikTok khi đăng.
+
+**Mở nhanh:** `/?p=dung-video` (Dựng video) · `/?p=ql&e=contents&stage=%C3%9D+t%C6%B0%E1%BB%9Fng` (Ý tưởng & kịch bản) · `/?p=hieu-qua-video` (Hiệu quả video)
 
 <a id="tai-chinh"></a>
 

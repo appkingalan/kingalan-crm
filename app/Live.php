@@ -613,7 +613,7 @@ final class Live
             'table' => self::table('contents', 'Lịch đăng sắp tới', ['title', 'channel', 'owner', 'publish_at', 'stage'], ['where' => "t.stage <> 'Đã đăng'"]),
             'side' => self::side('Kho ý tưởng', array_map(static fn ($r) => [$r['title'], ($r['channel'] ?? '') . ' · ' . (Users::names()[$r['owner']] ?? '')], $ideas),
                 array_map(static fn ($r) => self::open('contents', (int) $r['id']), $ideas), url('ql', ['e' => 'contents', 'stage' => 'Ý tưởng']), 'Chưa có ý tưởng.'),
-            'buttons' => [['Thêm nội dung / ý tưởng', self::add('contents'), 'plus'], ['Lịch đăng', url('ql', ['e' => 'contents']), 'calendar'], ['Hiệu quả video', url('hieu-qua-video'), 'chart']],
+            'buttons' => [['Thêm nội dung / ý tưởng', self::add('contents'), 'plus'], ['Lịch đăng', url('ql', ['e' => 'contents']), 'calendar'], ['Dựng video', url('dung-video'), 'video'], ['Hiệu quả video', url('hieu-qua-video'), 'chart']],
         ];
     }
 

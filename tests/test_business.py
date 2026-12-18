@@ -123,6 +123,8 @@ r,u=post('?p=ql-save',{'e':'kol_bookings','id':'0','kol_id':kid,'title':'Live se
 h=get('?p=hoa-hong&ky=all'); ok('Thu Hà Review' in h and '2.000.000' in h and '1.500.000' in h,'affiliate commission due/paid/left')
 r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Video unbox granola','channel':'TikTok','stage':'Đã đăng','publish_at':'2026-12-08T19:00','views':'20000','likes':'900','comments':'80','shares':'20','orders':'15','revenue':'1350000'})
 h=get('?p=hieu-qua-video&ky=all'); ok('Video unbox granola' in h and '20.000' in h and '5,00%' in h,'video performance')
+r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Kịch bản bông tẩy trang','channel':'TikTok','stage':'Chờ duyệt','script':'Chào cả nhà\nBông mềm mịn không xơ'})
+h=get('?p=dung-video'); ok('KA Video Editor' in h and 'video-editor.js' in h and 'Kịch bản bông tẩy trang' in h and 'Bông mềm mịn không xơ' in h,'video editor page + scripts')
 r,u=post('?p=ql-save',{'e':'ecom_settlements','id':'0','platform':'Shopee','period_from':'2026-12-01','period_to':'2026-12-07','expected':'10tr','fees':'1tr','received':'9tr'})
 ok('Khớp' in r,'settlement auto matched')
 r,u=post('?p=ql-save',{'e':'ecom_settlements','id':'0','platform':'TikTok Shop','period_from':'2026-12-01','period_to':'2026-12-07','fees':'0','received':'300000'})
@@ -278,7 +280,7 @@ h=get('?p=ql&e=projects&id='+smid+'&sua=1'); ok('name="combo_price"' in h and 'n
 h=get('?p=ql&e=products&q=QPBSM120'); ok('Bông Tẩy Trang Sợi Mịn' in h,'launch product created')
 h=get('?p=ql&e=kols'); ok(h.count('Ngọc Matcha')==1,'KOL partner created once')
 h=get('?p=du-an&loc=tat-ca&q='+urllib.parse.quote('Xơ Tre')); ok(h.count('class="pj-card')==1 and 'Ra mắt Bông Tẩy Trang Xơ Tre' in h,'project search')
-for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','ql&e=game_rewards','ql&e=game_redemptions','ql&e=tournaments','ql&e=recruitments','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports','studio-live','ql&e=live_sessions','ql&e=live_sessions&new=1','ka-ai&agent=team-live','ka-ai&muc=viec','ka-ai&muc=doi-media','ka-ai&muc=chat','ka-ai&muc=lich-su','ka-ai&muc=ket-luan','ka-ai&muc=ban-tin','ka-ai&agent=kich-ban']:
+for p in ['cskh','ql&e=cskh_cases','ho-so&u=ka009','ql&e=game_rewards','ql&e=game_redemptions','ql&e=tournaments','ql&e=recruitments','y-tuong&id='+iid,'tong-quan','cong-viec','du-an','kinh-doanh','kho','tai-chinh','nhan-su','marketing','kol-koc','noi-dung','tri-thuc','quan-tri-chien-luoc','thu-ky-ceo','bao-cao','phe-duyet','lich-lam-viec','giao-viec','thong-bao','danh-ba','ho-tro','cai-dat','thuong-hieu','tmdt','office','ka-ai','khu-thu-gian','ql&e=activity','bao-cao-quang-cao','hoa-hong','hieu-qua-video','dung-video','tu-dong-hoa','nhat-ky','ql&e=prompts','ql&e=design_requests','ql&e=ecom_settlements','thung-rac','ql&e=work_reports','studio-live','ql&e=live_sessions','ql&e=live_sessions&new=1','ka-ai&agent=team-live','ka-ai&muc=viec','ka-ai&muc=doi-media','ka-ai&muc=chat','ka-ai&muc=lich-su','ka-ai&muc=ket-luan','ka-ai&muc=ban-tin','ka-ai&agent=kich-ban']:
     try:
         h=get('?p='+p); b=bad(h)
         if b: print('ERR',p,b[:2]); FAILS.append(p)
