@@ -35,6 +35,7 @@
 .lines .tbl input, .lines .tbl select { padding: 8px 10px; }
 .lines .tbl td:nth-child(2) { width: 90px; } .lines .tbl td:nth-child(3) { width: 140px; } .lines .tbl td:nth-child(4) { width: 130px; } .lines .tbl td:last-child { width: 40px; }
 .lines .tbl input { text-align: right; }
+.lines .line-hist { display: block; font-size: 11.5px; margin-top: 4px; color: var(--gold, #d4a640); }
 .rec-comments { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; margin-bottom: 10px; }
 .rec-comments .msg { max-width: 92%; }
 .rec-comments .msg.other { align-self: flex-start; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); }

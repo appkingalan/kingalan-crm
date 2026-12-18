@@ -36,12 +36,33 @@
       });
       if (sum) sum.textContent = fmt(total) + ' đ';
     };
+    // Giá lần trước của khách / NCC đang chọn: tự điền khi chọn sản phẩm + ghi chú nhỏ dưới ô sản phẩm
+    let hist = {};
+    const refSel = box.dataset.hist ? box.closest('form').querySelector('select[name="' + box.dataset.histRef + '"]') : null;
+    const hint = (tr) => {
+      const sel = tr.querySelector('select');
+      let h = tr.querySelector('.line-hist');
+      const x = hist[sel.value];
+      if (!x) { if (h) h.remove(); return; }
+      if (!h) { h = document.createElement('small'); h.className = 'line-hist muted'; sel.parentNode.appendChild(h); }
+      h.textContent = 'Lần trước ' + fmt(x.price) + ' đ · ' + x.code + ' ' + x.date;
+    };
+    const loadHist = () => {
+      hist = {};
+      if (!refSel || !refSel.value) { $$('[data-line]', body).forEach(hint); return; }
+      fetch(box.dataset.hist + '&id=' + encodeURIComponent(refSel.value), { headers: { Accept: 'application/json' } })
+        .then((r) => r.ok ? r.json() : {}).then((j) => { hist = j.items || {}; $$('[data-line]', body).forEach(hint); }).catch(() => {});
+    };
+    if (refSel) { refSel.addEventListener('change', loadHist); loadHist(); }
     const wire = (tr) => {
       const sel = tr.querySelector('select');
       const price = tr.querySelector('[name="items[price][]"]');
       sel.addEventListener('change', () => {
         const o = sel.selectedOptions[0];
-        if (o && o.dataset.price && (!price.value || parse(price.value) === 0)) price.value = fmt(Number(o.dataset.price));
+        const x = hist[sel.value];
+        if (x && (!price.value || parse(price.value) === 0 || (o && parse(price.value) === Number(o.dataset.price)))) price.value = fmt(x.price);
+        else if (o && o.dataset.price && (!price.value || parse(price.value) === 0)) price.value = fmt(Number(o.dataset.price));
+        hint(tr);
         calc();
       });
       tr.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
@@ -61,6 +82,7 @@
       tr.querySelector('[name="items[qty][]"]').value = '1';
       tr.querySelector('[name="items[price][]"]').value = '';
       tr.querySelector('[data-line-total]').textContent = '';
+      const oldHint = tr.querySelector('.line-hist'); if (oldHint) oldHint.remove();
       body.appendChild(tr);
       wire(tr);
       tr.querySelector('select').focus();
