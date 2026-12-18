@@ -235,3 +235,9 @@
 .c360-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .c360-h { margin: 12px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .rec-hist .list .t { white-space: normal; overflow: visible; text-overflow: clip; font-size: 13px; line-height: 1.45; }
+
+/* Đổi hàng loạt */
+.rec-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(231, 182, 74, .08); }
+.rec-bulk[hidden] { display: none; }
+.rec-bulk select { min-width: 140px; }
+.rec-tbl .rec-cb { width: 34px; text-align: center; }

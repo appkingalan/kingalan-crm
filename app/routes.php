@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-hang-loat', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -228,6 +228,29 @@ switch ($page) {
         $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra);
         $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec')]);
         render_page($shared, $def['title'], $active, $content);
+
+    case 'ql-hang-loat': // đổi trạng thái / người phụ trách... cho nhiều bản ghi cùng lúc (quản lý)
+        $back = safe_back($_POST['back'] ?? null, url('ql', ['e' => $e]));
+        if (!$def || $method !== 'POST' || !Perm::can($def['module']) || !Perm::isManager()) {
+            deny($shared, 'Chỉ quản lý / quản trị đổi hàng loạt được.');
+        }
+        $field = (string) ($_POST['field'] ?? '');
+        $ids = array_slice(array_unique(array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])))), 0, 200);
+        if (!$ids || !isset(Records::bulkFields($def)[$field])) {
+            flash('rec', 'bad|Chọn ít nhất 1 dòng và trường cần đổi.');
+            redirect($back);
+        }
+        $okN = 0; $errs = [];
+        foreach ($ids as $rid) {
+            $row = Records::find($e, $rid);
+            if (!$row || !Perm::canEdit($def, $row)) {
+                continue;
+            }
+            $err = Records::setField($e, $rid, $field, (string) ($_POST['value'] ?? ''));
+            $err === null ? $okN++ : $errs[$err] = true;
+        }
+        flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
+        redirect($back);
 
     case 'ql-save':
         if (!$def || $method !== 'POST' || !Perm::can($def['module'])) {

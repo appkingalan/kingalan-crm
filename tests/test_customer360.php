@@ -36,6 +36,9 @@ $ok(isset($ti['mua-lai']) && $ti['mua-lai']['n'] >= 1 && str_contains($ti['mua-l
 Records::save('deals', ['stage' => 'Đàm phán', 'value' => '7500000'] + Records::find('deals', $did), $did);
 $sum = (string) (Records::query("SELECT summary FROM ka_activity WHERE entity = 'deals' AND record_id = ? ORDER BY id DESC LIMIT 1", [$did])[0]["summary"] ?? "");
 $ok(str_contains($sum, 'Giai đoạn: Tiếp cận → Đàm phán') && str_contains($sum, '5.000.000đ → 7.500.000đ'), 'change log keeps old → new values');
+$ok(Records::setField('deals', $did, 'stage', 'Gửi báo giá') === null && Records::find('deals', $did)['stage'] === 'Gửi báo giá'
+    && (float) Records::find('deals', $did)['value'] == 7500000.0, 'bulk setField changes one field only');
+$ok(Records::setField('deals', $did, 'stage', 'Không có') !== null && Records::setField('deals', $did, 'value', '1') !== null, 'bulk rejects bad value / non-select field');
 $pdo->prepare('DELETE FROM ka_deals WHERE id = ?')->execute([$did]);
 [, $e1] = Records::save('customers', ['name' => 'C360 Dup', 'kind' => 'Khách lẻ', 'phone' => '+84 912.345.678']);
 $ok(is_string($e1) && str_contains($e1, 'C360 Test'), 'duplicate phone warns with existing customer name');

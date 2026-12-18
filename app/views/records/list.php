@@ -5,6 +5,7 @@ $q = (string) ($_GET['q'] ?? '');
 $query = array_filter(['e' => $def['key'], 'q' => $q] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
+$bulk = Perm::isManager() ? Records::bulkFields($def) : [];
 ?>
 <div class="dash">
     <?= hero_deco($def['icon'], $def['title'], 'Có ' . num($res['total']) . ' ' . $def['one'] . ($q !== '' || array_filter($filters) ? ' khớp điều kiện lọc' : '') . '. Bấm vào một dòng để xem, sửa, bình luận.',
@@ -106,9 +107,28 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
                 <a class="btn-gold" href="<?= e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) ?>"><?= icon('plus', 'ico sm') ?> Thêm <?= e($def['one']) ?></a>
             </div>
         <?php else: ?>
+            <?php if ($bulk): $un = Users::names(); ?>
+                <form class="rec-bulk" id="recBulk" method="post" action="<?= e(url('ql-hang-loat')) ?>" hidden>
+                    <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="back" value="<?= e($here) ?>">
+                    <b data-bulk-count>0</b> dòng đã chọn · Đổi
+                    <select name="field" data-bulk-field aria-label="Trường cần đổi">
+                        <?php foreach ($bulk as $fn => $f): ?><option value="<?= e($fn) ?>"><?= e($f['label']) ?></option><?php endforeach; ?>
+                    </select>
+                    thành
+                    <?php foreach ($bulk as $fn => $f): ?>
+                        <select name="value" data-bulk-value="<?= e($fn) ?>" aria-label="Giá trị mới" disabled hidden>
+                            <?php if ($f['type'] === 'user'): ?><option value="">(bỏ trống)</option><?php foreach ($un as $u => $nm): ?><option value="<?= e($u) ?>"><?= e($nm) ?></option><?php endforeach; ?>
+                            <?php else: foreach ($f['options'] as $op): ?><option value="<?= e($op) ?>"><?= e($op) ?></option><?php endforeach; endif; ?>
+                        </select>
+                    <?php endforeach; ?>
+                    <button class="btn-gold sm" type="submit">Áp dụng</button>
+                    <button class="btn-ghost sm" type="button" data-bulk-clear>Bỏ chọn</button>
+                </form>
+            <?php endif; ?>
             <div class="tbl-wrap">
                 <table class="tbl rec-tbl">
                     <thead><tr>
+                        <?php if ($bulk): ?><th class="rec-cb"><input type="checkbox" data-bulk-all aria-label="Chọn cả trang"></th><?php endif; ?>
                         <?php foreach ($cols as $c): $t = Records::colType($def, $c); ?>
                             <th class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>"><?= e(Records::colLabel($def, $c)) ?></th>
                         <?php endforeach; ?>
@@ -116,6 +136,7 @@ $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
                     <tbody>
                         <?php foreach ($res['rows'] as $r): $link = url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here]); ?>
                             <tr data-href="<?= e($link) ?>">
+                                <?php if ($bulk): ?><td class="rec-cb"><input type="checkbox" name="ids[]" value="<?= (int) $r['id'] ?>" form="recBulk" data-bulk-row aria-label="Chọn dòng"></td><?php endif; ?>
                                 <?php foreach ($cols as $i => $c): $t = Records::colType($def, $c); ?>
                                     <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>">
                                         <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>

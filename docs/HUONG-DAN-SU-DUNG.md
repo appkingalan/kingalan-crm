@@ -45,13 +45,14 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Đăng nhập bằng tên đăng nhập và mật khẩu. Nhân viên mới nhận link kích hoạt từ quản trị, mở link để tự đặt mật khẩu.
 2. Mở phân hệ ở menu bên trái. Mỗi phân hệ có trang tổng quan (số liệu thật) và các danh sách con.
-3. Lịch sử thay đổi: quản lý / quản trị mở 1 bản ghi bất kỳ sẽ thấy khung "Lịch sử thay đổi" (ai sửa, lúc nào, đổi gì: VD Trạng thái: Mới → Đã giao, Số tiền cũ → mới). Toàn bộ nằm trong Nhật ký hoạt động.
-4. Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.
-5. Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.
-6. Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.
-7. Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).
-8. Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).
-9. Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.
+3. Đổi hàng loạt (quản lý / quản trị): ở danh sách, tick ô đầu các dòng (hoặc ô trên cùng để chọn cả trang), chọn trường (trạng thái, người phụ trách, mức ưu tiên, giai đoạn...) và giá trị mới rồi bấm Áp dụng. Mỗi thay đổi vẫn ghi nhật ký và gửi thông báo như sửa tay.
+4. Lịch sử thay đổi: quản lý / quản trị mở 1 bản ghi bất kỳ sẽ thấy khung "Lịch sử thay đổi" (ai sửa, lúc nào, đổi gì: VD Trạng thái: Mới → Đã giao, Số tiền cũ → mới). Toàn bộ nằm trong Nhật ký hoạt động.
+5. Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.
+6. Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.
+7. Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.
+8. Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).
+9. Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).
+10. Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.
 
 ### Hệ thống tự làm
 
