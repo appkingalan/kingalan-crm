@@ -92,6 +92,45 @@ final class Hooks
         return $data;
     }
 
+    /** Hạn kỳ sau của việc lặp lại (luôn sau thời điểm $now). */
+    public static function nextDeadline(string $repeat, ?string $deadline, int $now): ?string
+    {
+        $step = match ($repeat) { 'Hằng ngày', 'Ngày làm việc (T2–T6)' => '+1 day', 'Hằng tuần' => '+1 week', 'Hằng tháng' => '+1 month', default => null };
+        if ($step === null) {
+            return null;
+        }
+        $t = $deadline ? strtotime($deadline) : strtotime(date('Y-m-d 17:00:00', $now));
+        $day = (int) date('j', $t);
+        $i = 0;
+        do {
+            $t = strtotime($step, $t);
+            if ($repeat === 'Hằng tháng' && (int) date('j', $t) !== $day) { // 31/1 + 1 tháng => cuối tháng 2, không nhảy sang 3/3
+                $t = strtotime(date('Y-m-t H:i:s', strtotime('-1 month', strtotime(date('Y-m-01 H:i:s', $t)))));
+            }
+            while ($repeat === 'Ngày làm việc (T2–T6)' && (int) date('N', $t) >= 6) {
+                $t = strtotime('+1 day', $t);
+            }
+        } while ($t <= $now && ++$i < 500);
+        return date('Y-m-d H:i:s', $t);
+    }
+
+    /** Việc lặp lại vừa xong => tạo việc kỳ sau (cùng người, dự án, mô tả), không tạo trùng. */
+    private static function repeatTask(array $t): void
+    {
+        $next = self::nextDeadline((string) ($t['repeat'] ?? ''), $t['deadline'] ?? null, time());
+        if ($next === null) {
+            return;
+        }
+        if ((int) Records::scalar('SELECT COUNT(*) FROM ka_tasks WHERE title = ? AND COALESCE(assignee, \'\') = ? AND deadline = ?', [$t['title'], (string) $t['assignee'], $next]) > 0) {
+            return;
+        }
+        $in = [];
+        foreach (['title', 'assignee', 'department_id', 'project_id', 'phase', 'priority', 'repeat', 'description'] as $c) {
+            $in[$c] = (string) ($t[$c] ?? '');
+        }
+        Records::save('tasks', $in + ['deadline' => $next, 'status' => 'Cần làm', 'progress' => '0']);
+    }
+
     public static function codePrefix(string $key, string $prefix, array $data): string
     {
         return match ($key) {
@@ -129,6 +168,9 @@ final class Hooks
                 }
                 foreach (array_unique(array_filter([(int) ($old['project_id'] ?? 0), (int) $new['project_id']])) as $pid) {
                     self::projectProgress($pid);
+                }
+                if ($old && $old['status'] !== 'Hoàn thành' && $new['status'] === 'Hoàn thành') {
+                    self::repeatTask($new);
                 }
                 break;
             case 'work_reports':
