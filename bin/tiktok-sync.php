@@ -37,6 +37,15 @@ try {
     fwrite(STDERR, 'CsAlert: ' . $e->getMessage() . "\n");
 }
 
+// Nhắc lịch sắp tới (30 phút), KOL lên sóng (2 giờ), nhập kết quả KOL sau 1 ngày
+try {
+    foreach (Upcoming::cron() as $m) {
+        printf("[%s] Nhắc lịch: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Upcoming: ' . $e->getMessage() . "\n");
+}
+
 // Sinh nhật nhân sự: sáng 8–12h báo cả công ty, nhắc quản trị trước 1 ngày
 try {
     foreach (Birthdays::cron() as $m) {
