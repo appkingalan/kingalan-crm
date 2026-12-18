@@ -62,6 +62,14 @@ final class Today
             $n = (int) ($r['n'] ?? 0);
             return $n ? ['icon' => 'download', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' đơn mua NCC trễ hẹn giao', 'detail' => 'Trễ nhất từ ' . date('d/m', strtotime((string) $r['d'])) . ' · gọi nhà cung cấp hoặc cập nhật "Đã nhận"', 'link' => url('kho') . '#hang-dang-ve'] : null;
         });
+        $add('tra-ncc', static function () use ($now): ?array {
+            if (!Perm::can('tai-chinh')) {
+                return null;
+            }
+            $r = array_filter(Payables::bySupplier($now), static fn ($s) => $s['overdue'] > 0);
+            $s = array_sum(array_column($r, 'overdue'));
+            return $r ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($r), 'label' => 'Nợ NCC quá hạn: ' . money_short($s), 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . (count($r) > 3 ? '…' : '') . ' · trả hoặc hẹn lại lịch', 'link' => url('tai-chinh') . '#phai-tra'] : null;
+        });
         $add('cong-no', static function (): ?array {
             $d = array_filter(Live::debtAging(500), static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'] > 0);
             $s = array_sum(array_map(static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'], $d));

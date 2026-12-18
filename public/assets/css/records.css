@@ -294,3 +294,4 @@
 .kb-card.drag { opacity: .45; }
 .kb-card.moved { border-color: #46d35a; }
 .kb-empty { margin: 0; padding: 14px; text-align: center; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--line-soft); border-radius: 10px; }
+#phai-tra .cash-accs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }

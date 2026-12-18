@@ -251,6 +251,7 @@ return [
             'phone' => $f('Điện thoại', 'phone'),
             'email' => $f('Email', 'email'),
             'address' => $f('Địa chỉ', 'text'),
+            'pay_days' => $f('Hạn thanh toán (ngày)', 'number', ['hint' => 'Số ngày được nợ NCC, tính từ ngày hẹn giao (không có thì ngày đặt). Trống = trả ngay']),
             'rating' => $f('Đánh giá', 'select', ['options' => ['Tốt', 'Đạt', 'Cần theo dõi', 'Không đạt'], 'default' => 'Đạt']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
