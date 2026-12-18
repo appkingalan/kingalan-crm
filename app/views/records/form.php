@@ -275,10 +275,14 @@ $products = null;
                     <section class="panel">
                         <?= ph('file', 'In đơn') ?>
                         <div class="c360-btns">
+                            <a class="btn-ghost sm" href="<?= e(url('in-don', ['id' => $row['id'], 'mau' => 'bao-gia'])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> Báo giá</a>
                             <a class="btn-gold sm" href="<?= e(url('in-don', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> Hoá đơn bán hàng</a>
                             <a class="btn-ghost sm" href="<?= e(url('in-don', ['id' => $row['id'], 'mau' => 'giao-hang'])) ?>" target="_blank" rel="noopener"><?= icon('package', 'ico xs') ?> Phiếu giao hàng</a>
+                            <?php $re = OrderPrint::reorderItems((string) ($row['items'] ?? '')); if ($re && Perm::can($def['module'])): ?>
+                                <a class="btn-ghost sm" title="Tạo đơn mới cùng khách, cùng sản phẩm và số lượng, giá theo bảng giá hiện tại" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['customer_id'], 'channel' => $row['channel'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'note' => 'Đặt lại theo đơn ' . $row['code'], 'back' => url('ql', ['e' => 'orders', 'id' => $row['id']])])) ?>"><?= icon('refresh', 'ico xs') ?> Tạo đơn giống đơn này</a>
+                            <?php endif; ?>
                         </div>
-                        <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo.</p>
+                        <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>
                 <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>

@@ -115,7 +115,7 @@ switch ($page) {
             redirect(url('ql', ['e' => 'orders']));
         }
         echo view('records/print-order', ['o' => $o, 'c' => $o['customer_id'] ? Records::find('customers', (int) $o['customer_id']) : null,
-            'co' => OrderPrint::company(), 'mau' => ($_GET['mau'] ?? '') === 'giao-hang' ? 'giao-hang' : 'hoa-don', 'admin' => Perm::isAdmin()]);
+            'co' => OrderPrint::company(), 'mau' => in_array($_GET['mau'] ?? '', ['giao-hang', 'bao-gia'], true) ? (string) $_GET['mau'] : 'hoa-don', 'admin' => Perm::isAdmin()]);
         exit;
 
     case 'in-don-luu':
@@ -123,7 +123,7 @@ switch ($page) {
             OrderPrint::saveCompany($_POST);
             Records::log('sua', 'orders', $id, 'Sửa thông tin công ty in trên hoá đơn');
         }
-        redirect(url('in-don', array_filter(['id' => $id, 'mau' => ($_POST['mau'] ?? '') === 'giao-hang' ? 'giao-hang' : null])));
+        redirect(url('in-don', array_filter(['id' => $id, 'mau' => in_array($_POST['mau'] ?? '', ['giao-hang', 'bao-gia'], true) ? (string) $_POST['mau'] : null])));
 
     case 'tim':
         $sq = trim((string) ($_GET['q'] ?? ''));

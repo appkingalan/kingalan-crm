@@ -26,5 +26,12 @@ $ok(Records::setField('orders', $oid, 'code', 'X', 'thu tiền') !== null, 'read
 $pdo->exec("DELETE FROM ka_transactions WHERE note LIKE '%PAYT1%'");
 $pdo->exec("DELETE FROM ka_orders WHERE code = 'PAYT1'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'PAYT khách'");
+// Tạo đơn giống đơn cũ: giữ SP + SL, giá theo giá sỉ hiện tại, bỏ SP ngừng bán
+$pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'REOT%'");
+$pdo->exec("INSERT INTO ka_products (sku, name, price, wholesale_price, status) VALUES ('REOT1', 'REOT Bông', 45000, 30000, 'Đang bán'), ('REOT2', 'REOT Cũ', 20000, 0, 'Ngừng'), ('REOT3', 'REOT Toner', 99000, 0, 'Đang bán')");
+$ids = array_column(Records::query("SELECT id, sku FROM ka_products WHERE sku LIKE 'REOT%'"), 'id', 'sku');
+$re = OrderPrint::reorderItems(json_encode([['product_id' => $ids['REOT1'], 'name' => 'x', 'qty' => 10, 'price' => 25000], ['product_id' => $ids['REOT2'], 'qty' => 5, 'price' => 1], ['product_id' => $ids['REOT3'], 'qty' => 2, 'price' => 1]]));
+$ok(count($re) === 2 && $re[0]['price'] === 30000.0 && $re[0]['qty'] === 10.0 && $re[0]['name'] === 'REOT Bông' && $re[1]['price'] === 99000.0, 'reorder items: current prices, discontinued dropped');
+$pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'REOT%'");
 echo $fails ? "ORDER PAY FAIL\n" : "ORDER PAY OK\n";
 exit($fails ? 1 : 0);

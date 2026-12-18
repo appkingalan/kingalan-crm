@@ -87,4 +87,25 @@ final class OrderPrint
         }
         return implode(' ', $w);
     }
+
+    /**
+     * Dòng sản phẩm để tạo lại đơn: giữ sản phẩm + số lượng, giá lấy theo giá sỉ (không có thì giá lẻ) hiện tại như form đơn (bỏ sản phẩm đã Ngừng).
+     * @return list<array{product_id:int,name:string,qty:float,price:float}>
+     */
+    public static function reorderItems(string $json): array
+    {
+        $items = json_decode($json, true) ?: [];
+        $ids = array_values(array_filter(array_map(static fn ($i) => (int) ($i['product_id'] ?? 0), $items)));
+        $cur = $ids ? array_column(Records::query('SELECT id, name, price, wholesale_price, status FROM ka_products WHERE id IN (' . implode(',', $ids) . ')'), null, 'id') : [];
+        $out = [];
+        foreach ($items as $i) {
+            $pid = (int) ($i['product_id'] ?? 0);
+            $p = $cur[$pid] ?? null;
+            if (!$p || ($p['status'] ?? '') === 'Ngừng' || (float) ($i['qty'] ?? 0) <= 0) {
+                continue;
+            }
+            $out[] = ['product_id' => $pid, 'name' => (string) $p['name'], 'qty' => (float) $i['qty'], 'price' => (float) ($p['wholesale_price'] ?: $p['price']) > 0 ? (float) ($p['wholesale_price'] ?: $p['price']) : (float) ($i['price'] ?? 0)];
+        }
+        return $out;
+    }
 }
