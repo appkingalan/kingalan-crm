@@ -1,12 +1,14 @@
 <?php
-/** Hoá đơn bán hàng / phiếu giao hàng (A5) cho 1 đơn. @var array $o @var ?array $c @var array $co @var string $mau @var bool $admin */
+/** Báo giá / hoá đơn bán hàng / phiếu giao hàng (A5) cho 1 đơn. @var array $o @var ?array $c @var array $co @var string $mau @var bool $admin */
 $items = json_decode((string) ($o['items'] ?? ''), true) ?: [];
 $sub = array_sum(array_map(static fn ($i) => (float) ($i['qty'] ?? 0) * (float) ($i['price'] ?? 0), $items));
 $total = (float) $o['total'];
 $paid = (float) ($o['paid'] ?? 0);
 $due = max(0, $total - $paid);
 $ship = $mau === 'giao-hang';
-$title = $ship ? 'PHIẾU GIAO HÀNG' : 'HOÁ ĐƠN BÁN HÀNG';
+$quote = $mau === 'bao-gia';
+$title = $ship ? 'PHIẾU GIAO HÀNG' : ($quote ? 'BÁO GIÁ' : 'HOÁ ĐƠN BÁN HÀNG');
+$valid = date('d/m/Y', strtotime((string) $o['order_date'] . ' +15 day'));
 $sales = Users::names()[$o['owner'] ?? ''] ?? '';
 ?><!DOCTYPE html>
 <html lang="vi">
@@ -51,7 +53,8 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
 <body>
 <div class="bar">
     <a href="<?= e(url('ql', ['e' => 'orders', 'id' => $o['id']])) ?>">‹ Về đơn</a>
-    <a class="<?= $ship ? '' : 'on' ?>" href="<?= e(url('in-don', ['id' => $o['id']])) ?>">Hoá đơn bán hàng</a>
+    <a class="<?= $quote ? 'on' : '' ?>" href="<?= e(url('in-don', ['id' => $o['id'], 'mau' => 'bao-gia'])) ?>">Báo giá</a>
+    <a class="<?= $ship || $quote ? '' : 'on' ?>" href="<?= e(url('in-don', ['id' => $o['id']])) ?>">Hoá đơn bán hàng</a>
     <a class="<?= $ship ? 'on' : '' ?>" href="<?= e(url('in-don', ['id' => $o['id'], 'mau' => 'giao-hang'])) ?>">Phiếu giao hàng</a>
     <button class="go" type="button" id="btnPrint">In / Lưu PDF</button>
 </div>
@@ -101,17 +104,18 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
             <?php if ((float) $o['discount'] > 0): ?><tr><td class="n">Chiết khấu</td><td class="n">- <?= num((float) $o['discount']) ?></td></tr><?php endif; ?>
             <?php if ((float) $o['shipping'] > 0): ?><tr><td class="n">Phí vận chuyển</td><td class="n"><?= num((float) $o['shipping']) ?></td></tr><?php endif; ?>
             <tr class="big"><td class="n">TỔNG CỘNG</td><td class="n"><?= num($total) ?> đ</td></tr>
-            <?php if ($paid > 0): ?><tr><td class="n">Đã thanh toán</td><td class="n"><?= num($paid) ?></td></tr><?php endif; ?>
+            <?php if ($paid > 0 && !$quote): ?><tr><td class="n">Đã thanh toán</td><td class="n"><?= num($paid) ?></td></tr><?php endif; ?>
         <?php endif; ?>
-        <tr class="big"><td class="n" style="width:70%"><?= $ship ? 'TIỀN THU KHI GIAO (COD)' : 'CÒN PHẢI THU' ?></td><td class="n"><?= num($due) ?> đ</td></tr>
+        <?php if (!$quote): ?><tr class="big"><td class="n" style="width:70%"><?= $ship ? 'TIỀN THU KHI GIAO (COD)' : 'CÒN PHẢI THU' ?></td><td class="n"><?= num($due) ?> đ</td></tr><?php endif; ?>
     </table>
     <p class="words">Bằng chữ: <?= e(OrderPrint::words($ship ? $due : $total)) ?>.</p>
+    <?php if ($quote): ?><p class="note"><?= (float) $o['discount'] > 0 ? 'Giá đã gồm chiết khấu nêu trên. ' : '' ?>Báo giá có hiệu lực đến hết ngày <b><?= e($valid) ?></b>. Vui lòng xác nhận để chúng tôi giao hàng.</p><?php endif; ?>
     <?php if (!$ship && $co['bank'] !== '' && $due > 0): ?><p class="note">Chuyển khoản: <?= e($co['bank']) ?> · Nội dung: <?= e($o['code']) ?></p><?php endif; ?>
     <?php if (!empty($o['note'])): ?><p class="note">Ghi chú: <?= e((string) $o['note']) ?></p><?php endif; ?>
     <div class="sign">
-        <div><b>Người mua / nhận hàng</b><small>(Ký, ghi rõ họ tên)</small></div>
+        <div><b><?= $quote ? 'Khách hàng xác nhận' : 'Người mua / nhận hàng' ?></b><small>(Ký, ghi rõ họ tên)</small></div>
         <?php if ($ship): ?><div><b>Người giao hàng</b><small>(Ký, ghi rõ họ tên)</small></div><?php endif; ?>
-        <div><b>Người bán hàng</b><small>(Ký, ghi rõ họ tên)</small><?= e($sales) ?></div>
+        <div><b><?= $quote ? 'Người báo giá' : 'Người bán hàng' ?></b><small>(Ký, ghi rõ họ tên)</small><?= e($sales) ?></div>
     </div>
 </div>
 <script>document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });</script>
