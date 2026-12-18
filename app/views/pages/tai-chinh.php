@@ -81,6 +81,38 @@
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+            <?php $bud = isset($info['payments']) ? Budget::status() : null; if ($bud && ($bud['rows'] || CashBook::canSet())): $bPlan = Budget::plan(); ?>
+                <section class="panel" id="ngan-sach">
+                    <?= ph('target', 'Ngân sách chi tháng ' . date('m/Y'), $bud['budget'] > 0 ? '<span class="pill ' . ($bud['spent'] > $bud['budget'] ? 'red' : 'green') . '">' . e(money_short($bud['spent'])) . ' / ' . e(money_short($bud['budget'])) . '</span>' : '', 'Đã chi = phiếu Chi đã ghi sổ trong tháng. Vạch mờ = phần tháng đã qua (' . num($bud['day_pct'], 0) . '%): thanh vượt vạch là đang chi nhanh hơn kế hoạch. Chạm 80% và 100% CRM báo CEO, quản lý, CFO.') ?>
+                    <?php if (!$bPlan): ?><p class="muted">Chưa đặt ngân sách. <?= CashBook::canSet() ? 'Mở "Đặt ngân sách" bên dưới, nhập mức chi tối đa mỗi tháng cho từng khoản mục.' : 'CEO / quản lý tài chính đặt ở đây.' ?></p><?php endif; ?>
+                    <div class="budget-rows">
+                        <?php foreach ($bud['rows'] as $b): $w = $b['pct'] === null ? 0 : min(100, $b['pct']); ?>
+                            <div class="budget-row <?= e($b['state']) ?>">
+                                <span><b><?= e($b['cat']) ?></b><?php if ($b['pending'] > 0): ?><br><small class="muted">+<?= e(money_short($b['pending'])) ?> chờ duyệt</small><?php endif; ?></span>
+                                <?php if ($b['budget'] > 0): ?>
+                                    <div class="budget-bar"><i style="width:<?= sprintf('%.1F', $w) ?>%"></i><em style="left:<?= sprintf('%.1F', $bud['day_pct']) ?>%"></em></div>
+                                    <small><?= e(money_short($b['spent'])) ?> / <?= e(money_short($b['budget'])) ?> · <b><?= num((float) $b['pct'], 0) ?>%</b></small>
+                                <?php else: ?>
+                                    <div class="budget-bar none"></div><small><?= e(money_short($b['spent'])) ?> · chưa đặt ngân sách</small>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if (CashBook::canSet()): ?>
+                        <details class="cash-open"<?= $bPlan ? '' : ' open' ?>>
+                            <summary>Đặt ngân sách chi mỗi tháng</summary>
+                            <form method="post" action="<?= e(url('ngan-sach-luu')) ?>" class="form budget-form">
+                                <?= csrf_field() ?>
+                                <?php foreach (Budget::categories() as $bc): ?>
+                                    <label><span><?= e($bc) ?></span><input name="ns[<?= e($bc) ?>]" value="<?= isset($bPlan[$bc]) ? e(number_format($bPlan[$bc], 0, ',', '.')) : '' ?>" placeholder="VD: 20tr" data-num></label>
+                                <?php endforeach; ?>
+                                <button class="btn-gold"><?= icon('check', 'ico sm') ?> Lưu ngân sách</button>
+                            </form>
+                            <small class="muted">Để trống = không giới hạn. Ngân sách lặp lại mỗi tháng.</small>
+                        </details>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php $pays = isset($info['payments']) ? Payables::bySupplier() : []; $fc = isset($info['payments']) ? Payables::forecast(14) : null;
             if ($fc && ($pays || $fc['in'] > 0 || $fc['cash'] != 0)): $pSum = ['total' => 0, 'overdue' => 0, 'week' => 0, 'later' => 0]; foreach ($pays as $pp) { foreach ($pSum as $k => $_) { $pSum[$k] += $pp[$k]; } } ?>
                 <section class="panel" id="phai-tra">

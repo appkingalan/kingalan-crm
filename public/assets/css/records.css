@@ -295,3 +295,12 @@
 .kb-card.moved { border-color: #46d35a; }
 .kb-empty { margin: 0; padding: 14px; text-align: center; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--line-soft); border-radius: 10px; }
 #phai-tra .cash-accs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.budget-rows { display: grid; gap: 8px; margin-bottom: 8px; }
+.budget-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(120px, 2fr) minmax(130px, auto); gap: 10px; align-items: center; font-size: 13px; }
+.budget-bar { position: relative; height: 10px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: visible; }
+.budget-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: #46d35a; }
+.budget-bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: rgba(255,255,255,.45); }
+.budget-row.warn .budget-bar i { background: #f2c351; } .budget-row.over .budget-bar i { background: #ff7a6e; }
+.budget-row.over b { color: #ff7a6e; } .budget-bar.none { opacity: .35; }
+.budget-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; margin-bottom: 6px; } .budget-form label { margin: 0; }
+@media (max-width: 860px) { .budget-row { grid-template-columns: 1fr; gap: 4px; } }
