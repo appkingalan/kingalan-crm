@@ -19,6 +19,7 @@ return [
             'Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.',
             'Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.',
             'Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.',
+            'Trong khung "Trao đổi" của mỗi bản ghi, gõ @ rồi chọn tên đồng nghiệp (mũi tên lên / xuống, Enter) để nhắc người đó: họ nhận thông báo riêng kèm nội dung, kể cả khi chưa tham gia việc / khách / đơn đó.',
             'Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).',
             'Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).',
             'Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.',

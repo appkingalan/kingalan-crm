@@ -916,12 +916,67 @@ final class Records
         if (!$row) {
             return;
         }
+        $label = mb_strimwidth((string) $row[$d['label']], 0, 60, '…');
+        $tagged = array_diff(self::mentions($body), [$me['username']]);
+        foreach ($tagged as $u) { // @nhắc tên => báo riêng cả khi người đó chưa tham gia
+            Notify::send($u, 'chat', $me['name'] . ' nhắc bạn ở ' . $d['one'] . ' "' . $label . '": ' . mb_strimwidth(self::mentionText($body), 0, 90, '…'), url('ql', ['e' => $key, 'id' => $id]) . '#binh-luan');
+        }
         $who = array_filter(array_unique(array_merge([$row['created_by'] ?? null], array_map(static fn ($c) => $row[$c] ?? null, $d['own'] ?? []),
             array_column(self::comments($key, $id), 'username'))));
         foreach ($who as $u) {
-            if ($u !== $me['username']) {
+            if ($u !== $me['username'] && !in_array($u, $tagged, true)) {
                 Notify::send($u, 'chat', $me['name'] . ' bình luận ở ' . $d['one'] . ' "' . mb_strimwidth((string) $row[$d['label']], 0, 60, '…') . '"', url('ql', ['e' => $key, 'id' => $id]));
             }
         }
+    }
+
+    /** Tài khoản được @nhắc trong nội dung (@username, không phân biệt hoa thường). @return list<string> */
+    public static function mentions(string $body): array
+    {
+        if (!preg_match_all('/(?<![\w@])@([A-Za-z0-9_.\-]{2,64})/u', $body, $m)) {
+            return [];
+        }
+        $users = [];
+        foreach (array_keys(Users::names()) as $u) {
+            $users[mb_strtolower((string) $u)] = (string) $u;
+        }
+        $out = [];
+        foreach ($m[1] as $t) {
+            $t = mb_strtolower(rtrim($t, '.-'));
+            if (isset($users[$t])) {
+                $out[$users[$t]] = true;
+            }
+        }
+        return array_keys($out);
+    }
+
+    /** Nội dung với @username thay bằng @Tên (dùng cho thông báo). */
+    public static function mentionText(string $body): string
+    {
+        $names = Users::names();
+        return (string) preg_replace_callback('/(?<![\w@])@([A-Za-z0-9_.\-]{2,64})/u', static function ($m) use ($names) {
+            foreach ($names as $u => $n) {
+                if (mb_strtolower((string) $u) === mb_strtolower(rtrim($m[1], '.-'))) {
+                    return '@' . $n . substr($m[1], strlen(rtrim($m[1], '.-')));
+                }
+            }
+            return $m[0];
+        }, $body);
+    }
+
+    /** HTML bình luận: escape, xuống dòng, @username tô đậm thành @Tên. */
+    public static function commentHtml(string $body): string
+    {
+        $names = Users::names();
+        $html = nl2br(e($body));
+        return (string) preg_replace_callback('/(?<![\w@&;])@([A-Za-z0-9_.\-]{2,64})/u', static function ($m) use ($names) {
+            $t = rtrim($m[1], '.-');
+            foreach ($names as $u => $n) {
+                if (mb_strtolower((string) $u) === mb_strtolower($t)) {
+                    return '<b class="mention">@' . e((string) $n) . '</b>' . substr($m[1], strlen($t));
+                }
+            }
+            return $m[0];
+        }, $html);
     }
 }

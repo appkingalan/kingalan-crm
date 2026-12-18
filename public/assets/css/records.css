@@ -266,3 +266,8 @@
 .imp-form textarea { width: 100%; font: 12.5px/1.45 ui-monospace, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; }
 .imp-form button { justify-self: start; }
 .imp-err .t { white-space: normal; font-size: 13px; }
+.mention-box { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 240px; max-width: 100%; background: #10182b; border: 1px solid rgba(231, 182, 74, .4); border-radius: 12px; padding: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.mention-box button { display: flex; width: 100%; gap: 8px; align-items: baseline; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mention-box button.on, .mention-box button:hover { background: rgba(231, 182, 74, .14); }
+.mention-box small { color: var(--muted); }
+.msg b.mention { display: inline; margin: 0; font-size: inherit; color: var(--gold, #e7b64a); font-weight: 600; }
