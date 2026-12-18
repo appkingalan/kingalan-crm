@@ -42,6 +42,9 @@ try {
     if ($n = KpiAuto::cron()) {
         printf("[%s] KPI tự động: cập nhật %d chỉ tiêu\n", date('Y-m-d H:i'), $n);
     }
+    foreach (KpiAuto::paceCron() as $m) {
+        printf("[%s] KPI chậm: %s\n", date('Y-m-d H:i'), $m);
+    }
 } catch (Throwable $e) {
     fwrite(STDERR, 'KpiAuto: ' . $e->getMessage() . "\n");
 }

@@ -1574,3 +1574,7 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .tier-grid .vip { border-color: rgba(212, 175, 55, .45); }
 .tier-grid .ngu-dong b { color: #f08080; }
 @media (max-width: 720px) { .tier-grid { grid-template-columns: repeat(2, 1fr); } }
+.hbars .kpi-pace { margin: -6px 0 2px; font-size: 11.5px; color: var(--muted); }
+.hbars .kpi-pace.ok { color: #6fd38a; }
+.hbars .kpi-pace.warn { color: #f2c351; }
+.hbars .kpi-pace.bad { color: #f08080; }

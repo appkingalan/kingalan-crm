@@ -38,6 +38,17 @@
                     <?php endif; ?>
                 </section>
             </div>
+            <?php try { $slow = KpiAuto::behind(); } catch (Throwable) { $slow = []; } if ($slow): ?>
+                <section class="panel" id="kpi-cham">
+                    <?= ph('target', 'KPI tháng này đang chậm', '<span class="pill red">' . count($slow) . ' chỉ tiêu</span>', 'Dự báo cuối tháng nếu giữ nhịp hiện tại. Người được giao nhận nhắc ngày 10 và 20 khi dự báo dưới 80%.') ?>
+                    <ul class="list">
+                        <?php foreach (array_slice($slow, 0, 10) as $k): $pc = $k['pace']; ?>
+                            <li><?= icon('target') ?><a class="t" href="<?= e(url('ql', ['e' => 'kpis', 'id' => $k['id']])) ?>"><?= e(($k['emp'] ?: ($k['dept'] ?: 'Cả công ty')) . ' · ' . $k['metric']) ?><br><small class="muted"><?= e('Đạt ' . KpiAuto::fmt((float) $k['actual']) . '/' . KpiAuto::fmt((float) $k['target']) . ' ' . trim((string) ($k['unit'] ?? '')) . ' (' . KpiAuto::fmt($pc['rate']) . '%, đã qua ' . KpiAuto::fmt($pc['time']) . '% tháng) · cần khoảng ' . KpiAuto::fmt($pc['per_day']) . '/ngày') ?></small></a>
+                                <span class="pill <?= $pc['state'] === 'bad' ? 'red' : 'gold' ?>">Dự báo <?= num($pc['forecast']) ?>%</span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'target') ?>
             <div class="row c2">
                 <?= list_panel($info['side'], 'gift', 'gift') ?>
