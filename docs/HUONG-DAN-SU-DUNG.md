@@ -178,6 +178,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Mở Nhân sự & KPI › Bảng điểm tuần. Bấm Tuần trước / Tuần sau để xem các tuần khác, chọn phòng ban để lọc.
 2. Bấm số ở cột "Đang trễ hạn" để mở danh sách công việc của người đó và nhắc xử lý.
 3. Bấm tên nhân viên để mở hồ sơ.
+4. KPI tự tính: khi thêm chỉ tiêu KPI (Nhân sự & KPI › KPI), chọn "Cách tính thực đạt" = Tự động (Doanh số đơn hàng, Tiền đã thu, Số đơn hàng, Khách hàng mới, Việc hoàn thành, Phiếu CSKH đã giải quyết). CRM tự đếm từ dữ liệu thật của nhân sự đó / cả phòng ban / cả công ty (để trống cả hai) trong tháng của kỳ, cập nhật khi lưu và 30 phút/lần. Đơn vị có chữ "triệu" thì doanh số tự đổi sang triệu đồng. KPI "Nhập tay" giữ nguyên số bạn nhập.
 
 ### Hệ thống tự làm
 
