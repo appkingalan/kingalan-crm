@@ -14,6 +14,8 @@ $r = CustomerView::rhythm(['2026-09-01', '2026-09-21', '2026-10-11'], 1, $now);
 $ok($r['cycle'] === 20 && $r['state'] === 'late' && str_contains($r['note'], 'trễ'), 'late re-purchase flagged');
 $r = CustomerView::rhythm(['2026-10-19', '2026-11-18'], 1, $now);
 $ok($r['state'] === 'due', 'due this week');
+$ok(OrderPrint::words(9050000) === 'Chín triệu không trăm năm mươi nghìn đồng' && OrderPrint::words(2024) === 'Hai nghìn không trăm hai mươi tư đồng'
+    && OrderPrint::words(105) === 'Một trăm lẻ năm đồng' && OrderPrint::words(21) === 'Hai mươi mốt đồng' && OrderPrint::words(15) === 'Mười lăm đồng', 'amount in Vietnamese words');
 $pdo = Records::pdo();
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
