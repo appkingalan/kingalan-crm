@@ -65,6 +65,7 @@ return [
                 ['label' => 'Nhà phân phối (NPP)', 'page' => 'ql', 'q' => ['e' => 'customers', 'kind' => 'Nhà phân phối']],
                 ['label' => 'Chuỗi siêu thị / bán lẻ', 'page' => 'ql', 'q' => ['e' => 'customers', 'kind' => 'Siêu thị / Chuỗi']],
                 ['label' => 'Tất cả khách hàng & đại lý', 'page' => 'ql', 'q' => ['e' => 'customers']],
+                ['label' => 'Khách hàng trùng', 'page' => 'khach-trung'],
                 ['label' => 'Cơ hội bán hàng', 'page' => 'ql', 'q' => ['e' => 'deals']],
                 ['label' => 'Đơn hàng sỉ', 'page' => 'ql', 'q' => ['e' => 'orders']],
             ]],

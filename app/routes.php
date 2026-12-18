@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -229,6 +229,22 @@ switch ($page) {
         $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra);
         $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
         render_page($shared, $def['title'], $active, $content);
+
+    case 'khach-trung-gop': // gộp khách trùng (quản lý)
+        if ($method !== 'POST' || !Perm::can('kinh-doanh') || !Perm::isManager()) {
+            deny($shared, 'Chỉ quản lý / quản trị gộp khách được.');
+        }
+        $keep = (int) ($_POST['keep'] ?? 0);
+        $okN = 0; $errs = [];
+        foreach (array_unique(array_map('intval', (array) ($_POST['gop'] ?? []))) as $dup) {
+            if ($dup === $keep || $dup <= 0) {
+                continue;
+            }
+            $err = Dedupe::merge($keep, $dup);
+            $err === null ? $okN++ : $errs[] = $err;
+        }
+        flash('rec', ($errs ? 'warn|' : 'ok|') . ($okN ? 'Đã gộp ' . $okN . ' khách vào khách giữ lại (đơn hàng, cơ hội, phiếu thu, CSKH, bình luận đã chuyển; khách bị gộp nằm trong Thùng rác).' : 'Chưa chọn khách nào để gộp.') . ($errs ? ' ' . implode(' ', $errs) : ''));
+        redirect(url('khach-trung'));
 
     case 'ql-keo': // kéo thẻ sang giai đoạn / trạng thái khác (dạng thẻ)
         if (!$def || $method !== 'POST') {
