@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -116,6 +116,19 @@ switch ($page) {
         }
         echo view('records/print-order', ['o' => $o, 'c' => $o['customer_id'] ? Records::find('customers', (int) $o['customer_id']) : null,
             'co' => OrderPrint::company(), 'mau' => in_array($_GET['mau'] ?? '', ['giao-hang', 'bao-gia'], true) ? (string) $_GET['mau'] : 'hoa-don', 'admin' => Perm::isAdmin()]);
+        exit;
+
+    case 'bang-gia': // bảng giá in / PDF gửi đại lý (không có giá vốn)
+        if (!Perm::can('kinh-doanh') && !Perm::can('kho')) {
+            deny($shared);
+        }
+        $bBrands = Records::def('products')['fields']['brand']['options'];
+        $bBrand = in_array($_GET['brand'] ?? '', $bBrands, true) ? (string) $_GET['brand'] : '';
+        $bLoai = in_array($_GET['loai'] ?? '', ['si', 'le'], true) ? (string) $_GET['loai'] : 'ca-hai';
+        $bCk = min(50.0, max(0.0, (float) str_replace(',', '.', (string) ($_GET['ck'] ?? '0'))));
+        $bRows = Records::query("SELECT id, sku, name, brand, unit, price, wholesale_price, barcode, image FROM ka_products
+            WHERE (status IS NULL OR status = 'Đang bán') AND (COALESCE(price, 0) > 0 OR COALESCE(wholesale_price, 0) > 0)" . ($bBrand !== '' ? ' AND brand = ?' : '') . ' ORDER BY brand, name', $bBrand !== '' ? [$bBrand] : []);
+        echo view('records/price-list', ['rows' => $bRows, 'co' => OrderPrint::company(), 'brand' => $bBrand, 'loai' => $bLoai, 'anh' => ($_GET['anh'] ?? '') === '1', 'brands' => $bBrands, 'ck' => $bCk]);
         exit;
 
     case 'in-don-mua': // đơn đặt hàng gửi nhà cung cấp

@@ -15,6 +15,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             . '<button class="btn-ghost" type="submit" title="Thêm mọi SKU đang có trên TikTok Shop vào danh mục, giá vốn để trống, không ghi đè dữ liệu đã nhập">' . icon('download', 'ico sm') . 'Lấy SKU từ TikTok Shop</button></form>'
             . '<form method="post" action="' . e(url('sp-shopee')) . '" style="display:inline">' . csrf_field()
             . '<button class="btn-ghost" type="submit" title="Thêm mọi SKU đang có trên Shopee vào danh mục, giá vốn để trống, không ghi đè dữ liệu đã nhập">' . icon('download', 'ico sm') . 'Lấy SKU từ Shopee</button></form>' : '')
+        . (in_array($def['key'], ['products', 'customers'], true) ? '<a class="btn-ghost" href="' . e(url('bang-gia')) . '" target="_blank" rel="noopener" title="Bảng giá sỉ / lẻ in hoặc lưu PDF gửi đại lý (không có giá vốn)">' . icon('file', 'ico sm') . 'Bảng giá</a>' : '')
         . '<a class="btn-ghost" href="' . e(url('ql-csv', $query)) . '">' . icon('download', 'ico sm') . 'Xuất Excel</a>'
         . (Perm::isManager() && !in_array($def['key'], ['orders', 'purchase_orders'], true) ? '<a class="btn-ghost" href="' . e(url('ql-nhap', ['e' => $def['key']])) . '">' . icon('upload', 'ico sm') . 'Nhập từ Excel</a>' : '')
         . (isset($def['page']) ? '<a class="btn-ghost" href="' . e(url($def['page'])) . '">' . icon('chart', 'ico sm') . 'Bảng điều hành</a>' : '')
