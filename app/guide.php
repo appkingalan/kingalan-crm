@@ -199,6 +199,7 @@ return [
         'for' => 'Phòng Kinh doanh, quản lý',
         'what' => 'Kênh bán offline: quản lý nhà phân phối (NPP), chuỗi siêu thị / bán lẻ, đại lý, cơ hội bán hàng và đơn hàng sỉ (đơn tay).',
         'steps' => [
+            'Khung "Cơ hội cần chăm" liệt kê cơ hội đang mở đã quá ngày dự kiến chốt hoặc 14 ngày chưa cập nhật (nhân viên chỉ thấy cơ hội của mình). Sáng thứ Hai người phụ trách nhận 1 thông báo tổng hợp; mở cơ hội để cập nhật giai đoạn hoặc dời ngày dự kiến chốt.',
             'Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ.',
             'Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.',
             'Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).',

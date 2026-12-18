@@ -28,6 +28,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Birthdays: ' . $e->getMessage() . "\n");
 }
+// Cơ hội bán hàng cần chăm: sáng thứ Hai nhắc người phụ trách
+try {
+    foreach (Deals::cron() as $m) {
+        printf("[%s] Cơ hội: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Deals: ' . $e->getMessage() . "\n");
+}
 // Bảng điểm tuần: sáng thứ Hai gửi CEO
 try {
     if ($m = Scorecard::cron()) {
