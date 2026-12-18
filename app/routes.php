@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-hang-loat', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-hang-loat', 'don-thu-tien', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -250,6 +250,30 @@ switch ($page) {
             $err === null ? $okN++ : $errs[$err] = true;
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
+        redirect($back);
+
+    case 'don-thu-tien': // ghi nhận khách trả tiền cho 1 đơn => cộng "Đã thanh toán" + tự tạo phiếu thu
+        $order = $id ? Records::find('orders', $id) : null;
+        $odef = Records::def('orders');
+        $back = url('ql', ['e' => 'orders', 'id' => $id]);
+        if (!$order || $method !== 'POST' || !Perm::can($odef['module']) || !Perm::canEdit($odef, $order)) {
+            deny($shared, 'Bạn không sửa được đơn này.');
+        }
+        $left = round((float) $order['total'] - (float) $order['paid']);
+        $amt = (float) (Records::parse(['type' => 'money'], (string) ($_POST['amount'] ?? '')) ?? 0);
+        if ($order['status'] === 'Đã huỷ' || $left <= 0) {
+            flash('rec', 'warn|Đơn đã huỷ hoặc đã thu đủ.');
+            redirect($back);
+        }
+        if ($amt <= 0 || $amt > $left) {
+            flash('rec', 'bad|Số tiền phải lớn hơn 0 và không quá số còn phải thu (' . vnd($left) . ').');
+            redirect($back);
+        }
+        $acc = (string) ($_POST['account'] ?? '');
+        Hooks::$payAccount = in_array($acc, ['Tiền mặt', 'Ngân hàng', 'Ví sàn TMĐT'], true) ? $acc : 'Ngân hàng';
+        $err = Records::setField('orders', $id, 'paid', (string) round((float) $order['paid'] + $amt), 'thu tiền');
+        Hooks::$payAccount = null;
+        flash('rec', $err ? 'bad|' . $err : 'ok|Đã ghi nhận thu ' . vnd($amt) . ', tự tạo phiếu thu trong Tài chính.' . ($amt >= $left ? ' Đơn đã thu đủ.' : ' Còn phải thu ' . vnd($left - $amt) . '.'));
         redirect($back);
 
     case 'ql-save':

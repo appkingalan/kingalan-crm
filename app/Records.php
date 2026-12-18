@@ -645,10 +645,13 @@ final class Records
     }
 
     /** Đổi 1 trường của 1 bản ghi (dùng cho thao tác hàng loạt): kiểm tra giá trị, chạy hook, ghi nhật ký cũ → mới. Trả lỗi hoặc null. */
-    public static function setField(string $key, int $id, string $field, string $raw): ?string
+    public static function setField(string $key, int $id, string $field, string $raw, ?string $why = null): ?string
     {
         $d = self::def($key);
-        $f = $d ? (self::bulkFields($d)[$field] ?? null) : null;
+        $f = $d ? ($why === null ? (self::bulkFields($d)[$field] ?? null) : ($d['fields'][$field] ?? null)) : null;
+        if ($f && $why !== null && (!empty($f['readonly']) || !empty($f['auto']) || $f['type'] === 'file')) {
+            $f = null;
+        }
         $old = $d ? self::find($key, $id) : null;
         if (!$f || !$old) {
             return 'Không đổi được.';
@@ -674,7 +677,7 @@ final class Records
         self::pdo()->prepare("UPDATE {$d['table']} SET `$field` = ? WHERE id = ?")->execute([$val, $id]);
         $new = self::find($key, $id);
         Hooks::after($key, $id, $old, $new);
-        self::log('sua', $key, $id, 'Sửa ' . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '" (hàng loạt): ' . self::changeText($d, $field, $old, $new));
+        self::log('sua', $key, $id, 'Sửa ' . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '" (' . ($why ?? 'hàng loạt') . '): ' . self::changeText($d, $field, $old, $new));
         return null;
     }
 
