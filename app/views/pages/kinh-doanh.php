@@ -209,6 +209,18 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $rk = Credit::risky(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $rk = []; } $nm ??= Users::names(); if ($rk): ?>
+                <section class="panel" id="no-qua-han">
+                    <?= ph('wallet', 'Khách nợ quá hạn / vượt hạn mức', '<span class="pill red">' . count($rk) . ' khách</span>', 'Tính theo "Hạn mức công nợ" và "Hạn thanh toán (ngày)" đặt ở từng khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>
+                    <ul class="list">
+                        <?php foreach (array_slice($rk, 0, 12) as $c): ?>
+                            <li><?= icon('wallet') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim('Nợ ' . money_short($c['debt']) . ($c['limit'] > 0 ? ' / hạn mức ' . money_short($c['limit']) : '') . ($c['overdue'] > 0 ? ' · quá hạn ' . money_short($c['overdue']) . ', trễ ' . $c['late_days'] . ' ngày' : '') . ' · ' . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
+                                <?php $lb = $c['overdue'] > 0 ? 'Quá hạn ' . $c['late_days'] . ' ngày' : 'Vượt ' . money_short($c['over']); ?>
+                                <?php if (Perm::can('cong-viec')): ?><a class="pill red" title="Giao việc thu nợ" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Thu nợ ' . $c['name'] . ($c['phone'] ? ' (' . $c['phone'] . ')' : '') . ': ' . ($c['overdue'] > 0 ? 'quá hạn ' . vnd($c['overdue']) : 'vượt hạn mức ' . vnd($c['over'])), 'assignee' => $c['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => 'Cao', 'back' => url('kinh-doanh') . '#no-qua-han'])) ?>"><?= e($lb) ?> · Giao thu</a><?php else: ?><span class="pill red"><?= e($lb) ?></span><?php endif; ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $bd = Birthdays::customers(Perm::isManager() ? null : (string) $user['username'], 7); } catch (Throwable) { $bd = []; } $nm ??= Users::names(); if ($bd): ?>
                 <section class="panel" id="sinh-nhat-khach">
                     <?= ph('gift', 'Sinh nhật khách 7 ngày tới', '<span class="pill gold">' . count($bd) . ' khách</span>', 'Gọi / nhắn chúc mừng và tặng ưu đãi sinh nhật để giữ khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>

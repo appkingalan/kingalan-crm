@@ -21,6 +21,11 @@ $ins->execute([$cid, date('Y-m-d', strtotime('-5 day')), $item(5000000), 5000000
 $ins->execute([$cid, date('Y-m-d', strtotime('-60 day')), $item(9000000), 9000000, 0, 'Đã huỷ']);          // huỷ: không tính
 $s = Credit::status($cid);
 $ok($s['debt'] === 7000000.0 && $s['overdue'] === 2000000.0 && $s['late_orders'] === 1 && $s['late_days'] === 10, 'status: debt 7tr, overdue 2tr, 10 days late: ' . json_encode($s));
+$pdo->prepare("UPDATE ka_customers SET owner = 'hoang' WHERE id = ?")->execute([$cid]);
+$r = array_values(array_filter(Credit::risky(), static fn ($x) => $x['id'] === $cid));
+$ok(count($r) === 1 && $r[0]['overdue'] === 2000000.0 && $r[0]['over'] === 0.0, 'risky list has overdue customer');
+$ok((Reminders::digest()['hoang']['debt'] ?? 0) >= 1, 'morning digest counts debt for owner');
+$ok(in_array('no-qua-han', array_column(Today::items(), 'key'), true), 'today item present');
 unset($_SESSION['ka_credit_ok']);
 $new = ['customer_id' => $cid, 'total' => 1000000, 'paid' => 0, 'status' => 'Mới'];
 $w = Credit::check($new, null);

@@ -62,6 +62,11 @@ final class Today
             $s = array_sum(array_map(static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'], $d));
             return $d ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($d), 'label' => 'Công nợ quá 30 ngày: ' . money_short($s), 'detail' => num(count($d)) . ' khách / đại lý cần thu', 'link' => url('tai-chinh')] : null;
         });
+        $add('no-qua-han', static function () use ($now): ?array {
+            $r = Credit::risky(null, $now);
+            $s = array_sum(array_column($r, 'overdue'));
+            return $r ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' khách nợ quá hạn / vượt hạn mức', 'detail' => ($s > 0 ? 'Quá hạn ' . money_short($s) . ' · ' : '') . implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . (count($r) > 3 ? '…' : ''), 'link' => url('kinh-doanh') . '#no-qua-han'] : null;
+        });
         $add('sinh-nhat', static function () use ($now): ?array {
             $b = array_filter(Birthdays::customers(null, 1, $now), static fn ($c) => $c['in'] === 0);
             return $b ? ['icon' => 'gift', 'tone' => 'gold', 'n' => count($b), 'label' => num(count($b)) . ' khách sinh nhật hôm nay', 'detail' => implode(', ', array_slice(array_column($b, 'name'), 0, 3)) . (count($b) > 3 ? '…' : '') . ' · gọi chúc + tặng ưu đãi', 'link' => url('kinh-doanh') . '#sinh-nhat-khach'] : null;

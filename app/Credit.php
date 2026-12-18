@@ -28,6 +28,33 @@ final class Credit
         return $out;
     }
 
+    /**
+     * Khách có nợ quá hạn thanh toán hoặc đang vượt hạn mức (chỉ khách đã đặt hạn mức / hạn thanh toán).
+     * Quá hạn nhiều nhất lên đầu.
+     * @return list<array{id:int,name:string,phone:string,owner:string,limit:float,days:int,debt:float,overdue:float,late_days:int,late_orders:int,over:float}>
+     */
+    public static function risky(?string $owner = null, ?int $now = null): array
+    {
+        $now ??= time();
+        $sql = "SELECT id, name, phone, owner FROM ka_customers WHERE (COALESCE(credit_limit, 0) > 0 OR COALESCE(pay_days, 0) > 0)
+            AND EXISTS (SELECT 1 FROM ka_orders o WHERE o.customer_id = ka_customers.id AND o.status <> 'Đã huỷ' AND o.total - COALESCE(o.paid, 0) > 0)";
+        $args = [];
+        if ($owner !== null) {
+            $sql .= ' AND owner = ?';
+            $args[] = $owner;
+        }
+        $out = [];
+        foreach (Records::query($sql, $args) as $c) {
+            $s = self::status((int) $c['id'], 0, $now);
+            $over = $s['limit'] > 0 ? max(0.0, $s['debt'] - $s['limit']) : 0.0;
+            if ($s['overdue'] > 0 || $over > 0) {
+                $out[] = ['id' => (int) $c['id'], 'name' => (string) $c['name'], 'phone' => (string) $c['phone'], 'owner' => (string) $c['owner'], 'over' => $over] + $s;
+            }
+        }
+        usort($out, static fn ($a, $b) => [$b['overdue'], $b['over']] <=> [$a['overdue'], $a['over']]);
+        return $out;
+    }
+
     /** Kiểm tra đơn sắp lưu (đã tính total). Trả về lời nhắc hoặc null. */
     public static function check(array $data, ?array $old): ?string
     {
