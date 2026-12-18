@@ -12,13 +12,13 @@ return [
         'for' => 'Mọi người dùng',
         'what' => 'Cách đăng nhập, tìm kiếm, lọc, thêm, sửa, xoá, bình luận và xuất Excel. Mọi danh sách trong hệ thống dùng chung cách làm này.',
         'steps' => [
-            'Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn và phiếu CSKH quá hạn của mình; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.',
             'Đăng nhập bằng tên đăng nhập và mật khẩu. Nhân viên mới nhận link kích hoạt từ quản trị, mở link để tự đặt mật khẩu.',
             'Mở phân hệ ở menu bên trái. Mỗi phân hệ có trang tổng quan (số liệu thật) và các danh sách con.',
             'Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.',
             'Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.',
             'Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).',
             'Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).',
+            'Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn và phiếu CSKH quá hạn của mình; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.',
         ],
         'auto' => ['Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).'],
         'note' => [
