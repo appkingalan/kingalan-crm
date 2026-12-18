@@ -1007,7 +1007,9 @@ final class Live
             ['8h sáng mỗi ngày', 'Báo cáo sáng cho CEO + tổng kết live hôm qua cho quản lý', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Tổng kết live%'") . ' tổng kết live', 'AI AGENT KA → CEO'],
             ['Sáng thứ Hai', 'Gửi CEO bảng điểm tuần trước (top 3, ai đang trễ việc)', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Bảng điểm tuần%'"), 'Nhân sự'],
             ['Sáng thứ Hai', 'Nhắc người phụ trách cơ hội bán hàng quá hạn chốt / 14 ngày chưa cập nhật', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE '%cơ hội bán hàng cần chăm%'"), 'Kinh doanh'],
-            ['Nhắc việc buổi sáng', 'Mỗi người 1 thông báo gộp: việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn; quản trị nhận số phiếu CSKH quá hạn toàn công ty', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Chào buổi sáng! Bạn có%'"), 'Công việc'],
+            ['Nhắc việc buổi sáng', 'Mỗi người 1 thông báo gộp: việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ duyệt quá 1 ngày, khách đến hạn mua lại; quản trị nhận số phiếu CSKH quá hạn toàn công ty', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Chào buổi sáng! Bạn có%'"), 'Công việc'],
+            ['Khách nhắn chờ quá 20 phút', '8h–22h, tối đa 1 lần / giờ: báo người trực CSKH và quản lý tên khách đang chờ, bấm vào mở thẳng hộp thư chưa trả lời', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE '%khách nhắn chờ trả lời%'"), 'CSKH'],
+            ['Việc lặp lại', 'Bấm Hoàn thành việc có chọn Lặp lại => tự tạo việc kỳ sau cho cùng người', $c("SELECT COUNT(*) FROM ka_tasks WHERE `repeat` IS NOT NULL AND `repeat` <> 'Không lặp' AND status <> 'Hoàn thành'") . ' việc lặp đang chạy', 'Công việc'],
             ['Sinh nhật nhân sự', 'Sáng ngày sinh nhật báo cả công ty + gửi lời chúc; nhắc quản trị trước 1 ngày', $c("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE '%sinh nhật%'"), 'Nhân sự'],
             ['Ghi vi phạm cho người live', 'Báo người live, trừ tiền phạt vào thu nhập kỳ báo cáo', $c('SELECT COUNT(*) FROM ka_live_violations WHERE deleted_at IS NULL'), 'Phòng Live'],
         ];
