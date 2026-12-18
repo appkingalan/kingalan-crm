@@ -265,6 +265,17 @@ $products = null;
                 <?php endif; ?>
                 <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>
 
+                <?php if (Perm::isManager()): $hist = Records::query('SELECT username, action, summary, created_at FROM ka_activity WHERE entity = ? AND record_id = ? ORDER BY id DESC LIMIT 8', [$def['key'], (int) $row['id']]); if ($hist): $hn = Users::names(); ?>
+                    <section class="panel rec-hist">
+                        <?= ph('activity', 'Lịch sử thay đổi', '<a class="more" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">Nhật ký</a>') ?>
+                        <ul class="list">
+                            <?php foreach ($hist as $h): $sum = (string) $h['summary']; $pos = mb_strpos($sum, ': '); ?>
+                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </section>
+                <?php endif; endif; ?>
+
                 <?php if ($canDelete): ?>
                     <form method="post" action="<?= e(url('ql-delete')) ?>" data-confirm="Xoá <?= e($def['one']) ?> này? Mục sẽ vào Thùng rác, khôi phục lại được.">
                         <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">

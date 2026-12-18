@@ -14,6 +14,7 @@ return [
         'steps' => [
             'Đăng nhập bằng tên đăng nhập và mật khẩu. Nhân viên mới nhận link kích hoạt từ quản trị, mở link để tự đặt mật khẩu.',
             'Mở phân hệ ở menu bên trái. Mỗi phân hệ có trang tổng quan (số liệu thật) và các danh sách con.',
+            'Lịch sử thay đổi: quản lý / quản trị mở 1 bản ghi bất kỳ sẽ thấy khung "Lịch sử thay đổi" (ai sửa, lúc nào, đổi gì: VD Trạng thái: Mới → Đã giao, Số tiền cũ → mới). Toàn bộ nằm trong Nhật ký hoạt động.',
             'Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.',
             'Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.',
             'Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.',

@@ -32,6 +32,11 @@ $ok(count($due) === 1 && $due[0]['rhythm']['state'] === 'late', 'late customer l
 $ok((Reminders::digest($now)['c360owner']['buy'] ?? 0) === 1, 'morning digest counts customers due to re-buy');
 $ti = array_column(Today::items($now), null, 'key');
 $ok(isset($ti['mua-lai']) && $ti['mua-lai']['n'] >= 1 && str_contains($ti['mua-lai']['link'], 'khach-mua-lai'), 'Tổng quan "Việc cần xử lý hôm nay" lists re-buy customers');
+[$did] = Records::save('deals', ['name' => 'C360 deal', 'value' => '5000000', 'stage' => 'Tiếp cận', 'customer_id' => (string) $cid]);
+Records::save('deals', ['stage' => 'Đàm phán', 'value' => '7500000'] + Records::find('deals', $did), $did);
+$sum = (string) (Records::query("SELECT summary FROM ka_activity WHERE entity = 'deals' AND record_id = ? ORDER BY id DESC LIMIT 1", [$did])[0]["summary"] ?? "");
+$ok(str_contains($sum, 'Giai đoạn: Tiếp cận → Đàm phán') && str_contains($sum, '5.000.000đ → 7.500.000đ'), 'change log keeps old → new values');
+$pdo->prepare('DELETE FROM ka_deals WHERE id = ?')->execute([$did]);
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'C360-%'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
