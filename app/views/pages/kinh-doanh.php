@@ -113,7 +113,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                 <section class="panel">
                     <?php if ($real): ?>
                         <?= ph('users', 'Top khách hàng doanh số', data_tag(true)) ?>
-                        <table class="tbl rec-tbl">
+                        <div class="tbl-wrap"><table class="tbl rec-tbl">
                             <thead><tr><th>#</th><th>Khách hàng / Đối tác</th><th class="num">Doanh số (30 ngày)</th></tr></thead>
                             <tbody>
                             <?php foreach ($topCust as $i => $c): ?>
@@ -121,7 +121,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                             <?php endforeach; ?>
                             <?php if (!$topCust): ?><tr><td colspan="3" class="muted" style="text-align:center">Chưa có đơn hàng 30 ngày qua. <a class="gold" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1])) ?>">Tạo đơn</a></td></tr><?php endif; ?>
                             </tbody>
-                        </table>
+                        </table></div>
                     <?php else: ?>
                     <?= ph('users', 'Top khách hàng doanh số', data_tag(false)) ?>
                     <table class="tbl">

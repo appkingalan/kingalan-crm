@@ -247,6 +247,9 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 0 26px rgba(231, 182, 7
   .hero { flex-direction: column; min-height: 0; }
   .hero-text { max-width: none; padding: 16px; }
   .hero h1 { font-size: 26px; }
+  .hero-text > .hero-ico { display: none; }
+  .hero-btns { gap: 7px; margin-top: 10px; }
+  .hero-btns .btn-gold, .hero-btns .btn-ghost { padding: 7px 11px; font-size: 13px; min-height: 0; }
   .hero-art { -webkit-mask-image: none; mask-image: none; }
   .hero-art img { width: 100%; max-height: 150px; }
   .ai-stage { grid-template-columns: 1fr; }
