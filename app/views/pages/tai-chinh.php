@@ -81,6 +81,31 @@
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+            <?php $pays = isset($info['payments']) ? Payables::bySupplier() : []; $fc = isset($info['payments']) ? Payables::forecast(14) : null;
+            if ($fc && ($pays || $fc['in'] > 0 || $fc['cash'] != 0)): $pSum = ['total' => 0, 'overdue' => 0, 'week' => 0, 'later' => 0]; foreach ($pays as $pp) { foreach ($pSum as $k => $_) { $pSum[$k] += $pp[$k]; } } ?>
+                <section class="panel" id="phai-tra">
+                    <?= ph('trending', 'Dòng tiền 14 ngày & phải trả NCC', $pSum['overdue'] > 0 ? '<span class="pill red">' . e(money_short($pSum['overdue'])) . ' NCC quá hạn</span>' : '', 'Hạn trả NCC = ngày hẹn giao (hoặc ngày đặt) + "Hạn thanh toán (ngày)" ghi trên nhà cung cấp. Tiền khách theo "Hạn thanh toán" từng khách.') ?>
+                    <div class="cash-accs">
+                        <div class="cash-acc"><small class="muted">Tồn quỹ hôm nay</small><strong><?= e(money_short($fc['cash'])) ?></strong><small class="muted">Tiền mặt + ngân hàng + ví sàn</small></div>
+                        <div class="cash-acc"><small class="muted">Khách đến hạn trả</small><strong class="<?= $fc['in'] > 0 ? 'ok' : '' ?>"><?= $fc['in'] > 0 ? '+' : '' ?><?= e(money_short($fc['in'])) ?></strong><small class="muted"><?= $fc['in_late'] > 0 ? 'trong đó ' . e(money_short($fc['in_late'])) . ' đã quá hạn' : 'chưa có khoản quá hạn' ?></small></div>
+                        <div class="cash-acc"><small class="muted">Phải trả NCC</small><strong class="<?= $fc['out'] > 0 ? 'bad' : '' ?>"><?= $fc['out'] > 0 ? '−' : '' ?><?= e(money_short($fc['out'])) ?></strong><small class="muted"><?= $fc['out_late'] > 0 ? 'trong đó ' . e(money_short($fc['out_late'])) . ' đã quá hạn' : 'chưa có khoản quá hạn' ?></small></div>
+                        <div class="cash-acc<?= $fc['end'] < 0 ? ' neg' : '' ?>"><small class="muted">Dự kiến sau 14 ngày</small><strong><?= e(money_short($fc['end'])) ?></strong><small class="<?= $fc['end'] < 0 ? 'bad' : 'muted' ?>"><?= $fc['end'] < 0 ? 'Thiếu tiền: đẩy thu nợ hoặc giãn lịch trả NCC' : 'Nếu khách trả đúng hạn' ?></small></div>
+                    </div>
+                    <?php if ($pays): ?>
+                    <div class="table-wrap"><table class="table"><thead><tr><th>Nhà cung cấp</th><th class="num">Quá hạn</th><th class="num">Trong 7 ngày</th><th class="num">Sau 7 ngày</th><th class="num">Còn phải trả</th><th>Hạn gần nhất</th></tr></thead><tbody>
+                    <?php foreach ($pays as $pp): ?>
+                        <tr><td><a class="t" href="<?= e(url('ql', ['e' => 'suppliers', 'id' => $pp['id']])) ?>"><b><?= e($pp['name']) ?></b></a><br><small class="muted"><?= num($pp['orders']) ?> đơn mua chưa trả đủ</small></td>
+                            <td class="num <?= $pp['overdue'] > 0 ? 'bad' : 'muted' ?>"><?= $pp['overdue'] > 0 ? e(money_short($pp['overdue'])) . '<br><small>trễ ' . num($pp['late']) . ' ngày</small>' : '—' ?></td>
+                            <td class="num <?= $pp['week'] > 0 ? 'warn' : 'muted' ?>"><?= $pp['week'] > 0 ? e(money_short($pp['week'])) : '—' ?></td>
+                            <td class="num <?= $pp['later'] > 0 ? '' : 'muted' ?>"><?= $pp['later'] > 0 ? e(money_short($pp['later'])) : '—' ?></td>
+                            <td class="num"><b><?= e(money_short($pp['total'])) ?></b></td>
+                            <td><?= e(date('d/m/Y', strtotime($pp['next']))) ?></td></tr>
+                    <?php endforeach; ?>
+                    <tr class="sum"><td><b>Tổng</b></td><?php foreach (['overdue', 'week', 'later', 'total'] as $k): ?><td class="num"><b><?= e(money_short($pSum[$k])) ?></b></td><?php endforeach; ?><td></td></tr>
+                    </tbody></table></div>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php $aging = Perm::can('kinh-doanh') || Perm::isManager() ? Live::debtAging() : []; if ($aging): $nm ??= Users::names();
                 $sum = ['debt' => 0, 'b30' => 0, 'b60' => 0, 'b90' => 0, 'b90p' => 0]; foreach ($aging as $a) { foreach ($sum as $k => $_) { $sum[$k] += $a[$k]; } } ?>
                 <section class="panel aging" id="tuoi-no">
