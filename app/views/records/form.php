@@ -313,6 +313,20 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'orders' && Perm::isManager() && $row['status'] !== 'Đã huỷ'): $pf = Profit::order($row); ?>
+                    <section class="panel">
+                        <?= ph('chart', 'Lãi gộp đơn', $pf['pct'] !== null ? '<span class="pill ' . ($pf['pct'] < 0 ? 'red' : ($pf['pct'] < 15 ? 'gold' : 'green')) . '">' . num($pf['pct'], 1) . '%</span>' : '', 'Chỉ quản lý xem · theo giá vốn hiện tại') ?>
+                        <div class="c360-kpi">
+                            <div><small>Doanh thu hàng</small><b><?= e(vnd($pf['rev'])) ?></b></div>
+                            <div><small>Giá vốn</small><b><?= e(vnd($pf['cost'])) ?></b></div>
+                            <div><small>Lãi gộp</small><b class="<?= $pf['gp'] < 0 ? 'red' : 'gold' ?>"><?= e(vnd($pf['gp'])) ?></b></div>
+                        </div>
+                        <?php if ($pf['missing']): ?><p class="muted" style="margin:6px 0 0;font-size:12px"><?= $pf['missing'] ?> dòng chưa có giá vốn nên lãi gộp đang tính cao hơn thực tế. Nhập giá vốn ở Sản phẩm / SKU.</p><?php endif; ?>
+                        <?php $neg = array_filter($pf['lines'], static fn ($l) => $l['gp'] !== null && $l['gp'] < 0); if ($neg): ?>
+                            <p class="c360-note"><?= cell_html('bad|Dưới giá vốn') ?> <?= e(implode('; ', array_map(static fn ($l) => $l['name'] . ' lỗ ' . vnd(-$l['gp']), $neg))) ?></p>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'orders'): ?>
                     <section class="panel">
                         <?= ph('file', 'In đơn') ?>
