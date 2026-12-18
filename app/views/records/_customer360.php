@@ -16,6 +16,10 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
         <div><small>Chu kỳ mua</small><b><?= $r['cycle'] ? $r['cycle'] . ' ngày' : '—' ?></b></div>
     </div>
     <p class="c360-note"><?= cell_html($tone . '|' . ['late' => 'Trễ mua lại', 'due' => 'Đến hạn mua lại', 'one' => 'Mới mua 1 lần', 'ok' => 'Đều đặn', 'none' => 'Chưa mua'][$r['state']]) ?> <?= e($r['note']) ?></p>
+    <?php $bdc = null; if (!empty($row['birthday'])) { foreach (Birthdays::customers(null, 366) as $x) { if ($x['id'] === (int) $row['id']) { $bdc = $x; break; } } } ?>
+    <?php if ($bdc): ?>
+        <p class="c360-note"><?= cell_html(($bdc['in'] <= 3 ? 'warn' : 'info') . '|Sinh nhật ' . date('d/m', strtotime($bdc['birthday']))) ?> <?= e(Birthdays::when($bdc) . ($bdc['age'] ? ', tròn ' . $bdc['age'] . ' tuổi' : '')) ?>.</p>
+    <?php endif; ?>
     <div class="c360-btns">
         <?php if ($cv['phone'] !== ''): ?>
             <a class="btn-ghost sm" href="tel:<?= e($cv['phone']) ?>"><?= icon('phone', 'ico xs') ?> Gọi</a>
@@ -23,6 +27,9 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
         <?php endif; ?>
         <?php if (in_array($r['state'], ['late', 'due', 'one'], true) && Perm::can('cong-viec')): ?>
             <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Gọi chăm sóc ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' - mời mua lại', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => $r['state'] === 'late' ? 'Cao' : 'Bình thường', 'back' => $back])) ?>"><?= icon('tasks', 'ico xs') ?> Giao việc gọi khách</a>
+        <?php endif; ?>
+        <?php if ($bdc && $bdc['in'] <= 7 && Perm::can('cong-viec')): ?>
+            <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Chúc mừng sinh nhật ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' + tặng ưu đãi', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 10:00', strtotime('+' . $bdc['in'] . ' day')), 'back' => $back])) ?>"><?= icon('gift', 'ico xs') ?> Giao việc chúc sinh nhật</a>
         <?php endif; ?>
         <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'cskh_cases', 'new' => 1, 'back' => $back] + array_filter($pf))) ?>"><?= icon('plus', 'ico xs') ?> Phiếu CSKH</a>
         <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'deals', 'new' => 1, 'customer_id' => $row['id'], 'back' => $back])) ?>"><?= icon('plus', 'ico xs') ?> Cơ hội</a>
