@@ -137,6 +137,8 @@ return [
             'province' => $f('Tỉnh / Thành', 'text'),
             'address' => $f('Địa chỉ', 'text'),
             'brand' => $f('Thương hiệu chính', 'select', ['options' => $brands]),
+            'credit_limit' => $f('Hạn mức công nợ', 'money', ['hint' => 'Tổng nợ tối đa cho phép. Bỏ trống = không giới hạn. Đơn làm nợ vượt mức sẽ được nhắc trước khi lưu']),
+            'pay_days' => $f('Hạn thanh toán (ngày)', 'number', ['hint' => 'Số ngày được nợ kể từ ngày đặt, VD 30. Quá hạn => CRM nhắc khi lên đơn mới']),
             'owner' => $f('Nhân viên phụ trách', 'user', ['default' => '@me']),
             'status' => $f('Trạng thái', 'select', ['options' => ['Tiếp cận', 'Đang hoạt động', 'Tạm dừng', 'Ngừng'], 'default' => 'Đang hoạt động']),
             'note' => $f('Ghi chú', 'textarea'),

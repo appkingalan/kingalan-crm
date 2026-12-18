@@ -55,6 +55,10 @@ final class Hooks
                     return 'Đơn hàng cần ít nhất 1 sản phẩm.';
                 }
                 $data['total'] = (int) round($sum - (int) ($data['discount'] ?? 0) + (int) ($data['shipping'] ?? 0));
+                // Vượt hạn mức công nợ / khách đang nợ quá hạn => nhắc trước (Lưu lần nữa để vẫn bán)
+                if (($warn = Credit::check($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'stock_moves':
                 $q = abs((float) ($data['qty'] ?? 0));

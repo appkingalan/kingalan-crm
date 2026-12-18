@@ -20,6 +20,15 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
     <?php if ($tier): [$tlb, , $thint] = CustomerView::TIERS[$tier]; ?>
         <p class="c360-note"><?= cell_html(['vip' => 'warn', 'than-thiet' => 'ok', 'moi' => 'info', 'ngu-dong' => 'bad'][$tier] . '|Hạng ' . $tlb) ?> <?= e($thint) ?></p>
     <?php endif; ?>
+    <?php try { $cr = Credit::status((int) $row['id']); } catch (Throwable) { $cr = null; } ?>
+    <?php if ($cr && ($cr['debt'] > 0 || $cr['limit'] > 0)): $over = $cr['limit'] > 0 && $cr['debt'] > $cr['limit']; ?>
+        <p class="c360-note"><?= cell_html(($cr['overdue'] > 0 || $over ? 'bad' : ($cr['limit'] > 0 && $cr['debt'] >= 0.8 * $cr['limit'] ? 'warn' : 'info')) . '|Công nợ ' . money_short($cr['debt'])) ?>
+            <?= $cr['limit'] > 0 ? e('Hạn mức ' . vnd($cr['limit']) . ' (đã dùng ' . num((int) round($cr['debt'] * 100 / $cr['limit'])) . '%' . ($over ? ', VƯỢT ' . vnd($cr['debt'] - $cr['limit']) : ', còn được nợ ' . vnd($cr['limit'] - $cr['debt'])) . ').') : e('Chưa đặt hạn mức.') ?>
+            <?= $cr['overdue'] > 0 ? e(' Quá hạn ' . vnd($cr['overdue']) . ' ở ' . $cr['late_orders'] . ' đơn, trễ nhất ' . $cr['late_days'] . ' ngày (hạn ' . $cr['days'] . ' ngày).') : ($cr['days'] ? e(' Hạn thanh toán ' . $cr['days'] . ' ngày, chưa có nợ quá hạn.') : '') ?></p>
+        <?php if ($cr['overdue'] > 0 && Perm::can('cong-viec')): ?>
+            <div class="c360-btns"><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Nhắc thu nợ quá hạn ' . vnd($cr['overdue']) . ' - ' . $row['name'], 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => 'Cao', 'back' => $back])) ?>"><?= icon('wallet', 'ico xs') ?> Giao việc thu nợ</a></div>
+        <?php endif; ?>
+    <?php endif; ?>
     <?php $bdc = null; if (!empty($row['birthday'])) { foreach (Birthdays::customers(null, 366) as $x) { if ($x['id'] === (int) $row['id']) { $bdc = $x; break; } } } ?>
     <?php if ($bdc): ?>
         <p class="c360-note"><?= cell_html(($bdc['in'] <= 3 ? 'warn' : 'info') . '|Sinh nhật ' . date('d/m', strtotime($bdc['birthday']))) ?> <?= e(Birthdays::when($bdc) . ($bdc['age'] ? ', tròn ' . $bdc['age'] . ' tuổi' : '')) ?>.</p>
