@@ -125,6 +125,7 @@ r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Video unbox granola','ch
 h=get('?p=hieu-qua-video&ky=all'); ok('Video unbox granola' in h and '20.000' in h and '5,00%' in h,'video performance')
 r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Kịch bản bông tẩy trang','channel':'TikTok','stage':'Chờ duyệt','script':'Chào cả nhà\nBông mềm mịn không xơ'})
 h=get('?p=dung-video'); ok('KA Video Editor' in h and 'video-editor.js' in h and 'Kịch bản bông tẩy trang' in h and 'Bông mềm mịn không xơ' in h,'video editor page + scripts')
+h=get('?p=vx-api&op=list'); ok('"ok":true' in h and '"projects"' in h,'video editor sync api')
 r,u=post('?p=ql-save',{'e':'ecom_settlements','id':'0','platform':'Shopee','period_from':'2026-12-01','period_to':'2026-12-07','expected':'10tr','fees':'1tr','received':'9tr'})
 ok('Khớp' in r,'settlement auto matched')
 r,u=post('?p=ql-save',{'e':'ecom_settlements','id':'0','platform':'TikTok Shop','period_from':'2026-12-01','period_to':'2026-12-07','fees':'0','received':'300000'})
