@@ -46,6 +46,7 @@ require APP_PATH . '/Board.php';
 require APP_PATH . '/Dedupe.php';
 require APP_PATH . '/Credit.php';
 require APP_PATH . '/Profit.php';
+require APP_PATH . '/SalesBoard.php';
 require APP_PATH . '/Zalo.php';
 require APP_PATH . '/CsZalo.php';
 require APP_PATH . '/MediaTeam.php';
