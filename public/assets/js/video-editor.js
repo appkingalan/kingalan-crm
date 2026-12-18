@@ -161,8 +161,9 @@
   function save() {
     if (!P) return;
     var data = clone(P);
-    dbPut('projects', data).then(function () { $('#vx-saved').textContent = DB ? 'Đã lưu trên máy này' : 'Không lưu được (trình duyệt chặn)'; });
+    dbPut('projects', data).then(function () { if (!SYNC.on) $('#vx-saved').textContent = DB ? 'Đã lưu trên máy này' : 'Không lưu được (trình duyệt chặn)'; });
     try { localStorage.setItem('ka-vx-last', P.id); } catch (e) { /* bỏ qua */ }
+    if (SYNC.on) { clearTimeout(save._s); save._s = setTimeout(serverSave, 1200); }
   }
   function undo() {
     if (!undoS.length) return toast('Không còn gì để hoàn tác');
@@ -232,10 +233,11 @@
     };
   }
   function makeWave(m) {
-    if (!(m.type === 'audio' || m.type === 'video') || !m.blob || m.blob.size > 250e6) return;
+    if (!(m.type === 'audio' || m.type === 'video')) return;
+    if (m.blob ? m.blob.size > 250e6 : (m.size || 0) > 80e6) return;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    m.blob.arrayBuffer().then(function (buf) {
+    (m.blob ? m.blob.arrayBuffer() : fetch(m.url, { credentials: 'same-origin' }).then(function (r) { return r.arrayBuffer(); })).then(function (buf) {
       var ac = new (window.OfflineAudioContext || AC)(1, 44100, 44100);
       return ac.decodeAudioData(buf);
     }).then(function (ab) {
@@ -255,8 +257,9 @@
     return probe(m).then(function (ok) {
       if (!ok) { toast('Không đọc được tệp "' + name + '" (định dạng trình duyệt chưa hỗ trợ)'); URL.revokeObjectURL(m.url); return null; }
       MEDIA[m.id] = m;
-      dbPut('media', { id: m.id, name: m.name, type: m.type, blob: blob, duration: m.duration, w: m.w, h: m.h, added: m.added, logo: !!m.logo, src: m.src || '' });
+      dbPut('media', mediaRec(m));
       makeThumbs(m); makeWave(m);
+      queueUpload(m);
       return m;
     });
   }
@@ -284,8 +287,8 @@
     return dbAll('media').then(function (rows) {
       return Promise.all((rows || []).map(function (r) {
         if (MEDIA[r.id]) return null;
-        var m = { id: r.id, name: r.name, type: r.type, blob: r.blob, url: URL.createObjectURL(r.blob), duration: r.duration, w: r.w, h: r.h, added: r.added, logo: r.logo, src: r.src };
-        return probe(m).then(function (ok) { if (ok) { MEDIA[m.id] = m; makeThumbs(m); makeWave(m); } });
+        var m = { id: r.id, name: r.name, type: r.type, blob: r.blob, url: URL.createObjectURL(r.blob), duration: r.duration, w: r.w, h: r.h, added: r.added, logo: r.logo, src: r.src, synced: !!r.synced };
+        return probe(m).then(function (ok) { if (ok) { MEDIA[m.id] = m; makeThumbs(m); makeWave(m); if (!m.synced) queueUpload(m); } });
       }));
     });
   }
@@ -294,6 +297,251 @@
     return fetch(src, { credentials: 'same-origin' }).then(function (r) { return r.blob(); }).then(function (b) {
       return addMediaBlob(b, name, 'image', { src: src, logo: !!logo });
     });
+  }
+
+  // ---------------------------------------------------------------- đồng bộ máy chủ (app/VideoStore.php)
+  var SYNC = DATA.sync || {};
+  SYNC.on = !!(SYNC.api && SYNC.server);
+  var REV = {}; // id dự án -> rev máy chủ mà máy này đang giữ
+  try { REV = JSON.parse(localStorage.getItem('ka-vx-rev') || '{}') || {}; } catch (e) { REV = {}; }
+  function saveRev() { try { localStorage.setItem('ka-vx-rev', JSON.stringify(REV)); } catch (e) { /* bỏ qua */ } }
+  function qs(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k] == null ? '' : o[k]); }).join('&'); }
+  function api(method, data) {
+    var opt = { method: method, credentials: 'same-origin', headers: { 'X-CSRF-Token': SYNC.csrf || '' } }, url = SYNC.api;
+    if (method === 'GET') url += (url.indexOf('?') >= 0 ? '&' : '?') + qs(data);
+    else { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(data); }
+    return fetch(url, opt).then(function (r) { return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; }); })
+      .catch(function () { return { ok: false, error: 'Mất kết nối máy chủ', offline: true }; });
+  }
+  function fileUrl(id) { return SYNC.file + (SYNC.file.indexOf('?') >= 0 ? '&' : '?') + 'id=' + encodeURIComponent(id); }
+  function mediaRec(m) { return { id: m.id, name: m.name, type: m.type, blob: m.blob, duration: m.duration, w: m.w, h: m.h, added: m.added, logo: !!m.logo, src: m.src || '', synced: !!m.synced }; }
+  var syncState = { saving: false, err: '', conflict: false };
+  function syncLabel() {
+    var el = $('#vx-saved'); if (!el) return;
+    var up = Object.keys(MEDIA).map(function (k) { return MEDIA[k]; }).filter(function (m) { return m.blob && !m.synced; });
+    if (!SYNC.on) return;
+    if (syncState.err) { el.textContent = '⚠ ' + syncState.err; el.className = 'vx-saved bad'; return; }
+    el.className = 'vx-saved';
+    if (up.length) {
+      var tot = 0, got = 0; up.forEach(function (m) { tot += m.blob.size; got += (m.up || 0) * m.blob.size; });
+      el.textContent = '☁ Đang tải ' + up.length + ' tệp lên ' + Math.floor(got / Math.max(1, tot) * 100) + '%';
+    } else el.textContent = syncState.saving ? '☁ Đang lưu…' : '☁ Đã lưu lên máy chủ';
+  }
+  function serverSave(force) {
+    if (!SYNC.on || !P || syncState.conflict) return;
+    if (syncState.saving) { serverSave._again = true; return; }
+    syncState.saving = true; syncLabel();
+    var id = P.id;
+    api('POST', { op: 'save', project: P, rev: REV[id] || 0, force: !!force }).then(function (r) {
+      syncState.saving = false;
+      if (r.ok) { REV[id] = r.rev; saveRev(); syncState.err = ''; }
+      else if (r.conflict) { syncState.conflict = true; conflictDialog(r); }
+      else { syncState.err = r.offline ? 'Chưa lưu lên máy chủ (mất mạng), sẽ thử lại' : (r.error || 'Lỗi lưu máy chủ'); setTimeout(function () { serverSave(); }, 15000); }
+      syncLabel();
+      if (serverSave._again) { serverSave._again = false; serverSave(); }
+    });
+  }
+  function conflictDialog(r) {
+    modal('<h3>Dự án vừa được sửa ở máy khác</h3><p class="vx-note">' + esc(r.by_name || 'Người khác') + ' vừa lưu bản mới của "' + esc(P.name) + '" trên máy chủ. Chọn giữ bản nào:</p>'
+      + '<div class="vx-row end"><button class="vx-btn" id="vx-cf-mine">Giữ bản trên máy này (ghi đè)</button><button class="vx-btn gold" id="vx-cf-srv">Lấy bản mới nhất</button></div>', true);
+    $('#vx-cf-mine').onclick = function () { syncState.conflict = false; closeModal(); serverSave(true); };
+    $('#vx-cf-srv').onclick = function () {
+      syncState.conflict = false; closeModal();
+      api('GET', { op: 'get', id: P.id }).then(function (g) { if (g.ok) { REV[g.data.id] = g.rev; saveRev(); openLoaded(g.data); toast('Đã lấy bản mới nhất'); } });
+    };
+  }
+  // tải tệp lên từng phần 4 MB, tiếp tục được khi mất mạng
+  var upQ = [], upBusy = false;
+  function queueUpload(m) {
+    if (!SYNC.on || !m || !m.blob || m.synced || upQ.indexOf(m) >= 0) return;
+    upQ.push(m); syncLabel(); pumpUpload();
+  }
+  function pumpUpload() {
+    if (upBusy || !upQ.length) return;
+    var m = upQ[0]; upBusy = true;
+    var CH = 4 * 1024 * 1024, size = m.blob.size, tries = 0;
+    var meta = { id: m.id, size: size, name: m.name, type: m.type, mime: m.blob.type || '', duration: m.duration || 0, w: m.w || 0, h: m.h || 0, logo: m.logo ? 1 : 0, src: m.src || '' };
+    function step(off) {
+      if (!MEDIA[m.id]) return next(); // đã xoá khỏi thư viện
+      var body = m.blob.slice(off, Math.min(size, off + CH));
+      meta.offset = off;
+      fetch(SYNC.up + (SYNC.up.indexOf('?') >= 0 ? '&' : '?') + qs(meta), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': SYNC.csrf || '', 'Content-Type': 'application/octet-stream' }, body: body })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.error || 'Lỗi tải lên');
+          tries = 0; m.up = r.received / size; syncLabel(); upd();
+          if (r.complete) { m.synced = true; m.up = 1; dbPut('media', mediaRec(m)); syncState.err = ''; syncLabel(); upd(); return next(); }
+          step(r.received);
+        })
+        .catch(function (e) {
+          tries++;
+          if (tries > 4) { syncState.err = 'Tải "' + m.name + '" lên máy chủ lỗi: ' + e.message; syncLabel(); upQ.push(upQ.shift()); upBusy = false; setTimeout(pumpUpload, 30000); return; }
+          setTimeout(function () { step(off); }, 1500 * tries);
+        });
+    }
+    function next() { upQ.shift(); upBusy = false; serverSave(); pumpUpload(); }
+    function upd() { var el = $('[data-media="' + m.id + '"] .vx-upb', pane); if (el) el.style.width = Math.round((m.up || 0) * 100) + '%'; if (m.synced && el) el.parentNode.remove(); }
+    step(0);
+  }
+  // tệp dự án cần mà máy này chưa có: lấy từ máy chủ (phát trực tiếp, không tải hết về)
+  function ensureMedia(p) {
+    var need = {};
+    (p.tracks || []).forEach(function (tr) { tr.clips.forEach(function (c) { if (c.media && !MEDIA[c.media]) need[c.media] = 1; }); });
+    var ids = Object.keys(need);
+    if (!ids.length || !SYNC.on) return Promise.resolve();
+    return api('GET', { op: 'media', ids: ids.join(',') }).then(function (r) {
+      if (!r.ok) return;
+      var waiting = 0;
+      return Promise.all(ids.map(function (id) {
+        var x = r.media[id];
+        if (!x) return null;
+        if (!x.complete) { waiting++; return null; }
+        var m = { id: x.id, name: x.name, type: x.type, url: fileUrl(x.id), duration: x.duration, w: x.w, h: x.h, size: x.size, added: Date.now(), logo: x.logo, src: x.src, synced: true, remote: true };
+        return probe(m).then(function (ok) { if (ok) { MEDIA[m.id] = m; makeThumbs(m); makeWave(m); } });
+      })).then(function () { if (waiting) toast(waiting + ' tệp của dự án đang được máy khác tải lên, mở lại sau ít phút', 5000); });
+    });
+  }
+  function loadProject(id) {
+    var local = dbGet('projects', id);
+    if (!SYNC.on) return local;
+    return Promise.all([local, api('GET', { op: 'get', id: id })]).then(function (res) {
+      var l = res[0], g = res[1];
+      if (g && g.ok && (!l || g.rev > (REV[id] || 0))) { REV[id] = g.rev; saveRev(); dbPut('projects', g.data); return g.data; }
+      return l || null;
+    });
+  }
+  function openLoaded(p) {
+    P = p; undoS = []; redoS = []; sel = null; T = 0;
+    return ensureMedia(p).then(function () { afterLoad(); renderLib(); });
+  }
+
+  // ---------------------------------------------------------------- phụ đề tự động từ giọng nói (vx-stt-worker.js)
+  var sttWorker = null, sttBusy = false, sttSeq = 0, sttWait = {}, pcmCache = {};
+  var HALLU = /(subscribe|đăng ký kênh|đăng kí kênh|ghiền mì gõ|cảm ơn các bạn đã (xem|theo dõi|lắng nghe)|hẹn gặp lại các bạn trong những video tiếp theo|thanks for watching)/i;
+  function sttLog(t, p) {
+    var el = $('#vx-stt-log'); if (el) el.textContent = t;
+    var bar = $('#vx-stt-bar'); if (bar) { bar.parentNode.hidden = p == null; bar.style.width = Math.round((p || 0) * 100) + '%'; }
+  }
+  function getWorker() {
+    if (sttWorker) return sttWorker;
+    sttWorker = new Worker(window.KAVX_STT_WORKER || DATA.stt, { type: 'module' });
+    sttWorker.onmessage = function (ev) {
+      var d = ev.data || {}, w = sttWait[d.id]; if (!w) return;
+      if (d.type === 'status') sttLog(w.label + ': ' + d.text, null);
+      else if (d.type === 'progress') sttLog(w.label + ': tải mô hình AI ' + (d.loaded / 1048576).toFixed(0) + ' / ' + (d.total / 1048576).toFixed(0) + ' MB', d.loaded / Math.max(1, d.total));
+      else if (d.type === 'result') { delete sttWait[d.id]; w.res(d); }
+      else if (d.type === 'error') { delete sttWait[d.id]; w.rej(new Error(d.error)); }
+    };
+    sttWorker.onerror = function (e) {
+      Object.keys(sttWait).forEach(function (k) { sttWait[k].rej(new Error(e.message || 'Không chạy được AI nhận giọng nói trên trình duyệt này')); delete sttWait[k]; });
+      sttWorker = null;
+    };
+    return sttWorker;
+  }
+  function getPcm(c) { // âm thanh của clip: 16 kHz mono, đúng đoạn đã cắt
+    var m = MEDIA[c.media];
+    if (!m) return Promise.reject(new Error('Thiếu tệp'));
+    var full = pcmCache[m.id] || (pcmCache[m.id] = (m.blob ? m.blob.arrayBuffer() : fetch(m.url, { credentials: 'same-origin' }).then(function (r) { return r.arrayBuffer(); }))
+      .then(function (buf) { return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000).decodeAudioData(buf); })
+      .then(function (ab) {
+        var n = ab.length, out = new Float32Array(n), ch = ab.numberOfChannels;
+        for (var k = 0; k < ch; k++) { var d = ab.getChannelData(k); for (var i = 0; i < n; i++) out[i] += d[i] / ch; }
+        return { pcm: out, rate: ab.sampleRate };
+      }));
+    return full.then(function (f) {
+      var a = Math.floor(c.in * f.rate), b = Math.min(f.pcm.length, Math.floor((c.in + c.dur * (c.speed || 1)) * f.rate));
+      return f.pcm.slice(a, Math.max(a, b));
+    });
+  }
+  function splitSub(text, s, e) { // chia câu dài thành đoạn ≤ 8 chữ, thời gian chia theo số chữ
+    var words = text.replace(/\s+/g, ' ').trim().split(' '), parts = [], cur = [];
+    words.forEach(function (w) {
+      cur.push(w);
+      if (cur.length >= 8 || (cur.length >= 4 && /[,.!?;:…]$/.test(w))) { parts.push(cur); cur = []; }
+    });
+    if (cur.length) { if (parts.length && cur.length < 3) parts[parts.length - 1] = parts[parts.length - 1].concat(cur); else parts.push(cur); }
+    var total = words.length, t = s, out = [];
+    parts.forEach(function (p) { var d = (e - s) * p.length / total; out.push({ text: p.join(' '), s: t, e: t + d }); t += d; });
+    return out;
+  }
+  function runStt() {
+    if (sttBusy) return;
+    if (!window.Worker || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return toast('Trình duyệt chưa hỗ trợ, hãy dùng Chrome / Edge mới');
+    var scope = ($('#vx-stt-src') || {}).value || 'all', model = ($('#vx-stt-model') || {}).value || 'onnx-community/whisper-small', lang = ($('#vx-stt-lang') || {}).value || 'vietnamese';
+    var list = [];
+    if (scope === 'sel') {
+      var f = selClip();
+      if (!f || !(f.clip.kind === 'video' || f.clip.kind === 'audio')) return toast('Chọn một clip video hoặc âm thanh trên timeline trước');
+      list = [f.clip];
+    } else {
+      allClips().forEach(function (c) {
+        var m = MEDIA[c.media];
+        if ((c.kind === 'video' || c.kind === 'audio') && m && m.hasAudio !== false && !c.muted && c.volume !== 0) list.push(c);
+      });
+    }
+    if (!list.length) return toast('Không có clip nào có tiếng để tạo phụ đề');
+    list.sort(function (a, b) { return a.start - b.start; });
+    sttBusy = true;
+    var btn = $('[data-act="stt"]'); if (btn) btn.disabled = true;
+    var subs = [], idx = 0;
+    function next() {
+      if (idx >= list.length) return finish();
+      var c = list[idx++], label = 'Clip ' + idx + '/' + list.length;
+      sttLog(label + ': đang tách âm thanh…', null);
+      getPcm(c).then(function (pcm) {
+        if (pcm.length < 16000 * 0.4) return null;
+        return new Promise(function (res, rej) {
+          var id = ++sttSeq; sttWait[id] = { res: res, rej: rej, label: label };
+          getWorker().postMessage({ type: 'run', id: id, model: model, lang: lang, audio: pcm }, [pcm.buffer]);
+        });
+      }).then(function (r) {
+        if (r) {
+          var sp = c.speed || 1, lenS = c.dur * sp, last = '';
+          (r.chunks || []).forEach(function (ch) {
+            var txt = String(ch.text || '').trim(), ts = ch.timestamp || [0, null];
+            if (!txt || HALLU.test(txt) || txt === last) return;
+            last = txt;
+            var s0 = Math.max(0, +ts[0] || 0), e0 = ts[1] == null ? Math.min(lenS, s0 + 1 + txt.split(' ').length * 0.45) : Math.min(lenS, +ts[1]);
+            if (e0 - s0 < 0.2) e0 = Math.min(lenS, s0 + Math.max(0.8, txt.split(' ').length * 0.3));
+            splitSub(txt, s0, e0).forEach(function (pc) { subs.push({ text: pc.text, start: c.start + pc.s / sp, dur: Math.max(0.3, (pc.e - pc.s) / sp) }); });
+          });
+        }
+        next();
+      }).catch(function (e) {
+        if (/decode|Unable to decode|EncodingError/i.test(e.message || e.name)) { next(); return; } // clip không có tiếng
+        sttBusy = false; if (btn) btn.disabled = false;
+        var msg = /fetch|network|load/i.test(e.message || '') ? 'Không tải được mô hình AI từ huggingface.co (kiểm tra mạng hoặc tường lửa công ty).' : e.message;
+        sttLog('Lỗi: ' + msg, null);
+        toast('Không tạo được phụ đề: ' + msg, 7000);
+      });
+    }
+    function finish() {
+      sttBusy = false; if (btn) btn.disabled = false;
+      if (!subs.length) { sttLog('AI không nghe thấy lời nói nào.', null); return toast('AI không nghe thấy lời nói trong video'); }
+      commit();
+      var tr = { id: uid(), kind: 'text', clips: [] }; P.tracks.unshift(tr);
+      var pre = TEXT_PRESETS[0].s;
+      subs.sort(function (a, b) { return a.start - b.start; });
+      subs.forEach(function (sb, i) {
+        var nx = subs[i + 1]; if (nx && sb.start + sb.dur > nx.start) sb.dur = Math.max(0.2, nx.start - sb.start);
+        var c = baseVisual();
+        c.id = uid(); c.kind = 'text'; c.text = sb.text; c.start = sb.start; c.dur = sb.dur; c.auto = true;
+        c.font = pre.font; c.size = 58; c.color = pre.color; c.stroke = pre.stroke; c.strokeW = pre.strokeW; c.bg = ''; c.pad = 18; c.bold = true; c.italic = false; c.align = 'center'; c.shadow = false; c.glow = '';
+        c.y = 0.78; c.animIn = 'fade'; c.animOut = 'none';
+        tr.clips.push(c);
+      });
+      changed();
+      sttLog('Đã tạo ' + subs.length + ' phụ đề. Bấm từng phụ đề trên track Chữ để sửa chữ sai.', null);
+      toast('Đã tạo ' + subs.length + ' phụ đề tự động');
+    }
+    next();
+  }
+  function sttPanel() {
+    return '<div class="vx-stt"><h4>🎙 Phụ đề tự động (AI nghe giọng nói)</h4><p class="vx-note">AI nghe lời nói trong video / bản lồng tiếng rồi tự tạo phụ đề khớp thời gian. Chạy ngay trên máy này, âm thanh không gửi ra ngoài.</p>'
+      + '<label class="vx-f"><span>Nghe từ</span><select id="vx-stt-src"><option value="all">Cả video (mọi clip có tiếng)</option><option value="sel">Chỉ clip đang chọn</option></select></label>'
+      + '<label class="vx-f"><span>Mô hình AI</span><select id="vx-stt-model"><option value="onnx-community/whisper-small">Chính xác (tải ~250 MB lần đầu)</option><option value="onnx-community/whisper-base">Nhanh (tải ~80 MB, kém chính xác hơn)</option></select></label>'
+      + '<label class="vx-f"><span>Ngôn ngữ</span><select id="vx-stt-lang"><option value="vietnamese">Tiếng Việt</option><option value="english">Tiếng Anh</option></select></label>'
+      + '<button class="vx-btn gold wide" data-act="stt"' + (sttBusy ? ' disabled' : '') + '>Tạo phụ đề tự động</button><div class="vx-prog" hidden><i id="vx-stt-bar"></i></div><div class="vx-stt-log" id="vx-stt-log"></div></div>';
   }
 
   // ---------------------------------------------------------------- tạo clip
@@ -1002,12 +1250,13 @@
     if (tab === 'media') {
       var ms = Object.keys(MEDIA).map(function (k) { return MEDIA[k]; }).filter(function (m) { return !m.src; }).sort(function (a, b) { return b.added - a.added; });
       h += '<button class="vx-up" data-act="import">⬆ Tải video / ảnh / nhạc từ máy<small>hoặc kéo thả tệp vào trình dựng</small></button>';
-      h += '<p class="vx-note">Tệp chỉ nằm trên máy này (không gửi lên máy chủ). Bấm vào tệp để thêm vào cuối video, kéo thả vào timeline để đặt đúng chỗ.</p><div class="vx-grid">';
+      h += '<p class="vx-note">' + (SYNC.on ? 'Tệp tự tải lên máy chủ CRM (thanh vàng dưới ảnh) để mở được trên máy khác.' : 'Tệp chỉ nằm trên máy này.') + ' Bấm vào tệp để thêm vào cuối video, kéo thả vào timeline để đặt đúng chỗ.</p><div class="vx-grid">';
       ms.forEach(function (m) {
         var th = m.type === 'image' ? m.url : m.thumb;
         h += '<div class="vx-m" draggable="true" data-media="' + m.id + '" title="' + esc(m.name) + '">'
           + (th ? '<img src="' + (m.type === 'video' && m.thumb ? m.thumb : th) + '" alt="" style="' + (m.type === 'video' && m.thumb ? 'object-fit:cover;object-position:0 0;width:800%;max-width:none' : '') + '">' : '<span class="vx-mi">' + (m.type === 'audio' ? '🎵' : '🎞️') + '</span>')
-          + '<b>' + esc(m.name) + '</b><small>' + (m.type === 'image' ? 'Ảnh' : fmt(m.duration)) + '</small>'
+          + '<b>' + esc(m.name) + '</b><small>' + (m.type === 'image' ? 'Ảnh' : fmt(m.duration)) + (m.remote ? ' · ☁' : '') + '</small>'
+          + (SYNC.on && m.blob && !m.synced ? '<span class="vx-up-bar" title="Đang tải lên máy chủ"><i class="vx-upb" style="width:' + Math.round((m.up || 0) * 100) + '%"></i></span>' : '')
           + '<button class="vx-mdel" data-mdel="' + m.id + '" title="Xoá khỏi thư viện">×</button>'
           + (m.type !== 'audio' ? '<button class="vx-mov" data-mov="' + m.id + '" title="Thêm làm lớp phủ (chồng hình) tại vạch phát">⧉</button>' : '') + '</div>';
       });
@@ -1018,7 +1267,7 @@
         var s = p.s;
         h += '<button data-tpl="' + i + '" style="font-family:\'' + s.font + '\';color:' + s.color + ';' + (s.bg ? 'background:' + s.bg + ';' : '') + (s.strokeW ? '-webkit-text-stroke:1px ' + s.stroke + ';paint-order:stroke fill;' : '') + (s.glow ? 'text-shadow:0 0 10px ' + s.glow + ';' : '') + 'font-weight:' + (s.bold ? 800 : 500) + '">' + esc(p.t) + '<small>' + esc(p.name) + '</small></button>';
       });
-      h += '</div><h4>Phụ đề nhanh</h4><p class="vx-note">Dán lời thoại, mỗi dòng thành một phụ đề nối tiếp từ vạch phát (thời lượng theo số chữ).</p><textarea id="vx-subs" rows="5" placeholder="Dòng 1 lời thoại&#10;Dòng 2 lời thoại…"></textarea><button class="vx-btn gold wide" data-act="subs">Tạo phụ đề</button>';
+      h += '</div>' + sttPanel() + '<h4>Phụ đề nhanh</h4><p class="vx-note">Dán lời thoại, mỗi dòng thành một phụ đề nối tiếp từ vạch phát (thời lượng theo số chữ).</p><textarea id="vx-subs" rows="5" placeholder="Dòng 1 lời thoại&#10;Dòng 2 lời thoại…"></textarea><button class="vx-btn gold wide" data-act="subs">Tạo phụ đề</button>';
     } else if (tab === 'sticker') {
       h += '<p class="vx-note">Bấm để thêm sticker tại vạch phát.</p><div class="vx-st">';
       STICKERS.forEach(function (s) { h += '<button data-st="' + s + '">' + s + '</button>'; });
@@ -1085,6 +1334,7 @@
       P.tracks.forEach(function (tr) { tr.clips = tr.clips.filter(function (c) { return c.media !== id; }); });
       if (MEDIA[id]) URL.revokeObjectURL(MEDIA[id].url);
       delete MEDIA[id]; dbDel('media', id);
+      if (SYNC.on) setTimeout(function () { serverSave(); api('POST', { op: 'media-del', id: id }); }, 300);
       changed(); renderLib();
       return;
     }
@@ -1334,27 +1584,40 @@
     if (ev.target.hasAttribute('data-close') || (ev.target.id === 'vx-modal' && !this.dataset.locked)) closeModal();
   });
   function openProjects() {
-    dbAll('projects').then(function (rows) {
-      rows = (rows || []).sort(function (a, b) { return b.updated - a.updated; });
+    Promise.all([dbAll('projects'), SYNC.on ? api('GET', { op: 'list' }) : Promise.resolve(null)]).then(function (res) {
+      var map = {};
+      (res[0] || []).forEach(function (p) {
+        var n = 0, d = 0; (p.tracks || []).forEach(function (tr) { tr.clips.forEach(function (c) { n++; d = Math.max(d, c.start + c.dur); }); });
+        map[p.id] = { id: p.id, name: p.name, ratio: p.ratio, clips: n, duration: d, updated: p.updated, local: true, server: false };
+      });
+      var srv = res[1] && res[1].ok ? res[1] : null;
+      if (srv) srv.projects.forEach(function (p) {
+        var l = map[p.id];
+        map[p.id] = { id: p.id, name: p.name, ratio: p.ratio, clips: p.clips, duration: p.duration, updated: Math.max(p.updated, l ? l.updated : 0), local: !!l, server: true, by: p.by_name, owner: p.owner_name };
+      });
+      var rows = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.updated - a.updated; });
       var h = '<h3>Dự án video</h3><div class="vx-row"><button class="vx-btn gold" data-newp>＋ Dự án mới</button></div><div class="vx-plist">';
       rows.forEach(function (p) {
-        var n = 0, d = 0; (p.tracks || []).forEach(function (tr) { tr.clips.forEach(function (c) { n++; d = Math.max(d, c.start + c.dur); }); });
-        h += '<div class="vx-pi' + (p.id === P.id ? ' cur' : '') + '"><div><b>' + esc(p.name) + '</b><small>' + esc(p.ratio) + ' · ' + n + ' clip · ' + fmt(d) + ' · sửa ' + new Date(p.updated).toLocaleString('vi-VN') + '</small></div>'
+        var where = p.server ? '☁ ' + (p.by ? 'sửa bởi ' + esc(p.by) : 'trên máy chủ') : (SYNC.on ? '💻 chỉ trên máy này (đang chờ đồng bộ)' : '💻 máy này');
+        h += '<div class="vx-pi' + (p.id === P.id ? ' cur' : '') + '"><div><b>' + esc(p.name) + '</b><small>' + esc(p.ratio) + ' · ' + p.clips + ' clip · ' + fmt(p.duration) + ' · ' + new Date(p.updated).toLocaleString('vi-VN') + ' · ' + where + '</small></div>'
           + (p.id === P.id ? '<em>Đang mở</em>' : '<button class="vx-mini" data-openp="' + p.id + '">Mở</button>') + '<button class="vx-mini danger" data-delp="' + p.id + '">Xoá</button></div>';
       });
-      h += '</div><p class="vx-note">Dự án và tệp lưu trong trình duyệt của máy này. Mở trên máy khác sẽ không thấy.</p><div class="vx-row end"><button class="vx-btn ghost" data-close>Đóng</button></div>';
+      if (!rows.length) h += '<div class="vx-hint">Chưa có dự án nào.</div>';
+      var us = srv && srv.usage ? '<br>Máy chủ: video đã lưu ' + (srv.usage.used / 1073741824).toFixed(2) + ' GB' + (srv.usage.free != null ? ', ổ còn trống ' + (srv.usage.free / 1073741824).toFixed(1) + ' GB' : '') + '.' : '';
+      h += '</div><p class="vx-note">' + (SYNC.on ? 'Dự án và tệp tự đồng bộ lên máy chủ CRM: mở ở máy nào (máy tính, điện thoại) cũng thấy, cả team Media dùng chung.' : 'Dự án lưu trong trình duyệt của máy này.') + us + '</p><div class="vx-row end"><button class="vx-btn ghost" data-close>Đóng</button></div>';
       modal(h);
     });
   }
   $('#vx-modal-box').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-newp')) { save(); pause(); P = newProject(); undoS = []; redoS = []; sel = null; T = 0; afterLoad(); closeModal(); toast('Đã tạo dự án mới'); }
-    else if (b.hasAttribute('data-openp')) { save(); pause(); dbGet('projects', b.getAttribute('data-openp')).then(function (p) { if (p) { P = p; undoS = []; redoS = []; sel = null; T = 0; afterLoad(); closeModal(); } }); }
+    else if (b.hasAttribute('data-openp')) { save(); pause(); loadProject(b.getAttribute('data-openp')).then(function (p) { if (p) { openLoaded(p); closeModal(); } else toast('Không mở được dự án'); }); }
     else if (b.hasAttribute('data-delp')) {
       if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Bấm lần nữa để xoá'; return; }
       var id = b.getAttribute('data-delp');
-      dbDel('projects', id).then(function () {
+      Promise.all([dbDel('projects', id), SYNC.on ? api('POST', { op: 'delete', id: id }) : null]).then(function () {
         if (id === P.id) { P = newProject(); sel = null; T = 0; undoS = []; afterLoad(); }
+        delete REV[id]; saveRev();
         openProjects();
       });
     }
@@ -1367,7 +1630,8 @@
       + '<li><b>Chữ, sticker, logo:</b> chọn ở menu trái; kéo trên khung hình để di chuyển, kéo góc vàng để phóng to, chấm tròn trên để xoay, lăn chuột để phóng to.</li>'
       + '<li><b>Bộ lọc, chỉnh màu, tốc độ, âm lượng, chuyển cảnh:</b> chọn clip, sửa ở cột phải.</li>'
       + '<li><b>Nhạc nền, lồng tiếng:</b> tab Âm thanh. "Tách âm" để chỉnh tiếng video riêng.</li>'
-      + '<li><b>Phụ đề:</b> tab Chữ → Phụ đề nhanh, hoặc tab Kịch bản lấy lời thoại từ Đội Media.</li>'
+      + '<li><b>Phụ đề:</b> tab Chữ → "Phụ đề tự động" (AI nghe giọng nói), Phụ đề nhanh (dán lời thoại), hoặc tab Kịch bản lấy lời thoại từ Đội Media.</li>'
+      + '<li><b>Đồng bộ:</b> dự án và tệp tự lưu lên máy chủ CRM, mở máy khác bấm "Dự án" là thấy.</li>'
       + '<li><b>Xuất:</b> nút "Xuất video" (MP4 1080p). 📷 lưu khung hình làm ảnh bìa.</li>'
       + '<li><b>Phím tắt:</b> <kbd>Space</kbd> phát/dừng · <kbd>S</kbd> cắt · <kbd>Delete</kbd> xoá · <kbd>Ctrl+D</kbd> nhân đôi · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Shift+Z</kbd> hoàn tác/làm lại · <kbd>←</kbd><kbd>→</kbd> lùi/tiến 1 khung · <kbd>Ctrl</kbd>+lăn chuột phóng timeline.</li>'
       + '</ul><div class="vx-row end"><button class="vx-btn" data-close>Đã hiểu</button></div>');
@@ -1399,6 +1663,7 @@
       case 'help': help(); break;
       case 'snapshot': snapshotPNG(); break;
       case 'record': toggleRecord(); break;
+      case 'stt': runStt(); break;
       case 'subs': makeSubs(scriptLines(($('#vx-subs') || {}).value)); break;
       case 'resetadj': { var f = selClip(); if (f) { commit(); f.clip.adj = {}; changed(); } break; }
       case 'filterall': { var f2 = selClip(); if (f2) { commit(); mainTrack().clips.forEach(function (c) { c.filter = f2.clip.filter; c.adj = clone(f2.clip.adj || {}); }); changed(); toast('Đã áp bộ lọc cho cả video'); } break; }
@@ -1439,13 +1704,19 @@
     return loadMediaFromDB();
   }).then(function () {
     var last = null; try { last = localStorage.getItem('ka-vx-last'); } catch (e) { /* bỏ qua */ }
-    return last ? dbGet('projects', last) : null;
+    if (last) return loadProject(last);
+    if (!SYNC.on) return null;
+    // máy mới: mở dự án sửa gần nhất trên máy chủ
+    return api('GET', { op: 'list' }).then(function (r) { return r.ok && r.projects.length ? loadProject(r.projects[0].id) : null; });
   }).then(function (p) {
     P = p && p.tracks ? p : newProject();
+    return ensureMedia(P);
+  }).then(function () {
     if (DATA.open) { tab = 'script'; }
     afterLoad();
     renderLib();
     if (document.fonts && document.fonts.load) FONTS.forEach(function (f) { document.fonts.load('800 40px "' + f + '"').then(requestDraw, function () {}); });
-    window.KAVX = { get P() { return P; }, get T() { return T; }, seek: seek, draw: draw, duration: duration, importFiles: importFiles, play: play, pause: pause, media: MEDIA };
+    syncLabel();
+    window.KAVX = { get P() { return P; }, get T() { return T; }, seek: seek, draw: draw, duration: duration, importFiles: importFiles, play: play, pause: pause, media: MEDIA, serverSave: serverSave, rev: REV };
   });
 })();

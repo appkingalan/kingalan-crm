@@ -699,6 +699,9 @@ require APP_PATH . '/cs-routes.php';
 // ---- Bộ não nội dung: lệnh AI, lịch đăng Fanpage, bình luận, hội nhóm ----
 require APP_PATH . '/content-routes.php';
 
+// ---- KA Video Editor: lưu dự án + tệp video lên máy chủ ----
+require APP_PATH . '/video-routes.php';
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);
