@@ -816,7 +816,7 @@ final class Records
         if ((int) $exists->fetchColumn() > 0) {
             unset($data['id']);
         }
-        if ($t['entity'] === 'orders') {
+        if (in_array($t['entity'], ['orders', 'purchase_orders'], true)) {
             $data['stock_done'] = 0;   // phiếu xuất đã gỡ khi xoá; Hooks::restored tạo lại nếu đơn đã giao
         }
         $names = array_keys($data);

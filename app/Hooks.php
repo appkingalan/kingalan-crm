@@ -60,6 +60,19 @@ final class Hooks
                     return $warn;
                 }
                 break;
+            case 'purchase_orders':
+                $items = json_decode((string) ($data['items'] ?? ''), true) ?: [];
+                if (!$items) {
+                    return 'Đơn mua hàng cần ít nhất 1 sản phẩm.';
+                }
+                $data['total'] = (int) round(array_sum(array_map(static fn ($i) => $i['qty'] * $i['price'], $items)) + (int) ($data['shipping'] ?? 0));
+                if (!empty($data['expected_date']) && !empty($data['order_date']) && $data['expected_date'] < $data['order_date']) {
+                    return 'Ngày hẹn giao phải từ ngày đặt trở đi.';
+                }
+                if ($old && (int) ($old['stock_done'] ?? 0) && $data['status'] === 'Đã nhận' && ($data['items'] ?? '') !== ($old['items'] ?? '')) {
+                    return 'Đơn đã nhận hàng (đã có phiếu nhập kho), không sửa sản phẩm được. Nhập thêm bằng đơn mua mới hoặc phiếu điều chỉnh.';
+                }
+                break;
             case 'stock_moves':
                 $q = abs((float) ($data['qty'] ?? 0));
                 if ($q == 0) {
@@ -224,6 +237,18 @@ final class Hooks
                     Notify::send($new['assignee'], 'headset', 'Yêu cầu hỗ trợ mới: "' . $new['title'] . '"', $link);
                 }
                 break;
+            case 'purchase_orders':
+                self::purchaseStock($new);
+                // Trả tiền NCC => tự ghi phiếu chi (phần chênh lệch so với lần trước)
+                $delta = (int) $new['paid'] - (int) ($old['paid'] ?? 0);
+                if ($delta > 0) {
+                    $pdo = Records::pdo();
+                    $pdo->prepare("INSERT INTO ka_transactions (tx_date, kind, category, amount, account, partner, status, note, created_by) VALUES (CURDATE(), 'Chi', 'Nhập hàng / nguyên liệu', ?, ?, ?, 'Đã ghi sổ', ?, ?)")
+                        ->execute([$delta, self::$payAccount ?? 'Ngân hàng', Records::options('suppliers')[(int) $new['supplier_id']] ?? null, 'Trả tiền đơn mua ' . $new['code'] . ' (tự động)', $me['username']]);
+                    $tid = (int) $pdo->lastInsertId();
+                    $pdo->prepare('UPDATE ka_transactions SET code = ? WHERE id = ?')->execute(['PC' . date('ym') . '-' . str_pad((string) $tid, 4, '0', STR_PAD_LEFT), $tid]);
+                }
+                break;
             case 'orders':
                 self::orderStock($new);
                 // Thu tiền đơn hàng => tự ghi phiếu thu vào sổ Tài chính (phần chênh lệch so với lần trước)
@@ -244,6 +269,9 @@ final class Hooks
         if ($key === 'orders' && $row && $row['code']) {
             Records::pdo()->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$row['code'], 'Xuất']);
         }
+        if ($key === 'purchase_orders' && $row && $row['code']) {
+            Records::pdo()->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$row['code'], 'Nhập']);
+        }
         if ($key === 'tasks' && $row && $row['project_id']) {
             self::projectProgress((int) $row['project_id']);
         }
@@ -258,6 +286,9 @@ final class Hooks
         }
         if ($key === 'orders') {
             self::orderStock($row);
+        }
+        if ($key === 'purchase_orders') {
+            self::purchaseStock($row);
         }
         if ($key === 'tasks' && $row['project_id']) {
             self::projectProgress((int) $row['project_id']);
@@ -276,6 +307,23 @@ final class Hooks
             $sum += $r['status'] === 'Hoàn thành' ? 100 : (float) $r['progress'];
         }
         Records::pdo()->prepare('UPDATE ka_projects SET progress = ? WHERE id = ?')->execute([round($sum / count($rows)), $pid]);
+    }
+
+    /** Đơn mua "Đã nhận" => tự tạo phiếu nhập kho (một lần, đơn giá = giá mua, ghi NCC); huỷ / chuyển lại => gỡ phiếu nhập. */
+    private static function purchaseStock(array $o): void
+    {
+        $pdo = Records::pdo();
+        if ($o['status'] === 'Đã nhận' && !(int) $o['stock_done']) {
+            $wh = $o['warehouse_id'] ?: ($pdo->query('SELECT MIN(id) FROM ka_warehouses')->fetchColumn() ?: null);
+            $st = $pdo->prepare('INSERT INTO ka_stock_moves (code, move_date, kind, product_id, warehouse_id, qty, unit_cost, supplier_id, ref_doc, note, created_by) VALUES (?, ?, \'Nhập\', ?, ?, ?, ?, ?, ?, ?, ?)');
+            foreach (json_decode((string) $o['items'], true) ?: [] as $i) {
+                $st->execute(['PN-' . $o['code'], date('Y-m-d'), $i['product_id'], $wh, abs((float) $i['qty']), $i['price'], $o['supplier_id'], $o['code'], 'Tự động từ đơn mua hàng', Perm::me()['username']]);
+            }
+            $pdo->prepare('UPDATE ka_purchase_orders SET stock_done = 1 WHERE id = ?')->execute([$o['id']]);
+        } elseif ($o['status'] !== 'Đã nhận' && (int) $o['stock_done']) {
+            $pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$o['code'], 'Nhập']);
+            $pdo->prepare('UPDATE ka_purchase_orders SET stock_done = 0 WHERE id = ?')->execute([$o['id']]);
+        }
     }
 
     /** Đơn "Đã giao" => tự tạo phiếu xuất kho (một lần); đơn huỷ => gỡ phiếu xuất. */

@@ -16,7 +16,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             . '<form method="post" action="' . e(url('sp-shopee')) . '" style="display:inline">' . csrf_field()
             . '<button class="btn-ghost" type="submit" title="Thêm mọi SKU đang có trên Shopee vào danh mục, giá vốn để trống, không ghi đè dữ liệu đã nhập">' . icon('download', 'ico sm') . 'Lấy SKU từ Shopee</button></form>' : '')
         . '<a class="btn-ghost" href="' . e(url('ql-csv', $query)) . '">' . icon('download', 'ico sm') . 'Xuất Excel</a>'
-        . (Perm::isManager() && $def['key'] !== 'orders' ? '<a class="btn-ghost" href="' . e(url('ql-nhap', ['e' => $def['key']])) . '">' . icon('upload', 'ico sm') . 'Nhập từ Excel</a>' : '')
+        . (Perm::isManager() && !in_array($def['key'], ['orders', 'purchase_orders'], true) ? '<a class="btn-ghost" href="' . e(url('ql-nhap', ['e' => $def['key']])) . '">' . icon('upload', 'ico sm') . 'Nhập từ Excel</a>' : '')
         . (isset($def['page']) ? '<a class="btn-ghost" href="' . e(url($def['page'])) . '">' . icon('chart', 'ico sm') . 'Bảng điều hành</a>' : '')
         . (Perm::isManager() ? '<a class="btn-ghost" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">' . icon('activity', 'ico sm') . 'Nhật ký thao tác</a>' : '')
         . '<a class="btn-ghost" href="' . e(url('huong-dan', ['m' => $def['page'] ?? $def['module']])) . '">' . icon('help', 'ico sm') . 'Hướng dẫn</a>' . data_tag(true) . '</div>') ?>

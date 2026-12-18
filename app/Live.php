@@ -390,6 +390,33 @@ final class Live
      * Đề xuất nhập hàng: SKU đang bán có tồn ≤ mức tối thiểu. Số nên nhập = đủ bán 30 ngày (theo số bán 30 ngày trên sàn)
      * nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có. Tiền = số nhập × giá vốn.
      */
+    /** Hàng đã đặt nhà cung cấp chưa về (đơn mua "Đã đặt"): product_id => số lượng. */
+    public static function incoming(): array
+    {
+        $out = [];
+        try {
+            foreach (Records::query("SELECT items FROM ka_purchase_orders WHERE status = 'Đã đặt'") as $po) {
+                foreach (json_decode((string) $po['items'], true) ?: [] as $i) {
+                    $out[(int) $i['product_id']] = ($out[(int) $i['product_id']] ?? 0) + (float) $i['qty'];
+                }
+            }
+        } catch (Throwable) {
+        }
+        return $out;
+    }
+
+    /** Đơn mua đang chờ hàng về, trễ hẹn lên đầu. */
+    public static function openPurchases(int $limit = 10): array
+    {
+        try {
+            return Records::query("SELECT po.id, po.code, po.order_date, po.expected_date, po.total, po.paid, s.name supplier
+                FROM ka_purchase_orders po LEFT JOIN ka_suppliers s ON s.id = po.supplier_id WHERE po.status = 'Đã đặt'
+                ORDER BY po.expected_date IS NULL, po.expected_date, po.id LIMIT " . max(1, $limit));
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     public static function reorder(): array
     {
         try {
@@ -402,14 +429,15 @@ final class Live
         } catch (Throwable) {
             return [];
         }
+        $inc = self::incoming();
         $out = [];
         foreach ($rows as $r) {
-            $need = (int) ceil(max(2 * (float) $r['min_stock'], (float) $r['sold30']) - (float) $r['stock']);
+            $need = (int) ceil(max(2 * (float) $r['min_stock'], (float) $r['sold30']) - (float) $r['stock'] - ($inc[(int) $r['id']] ?? 0)); // trừ hàng đã đặt NCC đang về
             if ($need <= 0) {
                 continue;
             }
             $out[] = ['id' => (int) $r['id'], 'sku' => (string) $r['sku'], 'name' => (string) $r['name'], 'stock' => (float) $r['stock'], 'min' => (float) $r['min_stock'],
-                'sold30' => (int) $r['sold30'], 'qty' => $need, 'cost' => $r['cost'] !== null ? (float) $r['cost'] : null, 'amount' => $r['cost'] !== null ? $need * (float) $r['cost'] : null];
+                'sold30' => (int) $r['sold30'], 'incoming' => (float) ($inc[(int) $r['id']] ?? 0), 'qty' => $need, 'cost' => $r['cost'] !== null ? (float) $r['cost'] : null, 'amount' => $r['cost'] !== null ? $need * (float) $r['cost'] : null];
         }
         return $out;
     }
