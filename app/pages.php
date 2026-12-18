@@ -35,6 +35,10 @@ return [
         'title' => 'Kinh doanh Offline', 'icon' => 'trending',
         'desc'  => 'Nhà phân phối, chuỗi siêu thị / bán lẻ, đại lý và đơn hàng sỉ.',
     ],
+    'khach-trung' => [
+        'title' => 'Khách hàng trùng', 'icon' => 'users',
+        'desc'  => 'Tìm khách trùng số điện thoại / trùng tên và gộp làm một, giữ đủ đơn hàng, cơ hội, công nợ.',
+    ],
     'kiem-ke' => [
         'title' => 'Kiểm kê kho', 'icon' => 'package',
         'desc'  => 'Nhập số đếm thực tế, CRM tự so với tồn hệ thống và tạo phiếu điều chỉnh chênh lệch.',
