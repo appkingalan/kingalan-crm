@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -116,6 +116,25 @@ switch ($page) {
         }
         echo view('records/print-order', ['o' => $o, 'c' => $o['customer_id'] ? Records::find('customers', (int) $o['customer_id']) : null,
             'co' => OrderPrint::company(), 'mau' => in_array($_GET['mau'] ?? '', ['giao-hang', 'bao-gia'], true) ? (string) $_GET['mau'] : 'hoa-don', 'admin' => Perm::isAdmin()]);
+        exit;
+
+    case 'cong-no-kh': // biên bản đối chiếu công nợ 1 khách (in / PDF)
+        $sc = $id ? Records::find('customers', $id) : null;
+        $sdef = Records::def('customers');
+        if (!$sc || !Perm::can('kinh-doanh') || !(Perm::isManager() || Perm::owns($sdef, $sc) || Perm::can('tai-chinh'))) {
+            deny($shared, 'Bạn không xem được công nợ khách này.');
+        }
+        $sTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
+        $sFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['tu'] ?? '')) ? (string) $_GET['tu'] : date('Y-m-01', strtotime($sTo));
+        if ($sFrom > $sTo) {
+            [$sFrom, $sTo] = [$sTo, $sFrom];
+        }
+        $sOrders = Records::query("SELECT code, order_date, total, COALESCE(paid, 0) paid FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' AND order_date BETWEEN ? AND ? ORDER BY order_date, id", [$id, $sFrom, $sTo]);
+        $sOpen = (float) (Records::query("SELECT COALESCE(SUM(total - COALESCE(paid, 0)), 0) v FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' AND order_date < ?", [$id, $sFrom])[0]['v'] ?? 0);
+        $sRec = Records::query("SELECT code, tx_date, amount, note FROM ka_transactions WHERE customer_id = ? AND kind = 'Thu' AND status <> 'Đã huỷ' AND tx_date BETWEEN ? AND ? ORDER BY tx_date, id", [$id, $sFrom, $sTo]);
+        $sClose = $sOpen + array_sum(array_map(static fn ($o) => (float) $o['total'] - (float) $o['paid'], $sOrders));
+        Records::log('xem', 'customers', $id, 'Xem / in đối chiếu công nợ ' . date('d/m/Y', strtotime($sFrom)) . ' – ' . date('d/m/Y', strtotime($sTo)));
+        echo view('records/statement', ['c' => $sc, 'co' => OrderPrint::company(), 'from' => $sFrom, 'to' => $sTo, 'open' => $sOpen, 'orders' => $sOrders, 'receipts' => $sRec, 'close' => $sClose]);
         exit;
 
     case 'bang-gia': // bảng giá in / PDF gửi đại lý (không có giá vốn)
