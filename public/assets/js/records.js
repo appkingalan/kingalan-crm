@@ -136,3 +136,58 @@
   showValue();
   sync();
 })();
+
+// Gõ @ trong ô bình luận để chọn đồng nghiệp cần nhắc (chèn @username; người đó nhận thông báo riêng)
+(() => {
+  const ta = document.querySelector('textarea[data-mention]');
+  if (!ta) return;
+  let users = [];
+  try { users = JSON.parse(ta.dataset.mention || '[]'); } catch (_) { return; }
+  const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const box = document.createElement('div');
+  box.className = 'mention-box';
+  box.hidden = true;
+  ta.parentElement.style.position = 'relative';
+  ta.parentElement.appendChild(box);
+  let at = -1, sel = 0, list = [];
+  const close = () => { box.hidden = true; at = -1; };
+  const pick = u => {
+    const caret = ta.selectionStart;
+    ta.value = ta.value.slice(0, at) + '@' + u[0] + ' ' + ta.value.slice(caret);
+    const pos = at + u[0].length + 2;
+    ta.setSelectionRange(pos, pos);
+    close();
+    ta.focus();
+  };
+  const render = () => {
+    box.innerHTML = '';
+    list.forEach((u, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = i === sel ? 'on' : '';
+      const n = document.createElement('b'); n.textContent = u[1];
+      const s = document.createElement('small'); s.textContent = '@' + u[0];
+      b.append(n, s);
+      b.addEventListener('mousedown', ev => { ev.preventDefault(); pick(u); });
+      box.appendChild(b);
+    });
+    box.hidden = !list.length;
+  };
+  ta.addEventListener('input', () => {
+    const before = ta.value.slice(0, ta.selectionStart);
+    const m = before.match(/(^|[\s(])@([^\s@]{0,30})$/);
+    if (!m) { close(); return; }
+    at = before.length - m[2].length - 1;
+    const q = fold(m[2]);
+    list = users.filter(u => fold(u[0]).includes(q) || fold(u[1]).includes(q)).slice(0, 6);
+    sel = 0;
+    render();
+  });
+  ta.addEventListener('keydown', ev => {
+    if (box.hidden) return;
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sel = (sel + (ev.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length; render(); }
+    else if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); pick(list[sel]); }
+    else if (ev.key === 'Escape') { close(); }
+  });
+  ta.addEventListener('blur', () => setTimeout(close, 150));
+})();
