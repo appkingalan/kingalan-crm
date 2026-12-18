@@ -20,6 +20,7 @@ return [
             'Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.',
             'Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.',
             'Trong khung "Trao đổi" của mỗi bản ghi, gõ @ rồi chọn tên đồng nghiệp (mũi tên lên / xuống, Enter) để nhắc người đó: họ nhận thông báo riêng kèm nội dung, kể cả khi chưa tham gia việc / khách / đơn đó.',
+            'Dạng thẻ: ở Cơ hội bán hàng, Công việc và Phiếu CSKH bấm "Dạng thẻ" cạnh nút Lọc để xem theo cột giai đoạn / trạng thái (cơ hội có tổng giá trị mỗi cột). Kéo thẻ sang cột khác để đổi ngay; CRM ghi nhật ký và báo lỗi nếu bạn không có quyền sửa thẻ đó. Bấm vào thẻ để mở chi tiết.',
             'Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).',
             'Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).',
             'Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.',
