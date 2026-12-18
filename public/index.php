@@ -696,6 +696,9 @@ require APP_PATH . '/security-routes.php';
 // ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
 require APP_PATH . '/cs-routes.php';
 
+// ---- KA Video Editor: lưu dự án + tệp video lên máy chủ ----
+require APP_PATH . '/video-routes.php';
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);

@@ -112,5 +112,5 @@ $open = isset($_GET['content']) ? (int) $_GET['content'] : 0;
     <div class="vx-modal" id="vx-modal" hidden><div class="vx-modal-box" id="vx-modal-box"></div></div>
     <div class="vx-toast" id="vx-toast" hidden></div>
 </div>
-<script type="application/json" id="vx-data"><?= json_encode(['scripts' => $scripts, 'brand' => $brand, 'open' => $open, 'contentsUrl' => url('ql', ['e' => 'contents'])], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<script type="application/json" id="vx-data"><?= json_encode(['scripts' => $scripts, 'brand' => $brand, 'open' => $open, 'contentsUrl' => url('ql', ['e' => 'contents']), 'sync' => ['server' => Records::ready(), 'api' => url('vx-api'), 'up' => url('vx-up'), 'file' => url('vx-file'), 'csrf' => csrf_token()], 'stt' => asset('js/vx-stt-worker.js')], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="<?= e(asset('js/video-editor.js')) ?>" defer></script>
