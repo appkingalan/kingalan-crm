@@ -441,6 +441,7 @@ return [
         'for' => 'Kho vận, Kế toán, Ecommerce',
         'what' => 'Tồn kho theo sản phẩm và theo kho, phiếu nhập/xuất, cảnh báo sắp hết hàng, nhà cung cấp.',
         'steps' => [
+            'Mở 1 sản phẩm/SKU: khung Tồn kho cho biết bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày (đỏ dưới 7 ngày, vàng dưới 21 ngày), lãi gộp theo giá lẻ (chỉ quản lý thấy). Khi sắp hết hàng có gợi ý số lượng nên nhập cho ~45 ngày và nút "Đề xuất mua" điền sẵn phiếu phê duyệt.',
             'Khung "Hàng tồn chậm bán" liệt kê SKU đang bán còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop, xếp theo vốn nằm kho (tồn × giá vốn). Dùng để chọn hàng đưa vào live, combo, quà tặng hoặc mã giảm giá.',
             'Khối "Đề xuất nhập hàng" trên trang Kho liệt kê SKU đang bán có tồn ≤ mức tối thiểu, số nên nhập (đủ bán 30 ngày, không dưới 2 × mức tối thiểu) và tiền theo giá vốn. Bấm "Tạo đề xuất mua hàng" để mở phiếu Phê duyệt loại Mua hàng đã điền sẵn danh sách; trong hạn mức tự chuyển CFO, vượt hạn mức chuyển CEO.',
             'Thêm kho hàng (tên, địa chỉ, thủ kho) và nhà cung cấp.',
