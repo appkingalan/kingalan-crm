@@ -30,6 +30,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/dash.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/security.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/records.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
 <div class="app">
@@ -74,6 +75,7 @@ unset($navItem);
             if ($onAir): $h0 = LiveRoom::host((int) $onAir[0]['host_id']); ?>
                 <a class="top-live" href="<?= e(url('phong-live')) ?>" title="Đang live: <?= e(implode(', ', array_map(static fn ($r) => (LiveRoom::host((int) $r['host_id'])['name'] ?? '?') . ' · ' . LiveRoom::channelName((string) $r['channel']), $onAir))) ?>"><i></i><b>LIVE</b><span><?= e($h0['name'] ?? '') ?><?= count($onAir) > 1 ? ' +' . (count($onAir) - 1) : '' ?></span></a>
             <?php endif; ?>
+            <a class="icon-btn" href="<?= e(url('tim')) ?>" data-ks-open aria-label="Tìm nhanh (Ctrl + K)" title="Tìm nhanh (Ctrl + K)"><?= icon('search') ?></a>
             <div class="dropdown">
                 <button class="icon-btn" type="button" data-dropdown aria-label="Thông báo">
                     <?= icon('bell') ?><?php if ($unread): ?><span class="badge"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?>
@@ -253,5 +255,6 @@ unset($navItem);
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 <script src="<?= e(asset('js/avatar.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>
+<script src="<?= e(asset('js/search.js')) ?>" defer></script>
 </body>
 </html>
