@@ -39,6 +39,8 @@ $ok((float) Records::find('suppliers', $sid)['payable'] === 340000.0, 'supplier 
 Records::save('purchase_orders', ['status' => 'Đã nhận', 'paid' => '200000', 'note' => 'POT'] + $in, $id);
 $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_stock_moves WHERE ref_doc = ?", [$po['code']]) === 1, 'saving again does not duplicate stock-in');
 $ok(Records::save('purchase_orders', ['status' => 'Đã nhận', 'paid' => '200000', 'items' => ['product_id' => [$pid], 'qty' => ['50'], 'price' => ['13000']]] + $in, $id)[1] !== null, 'items locked after received');
+$html = view('records/print-order', ['o' => Records::find('purchase_orders', $id), 'c' => Records::find('suppliers', $sid), 'co' => OrderPrint::company(), 'mau' => 'hoa-don', 'admin' => false, 'po' => true]);
+$ok(str_contains($html, 'ĐƠN ĐẶT HÀNG') && str_contains($html, 'POT NCC') && !str_contains($html, 'CÒN PHẢI THU'), 'purchase order print renders');
 Records::save('purchase_orders', ['status' => 'Đã huỷ', 'paid' => '200000'] + $in, $id);
 $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_stock_moves WHERE ref_doc = ?", [$po['code']]) === 0, 'cancel removes stock-in');
 $clean();
