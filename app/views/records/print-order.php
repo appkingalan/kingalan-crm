@@ -1,5 +1,6 @@
 <?php
-/** Báo giá / hoá đơn bán hàng / phiếu giao hàng (A5) cho 1 đơn. @var array $o @var ?array $c @var array $co @var string $mau @var bool $admin */
+/** Báo giá / hoá đơn bán hàng / phiếu giao hàng (A5) cho 1 đơn; $po = đơn đặt hàng gửi nhà cung cấp ($c = NCC). @var array $o @var ?array $c @var array $co @var string $mau @var bool $admin */
+$po = !empty($po);
 $items = json_decode((string) ($o['items'] ?? ''), true) ?: [];
 $sub = array_sum(array_map(static fn ($i) => (float) ($i['qty'] ?? 0) * (float) ($i['price'] ?? 0), $items));
 $total = (float) $o['total'];
@@ -7,7 +8,8 @@ $paid = (float) ($o['paid'] ?? 0);
 $due = max(0, $total - $paid);
 $ship = $mau === 'giao-hang';
 $quote = $mau === 'bao-gia';
-$title = $ship ? 'PHIẾU GIAO HÀNG' : ($quote ? 'BÁO GIÁ' : 'HOÁ ĐƠN BÁN HÀNG');
+$title = $po ? 'ĐƠN ĐẶT HÀNG' : ($ship ? 'PHIẾU GIAO HÀNG' : ($quote ? 'BÁO GIÁ' : 'HOÁ ĐƠN BÁN HÀNG'));
+$wh = $po && !empty($o['warehouse_id']) ? Records::find('warehouses', (int) $o['warehouse_id']) : null;
 $valid = date('d/m/Y', strtotime((string) $o['order_date'] . ' +15 day'));
 $sales = Users::names()[$o['owner'] ?? ''] ?? '';
 ?><!DOCTYPE html>
@@ -52,13 +54,17 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
 </head>
 <body>
 <div class="bar">
+<?php if ($po): ?>
+    <a href="<?= e(url('ql', ['e' => 'purchase_orders', 'id' => $o['id']])) ?>">‹ Về đơn mua</a>
+<?php else: ?>
     <a href="<?= e(url('ql', ['e' => 'orders', 'id' => $o['id']])) ?>">‹ Về đơn</a>
     <a class="<?= $quote ? 'on' : '' ?>" href="<?= e(url('in-don', ['id' => $o['id'], 'mau' => 'bao-gia'])) ?>">Báo giá</a>
     <a class="<?= $ship || $quote ? '' : 'on' ?>" href="<?= e(url('in-don', ['id' => $o['id']])) ?>">Hoá đơn bán hàng</a>
     <a class="<?= $ship ? 'on' : '' ?>" href="<?= e(url('in-don', ['id' => $o['id'], 'mau' => 'giao-hang'])) ?>">Phiếu giao hàng</a>
+<?php endif; ?>
     <button class="go" type="button" id="btnPrint">In / Lưu PDF</button>
 </div>
-<?php if ($admin): ?>
+<?php if ($admin && !$po): ?>
 <details<?= ($co['address'] === '' && $co['phone'] === '') ? ' open' : '' ?>>
     <summary>Thông tin công ty in ở đầu phiếu (chỉ quản trị sửa)</summary>
     <form method="post" action="<?= e(url('in-don-luu')) ?>">
@@ -81,6 +87,16 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
     </div>
     <h1><?= e($title) ?></h1>
     <div class="sub">Số: <b><?= e($o['code']) ?></b> · Ngày <?= e(date('d/m/Y', strtotime((string) $o['order_date']))) ?></div>
+    <?php if ($po): ?>
+    <div class="info">
+        <div><span>Kính gửi:</span> <b><?= e($c['name'] ?? '—') ?></b></div>
+        <div><span>Điện thoại:</span> <?= e($c['phone'] ?? '') ?></div>
+        <?php if (!empty($c['contact'])): ?><div><span>Người liên hệ:</span> <?= e($c['contact']) ?></div><?php endif; ?>
+        <div><span>Ngày cần giao:</span> <b><?= !empty($o['expected_date']) ? e(date('d/m/Y', strtotime((string) $o['expected_date']))) : 'thoả thuận' ?></b></div>
+        <div style="grid-column:1/-1"><span>Giao đến:</span> <?= e(trim(($wh['name'] ?? '') . (!empty($wh['address']) ? ' – ' . $wh['address'] : '')) ?: ($co['address'] !== '' ? $co['address'] : '—')) ?></div>
+        <div><span>Người đặt:</span> <?= e($sales) ?></div>
+    </div>
+    <?php else: ?>
     <div class="info">
         <div><span>Khách hàng:</span> <b><?= e($c['name'] ?? '—') ?></b></div>
         <div><span>Điện thoại:</span> <?= e($c['phone'] ?? '') ?></div>
@@ -88,6 +104,7 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
         <div><span>Kênh bán:</span> <?= e($o['channel'] ?? '') ?></div>
         <div><span>Nhân viên bán:</span> <?= e($sales) ?></div>
     </div>
+    <?php endif; ?>
     <table>
         <thead><tr><th class="c">#</th><th>Sản phẩm</th><th class="n">SL</th><?php if (!$ship): ?><th class="n">Đơn giá</th><th class="n">Thành tiền</th><?php endif; ?></tr></thead>
         <tbody>
@@ -101,22 +118,30 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
     <table class="tot" style="margin-top:6px">
         <?php if (!$ship): ?>
             <tr><td class="n" style="width:70%">Cộng tiền hàng</td><td class="n"><?= num($sub) ?></td></tr>
-            <?php if ((float) $o['discount'] > 0): ?><tr><td class="n">Chiết khấu</td><td class="n">- <?= num((float) $o['discount']) ?></td></tr><?php endif; ?>
+            <?php if ((float) ($o['discount'] ?? 0) > 0): ?><tr><td class="n">Chiết khấu</td><td class="n">- <?= num((float) $o['discount']) ?></td></tr><?php endif; ?>
             <?php if ((float) $o['shipping'] > 0): ?><tr><td class="n">Phí vận chuyển</td><td class="n"><?= num((float) $o['shipping']) ?></td></tr><?php endif; ?>
             <tr class="big"><td class="n">TỔNG CỘNG</td><td class="n"><?= num($total) ?> đ</td></tr>
-            <?php if ($paid > 0 && !$quote): ?><tr><td class="n">Đã thanh toán</td><td class="n"><?= num($paid) ?></td></tr><?php endif; ?>
+            <?php if ($paid > 0 && !$quote && !$po): ?><tr><td class="n">Đã thanh toán</td><td class="n"><?= num($paid) ?></td></tr><?php endif; ?>
         <?php endif; ?>
-        <?php if (!$quote): ?><tr class="big"><td class="n" style="width:70%"><?= $ship ? 'TIỀN THU KHI GIAO (COD)' : 'CÒN PHẢI THU' ?></td><td class="n"><?= num($due) ?> đ</td></tr><?php endif; ?>
+        <?php if (!$quote && !$po): ?><tr class="big"><td class="n" style="width:70%"><?= $ship ? 'TIỀN THU KHI GIAO (COD)' : 'CÒN PHẢI THU' ?></td><td class="n"><?= num($due) ?> đ</td></tr><?php endif; ?>
     </table>
     <p class="words">Bằng chữ: <?= e(OrderPrint::words($ship ? $due : $total)) ?>.</p>
+    <?php if ($po): ?><p class="note">Đề nghị quý nhà cung cấp xác nhận số lượng, đơn giá và ngày giao. Hàng giao kèm hoá đơn / phiếu xuất ghi số đơn <b><?= e($o['code']) ?></b>.</p><?php endif; ?>
     <?php if ($quote): ?><p class="note"><?= (float) $o['discount'] > 0 ? 'Giá đã gồm chiết khấu nêu trên. ' : '' ?>Báo giá có hiệu lực đến hết ngày <b><?= e($valid) ?></b>. Vui lòng xác nhận để chúng tôi giao hàng.</p><?php endif; ?>
-    <?php if (!$ship && $co['bank'] !== '' && $due > 0): ?><p class="note">Chuyển khoản: <?= e($co['bank']) ?> · Nội dung: <?= e($o['code']) ?></p><?php endif; ?>
+    <?php if (!$ship && !$po && $co['bank'] !== '' && $due > 0): ?><p class="note">Chuyển khoản: <?= e($co['bank']) ?> · Nội dung: <?= e($o['code']) ?></p><?php endif; ?>
     <?php if (!empty($o['note'])): ?><p class="note">Ghi chú: <?= e((string) $o['note']) ?></p><?php endif; ?>
+    <?php if ($po): ?>
+    <div class="sign">
+        <div><b>Nhà cung cấp xác nhận</b><small>(Ký, ghi rõ họ tên)</small></div>
+        <div><b>Người đặt hàng</b><small>(Ký, ghi rõ họ tên)</small><?= e($sales) ?></div>
+    </div>
+    <?php else: ?>
     <div class="sign">
         <div><b><?= $quote ? 'Khách hàng xác nhận' : 'Người mua / nhận hàng' ?></b><small>(Ký, ghi rõ họ tên)</small></div>
         <?php if ($ship): ?><div><b>Người giao hàng</b><small>(Ký, ghi rõ họ tên)</small></div><?php endif; ?>
         <div><b><?= $quote ? 'Người báo giá' : 'Người bán hàng' ?></b><small>(Ký, ghi rõ họ tên)</small><?= e($sales) ?></div>
     </div>
+    <?php endif; ?>
 </div>
 <script>document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });</script>
 </body>

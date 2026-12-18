@@ -254,7 +254,10 @@ $products = null;
                             <p class="c360-note"><?= cell_html($dtone . '|Nên nhập') ?> khoảng <b><?= num($need) ?></b> <?= e($row['unit'] ?: '') ?> để đủ bán ~45 ngày.
                                 <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Mua hàng', 'level' => $days !== null && $days < 7 ? 'Cao' : 'Bình thường',
                                     'title' => 'Nhập hàng ' . $row['sku'] . ' (' . date('d/m') . ')', 'amount' => $row['cost'] ? (string) (int) round($need * (float) $row['cost']) : null,
-                                    'description' => 'Nhập ' . num($need) . ' ' . ($row['unit'] ?: '') . ' ' . $row['sku'] . ' ' . $row['name'] . ': tồn ' . num($stock) . ', bán 30 ngày ' . num($sold) . ($days !== null ? ', đủ bán ' . $days . ' ngày' : '') . '.', 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('send', 'ico xs') ?> Đề xuất mua</a></p>
+                                    'description' => 'Nhập ' . num($need) . ' ' . ($row['unit'] ?: '') . ' ' . $row['sku'] . ' ' . $row['name'] . ': tồn ' . num($stock) . ', bán 30 ngày ' . num($sold) . ($days !== null ? ', đủ bán ' . $days . ' ngày' : '') . '.', 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('send', 'ico xs') ?> Đề xuất mua</a>
+                                <?php if (Perm::isManager() && Perm::can('kho')): $lastSup = Records::query('SELECT supplier_id FROM ka_stock_moves WHERE product_id = ? AND supplier_id IS NOT NULL ORDER BY id DESC LIMIT 1', [$row['id']])[0]['supplier_id'] ?? null; ?>
+                                    <a class="btn-ghost sm" title="Lên đơn mua nhà cung cấp (NCC lần nhập gần nhất)" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $lastSup, 'items' => json_encode([['product_id' => (int) $row['id'], 'qty' => $need, 'price' => (int) ($row['cost'] ?? 0)]]), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('plus', 'ico xs') ?> Lên đơn mua</a>
+                                <?php endif; ?></p>
                         <?php endif; ?>
                         <ul class="list">
                             <?php foreach ($moves as $m): ?>
@@ -280,6 +283,33 @@ $products = null;
                                 <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Ghi nhận thu</button>
                             </form>
                             <p class="muted" style="margin:6px 0 0;font-size:12px">Cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính. Khách trả một phần thì sửa số tiền.</p>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'purchase_orders' && $row['status'] !== 'Đã huỷ'): $pleft = round((float) $row['total'] - (float) $row['paid']); $pEdit = Perm::canEdit($def, $row); ?>
+                    <section class="panel">
+                        <?= ph('download', 'Nhận hàng & trả NCC', '<span class="pill ' . ($row['status'] === 'Đã nhận' ? 'green' : 'gold') . '">' . e($row['status'] === 'Đã nhận' ? 'Đã nhận hàng' : 'Chờ hàng về') . '</span>') ?>
+                        <div class="c360-kpi">
+                            <div><small>Đã trả NCC</small><b><?= e(vnd((float) $row['paid'])) ?></b></div>
+                            <div><small>Còn phải trả</small><b class="<?= $pleft > 0 ? 'red' : '' ?>"><?= e(vnd(max(0, $pleft))) ?></b></div>
+                        </div>
+                        <div class="c360-btns">
+                            <?php if ($pEdit && in_array($row['status'], ['Nháp', 'Đã đặt'], true)): ?>
+                                <form method="post" action="<?= e(url('don-mua-nhan', ['id' => $row['id']])) ?>" onsubmit="return confirm('Xác nhận đã nhận đủ hàng? CRM sẽ tạo phiếu nhập kho.')"><?= csrf_field() ?><button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Đã nhận hàng</button></form>
+                            <?php endif; ?>
+                            <a class="btn-ghost sm" href="<?= e(url('in-don-mua', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In đơn đặt hàng</a>
+                            <?php $re = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (float) ($i['qty'] ?? 0) > 0)); if ($re && Perm::can($def['module'])): ?>
+                                <a class="btn-ghost sm" title="Cùng NCC, sản phẩm, số lượng và giá mua lần này" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['supplier_id'], 'warehouse_id' => $row['warehouse_id'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'note' => 'Đặt lại theo đơn ' . $row['code']])) ?>"><?= icon('refresh', 'ico xs') ?> Đặt lại đơn này</a>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($pleft > 0 && $pEdit): ?>
+                            <form class="pay-form" method="post" action="<?= e(url('don-mua-tra', ['id' => $row['id']])) ?>" style="margin-top:10px">
+                                <?= csrf_field() ?>
+                                <input name="amount" inputmode="numeric" value="<?= e(number_format($pleft, 0, ',', '.')) ?>" aria-label="Số tiền trả" required>
+                                <select name="account" aria-label="Trả từ"><option>Ngân hàng</option><option>Tiền mặt</option></select>
+                                <button class="btn-ghost sm" type="submit"><?= icon('wallet', 'ico xs') ?> Ghi trả NCC</button>
+                            </form>
+                            <p class="muted" style="margin:6px 0 0;font-size:12px">Cộng vào "Đã trả NCC" và tự tạo phiếu chi trong Tài chính. Trả một phần thì sửa số tiền.</p>
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>

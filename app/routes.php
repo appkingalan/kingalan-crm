@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -117,6 +117,49 @@ switch ($page) {
         echo view('records/print-order', ['o' => $o, 'c' => $o['customer_id'] ? Records::find('customers', (int) $o['customer_id']) : null,
             'co' => OrderPrint::company(), 'mau' => in_array($_GET['mau'] ?? '', ['giao-hang', 'bao-gia'], true) ? (string) $_GET['mau'] : 'hoa-don', 'admin' => Perm::isAdmin()]);
         exit;
+
+    case 'in-don-mua': // đơn đặt hàng gửi nhà cung cấp
+        $o = Records::find('purchase_orders', $id);
+        if (!Perm::can('kho') || !$o) {
+            deny($shared, 'Không mở được đơn mua này.');
+        }
+        echo view('records/print-order', ['o' => $o, 'c' => $o['supplier_id'] ? Records::find('suppliers', (int) $o['supplier_id']) : null,
+            'co' => OrderPrint::company(), 'mau' => 'hoa-don', 'admin' => false, 'po' => true]);
+        exit;
+
+    case 'don-mua-nhan': // nhận hàng đơn mua => "Đã nhận" (Hooks tự tạo phiếu nhập kho)
+    case 'don-mua-tra':  // trả tiền NCC => cộng "Đã trả NCC" + tự tạo phiếu chi
+        $po = $id ? Records::find('purchase_orders', $id) : null;
+        $pdef = Records::def('purchase_orders');
+        $back = url('ql', ['e' => 'purchase_orders', 'id' => $id]);
+        if (!$po || $method !== 'POST' || !Perm::can($pdef['module']) || !Perm::canEdit($pdef, $po)) {
+            deny($shared, 'Bạn không sửa được đơn mua này.');
+        }
+        if ($page === 'don-mua-nhan') {
+            if (!in_array($po['status'], ['Nháp', 'Đã đặt'], true)) {
+                flash('rec', 'warn|Đơn đang ở trạng thái "' . $po['status'] . '", không nhận hàng được.');
+                redirect($back);
+            }
+            $err = Records::setField('purchase_orders', $id, 'status', 'Đã nhận', 'nhận hàng');
+            flash('rec', $err ? 'bad|' . $err : 'ok|Đã nhận hàng: CRM đã tạo phiếu nhập kho cho từng sản phẩm, tồn kho đã cộng.');
+            redirect($back);
+        }
+        $left = round((float) $po['total'] - (float) $po['paid']);
+        $amt = (float) (Records::parse(['type' => 'money'], (string) ($_POST['amount'] ?? '')) ?? 0);
+        if ($po['status'] === 'Đã huỷ' || $left <= 0) {
+            flash('rec', 'warn|Đơn đã huỷ hoặc đã trả đủ.');
+            redirect($back);
+        }
+        if ($amt <= 0 || $amt > $left) {
+            flash('rec', 'bad|Số tiền phải lớn hơn 0 và không quá số còn phải trả (' . vnd($left) . ').');
+            redirect($back);
+        }
+        $acc = (string) ($_POST['account'] ?? '');
+        Hooks::$payAccount = in_array($acc, ['Tiền mặt', 'Ngân hàng'], true) ? $acc : 'Ngân hàng';
+        $err = Records::setField('purchase_orders', $id, 'paid', (string) round((float) $po['paid'] + $amt), 'trả NCC');
+        Hooks::$payAccount = null;
+        flash('rec', $err ? 'bad|' . $err : 'ok|Đã ghi trả NCC ' . vnd($amt) . ', tự tạo phiếu chi trong Tài chính.' . ($amt >= $left ? ' Đơn đã trả đủ.' : ' Còn phải trả ' . vnd($left - $amt) . '.'));
+        redirect($back);
 
     case 'in-don-luu':
         if ($method === 'POST' && Perm::isAdmin()) {
