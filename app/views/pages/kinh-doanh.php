@@ -209,6 +209,23 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $sb = SalesBoard::month(); } catch (Throwable) { $sb = []; } if ($sb): $mgrSb = Perm::isManager(); ?>
+                <section class="panel" id="thanh-tich">
+                    <?= ph('star', 'Thành tích bán hàng tháng ' . date('m/Y'), '<span class="pill gold">' . count($sb) . ' người</span>', 'Theo "Nhân viên bán" trên đơn (trừ đơn huỷ) · so cùng kỳ tháng trước') ?>
+                    <div class="tbl-wrap"><table class="tbl rec-tbl">
+                        <thead><tr><th>#</th><th>Nhân viên</th><th class="num">Doanh số</th><th class="num">So tháng trước</th><th class="num">Đơn</th><th class="num">Đã thu</th><th class="num">Khách mới</th><th class="num">Cơ hội mở</th><?php if ($mgrSb): ?><th class="num">Lãi gộp</th><?php endif; ?></tr></thead>
+                        <tbody><?php foreach ($sb as $i => $r): ?>
+                            <tr class="<?= $r['user'] === $user['username'] ? 'me' : '' ?>"><td><?= $i < 3 && $r['rev'] > 0 ? ['🥇', '🥈', '🥉'][$i] : $i + 1 ?></td>
+                                <td><a class="gold" href="<?= e(url('ql', ['e' => 'orders', 'owner' => $r['user']])) ?>"><?= e($r['name']) ?></a></td>
+                                <td class="num"><b><?= e(money_short($r['rev'])) ?></b></td>
+                                <td class="num"><?= $r['trend'] === null ? '<span class="muted">–</span>' : cell_html(($r['trend'] >= 0 ? 'ok' : 'bad') . '|' . ($r['trend'] >= 0 ? '+' : '') . $r['trend'] . '%') ?></td>
+                                <td class="num"><?= num($r['orders']) ?></td><td class="num"><?= e(money_short($r['paid'])) ?></td>
+                                <td class="num"><?= num($r['newc']) ?></td><td class="num"><?= num($r['open']) ?></td>
+                                <?php if ($mgrSb): ?><td class="num"><?= $r['cost'] > 0 ? e(money_short((float) $r['gp'])) : '<span class="muted" title="Đơn chưa có SKU nhập giá vốn">–</span>' ?></td><?php endif; ?></tr>
+                        <?php endforeach; ?></tbody>
+                    </table></div>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real && Perm::isManager()): try { $pm = Profit::month(); $pp = Profit::month(date('Y-m', strtotime('first day of last month'))); } catch (Throwable) { $pm = null; } if ($pm && $pm['orders']): ?>
                 <section class="panel" id="lai-gop">
                     <?= ph('chart', 'Lãi gộp đơn hàng tháng ' . date('m/Y'), $pm['pct'] !== null ? '<span class="pill ' . ($pm['pct'] < 15 ? 'gold' : 'green') . '">' . num($pm['pct'], 1) . '%</span>' : '', 'Đơn sỉ / offline (trừ đơn huỷ), giá vốn hiện tại · chỉ quản lý xem') ?>
