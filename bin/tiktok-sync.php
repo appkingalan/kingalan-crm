@@ -28,6 +28,15 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Reminders: ' . $e->getMessage() . "\n");
 }
+// Khách nhắn chờ trả lời quá 20 phút (8h–22h, tối đa 1 lần / giờ) => báo người trực CSKH + quản lý
+try {
+    foreach (CsAlert::cron() as $m) {
+        printf("[%s] Nhắc trả lời khách: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'CsAlert: ' . $e->getMessage() . "\n");
+}
+
 // Sinh nhật nhân sự: sáng 8–12h báo cả công ty, nhắc quản trị trước 1 ngày
 try {
     foreach (Birthdays::cron() as $m) {
