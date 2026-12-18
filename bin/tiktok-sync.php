@@ -74,6 +74,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Deals: ' . $e->getMessage() . "\n");
 }
+// Báo cáo kinh doanh tuần: sáng thứ Hai gửi quản lý
+try {
+    foreach (WeeklySales::cron() as $m) {
+        printf("[%s] Kinh doanh tuần: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'WeeklySales: ' . $e->getMessage() . "\n");
+}
 // Bảng điểm tuần: sáng thứ Hai gửi CEO
 try {
     if ($m = Scorecard::cron()) {
