@@ -40,5 +40,14 @@ $su = array_column(Setup::items(), null, 'key');
 $ok(count($su) === 10 && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
 $pdo->exec("DELETE FROM ka_products WHERE sku = 'SU-TEST'");
 $pdo->exec("DELETE FROM tiktok_sku_stats WHERE sku = 'SU-TEST'");
+// Tuổi nợ phải thu: đơn 70 ngày chưa thu đủ rơi vào nhóm 61–90, đơn huỷ không tính.
+$pdo->exec("INSERT INTO ka_customers (name, status) VALUES ('AG test đại lý', 'Đang hoạt động')");
+$cid = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO ka_orders (code, customer_id, order_date, total, paid, status) VALUES ('AG1', ?, ?, 1000000, 400000, 'Đã giao'), ('AG2', ?, ?, 500000, 0, 'Đã huỷ'), ('AG3', ?, CURDATE(), 200000, 0, 'Mới')")
+    ->execute([$cid, date('Y-m-d', strtotime('-70 day')), $cid, date('Y-m-d', strtotime('-70 day')), $cid]);
+$ag = array_values(array_filter(Live::debtAging(500), static fn ($r) => $r['id'] === $cid))[0] ?? null;
+$ok($ag && (int) $ag['b90'] === 600000 && (int) $ag['b30'] === 200000 && (int) $ag['debt'] === 800000 && $ag['orders'] === 2, 'debt aging buckets, cancelled orders excluded');
+$pdo->exec("DELETE FROM ka_orders WHERE customer_id = $cid");
+$pdo->exec("DELETE FROM ka_customers WHERE id = $cid");
 echo $fails ? "SCORECARD FAIL\n" : "SCORECARD OK\n";
 exit($fails ? 1 : 0);
