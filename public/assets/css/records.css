@@ -125,6 +125,11 @@
 .cfo-limit { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 10px; border-radius: 12px; background: rgba(232,196,106,.06); border: 1px solid rgba(232,196,106,.2); }
 .cfo-limit > div { display: flex; flex-direction: column; gap: 2px; } .cfo-limit strong { font-size: 20px; color: var(--gold, #e8c46a); }
 .cfo-limit-form { display: flex; align-items: flex-end; gap: 8px; } .cfo-limit-form label { margin: 0; }
+.cash-accs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.cash-acc { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 12px; background: rgba(232,196,106,.06); border: 1px solid rgba(232,196,106,.2); color: inherit; text-decoration: none; }
+.cash-acc:hover { border-color: rgba(232,196,106,.55); } .cash-acc strong { font-size: 19px; color: var(--gold, #e8c46a); } .cash-acc.neg strong { color: #ff7a6e; }
+.cash-acc .ok { color: #46d35a; } .cash-acc .bad, .cash-acc small.bad { color: #ff7a6e; }
+.cash-open summary { cursor: pointer; font-size: 13px; margin: 4px 0 8px; } .cash-open .cfo-limit-form { flex-wrap: wrap; margin-bottom: 6px; }
 .rec-invite-all { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .rec-invite-all span { display: flex; align-items: center; gap: 8px; }
 

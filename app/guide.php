@@ -432,6 +432,7 @@ return [
         'for' => 'CEO, CFO, Kế toán',
         'what' => 'Sổ thu chi, công nợ khách hàng, chỉ số tài chính, hạn mức duyệt chi của CFO và đối soát tiền sàn.',
         'steps' => [
+            'Khung "Số dư quỹ" hiện tồn từng tài khoản (Tiền mặt, Ngân hàng, Ví sàn TMĐT) = số dư đầu khai báo + phiếu thu − phiếu chi đã ghi sổ, kèm thu chi tháng này. Lần đầu, CEO / CFO / quản lý tài chính mở "Khai số dư đầu tài khoản", chọn tài khoản, ngày chốt và số tiền thực có đầu ngày đó (phiếu trước ngày chốt không cộng thêm). Bấm vào một tài khoản hoặc "Sổ quỹ / in" để xem sổ quỹ theo kỳ: từng phiếu, tồn quỹ luỹ kế sau mỗi dòng, tổng thu, tổng chi, tồn cuối kỳ, in hoặc lưu PDF có chỗ ký. Quỹ âm là dấu hiệu thiếu phiếu thu hoặc chưa khai số dư đầu.',
             'Khung "Tuổi nợ phải thu" liệt kê khách / đại lý còn nợ theo nhóm ≤ 30, 31–60, 61–90, > 90 ngày (tính từ ngày đặt đơn, bỏ đơn huỷ), nợ lâu nhất lên đầu. Bấm "Nhắc thu" để mở sẵn công việc giao người phụ trách khách (hạn 2 ngày, ưu tiên Cao nếu nợ quá 30 ngày). Khách trả tiền thì cập nhật "Đã thanh toán" trên đơn.',
             'Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.',
             'CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").',
