@@ -67,7 +67,8 @@ $products = null;
                             $products ??= Records::rows('products', ['limit' => 1000, 'order' => 'name']);
                             $items = is_string($v) ? (json_decode($v, true) ?: []) : [];
                         ?>
-                            <div class="lines" data-lines>
+                            <?php $histRef = ['orders' => 'customer_id', 'purchase_orders' => 'supplier_id'][$def['key']] ?? null; ?>
+                            <div class="lines" data-lines<?= $histRef ? ' data-hist="' . e(url('gia-cu', ['loai' => $def['key'] === 'orders' ? 'kh' : 'ncc'])) . '" data-hist-ref="' . e($histRef) . '"' : '' ?>>
                                 <table class="tbl">
                                     <thead><tr><th>Sản phẩm</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th></th></tr></thead>
                                     <tbody>

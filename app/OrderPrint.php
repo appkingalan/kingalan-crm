@@ -92,6 +92,27 @@ final class OrderPrint
      * Dòng sản phẩm để tạo lại đơn: giữ sản phẩm + số lượng, giá lấy theo giá sỉ (không có thì giá lẻ) hiện tại như form đơn (bỏ sản phẩm đã Ngừng).
      * @return list<array{product_id:int,name:string,qty:float,price:float}>
      */
+    /**
+     * Giá lần gần nhất theo sản phẩm: $kind 'kh' = đơn bán cho khách $id, 'ncc' = đơn mua của NCC $id (trừ đơn huỷ, 50 đơn gần nhất).
+     * @return array<int, array{price:float,code:string,date:string}>
+     */
+    public static function lastPrices(string $kind, int $id): array
+    {
+        $rows = $kind === 'ncc'
+            ? Records::query("SELECT code, order_date, items FROM ka_purchase_orders WHERE supplier_id = ? AND status <> 'Đã huỷ' ORDER BY order_date DESC, id DESC LIMIT 50", [$id])
+            : Records::query("SELECT code, order_date, items FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' ORDER BY order_date DESC, id DESC LIMIT 50", [$id]);
+        $out = [];
+        foreach ($rows as $r) {
+            foreach (json_decode((string) $r['items'], true) ?: [] as $i) {
+                $pid = (int) ($i['product_id'] ?? 0);
+                if ($pid > 0 && !isset($out[$pid]) && (float) ($i['price'] ?? 0) > 0) {
+                    $out[$pid] = ['price' => (float) $i['price'], 'code' => (string) $r['code'], 'date' => date('d/m/Y', strtotime((string) $r['order_date']))];
+                }
+            }
+        }
+        return $out;
+    }
+
     public static function reorderItems(string $json): array
     {
         $items = json_decode($json, true) ?: [];
