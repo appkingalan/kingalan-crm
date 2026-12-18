@@ -148,6 +148,12 @@ final class Hooks
         $me = Perm::me();
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
+            case 'kpis':
+                try {
+                    KpiAuto::refresh($id);
+                } catch (Throwable) {
+                }
+                break;
             case 'game_redemptions':
                 if ($old && $old['status'] !== $new['status']) {
                     if ($new['status'] === 'Đã huỷ (hoàn coin)') {

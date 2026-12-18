@@ -37,6 +37,15 @@ try {
     fwrite(STDERR, 'CsAlert: ' . $e->getMessage() . "\n");
 }
 
+// KPI tự tính thực đạt từ dữ liệu thật (30 phút/lần)
+try {
+    if ($n = KpiAuto::cron()) {
+        printf("[%s] KPI tự động: cập nhật %d chỉ tiêu\n", date('Y-m-d H:i'), $n);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'KpiAuto: ' . $e->getMessage() . "\n");
+}
+
 // Nhắc lịch sắp tới (30 phút), KOL lên sóng (2 giờ), nhập kết quả KOL sau 1 ngày
 try {
     foreach (Upcoming::cron() as $m) {
