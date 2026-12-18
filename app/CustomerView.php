@@ -89,4 +89,32 @@ final class CustomerView
         }
         return ['rhythm' => $rhythm, 'phone' => $ph, 'deals' => $deals, 'cases' => $cases, 'openCases' => $openCases, 'convs' => $convs];
     }
+
+    /**
+     * Khách sỉ / đại lý đến hạn hoặc trễ hạn mua lại (từ 2 đơn trở lên, tính theo chu kỳ mua của chính khách).
+     * $owner = null: cả công ty. Trễ nhiều nhất lên đầu.
+     * @return list<array{id:int,name:string,phone:string,owner:string,rhythm:array}>
+     */
+    public static function dueList(?string $owner = null, int $limit = 20, ?int $now = null): array
+    {
+        $now ??= time();
+        $args = [];
+        $w = '';
+        if ($owner !== null) {
+            $w = ' AND c.owner = ?';
+            $args[] = $owner;
+        }
+        $rows = Records::query("SELECT c.id, c.name, c.phone, c.owner, GROUP_CONCAT(o.order_date) d, SUM(o.total) s FROM ka_customers c
+            JOIN ka_orders o ON o.customer_id = c.id AND o.status <> 'Đã huỷ'
+            WHERE (c.status IS NULL OR c.status NOT IN ('Ngừng', 'Tạm dừng'))$w GROUP BY c.id, c.name, c.phone, c.owner HAVING COUNT(o.id) >= 2", $args);
+        $out = [];
+        foreach ($rows as $r) {
+            $rh = self::rhythm(explode(',', (string) $r['d']), (float) $r['s'], $now);
+            if (in_array($rh['state'], ['late', 'due'], true)) {
+                $out[] = ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'phone' => (string) ($r['phone'] ?? ''), 'owner' => (string) ($r['owner'] ?? ''), 'rhythm' => $rh];
+            }
+        }
+        usort($out, static fn ($a, $b) => ($b['rhythm']['since'] - $b['rhythm']['cycle']) <=> ($a['rhythm']['since'] - $a['rhythm']['cycle']));
+        return array_slice($out, 0, $limit);
+    }
 }

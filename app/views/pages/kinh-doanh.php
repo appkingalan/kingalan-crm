@@ -170,6 +170,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     </ul>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $due = CustomerView::dueList(Perm::isManager() ? null : (string) $user['username'], 12); } catch (Throwable) { $due = []; } $nm ??= Users::names(); if ($due): ?>
+                <section class="panel" id="khach-mua-lai">
+                    <?= ph('users', 'Khách đến hạn mua lại', '<span class="pill gold">' . count($due) . ' khách</span>', 'Tính theo chu kỳ mua của từng khách (từ 2 đơn). Gọi / nhắn trước khi khách mua chỗ khác.') ?>
+                    <ul class="list">
+                        <?php foreach ($due as $c): $rh = $c['rhythm']; $late = $rh['since'] - $rh['cycle']; ?>
+                            <li><?= icon('user') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . 'mua ' . $rh['cycle'] . ' ngày/lần · lần cuối ' . date('d/m', strtotime($rh['last'])) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
+                                <span class="pill <?= $rh['state'] === 'late' ? 'red' : 'gold' ?>"><?= $late > 0 ? 'Trễ ' . $late . ' ngày' : 'Đến hạn' ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): ?>
                 <?= table_panel($info['orders'], 'cart') ?>
                 <?= table_panel($info['customers'], 'users') ?>
