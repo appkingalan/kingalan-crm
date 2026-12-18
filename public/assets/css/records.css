@@ -261,3 +261,8 @@
 .kk-diff.ok { color: var(--muted); }
 .kk-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .kk-foot input { flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; }
+.imp-form { display: grid; gap: 12px; }
+.imp-form label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.imp-form textarea { width: 100%; font: 12.5px/1.45 ui-monospace, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: inherit; }
+.imp-form button { justify-self: start; }
+.imp-err .t { white-space: normal; font-size: 13px; }
