@@ -15,7 +15,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Chat & Giao tiếp (Trò chuyện, Danh bạ, Thông báo)](#chat)
 - [Quản lý dự án (Dự án, Công việc, Giao việc, Lịch làm việc)](#du-an)
 - [Kinh doanh Offline (Nhà phân phối, Chuỗi, Đại lý, Đơn hàng sỉ)](#kinh-doanh)
-- [Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook)](#tin-nhan-kh)
+- [Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook, Zalo OA)](#tin-nhan-kh)
 - [Chăm sóc khách hàng (Phiếu CSKH)](#cskh)
 - [Thương hiệu & Sản phẩm](#thuong-hieu)
 - [Marketing & Quảng cáo (Chiến dịch, Báo cáo ROAS/CPA/CTR, Design)](#marketing)
@@ -358,7 +358,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 <a id="tin-nhan-kh"></a>
 
-## Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook)
+## Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook, Zalo OA)
 
 **Ai dùng:** Phòng CSKH, Ecommerce, quản lý
 
@@ -371,16 +371,19 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. Bấm một hội thoại để xem toàn bộ tin, gõ trả lời rồi bấm Gửi: tin đi thẳng qua sàn, ghi rõ ai gửi từ CRM.
 4. Khách khiếu nại / đổi trả: bấm "Tạo phiếu CSKH" ngay trong hội thoại, CRM điền sẵn kênh, tên khách, mã đơn.
 5. Facebook: quản lý bấm "Kết nối Facebook", đăng nhập tài khoản quản trị fanpage và tích chọn các trang của công ty.
+6. Zalo OA (làm 1 lần): vào developers.zalo.me tạo ứng dụng, liên kết với Zalo OA của công ty; ở mục Đăng nhập > Official Account khai Callback URL https://app.kingalan.com.vn/zalo-callback.php; ở mục Webhook khai https://app.kingalan.com.vn/zalo-webhook.php và bật sự kiện người dùng gửi tin / OA gửi tin. Ghi ZALO_APP_ID, ZALO_APP_SECRET (và ZALO_OA_SECRET để kiểm chữ ký webhook) vào .env trên máy chủ. Sau đó quản lý mở tab Zalo OA bấm "Kết nối Zalo OA" và đăng nhập bằng tài khoản quản trị OA.
+7. Gửi ZNS (tab Zalo OA, chỉ quản lý): mở "Gửi tin ZNS", tải danh sách mẫu đã được Zalo duyệt, chọn mẫu, nhập số điện thoại và tham số rồi Gửi. Mỗi tin ZNS tính phí theo bảng giá Zalo.
 
 ### Hệ thống tự làm
 
-- Cứ 10 phút CRM tự lấy hội thoại và tin mới từ cả 3 sàn, lưu vào cơ sở dữ liệu; bấm "Cập nhật ngay" để lấy liền.
+- Cứ 10 phút CRM tự lấy hội thoại và tin mới từ các kênh đã kết nối (Zalo OA có webhook thì tin về ngay), lưu vào cơ sở dữ liệu; bấm "Cập nhật ngay" để lấy liền.
 - Ảnh đại diện khách được tải về máy chủ CRM (link của sàn hết hạn sau vài ngày).
 - Thẻ sản phẩm / đơn hàng trong tin hiện tên, ảnh, giá, trạng thái đơn lấy từ dữ liệu sàn đã đồng bộ.
 
 ### Lưu ý
 
 - TikTok Shop cần quyền "Customer Service" trên app CRM; Shopee cần quyền "Seller Chat"; Facebook cần app Meta (FB_APP_ID, FB_APP_SECRET) với quyền pages_messaging, pages_show_list, pages_manage_metadata, pages_read_engagement. Thiếu quyền thì trang ghi rõ ô cần tích.
+- Zalo chỉ cho OA trả lời tin tư vấn trong thời hạn Zalo quy định kể từ lần tương tác cuối của khách; token OA tự làm mới, nếu báo hết hạn / bị thu hồi thì quản lý bấm "Kết nối Zalo OA" lại.
 - Facebook chỉ cho trang nhắn lại trong 24 giờ kể từ tin cuối của khách; TikTok chỉ cho nhắn khách đã tương tác / mua trong thời gian gần.
 - Ai có quyền Kinh doanh & CSKH hoặc Thương mại điện tử đều xem và trả lời được; chỉ quản lý được kết nối / gỡ Fanpage.
 
