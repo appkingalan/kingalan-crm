@@ -117,4 +117,67 @@ final class CustomerView
         usort($out, static fn ($a, $b) => ($b['rhythm']['since'] - $b['rhythm']['cycle']) <=> ($a['rhythm']['since'] - $a['rhythm']['cycle']));
         return array_slice($out, 0, $limit);
     }
+
+    public const TIERS = [
+        'vip' => ['VIP', 'gold', 'Nhóm khách ít người nhưng mang về ~50% doanh số 12 tháng. Ưu tiên chăm riêng, ưu đãi riêng.'],
+        'than-thiet' => ['Thân thiết', 'green', 'Mua từ 2 đơn trong 12 tháng. Giữ nhịp, mời lên VIP.'],
+        'moi' => ['Mua 1 lần', '', 'Mới mua 1 đơn trong 12 tháng. Gọi hỏi trải nghiệm để có đơn thứ 2.'],
+        'ngu-dong' => ['Ngủ đông', 'red', 'Từng mua nhưng hơn 180 ngày chưa quay lại. Gọi kích hoạt lại.'],
+    ];
+
+    /**
+     * Phân hạng khách theo đơn thật (trừ đơn huỷ). VIP = nhóm doanh số 12 tháng cao nhất cộng dồn tới 50% tổng
+     * (tối đa 20% số khách có mua); Thân thiết = ≥ 2 đơn / 12 tháng; Mua 1 lần; Ngủ đông = đơn cuối > 180 ngày.
+     * $owner = null: cả công ty.
+     * @return array{tiers:array<string,array{n:int,rev:float}>,map:array<int,string>,vip:list<array>,total:float}
+     */
+    public static function tiers(?string $owner = null, ?int $now = null): array
+    {
+        $now ??= time();
+        $from = date('Y-m-d', strtotime('-365 day', $now));
+        $sleep = date('Y-m-d', strtotime('-180 day', $now));
+        $args = [$from, $from];
+        $w = '';
+        if ($owner !== null) {
+            $w = ' AND c.owner = ?';
+            $args[] = $owner;
+        }
+        $rows = Records::query("SELECT c.id, c.name, c.phone, c.owner, MAX(o.order_date) last,
+                SUM(CASE WHEN o.order_date >= ? THEN o.total ELSE 0 END) rev, SUM(o.order_date >= ?) n12
+            FROM ka_customers c JOIN ka_orders o ON o.customer_id = c.id AND o.status <> 'Đã huỷ'
+            WHERE (c.status IS NULL OR c.status <> 'Ngừng')$w GROUP BY c.id, c.name, c.phone, c.owner", $args);
+        $tiers = array_fill_keys(array_keys(self::TIERS), ['n' => 0, 'rev' => 0.0]);
+        $map = [];
+        $active = [];
+        foreach ($rows as $r) {
+            $id = (int) $r['id'];
+            if ((string) $r['last'] < $sleep || (int) $r['n12'] === 0) {
+                $map[$id] = 'ngu-dong';
+            } else {
+                $active[] = $r;
+            }
+        }
+        usort($active, static fn ($a, $b) => (float) $b['rev'] <=> (float) $a['rev']);
+        $total = array_sum(array_map(static fn ($r) => (float) $r['rev'], $active));
+        $cap = max(1, (int) floor(count($active) * 0.2));
+        $cum = 0.0;
+        $vip = [];
+        foreach ($active as $k => $r) {
+            $id = (int) $r['id'];
+            if ($total > 0 && $k < $cap && $cum < $total * 0.5 && (float) $r['rev'] > 0) {
+                $map[$id] = 'vip';
+                $vip[] = ['id' => $id, 'name' => (string) $r['name'], 'phone' => (string) ($r['phone'] ?? ''), 'owner' => (string) ($r['owner'] ?? ''),
+                    'rev' => (float) $r['rev'], 'n12' => (int) $r['n12'], 'last' => (string) $r['last']];
+                $cum += (float) $r['rev'];
+            } else {
+                $map[$id] = (int) $r['n12'] >= 2 ? 'than-thiet' : 'moi';
+            }
+        }
+        foreach ($rows as $r) {
+            $t = $map[(int) $r['id']];
+            $tiers[$t]['n']++;
+            $tiers[$t]['rev'] += $t === 'ngu-dong' ? 0.0 : (float) $r['rev'];
+        }
+        return ['tiers' => $tiers, 'map' => $map, 'vip' => $vip, 'total' => $total];
+    }
 }

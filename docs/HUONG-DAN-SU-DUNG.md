@@ -347,12 +347,13 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Khung "Cơ hội cần chăm" liệt kê cơ hội đang mở đã quá ngày dự kiến chốt hoặc 14 ngày chưa cập nhật (nhân viên chỉ thấy cơ hội của mình). Sáng thứ Hai người phụ trách nhận 1 thông báo tổng hợp; mở cơ hội để cập nhật giai đoạn hoặc dời ngày dự kiến chốt.
 2. Khung "Khách đến hạn mua lại" liệt kê khách/đại lý có từ 2 đơn đã đến hoặc quá chu kỳ mua quen thuộc của chính họ (trễ nhiều nhất lên đầu; nhân viên chỉ thấy khách mình phụ trách). Người phụ trách được nhắc trong thông báo buổi sáng.
 3. Khách hàng có ô "Ngày sinh". Khung "Sinh nhật khách 7 ngày tới" trên trang Kinh doanh liệt kê khách sắp sinh nhật (gần nhất lên đầu, kèm tuổi tròn); hồ sơ khách 360° hiện ngày sinh nhật và nút "Giao việc chúc sinh nhật" khi còn ≤ 7 ngày. Người phụ trách được nhắc trong tin buổi sáng khi khách sinh nhật trong 3 ngày tới.
-4. Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ. Nếu số điện thoại đã có ở khách khác (gõ +84, có dấu cách vẫn nhận ra), CRM báo tên khách cũ để tránh tạo trùng; đúng là khách khác thì bấm Lưu thêm lần nữa.
-5. Mở 1 khách hàng: khung "Chăm sóc khách 360°" cho biết số đơn, giá trị trung bình, lần mua gần nhất, chu kỳ mua và nhận định (đều đặn / đến hạn / trễ mua lại). Có nút Gọi, Zalo, Giao việc gọi khách (điền sẵn), tạo Phiếu CSKH, tạo Cơ hội; kèm cơ hội đang mở, phiếu CSKH (khớp cả theo số điện thoại) và hội thoại khách có nhắn số này.
-6. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
-7. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
-8. In đơn: mở 1 đơn hàng, khung "In đơn" có Hoá đơn bán hàng (đơn giá, chiết khấu, phí ship, đã trả, còn phải thu) và Phiếu giao hàng (chỉ số lượng + tiền thu khi giao), khổ A5, có số tiền bằng chữ và chỗ ký. Bấm "In / Lưu PDF" để in hoặc lưu PDF gửi khách. Quản trị điền tên, địa chỉ, điện thoại, mã số thuế, tài khoản ngân hàng công ty ngay trên trang in (lưu 1 lần, dùng cho mọi phiếu).
-9. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+4. Khung "Phân hạng khách hàng" tự chia khách theo đơn thật 12 tháng (trừ đơn huỷ): VIP = nhóm doanh số cao nhất cộng dồn tới ~50% doanh số (tối đa 20% số khách có mua), Thân thiết = từ 2 đơn, Mua 1 lần, Ngủ đông = hơn 180 ngày chưa mua lại. Kèm danh sách VIP; hạng của từng khách hiện trên hồ sơ 360°.
+5. Thêm khách hàng/đại lý: tên, loại, tỉnh, số điện thoại, hạn mức công nợ. Nếu số điện thoại đã có ở khách khác (gõ +84, có dấu cách vẫn nhận ra), CRM báo tên khách cũ để tránh tạo trùng; đúng là khách khác thì bấm Lưu thêm lần nữa.
+6. Mở 1 khách hàng: khung "Chăm sóc khách 360°" cho biết số đơn, giá trị trung bình, lần mua gần nhất, chu kỳ mua và nhận định (đều đặn / đến hạn / trễ mua lại). Có nút Gọi, Zalo, Giao việc gọi khách (điền sẵn), tạo Phiếu CSKH, tạo Cơ hội; kèm cơ hội đang mở, phiếu CSKH (khớp cả theo số điện thoại) và hội thoại khách có nhắn số này.
+7. Tạo đơn hàng: chọn khách, thêm từng dòng sản phẩm (số lượng, giá), chiết khấu, phí ship, số đã thanh toán.
+8. Đổi trạng thái đơn: Mới → Đã xác nhận → Đang giao → Đã giao (hoặc Đã huỷ).
+9. In đơn: mở 1 đơn hàng, khung "In đơn" có Hoá đơn bán hàng (đơn giá, chiết khấu, phí ship, đã trả, còn phải thu) và Phiếu giao hàng (chỉ số lượng + tiền thu khi giao), khổ A5, có số tiền bằng chữ và chỗ ký. Bấm "In / Lưu PDF" để in hoặc lưu PDF gửi khách. Quản trị điền tên, địa chỉ, điện thoại, mã số thuế, tài khoản ngân hàng công ty ngay trên trang in (lưu 1 lần, dùng cho mọi phiếu).
+10. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 

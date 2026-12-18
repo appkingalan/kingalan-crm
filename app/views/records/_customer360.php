@@ -16,6 +16,10 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
         <div><small>Chu kỳ mua</small><b><?= $r['cycle'] ? $r['cycle'] . ' ngày' : '—' ?></b></div>
     </div>
     <p class="c360-note"><?= cell_html($tone . '|' . ['late' => 'Trễ mua lại', 'due' => 'Đến hạn mua lại', 'one' => 'Mới mua 1 lần', 'ok' => 'Đều đặn', 'none' => 'Chưa mua'][$r['state']]) ?> <?= e($r['note']) ?></p>
+    <?php try { $tier = CustomerView::tiers()['map'][(int) $row['id']] ?? null; } catch (Throwable) { $tier = null; } ?>
+    <?php if ($tier): [$tlb, , $thint] = CustomerView::TIERS[$tier]; ?>
+        <p class="c360-note"><?= cell_html(['vip' => 'warn', 'than-thiet' => 'ok', 'moi' => 'info', 'ngu-dong' => 'bad'][$tier] . '|Hạng ' . $tlb) ?> <?= e($thint) ?></p>
+    <?php endif; ?>
     <?php $bdc = null; if (!empty($row['birthday'])) { foreach (Birthdays::customers(null, 366) as $x) { if ($x['id'] === (int) $row['id']) { $bdc = $x; break; } } } ?>
     <?php if ($bdc): ?>
         <p class="c360-note"><?= cell_html(($bdc['in'] <= 3 ? 'warn' : 'info') . '|Sinh nhật ' . date('d/m', strtotime($bdc['birthday']))) ?> <?= e(Birthdays::when($bdc) . ($bdc['age'] ? ', tròn ' . $bdc['age'] . ' tuổi' : '')) ?>.</p>
