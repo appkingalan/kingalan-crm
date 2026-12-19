@@ -241,6 +241,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+            <?php if ($real): try { $src = Sources::report(90, Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $src = ['rows' => []]; } if ($src['rows']): $srcMax = max(array_column($src['rows'], 'new')) ?: 1; ?>
+                <section class="panel" id="nguon-khach">
+                    <?= ph('users', 'Khách mới theo nguồn 90 ngày', '<span class="pill gold">' . num($src['total']) . ' khách mới</span>', 'Khách tạo trong 90 ngày theo ô "Nguồn khách": bao nhiêu người đã mua (đơn không huỷ) và doanh số họ mang về. Kênh nhiều khách nhưng ít người mua: xem lại cách chăm sóc.') ?>
+                    <div class="rg-list">
+                        <?php foreach ($src['rows'] as $r): ?>
+                            <a class="rg-row" href="<?= e(url('ql', $r['source'] === 'Chưa ghi nguồn' ? ['e' => 'customers'] : ['e' => 'customers', 'source' => $r['source']])) ?>"><span class="rg-n"><?= e($r['source']) ?></span><span class="rg-bar"><i style="width:<?= max(2, (int) round($r['new'] * 100 / $srcMax)) ?>%"></i></span><b><?= num($r['new']) ?> khách</b><small class="muted"><?= num($r['buyers']) ?> đã mua (<?= $r['conv'] ?>%) · <?= e(money_short($r['rev'])) ?></small></a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if ($src['blank'] > 0): ?><p class="muted" style="margin:8px 0 0;font-size:12px"><?= num($src['blank']) ?> khách mới chưa ghi nguồn: điền "Nguồn khách" khi tạo khách để biết kênh nào hiệu quả.</p><?php endif; ?>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $rg = Regions::sales(90, Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $rg = ['rows' => []]; } if ($rg['rows']): $rgMax = max(array_column($rg['rows'], 'rev')) ?: 1; ?>
                 <section class="panel" id="theo-tinh">
                     <?= ph('pie', 'Doanh số theo tỉnh 90 ngày', '<span class="pill gold">' . count($rg['rows']) . ' tỉnh / thành</span>', 'Đơn bán (trừ huỷ) theo "Tỉnh / Thành" ghi trên hồ sơ khách, gộp về 34 tỉnh mới (VD Bình Dương vào TP. Hồ Chí Minh). Tỉnh mạnh: giữ khách, tìm thêm đại lý; tỉnh yếu: cơ hội mở rộng.') ?>

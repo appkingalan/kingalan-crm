@@ -140,6 +140,7 @@ return [
             'phone' => $f('Điện thoại', 'phone'),
             'email' => $f('Email', 'email'),
             'birthday' => $f('Ngày sinh', 'date', ['hint' => 'Để CRM nhắc người phụ trách chúc mừng / tặng ưu đãi sinh nhật']),
+            'source' => $f('Nguồn khách', 'select', ['options' => Sources::OPTIONS, 'hint' => 'Khách biết đến mình từ đâu: để biết kênh nào mang khách mua thật (Kinh doanh › Khách mới theo nguồn)']),
             'province' => $f('Tỉnh / Thành', 'text', ['suggest' => Regions::PROVINCES, 'hint' => 'Gõ vài chữ để chọn tỉnh; viết tắt như "hcm", "hn" tự đổi tên chuẩn khi lưu']),
             'address' => $f('Địa chỉ', 'text'),
             'brand' => $f('Thương hiệu chính', 'select', ['options' => $brands]),
@@ -154,7 +155,7 @@ return [
             'note' => $f('Ghi chú', 'textarea'),
         ],
         'list' => ['name', 'kind', 'phone', 'province', 'owner', 'last_touch', 'status'], 'order' => 'name ASC', 'unpaid' => ['label' => 'Còn nợ', 'col' => 'debt'], 'sums' => ['debt'],
-        'filters' => ['kind', 'status', 'brand', 'owner'], 'search' => ['name', 'phone', 'email', 'tax_code', 'invoice_name', 'province', 'address'],
+        'filters' => ['kind', 'source', 'status', 'brand', 'owner'], 'search' => ['name', 'phone', 'email', 'tax_code', 'invoice_name', 'province', 'address'],
         'virtual' => ['revenue' => ['label' => 'Doanh số', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"],
                       'debt' => ['label' => 'Công nợ', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total - o.paid),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"],
                       // Lần gần nhất có tương tác: đơn, phiếu CSKH, bình luận, tin Zalo soạn sẵn
