@@ -239,6 +239,12 @@ final class Hooks
                     }
                 }
                 if (($new['status'] ?? '') === 'Nghỉ việc' && ($old['status'] ?? '') !== 'Nghỉ việc') {
+                    if ($old) {
+                        try {
+                            Onboarding::leave($id, $new);
+                        } catch (Throwable) {
+                        }
+                    }
                     $held = Records::query("SELECT name, code FROM ka_assets WHERE employee_id = ? AND status IN ('Đang dùng', 'Đang sửa')", [$id]);
                     if (!empty($new['username']) && ($cnt = Handover::counts((string) $new['username']))) {
                         $msg = $new['name'] . ' nghỉ việc, còn phụ trách ' . implode(', ', array_map(static fn ($k, $n) => num($n) . ' ' . mb_strtolower(Handover::KINDS[$k][0]), array_keys($cnt), $cnt)) . '. Bàn giao cho người khác.';
