@@ -57,6 +57,27 @@ $cell = static function (string $cell): string {
             }
         } catch (Throwable) {
         }
+        // Đơn hẹn giao (chưa giao) + ngày nghỉ phép
+        try {
+            if (Perm::can('kinh-doanh')) {
+                $dlr = Records::query("SELECT o.id, o.code, o.delivery_date, o.status, c.name FROM ka_orders o LEFT JOIN ka_customers c ON c.id = o.customer_id
+                    WHERE o.delivery_date BETWEEN ? AND ? AND o.status NOT IN ('Đã giao', 'Đã huỷ')" . (Perm::isManager() ? '' : ' AND o.owner = ?') . ' LIMIT 300', array_merge([date('Y-m-d', $gridStart), date('Y-m-d', $gridEnd)], Perm::isManager() ? [] : [(string) Perm::me()['username']]));
+                foreach ($dlr as $o) {
+                    $byDay[$o['delivery_date']][] = ['gh', url('ql', ['e' => 'orders', 'id' => $o['id']]), '', 'Giao ' . $o['code'] . ($o['name'] ? ' · ' . $o['name'] : ''), 'Hẹn giao hàng · ' . $o['status']];
+                }
+            }
+            foreach (Leave::between(date('Y-m-d', $gridStart), date('Y-m-d', $gridEnd)) as $lv) {
+                if (!Perm::isManager() && $lv['user'] !== (string) Perm::me()['username']) {
+                    continue;
+                }
+                for ($d = max(strtotime($lv['from']), $gridStart); $d <= min(strtotime($lv['to']), $gridEnd); $d += 86400) {
+                    if (date('N', $d) !== '7') {
+                        $byDay[date('Y-m-d', $d)][] = ['np', url('ql', ['e' => 'approvals', 'id' => $lv['id']]), '', 'Nghỉ: ' . $lv['name'], 'Nghỉ phép · ' . $lv['status']];
+                    }
+                }
+            }
+        } catch (Throwable) {
+        }
         foreach ($byDay as &$its) { usort($its, static fn ($a, $b) => strcmp($a[2], $b[2])); }
         unset($its);
         $sel = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['ngay'] ?? '')) ? (string) $_GET['ngay'] : date('Y-m-d');
@@ -66,16 +87,16 @@ $cell = static function (string $cell): string {
             foreach (Records::rows('events', ['where' => 'DATE(t.start_at) = ?', 'params' => [$sel], 'order' => 'start_at ASC', 'limit' => 50]) as $ev) { $selItems[] = ['ev', url('ql', ['e' => 'events', 'id' => $ev['id']]), date('H:i', strtotime($ev['start_at'])), $ev['title'], (string) ($ev['location'] ?? '')]; }
         }
         $back = url('lich-lam-viec', ['thang' => $mon, 'ngay' => $sel]);
-        $kindLabel = ['ev' => 'Lịch', 'dl' => 'Hạn chót', 'live' => 'Livestream'];
+        $kindLabel = ['ev' => 'Lịch', 'dl' => 'Hạn chót', 'live' => 'Livestream', 'gh' => 'Giao hàng', 'np' => 'Nghỉ phép'];
     ?>
         <div class="cal-wrap">
             <div class="card">
                 <h3 class="card-title"><?= icon('calendar', 'ico sm') ?> <?= $sel === date('Y-m-d') ? 'Hôm nay, ' : '' ?><?= e(vn_weekday(strtotime($sel))) ?> <?= e(date('d/m/Y', strtotime($sel))) ?></h3>
                 <ul class="timeline cal-agenda">
                     <?php foreach ($selItems as [$k, $href, $tm, $title, $sub]): ?>
-                        <li class="k-<?= e($k) ?>"><time><?= e($tm) ?></time><div><a href="<?= e($href) ?>"><strong><?= e($title) ?></strong></a><small><span class="cal-kind k-<?= e($k) ?>"><?= e($kindLabel[$k]) ?></span><?= $sub !== '' ? ' ' . e($sub) : '' ?></small></div></li>
+                        <li class="k-<?= e($k) ?>"><time><?= e($tm !== '' ? $tm : 'Cả ngày') ?></time><div><a href="<?= e($href) ?>"><strong><?= e($title) ?></strong></a><small><span class="cal-kind k-<?= e($k) ?>"><?= e($kindLabel[$k]) ?></span><?= $sub !== '' ? ' ' . e($sub) : '' ?></small></div></li>
                     <?php endforeach; ?>
-                    <?php if (!$selItems): ?><li><div><small class="muted">Ngày này chưa có lịch, hạn chót hay ca live.</small></div></li><?php endif; ?>
+                    <?php if (!$selItems): ?><li><div><small class="muted">Ngày này chưa có lịch, hạn chót, ca live hay đơn hẹn giao.</small></div></li><?php endif; ?>
                 </ul>
                 <a class="btn-gold sm" style="margin-top:10px" href="<?= e(url('ql', ['e' => 'events', 'new' => 1, 'start_at' => $sel . 'T09:00', 'back' => $back])) ?>"><?= icon('plus', 'ico sm') ?> Thêm lịch ngày <?= e(date('d/m', strtotime($sel))) ?></a>
             </div>
@@ -85,20 +106,20 @@ $cell = static function (string $cell): string {
                     Tháng <?= e(date('m/Y', $first)) ?>
                     <a class="icon-btn" href="<?= e(url('lich-lam-viec', ['thang' => date('Y-m', strtotime('+1 month', $first))])) ?>" aria-label="Tháng sau"><?= icon('arrow-right', 'ico sm') ?></a>
                     <?php if ($mon !== date('Y-m')): ?><a class="btn-ghost sm" href="<?= e(url('lich-lam-viec')) ?>">Hôm nay</a><?php endif; ?>
-                    <span class="cal-legend"><i class="k-ev"></i>Lịch <i class="k-dl"></i>Hạn chót <i class="k-live"></i>Livestream</span>
+                    <span class="cal-legend"><i class="k-ev"></i>Lịch <i class="k-dl"></i>Hạn chót <i class="k-live"></i>Livestream <i class="k-gh"></i>Giao hàng <i class="k-np"></i>Nghỉ phép</span>
                 </h3>
                 <div class="cal-grid">
                     <?php foreach (['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as $d): ?><b><?= $d ?></b><?php endforeach; ?>
                     <?php for ($i = 0; $i < 42; $i++): $ts = strtotime("+$i day", $gridStart); $k = date('Y-m-d', $ts); $items = $byDay[$k] ?? []; ?>
                         <a class="<?= $k === date('Y-m-d') ? 'today ' : '' ?><?= $k === $sel ? 'sel ' : '' ?><?= date('m', $ts) !== date('m', $first) ? 'out ' : '' ?><?= $items ? 'has' : '' ?>" href="<?= e(url('lich-lam-viec', ['thang' => $mon, 'ngay' => $k])) ?>" title="<?= e(date('d/m', $ts) . ($items ? ': ' . implode(' | ', array_map(static fn ($x) => $x[2] . ' ' . $x[3], $items)) : '')) ?>">
                             <span class="d"><?= (int) date('j', $ts) ?></span>
-                            <?php foreach (array_slice($items, 0, 3) as [$kk, , $tm, $txt]): ?><i class="k-<?= e($kk) ?>"><?= e($kk === 'dl' ? $txt : $tm . ' ' . $txt) ?></i><?php endforeach; ?>
+                            <?php foreach (array_slice($items, 0, 3) as [$kk, , $tm, $txt]): ?><i class="k-<?= e($kk) ?>"><?= e($tm === '' || $kk === 'dl' ? $txt : $tm . ' ' . $txt) ?></i><?php endforeach; ?>
                             <?php if (count($items) > 3): ?><i class="more">+<?= count($items) - 3 ?></i><?php endif; ?>
                             <?php if ($items): ?><em class="cal-dots"><?php foreach (array_slice($items, 0, 5) as $it): ?><u class="k-<?= e($it[0]) ?>"></u><?php endforeach; ?></em><?php endif; ?>
                         </a>
                     <?php endfor; ?>
                 </div>
-                <p class="muted" style="font-size:12px;margin:8px 0 0">Bấm một ngày để xem chi tiết bên trái. Lịch gồm lịch họp / sự kiện, hạn chót công việc và ca livestream đã đăng ký.</p>
+                <p class="muted" style="font-size:12px;margin:8px 0 0">Bấm một ngày để xem chi tiết bên trái. Lịch gồm lịch họp / sự kiện, hạn chót công việc, ca livestream, đơn hẹn giao và ngày nghỉ phép.</p>
             </div>
         </div>
 

@@ -390,7 +390,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 9. Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.
 10. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
 11. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
-12. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
+12. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tháng. Lịch tự hiện thêm hạn chót công việc, ca livestream, đơn hẹn giao (người có quyền Kinh doanh; nhân viên thấy đơn của mình) và ngày nghỉ phép (quản lý thấy cả công ty, nhân viên thấy của mình), mỗi loại một màu.
 13. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
 14. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).
 15. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
