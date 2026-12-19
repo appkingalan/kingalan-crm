@@ -113,7 +113,7 @@ $form = static fn (string $op, string $tab, array $hidden = []) => '<form method
         <?php foreach ($devices as $d): if ($d['status'] === 'pending') { continue; } $mine = $d['token_hash'] === hash('sha256', (string) ($_COOKIE[Security::COOKIE] ?? '')) && $d['username'] === $me['username']; ?>
             <tr><?php if ($admin): ?><td><b><?= e($who($d['username'])) ?></b></td><?php endif; ?>
                 <td><?= e($d['label']) ?><?= $mine ? ' <span class="pill gold">máy này</span>' : '' ?><?= $d['note'] ? '<br><small class="muted">' . e($d['note']) . '</small>' : '' ?></td>
-                <td><span class="pill <?= $st[$d['status']][1] ?>"><?= $st[$d['status']][0] ?></span><?= $d['decided_by'] && $d['decided_by'] !== 'he-thong' ? '<br><small class="muted">bởi ' . e($who($d['decided_by'])) . '</small>' : '' ?></td>
+                <td><span class="pill <?= ($st[$d['status']] ?? ['', ''])[1] ?>"><?= e(($st[$d['status']] ?? [(string) $d['status']])[0]) ?></span><?= $d['decided_by'] && $d['decided_by'] !== 'he-thong' ? '<br><small class="muted">bởi ' . e($who($d['decided_by'])) . '</small>' : '' ?></td>
                 <td class="mono"><?= e($d['ip']) ?></td><td><?= e($ago($d['last_seen'])) ?></td><td><?= e(date('d/m/Y', strtotime($d['first_seen']))) ?></td>
                 <td class="sec-act">
                 <?php if ($admin && !$mine): ?>
