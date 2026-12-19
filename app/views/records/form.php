@@ -472,16 +472,17 @@ $products = null;
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'tasks' && !in_array($row['status'], ['Hoàn thành'], true) && !empty($row['assignee']) && $row['assignee'] !== Perm::me()['username'] && (Perm::isManager() || ($row['created_by'] ?? '') === Perm::me()['username'])):
-                    $late = !empty($row['deadline']) && strtotime((string) $row['deadline']) < time(); $ln = Contact::note('tasks', (int) $row['id'], 'nhac-viec', 'đã nhắc'); ?>
+                <?php if (in_array($def['key'], ['tasks', 'approvals'], true) && ($nTo = Contact::nudgeTarget($def['key'], $row))):
+                    $isT = $def['key'] === 'tasks'; $late = $isT && !empty($row['deadline']) && strtotime((string) $row['deadline']) < time();
+                    $wait = !$isT && strtotime((string) $row['created_at']) < time() - 86400; $ln = Contact::note($def['key'], (int) $row['id'], $isT ? 'nhac-viec' : 'nhac-duyet', 'Lần nhắc trước:'); ?>
                     <section class="panel">
-                        <?= ph('bell', 'Nhắc người làm') ?>
-                        <form method="post" action="<?= e(url('viec-nhac', ['id' => $row['id']])) ?>" class="c360-btns">
+                        <?= ph('bell', $isT ? 'Nhắc người làm' : 'Nhắc người duyệt') ?>
+                        <form method="post" action="<?= e(url('viec-nhac', ['e' => $def['key'], 'id' => $row['id']])) ?>" class="c360-btns">
                             <?= csrf_field() ?>
                             <input class="nhac-in" name="loi" maxlength="200" placeholder="Lời nhắn thêm (tuỳ chọn)">
-                            <button class="btn-<?= $late ? 'gold' : 'ghost' ?> sm" type="submit"><?= icon('bell', 'ico xs') ?> Nhắc <?= e(Users::names()[$row['assignee']] ?? $row['assignee']) ?></button>
+                            <button class="btn-<?= $late || $wait ? 'gold' : 'ghost' ?> sm" type="submit"><?= icon('bell', 'ico xs') ?> Nhắc <?= e(Users::names()[$nTo] ?? $nTo) ?></button>
                         </form>
-                        <p class="muted" style="margin:6px 0 0;font-size:12px"><?= e($ln !== '' ? 'Lần trước: ' . $ln . '. ' : '') ?>Gửi thông báo cho người làm<?= $late ? ' (việc đã quá hạn)' : '' ?>; mỗi việc nhắc tối đa 1 lần / 2 giờ.</p>
+                        <p class="muted" style="margin:6px 0 0;font-size:12px"><?= e($ln !== '' ? $ln . '. ' : '') ?>Gửi thông báo cho <?= $isT ? 'người làm' . ($late ? ' (việc đã quá hạn)' : '') : 'người duyệt' . ($wait ? ' (đã chờ hơn 1 ngày)' : '') ?>; nhắc tối đa 1 lần / 2 giờ.</p>
                     </section>
                 <?php endif; ?>
                 <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>

@@ -206,24 +206,31 @@ switch ($page) {
         }
         redirect(url('tai-chinh') . '#so-du-quy');
 
-    case 'viec-nhac': // người giao / quản lý nhắc người làm 1 việc (thông báo, tối đa 1 lần / 2 giờ)
-        $t = $id ? Records::find('tasks', $id) : null;
-        if ($method !== 'POST' || !$t || empty($t['assignee']) || $t['status'] === 'Hoàn thành' || $t['assignee'] === $user['username']
-            || !(Perm::isManager() || ($t['created_by'] ?? '') === $user['username'])) {
+    case 'viec-nhac': // nhắc người làm việc / người duyệt đề xuất (thông báo, tối đa 1 lần / 2 giờ)
+        $ne = in_array($e, ['tasks', 'approvals'], true) ? $e : 'tasks';
+        $t = $id ? Records::find($ne, $id) : null;
+        $who = $t ? Contact::nudgeTarget($ne, $t) : null;
+        if ($method !== 'POST' || !$who) {
             deny($shared);
         }
-        $last = Contact::last('tasks', $id, 'nhac-viec');
+        $kind = $ne === 'tasks' ? 'nhac-viec' : 'nhac-duyet';
+        $back = url('ql', ['e' => $ne, 'id' => $id]);
+        $last = Contact::last($ne, $id, $kind);
         if ($last && strtotime((string) $last['created_at']) > time() - 7200) {
-            flash('rec', 'warn|Việc này vừa được nhắc lúc ' . date('H:i', strtotime((string) $last['created_at'])) . ', đợi 2 giờ rồi nhắc lại.');
-            redirect(url('ql', ['e' => 'tasks', 'id' => $id]));
+            flash('rec', 'warn|Vừa nhắc lúc ' . date('H:i', strtotime((string) $last['created_at'])) . ', đợi 2 giờ rồi nhắc lại.');
+            redirect($back);
         }
         $loi = trim(mb_substr((string) ($_POST['loi'] ?? ''), 0, 200));
-        $dl = !empty($t['deadline']) ? strtotime((string) $t['deadline']) : null;
-        Notify::send((string) $t['assignee'], 'bell', $user['name'] . ' nhắc việc "' . mb_strimwidth((string) $t['title'], 0, 70, '…') . '"'
-            . ($dl ? ($dl < time() ? ' (đã quá hạn ' . date('d/m H:i', $dl) . ')' : ' (hạn ' . date('d/m H:i', $dl) . ')') : '') . ($loi !== '' ? ': ' . $loi : ''), url('ql', ['e' => 'tasks', 'id' => $id]));
-        Contact::log('tasks', $id, 'nhac-viec');
-        flash('rec', 'ok|Đã gửi nhắc cho ' . (Users::names()[$t['assignee']] ?? $t['assignee']) . '.');
-        redirect(url('ql', ['e' => 'tasks', 'id' => $id]));
+        if ($ne === 'tasks') {
+            $dl = !empty($t['deadline']) ? strtotime((string) $t['deadline']) : null;
+            $msg = $user['name'] . ' nhắc việc "' . mb_strimwidth((string) $t['title'], 0, 70, '…') . '"' . ($dl ? ($dl < time() ? ' (đã quá hạn ' . date('d/m H:i', $dl) . ')' : ' (hạn ' . date('d/m H:i', $dl) . ')') : '');
+        } else {
+            $msg = $user['name'] . ' nhờ duyệt "' . mb_strimwidth((string) $t['title'], 0, 70, '…') . '"' . ((float) ($t['amount'] ?? 0) > 0 ? ' (' . vnd((float) $t['amount']) . ')' : '') . ', đã chờ từ ' . date('d/m H:i', strtotime((string) $t['created_at']));
+        }
+        Notify::send($who, 'bell', $msg . ($loi !== '' ? ': ' . $loi : ''), $back);
+        Contact::log($ne, $id, $kind);
+        flash('rec', 'ok|Đã gửi nhắc cho ' . (Users::names()[$who] ?? $who) . '.');
+        redirect($back);
 
     case 'ql-lien-he': // ghi nhận đã gửi tin soạn sẵn qua Zalo (nút "... qua Zalo")
         $kind = (string) ($_POST['kind'] ?? '');

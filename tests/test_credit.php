@@ -72,6 +72,8 @@ $ok(str_starts_with(Contact::note('customers', $cid, 'nhac-no'), 'đã nhắc ')
 Contact::log('tasks', 987654, 'nhac-viec');
 $ok(str_starts_with(Contact::note('tasks', 987654, 'nhac-viec'), 'đã nhắc ') && (Records::query("SELECT action FROM ka_activity WHERE entity = 'tasks' AND record_id = 987654")[0]['action'] ?? '') === 'nhac', 'task reminder log');
 $pdo->exec("DELETE FROM ka_activity WHERE entity = 'tasks' AND record_id = 987654");
+$ok(Contact::nudgeTarget('approvals', ['status' => 'Chờ duyệt', 'approver' => 'ka_x', 'created_by' => 'hoang']) === 'ka_x' && Contact::nudgeTarget('approvals', ['status' => 'Đã duyệt', 'approver' => 'ka_x']) === null
+    && Contact::nudgeTarget('tasks', ['status' => 'Hoàn thành', 'assignee' => 'ka_x']) === null, 'nudge targets');
 $pdo->prepare("DELETE FROM ka_activity WHERE action = 'zalo' AND entity = 'customers' AND record_id = ?")->execute([$cid]);
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
