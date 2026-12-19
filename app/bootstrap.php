@@ -67,6 +67,7 @@ require APP_PATH . '/StockTransfer.php';
 require APP_PATH . '/RecurringTx.php';
 require APP_PATH . '/Checklist.php';
 require APP_PATH . '/Invoices.php';
+require APP_PATH . '/CrossSell.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';

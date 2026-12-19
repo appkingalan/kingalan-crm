@@ -89,6 +89,34 @@
       });
       if (sum) sum.textContent = fmt(total) + ' đ';
       summary(total);
+      cross();
+    };
+    // Khách hay mua kèm: sản phẩm thường nằm chung đơn với các món đã chọn => nút thêm nhanh
+    let crossMap = null;
+    try { crossMap = box.dataset.cross ? JSON.parse(box.dataset.cross) : null; } catch (e) { crossMap = null; }
+    let crossBox = null;
+    const cross = () => {
+      if (!crossMap) return;
+      const chosen = new Set($$('[data-line] select', body).map((s) => s.value).filter(Boolean));
+      const score = {};
+      chosen.forEach((id) => (crossMap[id] || []).forEach(([q, n]) => { if (!chosen.has(String(q))) score[q] = (score[q] || 0) + n; }));
+      const anySel = $$('[data-line] select', body)[0];
+      const top = Object.entries(score).sort((a, b) => b[1] - a[1]).slice(0, 3)
+        .map(([q, n]) => [q, n, anySel && anySel.querySelector('option[value="' + q + '"]')]).filter((x) => x[2]);
+      if (!top.length) { if (crossBox) { crossBox.remove(); crossBox = null; } return; }
+      if (!crossBox) { crossBox = document.createElement('div'); crossBox.className = 'line-cross'; box.appendChild(crossBox); }
+      crossBox.textContent = '';
+      const lb = document.createElement('small'); lb.className = 'muted'; lb.textContent = 'Khách hay mua kèm:'; crossBox.appendChild(lb);
+      top.forEach(([q, n, o]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-ghost sm';
+        b.textContent = '+ ' + o.textContent.trim(); b.title = n + ' đơn trước có mua chung';
+        b.addEventListener('click', () => {
+          let tr = $$('[data-line]', body).find((r) => !r.querySelector('select').value);
+          if (!tr) { const ad = box.querySelector('[data-line-add]'); if (!ad) return; ad.click(); tr = $$('[data-line]', body).pop(); }
+          const sel = tr.querySelector('select'); sel.value = q; sel.dispatchEvent(new Event('change'));
+        });
+        crossBox.appendChild(b);
+      });
     };
     // Đơn hàng: tóm tắt tiền ngay khi gõ (tạm tính − chiết khấu + phí ship = tổng; đã trả; còn phải thu)
     const form = box.closest('form');
