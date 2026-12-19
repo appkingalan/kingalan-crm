@@ -44,6 +44,7 @@ require APP_PATH . '/StockCount.php';
 require APP_PATH . '/Import.php';
 require APP_PATH . '/Board.php';
 require APP_PATH . '/Dedupe.php';
+require APP_PATH . '/ProductDedupe.php';
 require APP_PATH . '/Credit.php';
 require APP_PATH . '/Profit.php';
 require APP_PATH . '/SalesBoard.php';

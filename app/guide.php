@@ -383,6 +383,7 @@ return [
         'what' => 'Danh mục sản phẩm (SKU) của từng thương hiệu, sản phẩm đang phát triển, vòng đời sản phẩm, doanh thu theo sản phẩm.',
         'steps' => [
             'Bấm "Thêm sản phẩm": mã SKU (không trùng), tên, thương hiệu, giá bán lẻ, giá sỉ, giá vốn, tồn tối thiểu, mã SKU trên TikTok/Shopee. Nếu giá bán lẻ hoặc giá sỉ thấp hơn giá vốn, CRM báo mỗi đơn vị lỗ bao nhiêu trước khi lưu; đúng ý (xả hàng, quà tặng) thì bấm Lưu thêm lần nữa. Mã vạch đã gắn cho sản phẩm khác, hoặc mã EAN-13 / EAN-8 sai số kiểm tra (gõ nhầm 1 số), cũng được nhắc trước khi lưu.',
+            'Sản phẩm trùng mã (Kho > Sản phẩm trùng mã, quản lý): CRM gom các sản phẩm có Mã SKU / SKU TikTok / SKU Shopee trùng nhau. Chọn sản phẩm giữ lại, tick sản phẩm cần gộp rồi bấm Gộp: phiếu kho, dòng hàng trên đơn bán / đơn mua, quà khuyến mãi, dự án, booking KOL chuyển sang sản phẩm giữ lại, ô còn trống được điền thêm, sản phẩm bị gộp vào Thùng rác (khôi phục được). Việc hôm nay báo đỏ khi có sản phẩm trùng mã.',
             'Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.',
             'Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).',
             'Bấm "Lấy SKU từ TikTok Shop" ở danh sách sản phẩm: mọi SKU trên TikTok Shop (trừ SKU đã xoá) được thêm vào, giá vốn để trống để anh nhập dần; sản phẩm đã có chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống, không ghi đè. Mỗi lần đồng bộ TikTok Shop cũng tự thêm SKU mới.',

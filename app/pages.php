@@ -35,6 +35,10 @@ return [
         'title' => 'Kinh doanh Offline', 'icon' => 'trending',
         'desc'  => 'Nhà phân phối, chuỗi siêu thị / bán lẻ, đại lý và đơn hàng sỉ.',
     ],
+    'sp-trung' => [
+        'title' => 'Sản phẩm trùng mã', 'icon' => 'package',
+        'desc'  => 'Tìm sản phẩm trùng Mã SKU / SKU TikTok / SKU Shopee và gộp làm một, giữ đủ phiếu kho, đơn bán, đơn mua.',
+    ],
     'khach-trung' => [
         'title' => 'Khách hàng trùng', 'icon' => 'users',
         'desc'  => 'Tìm khách trùng số điện thoại / trùng tên và gộp làm một, giữ đủ đơn hàng, cơ hội, công nợ.',
