@@ -185,7 +185,10 @@ final class Hooks
         foreach (['title', 'assignee', 'department_id', 'project_id', 'phase', 'priority', 'repeat', 'description'] as $c) {
             $in[$c] = (string) ($t[$c] ?? '');
         }
-        Records::save('tasks', $in + ['deadline' => $next, 'status' => 'Cần làm', 'progress' => '0']);
+        [$nid] = Records::save('tasks', $in + ['deadline' => $next, 'status' => 'Cần làm', 'progress' => '0']);
+        if ($nid && ($cl = Checklist::reset($t)) !== null) {
+            Records::pdo()->prepare('UPDATE ka_tasks SET checklist = ? WHERE id = ?')->execute([$cl, (int) $nid]);
+        }
     }
 
     public static function codePrefix(string $key, string $prefix, array $data): string

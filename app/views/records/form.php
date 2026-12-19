@@ -477,6 +477,41 @@ $products = null;
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'tasks' && (($cl = Checklist::items($row)) || Checklist::canEdit($row))): $clEdit = Checklist::canEdit($row); $clDone = count(array_filter($cl, static fn ($x) => $x['d'])); ?>
+                    <section class="panel" id="cac-buoc">
+                        <?= ph('check', 'Các bước' . ($cl ? ' · ' . $clDone . '/' . count($cl) : '')) ?>
+                        <?php if ($cl): ?>
+                            <div class="cl-bar"><i style="width:<?= (int) round($clDone * 100 / count($cl)) ?>%"></i></div>
+                            <ul class="cl-list">
+                                <?php foreach ($cl as $i => $it): ?>
+                                    <li class="<?= $it['d'] ? 'done' : '' ?>">
+                                        <?php if ($clEdit): ?>
+                                            <form method="post" action="<?= e(url('viec-buoc', ['id' => $row['id']])) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="tick"><input type="hidden" name="i" value="<?= $i ?>"><button class="cl-box" type="submit" title="<?= $it['d'] ? 'Bỏ tick' : 'Đánh dấu xong' ?>"><?= $it['d'] ? icon('check', 'ico xs') : '' ?></button></form>
+                                        <?php else: ?>
+                                            <span class="cl-box"><?= $it['d'] ? icon('check', 'ico xs') : '' ?></span>
+                                        <?php endif; ?>
+                                        <span class="t"><?= e($it['t']) ?></span>
+                                        <?php if ($clEdit): ?>
+                                            <form method="post" action="<?= e(url('viec-buoc', ['id' => $row['id']])) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="xoa"><input type="hidden" name="i" value="<?= $i ?>"><button class="cl-del" type="submit" title="Xoá bước" aria-label="Xoá bước">×</button></form>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                        <?php if ($clEdit && count($cl) < Checklist::MAX): ?>
+                            <form method="post" action="<?= e(url('viec-buoc', ['id' => $row['id']])) ?>" class="c360-btns">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="op" value="them">
+                                <input class="nhac-in" name="buoc" maxlength="150" required placeholder="<?= $cl ? 'Thêm bước' : 'Chia việc thành các bước nhỏ, VD: Gọi NCC hỏi giá' ?>">
+                                <button class="btn-ghost sm" type="submit"><?= icon('plus', 'ico xs') ?> Thêm</button>
+                            </form>
+                        <?php endif; ?>
+                        <?php if ($cl && $clDone === count($cl) && ($row['status'] ?? '') !== 'Hoàn thành' && $clEdit): ?>
+                            <form method="post" action="<?= e(url('viec-buoc', ['id' => $row['id']])) ?>" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="op" value="xong"><button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Xong hết, đánh dấu hoàn thành</button></form>
+                        <?php endif; ?>
+                        <p class="muted" style="margin:6px 0 0;font-size:12px">Tick bước nào xong thì Tiến độ tự cập nhật. Việc lặp lại sẽ mang theo các bước sang kỳ sau.</p>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'tasks' && !in_array($row['status'] ?? '', ['Hoàn thành', 'Tạm dừng'], true) && (($xp = Extend::pending((int) $row['id'])) || Extend::canAsk($row))): $xn = Users::names(); ?>
                     <section class="panel" id="doi-han">
                         <?= ph('clock', 'Xin dời hạn') ?>
