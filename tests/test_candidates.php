@@ -1,0 +1,33 @@
+<?php
+// Ứng viên: Nhận việc => cập nhật "Đã tuyển được", đủ số lượng => "Đã tuyển đủ"; kéo thẻ đổi giai đoạn; nhắc phỏng vấn trước 1 giờ.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$pdo = Records::pdo();
+Records::list('candidates', [], 1);
+$clean = static function () use ($pdo): void { $pdo->exec("DELETE FROM ka_candidates WHERE name LIKE 'CDT %'"); $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'CDT Sale'"); };
+$clean();
+[$rid, $e0] = Records::save('recruitments', ['position' => 'CDT Sale', 'quantity' => '2', 'hired' => '0', 'status' => 'Phỏng vấn']);
+$ok($e0 === null, 'recruitment saved');
+[$c1, $e1] = Records::save('candidates', ['name' => 'CDT An', 'phone' => '0911000001', 'recruitment_id' => (string) $rid, 'stage' => 'Mới', 'owner' => 'hoang']);
+[$c2] = Records::save('candidates', ['name' => 'CDT Bình', 'phone' => '0911000002', 'recruitment_id' => (string) $rid, 'stage' => 'Hẹn phỏng vấn', 'owner' => 'hoang', 'interview_at' => date('Y-m-d\TH:i', time() + 1800)]);
+$ok($e1 === null && $c1 > 0 && $c2 > 0, 'candidates saved');
+$ok(Recruiting::funnel((int) $rid)['Hẹn phỏng vấn'] === 1, 'funnel counts');
+$ok(Board::move('candidates', (int) $c1, 'Nhận việc') === null, 'board move');
+$r = Records::find('recruitments', (int) $rid);
+$ok((int) $r['hired'] === 1 && $r['status'] === 'Phỏng vấn', 'hired recount 1/2');
+Records::save('candidates', ['stage' => 'Nhận việc'] + array_intersect_key(Records::find('candidates', (int) $c2), array_flip(['name', 'phone', 'recruitment_id', 'owner'])), (int) $c2);
+$r = Records::find('recruitments', (int) $rid);
+$ok((int) $r['hired'] === 2 && $r['status'] === 'Đã tuyển đủ', 'full => Đã tuyển đủ');
+Board::move('candidates', (int) $c2, 'Loại');
+$r = Records::find('recruitments', (int) $rid);
+$ok((int) $r['hired'] === 1 && $r['status'] === 'Phỏng vấn', 'reopen when one leaves');
+$pdo->prepare("UPDATE ka_candidates SET stage = 'Hẹn phỏng vấn', interview_at = ? WHERE id = ?")->execute([date('Y-m-d H:i:s', time() + 1800), $c2]);
+$keep = Settings::get('up_sent');
+$m = array_filter(Upcoming::cron(), static fn ($x) => str_contains($x, 'CDT Bình'));
+$ok(count($m) === 1, 'interview reminder');
+Settings::set('up_sent', $keep);
+$ok(isset(Board::CONF['candidates']), 'kanban enabled');
+$clean();
+echo $fails ? "CANDIDATES FAIL\n" : "CANDIDATES OK\n";
+exit($fails ? 1 : 0);
