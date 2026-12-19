@@ -492,9 +492,12 @@ switch ($page) {
         $per = $board ? Board::LIMIT : 50;
         $pg = $board ? 1 : max(1, (int) ($_GET['trang'] ?? 1));
         $extra = [];
+        if ($e === 'products' && ($_GET['sap_het'] ?? '') === '1') { // tồn ≤ mức tối thiểu, đang bán (giống "Đề xuất nhập hàng")
+            $extra = Records::andWhere($extra, ['where' => "(t.status IS NULL OR t.status = 'Đang bán') AND COALESCE(t.min_stock, 0) > 0 AND " . $def['virtual']['stock']['sql'] . ' <= t.min_stock']);
+        }
         if ($e === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1') {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
-            $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
+            $extra = Records::andWhere($extra, ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0']);
         }
         $extra = Records::andWhere(Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)); // khách lâu chưa liên hệ / việc quá hạn / đơn còn nợ
         $uc = $def['unpaid']['col'] ?? null; // lọc "Còn nợ" theo cột tính => hiện cột đó (VD Công nợ khách)

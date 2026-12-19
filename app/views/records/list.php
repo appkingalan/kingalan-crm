@@ -5,7 +5,7 @@ $range ??= [];
 $sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'sap_het' => $def['key'] === 'products' && ($_GET['sap_het'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -85,7 +85,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                 <?php endforeach; ?>
             </select>
         <?php endforeach; ?>
-        <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
+        <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><label class="rec-check" title="Đang bán, tồn kho ≤ mức tồn tối thiểu"><input type="checkbox" name="sap_het" value="1" <?= ($_GET['sap_het'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Sắp hết hàng</label><?php endif; ?>
         <?php if (!empty($def['overdue'])): ?><label class="rec-check" title="<?= e('Đã qua ' . mb_strtolower(Records::colLabel($def, $def['overdue']['col'])) . ' mà chưa ' . implode(' / ', $def['overdue']['done'])) ?>"><input type="checkbox" name="qua_han" value="1" <?= ($_GET['qua_han'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Quá hạn</label><?php endif; ?>
         <?php if (!empty($def['unpaid'])): ?><label class="rec-check" title="Tổng tiền lớn hơn số đã thanh toán"><input type="checkbox" name="con_no" value="1" <?= ($_GET['con_no'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> <?= e($def['unpaid']['label']) ?></label><?php endif; ?>
         <?php if ($def['key'] === 'customers'): $lau = (int) ($_GET['lau'] ?? 0); ?>
@@ -194,7 +194,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                                 <?php if ($bulk): ?><td class="rec-cb"><input type="checkbox" name="ids[]" value="<?= (int) $r['id'] ?>" form="recBulk" data-bulk-row aria-label="Chọn dòng"></td><?php endif; ?>
                                 <?php foreach ($cols as $i => $c): $t = Records::colType($def, $c); ?>
                                     <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>">
-                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php elseif ($c === ($def['overdue']['col'] ?? null) && Records::isOverdue($def, $r)): ?><span class="late-cell" title="Quá hạn"><?= Records::display($def, $c, $r) ?></span><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
+                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php elseif (($c === ($def['overdue']['col'] ?? null) && Records::isOverdue($def, $r)) || ($c === 'stock' && $def['key'] === 'products' && (float) ($r['min_stock'] ?? 0) > 0 && (float) $r['stock'] <= (float) $r['min_stock'] && in_array($r['status'] ?? 'Đang bán', [null, 'Đang bán'], true))): ?><span class="late-cell" title="<?= $c === 'stock' ? e('Tồn ≤ mức tối thiểu ' . num((float) $r['min_stock'])) : 'Quá hạn' ?>"><?= Records::display($def, $c, $r) ?></span><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
                                     </td>
                                 <?php endforeach; ?>
                             </tr>
