@@ -71,6 +71,7 @@ final class Hooks
                 if ($trk !== '' && $trk !== trim((string) ($old['tracking_no'] ?? '')) && in_array($data['status'] ?? 'Mới', ['Mới', 'Đã xác nhận'], true) && ($data['status'] ?? '') === ($old['status'] ?? $data['status'] ?? '')) {
                     $data['status'] = 'Đang giao';
                 }
+                Invoices::before($data, $old);
                 // Bán dưới giá vốn => nhắc trước (Lưu lần nữa để vẫn bán)
                 if (($warn = Profit::check($data, $old)) !== null) {
                     return $warn;

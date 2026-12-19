@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -789,6 +789,27 @@ switch ($page) {
         Records::log('sua', 'orders', 0, 'Cài hoa hồng nhân viên bán: ' . num($c['pct'], 1) . '% ' . Commission::BASES[$c['base']] . ($c['users'] ? ', ' . count($c['users']) . ' mức riêng' : ''));
         flash('rec', 'ok|Đã lưu cách tính hoa hồng.');
         redirect(url('kinh-doanh') . '#thanh-tich');
+
+    case 'don-hoa-don': // hoá đơn VAT của đơn: đánh dấu cần / không cần, lưu số hoá đơn (=> Đã xuất)
+        $order = $id ? Records::find('orders', $id) : null;
+        $odef = Records::def('orders');
+        if (!$order || $method !== 'POST' || !(Perm::can('tai-chinh') || (Perm::can($odef['module']) && Perm::canEdit($odef, $order)))) {
+            deny($shared, 'Bạn không sửa được hoá đơn của đơn này.');
+        }
+        $op = (string) ($_POST['op'] ?? '');
+        if ($op === 'can' || $op === 'khong') {
+            $err = Records::setField('orders', $id, 'vat_invoice', $op === 'can' ? 'Cần xuất' : 'Không cần', 'hoá đơn');
+            flash('rec', $err !== null ? 'bad|' . $err : ($op === 'can' ? 'ok|Đã đánh dấu đơn cần xuất hoá đơn: kế toán thấy trong Tài chính.' : 'info|Đã bỏ đánh dấu xuất hoá đơn.'));
+        } else {
+            $no = trim(mb_substr((string) ($_POST['invoice_no'] ?? ''), 0, 40));
+            $dt = (string) ($_POST['invoice_date'] ?? '');
+            $err = $no === '' ? 'Nhập số hoá đơn.' : null;
+            $err ??= Records::setField('orders', $id, 'invoice_date', preg_match('/^\d{4}-\d{2}-\d{2}$/', $dt) ? $dt : date('Y-m-d'), 'hoá đơn');
+            $err ??= Records::setField('orders', $id, 'invoice_no', $no, 'hoá đơn');
+            $err ??= Records::setField('orders', $id, 'vat_invoice', 'Đã xuất', 'hoá đơn');
+            flash('rec', $err !== null ? 'bad|' . $err : 'ok|Đã lưu hoá đơn số ' . $no . '.');
+        }
+        redirect(url('ql', ['e' => 'orders', 'id' => $id]) . '#hoa-don');
 
     case 'don-van-don': // lưu đơn vị vận chuyển + mã vận đơn; đơn Mới / Đã xác nhận => "Đang giao"
         $order = $id ? Records::find('orders', $id) : null;
