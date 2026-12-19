@@ -211,6 +211,9 @@ final class Hooks
                 if (($_POST['e'] ?? '') === $key && ($warn = self::barcodeCheck($data, $old)) !== null) {
                     return $warn;
                 }
+                if (($_POST['e'] ?? '') === $key && ($warn = self::skuMapCheck($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'transactions':
                 if (($warn = OrderDup::checkTx($data, $old)) !== null) {
@@ -475,6 +478,32 @@ final class Hooks
         }
         $_SESSION['ka_bc_ok'] = $bc;
         return $msg . ' Nếu đúng, bấm Lưu thêm lần nữa.';
+    }
+
+    /** Mã SKU / SKU TikTok / SKU Shopee của sản phẩm trùng mã của sản phẩm khác => đơn sàn, tồn kho, giá vốn khớp nhầm hàng. Nhắc 1 lần. */
+    public static function skuMapCheck(array $data, ?array $old): ?string
+    {
+        $labels = ['sku' => 'Mã SKU', 'tiktok_sku' => 'SKU TikTok', 'shopee_sku' => 'SKU Shopee'];
+        foreach ($labels as $col => $lb) {
+            $v = mb_strtolower(trim((string) ($data[$col] ?? '')));
+            if ($v === '' || $v === mb_strtolower(trim((string) ($old[$col] ?? '')))) {
+                continue;
+            }
+            $dup = Records::query('SELECT sku, name FROM ka_products WHERE id <> ? AND (LOWER(TRIM(sku)) = ? OR LOWER(TRIM(tiktok_sku)) = ? OR LOWER(TRIM(shopee_sku)) = ?) LIMIT 1',
+                [(int) ($old['id'] ?? 0), $v, $v, $v])[0] ?? null;
+            if (!$dup) {
+                continue;
+            }
+            $sig = $col . ':' . $v;
+            if (($_SESSION['ka_skumap_ok'] ?? '') === $sig) {
+                unset($_SESSION['ka_skumap_ok']);
+                self::skip('mã SKU trùng sản phẩm khác');
+                return null;
+            }
+            $_SESSION['ka_skumap_ok'] = $sig;
+            return $lb . ' "' . trim((string) $data[$col]) . '" đang là mã của sản phẩm ' . $dup['sku'] . ' "' . $dup['name'] . '": đơn TikTok / Shopee, tồn kho, giá vốn sẽ khớp nhầm hàng. Nếu đúng, bấm Lưu thêm lần nữa.';
+        }
+        return null;
     }
 
     public static function phoneCheck(array $d, array $data, ?array $old): ?string
