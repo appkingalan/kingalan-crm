@@ -149,6 +149,7 @@ return [
             'Nhập Phụ cấp, Thưởng, Khấu trừ, Ghi chú cho từng người và mức "Phạt đi trễ (đ/lần)" (để 0 nếu không phạt), bấm "Lưu & tính lại".',
             'Sau ngày cuối tháng bấm "Chốt lương": mỗi người có 1 phiếu chi "Lương & thưởng" trạng thái Chờ duyệt ở Tài chính › Thu – Chi, số liệu dòng đó được giữ nguyên, người nhận được thông báo phiếu lương.',
             'Cần sửa sau khi chốt: bấm "Mở lại" ở dòng đó (chỉ khi phiếu chi chưa ghi sổ), phiếu chi cũ chuyển Đã huỷ, sửa rồi chốt lại.',
+            'Tạm ứng lương: ở khung "Phiếu lương của tôi" bấm "Xin tạm ứng lương" (mở sẵn đề xuất loại Tạm ứng lương), nhập số tiền và lý do. Đề xuất đi tới CFO (trong hạn mức) hoặc CEO như khoản chi. Tổng tạm ứng trong tháng không được vượt lương cơ bản. Khi được duyệt, CRM tự ghi phiếu chi "Lương & thưởng" và trừ khoản này ở cột "Đã tạm ứng" khi tính lương tháng đó.',
             'Nhân viên xem "Phiếu lương của tôi" ở trang Bảng lương (hoặc nút Phiếu lương trên trang Chấm công): lương cơ bản, ngày được trả, hoa hồng, phụ cấp, thưởng, phạt, khấu trừ, thực nhận.',
         ],
         'auto' => ['Ngày công lấy từ trang Chấm công; hoa hồng lấy theo cách tính ở Kinh doanh › Thành tích bán hàng.'],

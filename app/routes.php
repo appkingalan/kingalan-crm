@@ -852,6 +852,9 @@ switch ($page) {
             ->execute([$decision, trim((string) ($_POST['note'] ?? '')) ?: null, $user['username'], $id]);
         Records::log('sua', 'approvals', $id, $decision . ' đề xuất "' . $row['title'] . '"');
         Ideas::decided($id, $decision, trim((string) ($_POST['note'] ?? '')) ?: null);
+        if ($decision === 'Đã duyệt' && $row['kind'] === Payroll::ADVANCE) {
+            Payroll::advancePaid(Records::find('approvals', $id) ?? $row);
+        }
         if ($row['created_by'] && $row['created_by'] !== $user['username']) {
             Notify::send($row['created_by'], 'shield', $user['name'] . ' ' . mb_strtolower($decision) . ' đề xuất "' . $row['title'] . '"', url('ql', ['e' => 'approvals', 'id' => $id]));
         }

@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 final class Payroll
 {
+    public const ADVANCE = 'Tạm ứng lương';
     private static bool $ready = false;
 
     public static function db(): PDO
@@ -55,6 +56,54 @@ final class Payroll
         return max(1, $n);
     }
 
+    /** Tạm ứng lương đã duyệt trong tháng (theo ngày gửi đề xuất). @return array<string, float> username => tổng */
+    public static function advances(string $ym): array
+    {
+        $out = [];
+        foreach (Records::query("SELECT created_by u, COALESCE(SUM(amount), 0) s FROM ka_approvals WHERE kind = ? AND status = 'Đã duyệt' AND created_at >= ? AND created_at < ? GROUP BY created_by",
+            [self::ADVANCE, $ym . '-01', date('Y-m-d', strtotime($ym . '-01 +1 month'))]) as $r) {
+            $out[(string) $r['u']] = (float) $r['s'];
+        }
+        return $out;
+    }
+
+    /** Kiểm tra đề xuất tạm ứng: có số tiền, tổng tạm ứng tháng không vượt lương cơ bản. */
+    public static function checkAdvance(array &$data, ?array $old): ?string
+    {
+        if (($data['kind'] ?? '') !== self::ADVANCE) {
+            return null;
+        }
+        if ((float) ($data['amount'] ?? 0) <= 0) {
+            return 'Đề xuất tạm ứng lương cần số tiền.';
+        }
+        $who = (string) ($old['created_by'] ?? Perm::me()['username']);
+        $sal = (float) Records::scalar("SELECT COALESCE(MAX(salary), 0) FROM ka_employees WHERE username = ?", [$who]);
+        if ($sal > 0) {
+            $ym = substr((string) ($old['created_at'] ?? date('Y-m-d')), 0, 7);
+            $used = (float) Records::scalar("SELECT COALESCE(SUM(amount), 0) FROM ka_approvals WHERE kind = ? AND created_by = ? AND status IN ('Chờ duyệt', 'Đã duyệt') AND created_at >= ? AND created_at < ? AND id <> ?",
+                [self::ADVANCE, $who, $ym . '-01', date('Y-m-d', strtotime($ym . '-01 +1 month')), (int) ($old['id'] ?? 0)]);
+            if ($used + (float) $data['amount'] > $sal) {
+                return 'Tổng tạm ứng trong tháng (' . vnd($used + (float) $data['amount']) . ') vượt lương cơ bản (' . vnd($sal) . ').';
+            }
+        }
+        if (empty($data['title'])) {
+            $data['title'] = 'Tạm ứng lương';
+        }
+        return null;
+    }
+
+    /** Duyệt tạm ứng => ghi phiếu chi "Lương & thưởng" (1 lần cho mỗi đề xuất) + báo người xin. */
+    public static function advancePaid(array $a): void
+    {
+        $mark = 'Tạm ứng lương (đề xuất #' . (int) $a['id'] . ')';
+        if ((int) Records::scalar('SELECT COUNT(*) FROM ka_transactions WHERE note LIKE ?', [$mark . '%'])) {
+            return;
+        }
+        $name = Users::names()[(string) $a['created_by']] ?? (string) $a['created_by'];
+        Records::save('transactions', ['tx_date' => date('Y-m-d'), 'kind' => 'Chi', 'category' => 'Lương & thưởng', 'amount' => (string) (float) $a['amount'],
+            'account' => 'Ngân hàng', 'partner' => $name, 'status' => 'Đã ghi sổ', 'note' => $mark . ', trừ vào lương tháng ' . date('m/Y', strtotime((string) $a['created_at']))]);
+    }
+
     /** @return array<string, array> username => dòng ka_payroll */
     public static function saved(string $ym): array
     {
@@ -77,6 +126,7 @@ final class Payroll
         $std = self::stdDays($ym);
         $fine = self::lateFine();
         $saved = self::saved($ym);
+        $adv = self::advances($ym);
         $att = [];
         foreach (Attendance::month($ym, null, $now) as $a) {
             $att[$a['user']] = $a;
@@ -106,10 +156,11 @@ final class Payroll
             $bonus = (float) ($s['bonus'] ?? 0);
             $ded = (float) ($s['deduction'] ?? 0);
             $cm = round($comm[$u] ?? 0);
+            $ad = $adv[$u] ?? 0.0;
             $out[] = ['user' => $u, 'emp_id' => (int) $e['id'], 'name' => (string) $e['name'], 'position' => (string) $e['position'], 'salary' => $salary,
                 'std' => $std, 'present' => (int) $a['present'], 'leave' => (int) $a['leave'], 'absent' => (int) $a['absent'], 'late' => (int) $a['late'],
                 'paid_days' => $paid, 'base' => $base, 'commission' => $cm, 'allowance' => $allow, 'bonus' => $bonus, 'late_fine' => $lateFine,
-                'deduction' => $ded, 'note' => (string) ($s['note'] ?? ''), 'net' => max(0, $base + $cm + $allow + $bonus - $lateFine - $ded),
+                'deduction' => $ded, 'advance' => $ad, 'note' => (string) ($s['note'] ?? ''), 'net' => max(0, $base + $cm + $allow + $bonus - $lateFine - $ded - $ad),
                 'locked' => false, 'tx_id' => 0, 'locked_at' => ''];
         }
         return $out;
@@ -147,7 +198,7 @@ final class Payroll
                 'note' => 'Lương tháng ' . date('m/Y', strtotime($ym . '-01')) . ': lương ngày công ' . number_format($r['base'], 0, ',', '.') . ' (' . $r['paid_days'] . '/' . $r['std'] . ' ngày)'
                     . ($r['commission'] ? ' + hoa hồng ' . number_format($r['commission'], 0, ',', '.') : '') . ($r['allowance'] ? ' + phụ cấp ' . number_format($r['allowance'], 0, ',', '.') : '')
                     . ($r['bonus'] ? ' + thưởng ' . number_format($r['bonus'], 0, ',', '.') : '') . ($r['late_fine'] ? ' − phạt trễ ' . number_format($r['late_fine'], 0, ',', '.') : '')
-                    . ($r['deduction'] ? ' − khấu trừ ' . number_format($r['deduction'], 0, ',', '.') : '')]);
+                    . ($r['deduction'] ? ' − khấu trừ ' . number_format($r['deduction'], 0, ',', '.') : '') . ($r['advance'] ? ' − đã tạm ứng ' . number_format($r['advance'], 0, ',', '.') : '')]);
             if ($err || !$tx) {
                 continue;
             }
