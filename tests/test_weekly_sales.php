@@ -30,6 +30,9 @@ $ok($s['rev'] >= 4000000.0 && $s['orders'] >= 2 && $s['prev'] >= 2000000.0, 'rev
 $ok($s['newc'] >= 1 && ($s['top']['user'] ?? '') !== '', 'new customers + top seller');
 $txt = WeeklySales::text(['from' => '2026-12-07', 'to' => '2026-12-13', 'rev' => 4000000.0, 'prev' => 2000000.0, 'orders' => 2, 'gp' => 1000000.0, 'cost' => 2000000.0, 'newc' => 1, 'top' => ['user' => 'hoang', 'name' => 'CEO Hoàng', 'rev' => 4000000.0], 'debt' => 0, 'overdue' => 0.0]);
 $ok(str_contains($txt, '+100%') && str_contains($txt, 'lãi gộp') && str_contains($txt, 'dẫn đầu CEO Hoàng'), 'text: ' . $txt);
+$txt2 = WeeklySales::text(['from' => '2026-12-07', 'to' => '2026-12-13', 'rev' => 0.0, 'prev' => 0.0, 'orders' => 0, 'gp' => 0.0, 'cost' => 0.0, 'newc' => 6, 'top' => null, 'debt' => 0, 'overdue' => 0.0, 'src' => ['name' => 'TikTok', 'n' => 4], 'won' => 3, 'lost' => 1]);
+$ok(str_contains($txt2, '6 khách mới (nhiều nhất từ TikTok: 4)') && str_contains($txt2, 'cơ hội chốt 3 / thất bại 1 (tỷ lệ chốt 75%)'), 'text with source + deals: ' . $txt2);
+$ok(array_key_exists('src', $s) && array_key_exists('won', $s), 'summary has source + deals keys');
 Settings::set('sales_week_sent', '');
 $sent = WeeklySales::cron($now);
 $ok(count($sent) >= 1 && WeeklySales::cron($now) === [], 'sent once per Monday');
