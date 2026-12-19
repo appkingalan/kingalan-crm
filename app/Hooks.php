@@ -65,6 +65,14 @@ final class Hooks
                 // Trùng mã số thuế => thường là cùng một công ty tạo 2 hồ sơ
                 $mst = preg_replace('/[^0-9A-Za-z-]/', '', (string) ($data['tax_code'] ?? ''));
                 if (($_POST['e'] ?? '') === $key && $mst !== '' && $mst !== preg_replace('/[^0-9A-Za-z-]/', '', (string) ($old['tax_code'] ?? ''))) {
+                    // MST doanh nghiệp 10 số, chi nhánh 10 số-3 số, cá nhân dùng số CCCD 12 số
+                    if (!preg_match('/^\d{10}(-\d{3})?$|^\d{12}$/', $mst)) {
+                        if (($_SESSION['ka_dup_ok'] ?? '') !== 'mstf' . $mst) {
+                            $_SESSION['ka_dup_ok'] = 'mstf' . $mst;
+                            return 'Mã số thuế ' . $mst . ' không đúng dạng (10 số, chi nhánh 10 số-3 số, cá nhân 12 số CCCD): hoá đơn VAT sẽ bị trả lại. Nếu đúng, bấm Lưu thêm lần nữa.';
+                        }
+                        self::skip('mã số thuế sai dạng');
+                    }
                     $dup = Records::query("SELECT name FROM ka_customers WHERE id <> ? AND REPLACE(REPLACE(tax_code, ' ', ''), '.', '') = ? LIMIT 1", [(int) ($old['id'] ?? 0), $mst])[0] ?? null;
                     if ($dup && ($_SESSION['ka_dup_ok'] ?? '') !== 'mst' . $mst) {
                         $_SESSION['ka_dup_ok'] = 'mst' . $mst;

@@ -16,6 +16,7 @@ final class DataQuality
             'source' => ['Khách hàng chưa ghi nguồn', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'pay_days' => ['Khách đang nợ nhưng chưa ghi hạn thanh toán (đang tính là phải trả ngay)', "EXISTS (SELECT 1 FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ' AND o.total > COALESCE(o.paid, 0))", 't.pay_days IS NULL'],
             'sdt_sai' => ['Khách hàng có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Ngừng')", self::BAD_PHONE],
+            'mst_sai' => ['Khách hàng có mã số thuế sai dạng (hoá đơn VAT bị trả lại)', "(t.status IS NULL OR t.status <> 'Ngừng')", "t.tax_code IS NOT NULL AND TRIM(t.tax_code) <> '' AND REGEXP_REPLACE(t.tax_code, '[ .]', '') NOT REGEXP '^[0-9]{10}(-[0-9]{3})?$|^[0-9]{12}$'"],
         ],
         'products' => [
             'price' => ['Sản phẩm đang bán chưa có giá bán', "t.status = 'Đang bán'"],
