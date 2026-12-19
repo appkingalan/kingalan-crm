@@ -352,6 +352,19 @@ final class AiOffline
 
     private static function dupes(string $n): ?string
     {
+        if (preg_match('/(san pham|sku|ma hang)\b.{0,25}\btrung\b|trung (ma )?sku|gop san pham/', $n) && Perm::isManager() && Perm::can('kho')) {
+            self::$used[] = 'dupes';
+            $g = ProductDedupe::groups(10);
+            if (!$g) {
+                return 'Không có sản phẩm trùng Mã SKU / SKU TikTok / SKU Shopee.';
+            }
+            $l = ['Sản phẩm trùng mã (' . count($g) . (count($g) === 10 ? '+' : '') . ' nhóm):'];
+            foreach ($g as $x) {
+                $l[] = '• ' . implode(' / ', array_slice($x['codes'], 0, 3)) . ': ' . implode(', ', array_map(static fn ($r) => $r['sku'] . ' "' . $r['name'] . '" (' . $r['status'] . ')', $x['rows']));
+            }
+            $l[] = 'Gộp tại: ' . url('sp-trung');
+            return implode("\n", $l);
+        }
         if (!preg_match('/khach\b.{0,25}\btrung\b(?! thanh| tam| binh| bay)|trung khach|gop khach|ho so trung/', $n) || !Perm::isManager() || !Perm::can('kinh-doanh')) {
             return null;
         }
