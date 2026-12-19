@@ -66,6 +66,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Birthdays: ' . $e->getMessage() . "\n");
 }
+// Hỏi thăm khách mua lần đầu 3–7 ngày sau khi giao: tạo việc cho người bán
+try {
+    foreach (AfterSale::cron() as $m) {
+        printf("[%s] Hỏi thăm sau mua: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'AfterSale: ' . $e->getMessage() . "\n");
+}
 // Yêu cầu hỗ trợ quá hạn xử lý: báo người xử lý một lần
 try {
     foreach (TicketSla::cron() as $m) {
