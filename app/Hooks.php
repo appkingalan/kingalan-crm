@@ -75,6 +75,10 @@ final class Hooks
                     $data['status'] = 'Đang giao';
                 }
                 Invoices::before($data, $old);
+                // Đơn mới giống hệt đơn vừa tạo (cùng khách, ngày, tổng) => nghi nhập trùng
+                if (($warn = OrderDup::check($data, $old)) !== null) {
+                    return $warn;
+                }
                 // Bán dưới giá vốn => nhắc trước (Lưu lần nữa để vẫn bán)
                 if (($warn = Profit::check($data, $old)) !== null) {
                     return $warn;

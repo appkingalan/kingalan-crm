@@ -6,7 +6,7 @@ $ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK 
 $u = (string) Records::query('SELECT username FROM users ORDER BY id LIMIT 1')[0]['username'];
 $_SESSION['user'] = ['username' => $u, 'name' => 'WH', 'role' => '', 'initials' => 'W'];
 (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 $pdo = Records::pdo();
 $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE m FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id WHERE p.sku LIKE 'WHC-%'");
