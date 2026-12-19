@@ -369,6 +369,32 @@ final class Records
         return self::list($key, $o)['rows'];
     }
 
+    /**
+     * Lọc theo khoảng ngày trên cột ngày của thực thể (entities 'date_col'), từ ?tu=Y-m-d &den=Y-m-d.
+     * @return array{where?:string, params?:list<string>, tu?:string, den?:string}
+     */
+    public static function dateRange(array $d, array $get): array
+    {
+        $col = $d['date_col'] ?? null;
+        $ok = static fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false ? $v : '';
+        $tu = $ok($get['tu'] ?? '');
+        $den = $ok($get['den'] ?? '');
+        if (!$col || ($tu === '' && $den === '')) {
+            return [];
+        }
+        $w = []; $p = [];
+        if ($tu !== '') { $w[] = "t.`$col` >= ?"; $p[] = $tu; }
+        if ($den !== '') { $w[] = "t.`$col` < ?"; $p[] = date('Y-m-d', strtotime($den . ' +1 day')); }
+        return ['where' => implode(' AND ', $w), 'params' => $p, 'tu' => $tu, 'den' => $den];
+    }
+
+    /** Ghép 2 điều kiện where thô (where + params). */
+    public static function andWhere(array $a, array $b): array
+    {
+        $w = array_values(array_filter([$a['where'] ?? '', $b['where'] ?? '']));
+        return $w ? ['where' => implode(' AND ', array_map(static fn ($x) => '(' . $x . ')', $w)), 'params' => array_merge($a['params'] ?? [], $b['params'] ?? [])] : [];
+    }
+
     private static function whereSql(array $d, array $o): array
     {
         $w = []; $p = [];
