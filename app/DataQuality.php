@@ -38,6 +38,7 @@ final class DataQuality
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
             'sdt_sai' => ['Nhà cung cấp có số điện thoại sai (thiếu / thừa số)', '1 = 1', self::BAD_PHONE],
+            'pay_days' => ['Nhà cung cấp đã mua hàng nhưng chưa ghi hạn thanh toán (không biết nợ nào quá hạn)', 'EXISTS (SELECT 1 FROM ka_purchase_orders p WHERE p.supplier_id = t.id)', 't.pay_days IS NULL'],
         ],
     ];
 
@@ -47,7 +48,7 @@ final class DataQuality
         $col = (string) ($get['thieu'] ?? '');
         $c = self::CHECKS[$d['key'] ?? ''][$col] ?? null;
         if ($c && isset($c[2])) {
-            return isset($d['fields']['phone']) ? ['where' => '(' . $c[2] . ') AND ' . $c[1]] : [];
+            return ['where' => '(' . $c[2] . ') AND ' . $c[1]];
         }
         if (!$c || !isset($d['fields'][$col])) {
             return [];

@@ -20,6 +20,7 @@ $w = DataQuality::where(Records::def('customers'), ['thieu' => 'sdt_sai']);
 $got = array_column(Records::query("SELECT t.name FROM ka_customers t WHERE t.name LIKE 'DQT %' AND " . $w['where'] . ' ORDER BY t.name'), 'name');
 $ok($got === ['DQT C', 'DQT E'], 'bad phone numbers (short), +84 and dotted OK: ' . json_encode($got));
 $ok(str_contains(DataQuality::where(Records::def('employees'), ['thieu' => 'salary'])['where'] ?? '', 'salary` = 0') && str_contains(DataQuality::where(Records::def('employees'), ['thieu' => 'department_id'])['where'] ?? '', 'department_id` IS NULL'), 'employee salary / department checks');
+$ok(str_contains(DataQuality::where(Records::def('suppliers'), ['thieu' => 'pay_days'])['where'] ?? '', 'pay_days IS NULL'), 'supplier pay_days check');
 $ok(DataQuality::where(Records::def('customers'), ['thieu' => 'name']) === [] && DataQuality::where(Records::def('customers'), ['thieu' => 'x`; DROP']) === [] && DataQuality::label('customers', 'phone') !== null, 'unknown column ignored');
 $rep = array_column(DataQuality::report(), 'n', 'label');
 $ok(($rep['Khách hàng chưa có số điện thoại'] ?? 0) >= 2, 'report counts (CLI = admin)');
