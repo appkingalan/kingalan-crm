@@ -114,6 +114,36 @@ final class Hooks
                 }
                 unset($_SESSION['ka_dup_ok']);
                 break;
+            case 'employees': // ngày sinh / ngày vào làm / hết hạn HĐ vô lý => thường gõ nhầm năm
+                if (!empty($old['id']) && (int) ($data['manager_id'] ?? 0) === (int) $old['id']) {
+                    return 'Quản lý trực tiếp không thể là chính nhân viên này.';
+                }
+                if (($_POST['e'] ?? '') !== $key) {
+                    break;
+                }
+                $msg = null;
+                $bd = !empty($data['birthday']) ? strtotime((string) $data['birthday']) : false;
+                $sd = !empty($data['start_date']) ? strtotime((string) $data['start_date']) : false;
+                $ce = !empty($data['contract_end']) ? strtotime((string) $data['contract_end']) : false;
+                if ($bd && ($bd > strtotime('-15 years') || $bd < strtotime('-80 years'))) {
+                    $msg = 'Ngày sinh ' . date('d/m/Y', $bd) . ' cho ra ' . (int) floor((time() - $bd) / 31557600) . ' tuổi, có thể gõ nhầm năm.';
+                } elseif ($sd && $sd > strtotime('+6 months')) {
+                    $msg = 'Ngày vào làm ' . date('d/m/Y', $sd) . ' còn hơn 6 tháng nữa, có thể gõ nhầm năm.';
+                } elseif ($sd && $ce && $ce < $sd) {
+                    $msg = 'Hợp đồng hết hạn (' . date('d/m/Y', $ce) . ') trước ngày vào làm (' . date('d/m/Y', $sd) . ').';
+                } elseif ($sd && $bd && $sd < strtotime('+15 years', $bd)) {
+                    $msg = 'Ngày vào làm ' . date('d/m/Y', $sd) . ' khi nhân viên chưa đủ 15 tuổi, kiểm tra lại ngày sinh / ngày vào làm.';
+                }
+                $sig = $msg ? md5($msg) : '';
+                if ($msg && ($_SESSION['ka_emp_ok'] ?? '') !== $sig) {
+                    $_SESSION['ka_emp_ok'] = $sig;
+                    return $msg . ' Nếu đúng, bấm Lưu thêm lần nữa.';
+                }
+                if ($msg) {
+                    self::skip('ngày nhân sự bất thường');
+                }
+                unset($_SESSION['ka_emp_ok']);
+                break;
             case 'game_redemptions':
                 if (!$old) {
                     return 'Phiếu đổi quà được tạo khi nhân viên bấm "Đổi" ở Khu thư giãn › Cửa hàng vật phẩm.';
