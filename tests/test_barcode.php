@@ -21,6 +21,12 @@ $ok(is_string($e3) && str_contains($e3, 'số cuối phải là 7'), 'bad checks
 $ok($e4 === null, 'edit without barcode change passes');
 [, $e5] = Records::save('products', ['sku' => 'BCT4', 'name' => 'BCT Bốn', 'barcode' => 'QP-INTERNAL-01']);
 $ok($e5 === null, 'non-EAN internal code passes');
+[, $e6] = Records::save('products', ['sku' => 'BCT5', 'name' => 'BCT Năm', 'tiktok_sku' => 'bct1']);
+$ok(is_string($e6) && str_contains($e6, 'SKU TikTok'), 'tiktok_sku = other sku warns: ' . $e6);
+[$c, $e7] = Records::save('products', ['sku' => 'BCT5', 'name' => 'BCT Năm', 'tiktok_sku' => 'bct1']);
+$ok($e7 === null && $c > 0, 'second save passes');
+[, $e8] = Records::save('products', ['sku' => 'BCT6', 'name' => 'BCT Sáu', 'shopee_sku' => 'BCT6-SP']);
+$ok($e8 === null, 'unique shopee sku passes');
 $pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'BCT%'");
 unset($_POST['e']);
 exit($fails ? 1 : 0);
