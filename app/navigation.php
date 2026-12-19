@@ -147,6 +147,7 @@ return [
                 ['label' => 'Bảng điểm tuần', 'page' => 'bang-diem'],
                 ['label' => 'Tuyển dụng', 'page' => 'ql', 'q' => ['e' => 'recruitments']],
                 ['label' => 'Ứng viên', 'page' => 'ql', 'q' => ['e' => 'candidates']],
+                ['label' => 'Tài sản công ty', 'page' => 'ql', 'q' => ['e' => 'assets']],
             ]],
             ['page' => 'tri-thuc', 'label' => 'Tri thức & Đào tạo', 'icon' => 'book', 'sub' => [
                 ['label' => 'Tài liệu', 'page' => 'tri-thuc'],

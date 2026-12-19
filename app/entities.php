@@ -369,6 +369,26 @@ return [
         'filters' => ['stage', 'recruitment_id', 'source', 'owner'], 'search' => ['name', 'phone', 'email', 'note'], 'own' => ['owner'],
     ],
 
+    'assets' => [
+        'title' => 'Tài sản công ty', 'one' => 'tài sản', 'icon' => 'package', 'module' => 'nhan-su', 'page' => 'nhan-su', 'label' => 'name',
+        'fields' => [
+            'code' => $f('Mã tài sản', 'text', ['auto' => 'TS', 'readonly' => true]),
+            'name' => $f('Tên tài sản', 'text', ['required' => true, 'hint' => 'VD: Laptop Dell 5420, Điện thoại live iPhone 13, Đèn live 2 tai']),
+            'category' => $f('Nhóm', 'select', ['options' => ['Máy tính', 'Điện thoại / máy tính bảng', 'Thiết bị live / quay chụp', 'Thiết bị văn phòng', 'Nội thất', 'Xe', 'Khác'], 'default' => 'Máy tính']),
+            'serial' => $f('Số serial / IMEI', 'text'),
+            'employee_id' => $f('Người đang giữ', 'ref', ['ref' => 'employees', 'hint' => 'Chọn người nhận => tài sản tự chuyển "Đang dùng"']),
+            'location' => $f('Vị trí / phòng', 'text'),
+            'purchase_date' => $f('Ngày mua', 'date'),
+            'value' => $f('Giá trị mua', 'money', ['private' => true]),
+            'warranty_until' => $f('Bảo hành đến', 'date'),
+            'status' => $f('Tình trạng', 'select', ['options' => ['Trong kho', 'Đang dùng', 'Đang sửa', 'Hỏng', 'Thanh lý'], 'default' => 'Trong kho']),
+            'photo' => $f('Ảnh / hoá đơn', 'file'),
+            'note' => $f('Ghi chú', 'textarea'),
+        ],
+        'list' => ['code', 'name', 'category', 'employee_id', 'status', 'warranty_until'], 'order' => "FIELD(status,'Đang dùng','Đang sửa','Trong kho','Hỏng','Thanh lý'), name",
+        'filters' => ['status', 'category', 'employee_id'], 'search' => ['code', 'name', 'serial', 'note'],
+    ],
+
     'recruitments' => [
         'title' => 'Tuyển dụng', 'one' => 'vị trí tuyển dụng', 'icon' => 'user-plus', 'module' => 'nhan-su', 'page' => 'nhan-su', 'label' => 'position',
         'fields' => [
