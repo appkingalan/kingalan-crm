@@ -83,6 +83,13 @@ final class Today
             $r = StaffDates::probation(3, $now);
             return $r ? ['icon' => 'idcard', 'tone' => 'gold', 'n' => count($r), 'label' => num(count($r)) . ' nhân sự sắp / đã hết thử việc', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · đánh giá, chuyển chính thức', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
+        $add('hop-dong', static function () use ($now): ?array {
+            if (!Perm::can('nhan-su')) {
+                return null;
+            }
+            $r = StaffDates::contracts(14, $now);
+            return $r ? ['icon' => 'file', 'tone' => min(array_column($r, 'in')) <= 7 ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' hợp đồng lao động sắp / đã hết hạn', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · gia hạn hoặc ký mới', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
+        });
         $add('nghi-phep', static function () use ($now): ?array {
             $d = date('Y-m-d', $now);
             $r = Leave::between($d, $d, true);
