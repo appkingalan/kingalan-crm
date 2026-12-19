@@ -1,0 +1,34 @@
+<?php
+// Nhà cung cấp trùng số / trùng tên, khách trùng mã số thuế => nhắc 1 lần, lưu lần 2 thì qua.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$u = (string) Records::query('SELECT username FROM users ORDER BY id LIMIT 1')[0]['username'];
+$_SESSION = ['user' => ['username' => $u, 'name' => 'DS', 'role' => '', 'initials' => 'D']];
+$pdo = Records::pdo();
+Records::rows('suppliers', ['limit' => 1]);
+Records::rows('customers', ['limit' => 1]);
+$pdo->exec("DELETE FROM ka_suppliers WHERE name LIKE 'DSU %'");
+$pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'DSU %'");
+$_POST['e'] = 'suppliers';
+[$a, $e0] = Records::save('suppliers', ['name' => 'DSU Bông Việt', 'phone' => '0901 222 333']);
+$ok($e0 === null && $a > 0, 'first supplier saved');
+[, $e1] = Records::save('suppliers', ['name' => 'DSU Khác', 'phone' => '+84901222333']);
+$ok(is_string($e1) && str_contains($e1, 'DSU Bông Việt'), 'same phone warns: ' . $e1);
+[$b, $e2] = Records::save('suppliers', ['name' => 'DSU Khác', 'phone' => '+84901222333']);
+$ok($e2 === null && $b > 0, 'second save passes');
+[, $e3] = Records::save('suppliers', ['name' => 'dsu  bong viet']);
+$ok(is_string($e3) && str_contains($e3, 'Tên này'), 'same name warns: ' . $e3);
+[, $e4] = Records::save('suppliers', ['name' => 'DSU Bông Việt', 'phone' => '0901 222 333'], $a);
+$ok($e4 === null, 'editing itself does not warn');
+$_POST['e'] = 'customers';
+[, $e5] = Records::save('customers', ['name' => 'DSU Cty A', 'tax_code' => '0312345678']);
+$ok($e5 === null, 'customer with MST saved');
+[, $e6] = Records::save('customers', ['name' => 'DSU Cty A2', 'tax_code' => '0312 345 678']);
+$ok(is_string($e6) && str_contains($e6, 'Mã số thuế'), 'same MST warns: ' . $e6);
+[$c, $e7] = Records::save('customers', ['name' => 'DSU Cty A2', 'tax_code' => '0312 345 678']);
+$ok($e7 === null && $c > 0, 'MST second save passes');
+$pdo->exec("DELETE FROM ka_suppliers WHERE name LIKE 'DSU %'");
+$pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'DSU %'");
+unset($_POST['e']);
+exit($fails ? 1 : 0);
