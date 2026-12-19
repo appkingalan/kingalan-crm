@@ -24,6 +24,10 @@ $s = Records::sums('orders', ['q' => 'LST-'] + Records::andWhere($r, ['where' =>
 $ok(($s['total'] ?? 0) === 1000000.0, 'date range excludes older order: ' . json_encode($s));
 $ok(Records::dateRange($def, ['tu' => 'x; DROP', 'den' => '']) === [] && Records::dateRange(Records::def('products'), ['tu' => '2026-01-01']) === [], 'bad date / no date column ignored');
 $ok(Records::list('orders', ['q' => 'LST-'] + $r)['total'] === 2, 'list honours range (LST-1 + LST-3)');
+// Sắp xếp theo tiêu đề cột: chỉ cột trong danh sách
+$ok(Records::sortBy($def, ['sx' => 'total', 'chieu' => 'tang'])['order'] === 't.`total` ASC', 'sort asc');
+$ok(Records::sortBy($def, ['sx' => 'total; DROP TABLE x']) === [] && Records::sortBy($def, ['sx' => 'note']) === [], 'sort rejects columns not in list');
+$ok(Records::list('orders', ['q' => 'LST-', 'order' => Records::sortBy($def, ['sx' => 'total', 'chieu' => 'giam'])['order']])['rows'][0]['code'] === 'LST-3', 'list sorted by total desc');
 $pdo->exec("DELETE FROM ka_orders WHERE note = 'LST'");
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);

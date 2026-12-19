@@ -2,9 +2,10 @@
 /** @var array $def @var array $res @var array $range @var array $filters @var int $pg @var int $per @var ?string $flash @var bool $board */
 $board = !empty($board);
 $range ??= [];
+$sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -169,7 +170,8 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                     <thead><tr>
                         <?php if ($bulk): ?><th class="rec-cb"><input type="checkbox" data-bulk-all aria-label="Chọn cả trang"></th><?php endif; ?>
                         <?php foreach ($cols as $c): $t = Records::colType($def, $c); ?>
-                            <th class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>"><?= e(Records::colLabel($def, $c)) ?></th>
+                            <?php $on = ($sort['sx'] ?? '') === $c; $sq = $query; unset($sq['trang']); $sq['sx'] = $c; $sq['chieu'] = $on && ($sort['chieu'] ?? '') === 'giam' ? 'tang' : 'giam'; ?>
+                            <th class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>"><a class="th-sort<?= $on ? ' on' : '' ?>" href="<?= e(url('ql', $sq)) ?>" title="Bấm để sắp xếp"><?= e(Records::colLabel($def, $c)) ?><?= $on ? ($sort['chieu'] === 'tang' ? ' ↑' : ' ↓') : '' ?></a></th>
                         <?php endforeach; ?>
                     </tr></thead>
                     <tbody>
