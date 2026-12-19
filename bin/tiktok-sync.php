@@ -82,6 +82,12 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'RecurringTx: ' . $e->getMessage() . "\n");
 }
+// "Khách hay mua kèm": dựng lại cặp sản phẩm mỗi ngày
+try {
+    CrossSell::cron();
+} catch (Throwable $e) {
+    fwrite(STDERR, 'CrossSell: ' . $e->getMessage() . "\n");
+}
 // Yêu cầu hỗ trợ quá hạn xử lý: báo người xử lý một lần
 try {
     foreach (TicketSla::cron() as $m) {
