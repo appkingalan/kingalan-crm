@@ -34,6 +34,39 @@
     if (f) { f.hidden = !f.hidden; if (!f.hidden) { const i = f.querySelector('input:not([type=hidden])'); if (i) i.focus(); } }
   }));
 
+  // Ô chọn dài (khách hàng, sản phẩm, NCC... > 15 lựa chọn): thêm ô "Gõ để tìm" lọc theo tên / mã, không phân biệt dấu
+  const fold = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  $$('.rec-form select').forEach((sel) => {
+    if (sel.disabled || sel.multiple || sel.options.length <= 15) return;
+    const f = document.createElement('input');
+    f.type = 'search'; f.className = 'sel-find'; f.placeholder = 'Gõ để tìm…'; f.setAttribute('aria-label', 'Tìm trong danh sách'); f.autocomplete = 'off';
+    (sel.parentElement.classList.contains('rec-ref') ? sel.parentElement : sel).before(f);
+  });
+  document.addEventListener('input', (e) => {
+    const f = e.target.closest && e.target.closest('.sel-find');
+    if (!f) return;
+    const nx = f.nextElementSibling;
+    const sel = nx && (nx.tagName === 'SELECT' ? nx : nx.querySelector('select'));
+    if (!sel) return;
+    const words = fold(f.value).split(/\s+/).filter(Boolean);
+    let first = null;
+    Array.from(sel.options).forEach((o) => {
+      if (!o.value) { o.hidden = false; return; }
+      const t = fold(o.textContent);
+      const hit = words.every((w) => t.includes(w));
+      o.hidden = !hit;
+      if (hit && !first) first = o;
+    });
+    const cur = sel.selectedOptions[0];
+    if (words.length && first && (!cur || !cur.value || cur.hidden)) {
+      sel.value = first.value;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  document.addEventListener('keydown', (e) => { // Enter trong ô tìm: không gửi form, chuyển sang ô kế tiếp
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('sel-find')) { e.preventDefault(); const nx = e.target.nextElementSibling; const sel = nx && (nx.tagName === 'SELECT' ? nx : nx.querySelector('select')); if (sel) sel.focus(); }
+  });
+
   // Dòng sản phẩm trong đơn hàng
   $$('[data-lines]').forEach((box) => {
     const body = box.querySelector('tbody');
@@ -155,6 +188,8 @@
       const last = $$('[data-line]', body).pop();
       const tr = last.cloneNode(true);
       tr.querySelector('select').value = '';
+      const fd = tr.querySelector('.sel-find'); if (fd) fd.value = '';
+      Array.from(tr.querySelector('select').options).forEach((o) => { o.hidden = false; });
       tr.querySelector('[name="items[qty][]"]').value = '1';
       tr.querySelector('[name="items[price][]"]').value = '';
       delete tr.dataset.auto;
@@ -162,7 +197,7 @@
       const oldHint = tr.querySelector('.line-hist'); if (oldHint) oldHint.remove();
       body.appendChild(tr);
       wire(tr);
-      tr.querySelector('select').focus();
+      (tr.querySelector('.sel-find') || tr.querySelector('select')).focus();
     });
     calc();
   });

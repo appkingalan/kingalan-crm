@@ -1604,3 +1604,5 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .order-sum .ok b{color:#8be0ad}
 .order-sum em{flex-basis:100%;font-size:12px;color:var(--muted,#8ea0c0)}
 .lines input.over-stock{border-color:#ff6b5e!important;box-shadow:0 0 0 2px rgba(255,107,94,.18)}
+.rec-form .sel-find{display:block;text-align:left;width:100%;margin:0 0 6px;padding:7px 12px;font-size:13px;border-radius:10px}
+.lines .sel-find{margin-bottom:4px;padding:5px 10px;font-size:12.5px;text-align:left!important}
