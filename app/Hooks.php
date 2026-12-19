@@ -146,6 +146,20 @@ final class Hooks
                     return 'Số lượng phải khác 0.';
                 }
                 $data['qty'] = match ($data['kind'] ?? 'Nhập') { 'Xuất' => -$q, 'Nhập' => $q, default => (float) $data['qty'] };
+                // Phiếu xuất tay vượt tồn của kho => nhắc 1 lần (tồn âm làm sai giá trị kho, đề xuất nhập hàng)
+                if (!$old && ($_POST['e'] ?? '') === 'stock_moves' && $data['qty'] < 0 && (int) ($data['product_id'] ?? 0) > 0) {
+                    $wh = (int) ($data['warehouse_id'] ?? 0);
+                    $have = Records::scalar('SELECT COALESCE(SUM(qty), 0) FROM ka_stock_moves WHERE product_id = ?' . ($wh ? ' AND warehouse_id = ?' : ''), $wh ? [(int) $data['product_id'], $wh] : [(int) $data['product_id']]);
+                    if ($have + $data['qty'] < 0) {
+                        $k = 'sm|' . $data['product_id'] . '|' . $wh . '|' . $data['qty'];
+                        if (($_SESSION['ka_neg_stock_ok'] ?? '') !== $k) {
+                            $_SESSION['ka_neg_stock_ok'] = $k;
+                            $whName = $wh ? (Records::options('warehouses')[$wh] ?? 'Kho') : 'Tất cả kho';
+                            return $whName . ' chỉ còn ' . num($have) . ', xuất ' . num(-$data['qty']) . ' sẽ làm tồn âm ' . num($have + $data['qty']) . '. Kiểm tra lại số lượng / kho; nếu đúng (hàng thực tế có nhưng chưa nhập phiếu), bấm Lưu thêm lần nữa.';
+                        }
+                        unset($_SESSION['ka_neg_stock_ok']);
+                    }
+                }
                 break;
             case 'approvals':
                 if ($err = Leave::prepare($data)) {
