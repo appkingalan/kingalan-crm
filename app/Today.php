@@ -62,6 +62,13 @@ final class Today
             $n = (int) ($r['n'] ?? 0);
             return $n ? ['icon' => 'download', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' đơn mua NCC trễ hẹn giao', 'detail' => 'Trễ nhất từ ' . date('d/m', strtotime((string) $r['d'])) . ' · gọi nhà cung cấp hoặc cập nhật "Đã nhận"', 'link' => url('kho') . '#hang-dang-ve'] : null;
         });
+        $add('thu-viec', static function () use ($now): ?array {
+            if (!Perm::can('nhan-su')) {
+                return null;
+            }
+            $r = StaffDates::probation(3, $now);
+            return $r ? ['icon' => 'idcard', 'tone' => 'gold', 'n' => count($r), 'label' => num(count($r)) . ' nhân sự sắp / đã hết thử việc', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · đánh giá, chuyển chính thức', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
+        });
         $add('nghi-phep', static function () use ($now): ?array {
             $d = date('Y-m-d', $now);
             $r = Leave::between($d, $d, true);
