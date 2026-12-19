@@ -286,6 +286,11 @@ $products = null;
                             <?php $rt = Returns::product((int) $row['id']); if ($rt['back'] > 0): ?><div><small>Khách trả 90 ngày</small><b><?= cell_html((($rt['pct'] ?? 100) >= 5 ? 'bad' : 'warn') . '|' . num($rt['back']) . ($rt['pct'] !== null ? ' · ' . num($rt['pct'], 1) . '%' : '')) ?></b></div><?php endif; ?>
                             <?php if ($margin !== null): ?><div><small>Lãi gộp / <?= e($row['unit'] ?: 'đơn vị') ?> (giá lẻ)</small><b><?= e(vnd($margin)) ?> · <?= num($margin / (float) $row['price'] * 100) ?>%</b></div><?php endif; ?>
                         </div>
+                        <?php $byWh = Records::query('SELECT w.id, w.name, SUM(m.qty) q FROM ka_stock_moves m JOIN ka_warehouses w ON w.id = m.warehouse_id WHERE m.product_id = ? GROUP BY w.id, w.name HAVING q <> 0 ORDER BY q DESC', [(int) $row['id']]);
+                        if (count($byWh) > 1 || ($byWh && (float) $byWh[0]['q'] != $stock)): ?>
+                            <p class="c360-note wh-split"><b>Tồn theo kho:</b> <?php foreach ($byWh as $i => $w): ?><?= $i ? ' · ' : '' ?><?= e($w['name']) ?> <b class="<?= (float) $w['q'] < 0 ? 'bad' : '' ?>"><?= e(StockCount::n((float) $w['q'])) ?></b><?php endforeach; ?>
+                                <?php if (Perm::can('kho') && count(Records::options('warehouses')) > 1): ?> <a class="more" href="<?= e(url('chuyen-kho', ['tu' => (int) $byWh[0]['id']])) ?>">Chuyển kho</a><?php endif; ?></p>
+                        <?php endif; ?>
                         <?php if ($need > 0 && ($row['status'] ?? '') !== 'Ngừng' && ($days === null ? $stock < $min : $days < 21) && Perm::can('cong-viec')): ?>
                             <p class="c360-note"><?= cell_html($dtone . '|Nên nhập') ?> khoảng <b><?= num($need) ?></b> <?= e($row['unit'] ?: '') ?> để đủ bán ~45 ngày.
                                 <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Mua hàng', 'level' => $days !== null && $days < 7 ? 'Cao' : 'Bình thường',
