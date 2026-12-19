@@ -31,6 +31,9 @@ $ok($s['ontime'] === 1 && $s['timed'] === 3 && $s['pct'] === 33 && $s['late_open
 $ok($s['lead'] === 6.0 && $s['ret_pct'] === 1.5, 'avg lead 6 days, returns 3/200 = 1.5%');
 $ok($s['grade'] === 'Cần chú ý' && str_contains(SupplierScore::line($s), 'đúng hẹn 1/3 (33%)') && str_contains(SupplierScore::line($s), '1 đơn đang trễ'), 'grade + line: ' . SupplierScore::line($s));
 $ok(isset(SupplierScore::all()[$sid]), 'listed in all()');
+$ans = (string) AiOffline::answer('nhà cung cấp nào hay giao trễ');
+$ok(str_contains($ans, 'Đánh giá nhà cung cấp 12 tháng') && str_contains($ans, 'SST NCC [Cần chú ý]'), 'AI supplier intent: ' . mb_substr($ans, 0, 160));
+$ok(!str_contains((string) AiOffline::answer('ncc nào bán bông rẻ nhất'), 'Đánh giá nhà cung cấp'), 'price question still goes to stock intent');
 $clean();
 echo $fails ? "SUPPLIER SCORE FAIL\n" : "SUPPLIER SCORE OK\n";
 exit($fails ? 1 : 0);

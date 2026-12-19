@@ -163,6 +163,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['so_ngay' => ['type' => 'integer', 'description' => 'Số ngày gần nhất, 7-365']]],
             ],
             [
+                'name' => 'danh_gia_nha_cung_cap',
+                'description' => 'Đánh giá nhà cung cấp 12 tháng từ đơn mua NCC: số đơn, tiền mua, tỷ lệ giao đúng hẹn (đơn quá hẹn chưa nhận tính trễ), số ngày giao trung bình, tỷ lệ trả lại, đơn đang trễ, xếp loại Tốt / Khá / Cần chú ý. Dùng cho "NCC nào hay giao trễ", "nhà cung cấp nào uy tín", "đánh giá nhà cung cấp".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'ton_kho',
                 'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
@@ -228,6 +233,7 @@ final class AiTools
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
             'tra_don_hang' => self::orderLookup((string) ($in['tim'] ?? '')),
             'thanh_tich_ban_hang' => self::salesBoard(),
+            'danh_gia_nha_cung_cap' => self::suppliers(),
             'doanh_so_theo_tinh' => self::regions((int) ($in['so_ngay'] ?? 90)),
             'khach_lau_chua_lien_he' => self::staleCustomers((int) ($in['so_ngay'] ?? 60)),
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
@@ -733,6 +739,15 @@ final class AiTools
         return ['so_ngay' => $days, 'tong' => vnd($r['total']), 'chua_ghi_tinh' => vnd($r['none']), 'link' => url('kinh-doanh') . '#theo-tinh',
             'tinh' => array_map(static fn ($x) => array_filter(['tinh' => $x['name'], 'doanh_so' => vnd($x['rev']), 'so_don' => $x['orders'], 'so_khach' => $x['customers'],
                 'ty_le' => ($r['total'] > 0 ? round($x['rev'] * 100 / $r['total'], 1) : 0) . '%', 'gom_tinh_cu' => $x['old'] ? implode(', ', $x['old']) : null], static fn ($v) => $v !== null), array_slice($r['rows'], 0, 15))];
+    }
+
+    /** Đánh giá NCC 12 tháng (SupplierScore), người có quyền Kho. */
+    public static function suppliers(): array
+    {
+        self::need(Perm::can('kho'), 'Kho');
+        return ['link' => url('kho') . '#danh-gia-ncc', 'nha_cung_cap' => array_map(static fn ($x) => array_filter([
+            'ten' => $x['name'], 'xep_loai' => $x['grade'], 'tom_tat' => SupplierScore::line($x), 'dang_tre' => $x['late_open'] ?: null,
+        ], static fn ($v) => $v !== null), array_values(array_slice(SupplierScore::all(), 0, 15)))];
     }
 
     public static function salesBoard(): array
