@@ -51,6 +51,7 @@ require APP_PATH . '/WeeklySales.php';
 require APP_PATH . '/CashBook.php';
 require APP_PATH . '/Payables.php';
 require APP_PATH . '/Budget.php';
+require APP_PATH . '/Leave.php';
 require APP_PATH . '/Zalo.php';
 require APP_PATH . '/CsZalo.php';
 require APP_PATH . '/MediaTeam.php';

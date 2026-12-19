@@ -62,6 +62,11 @@ final class Today
             $n = (int) ($r['n'] ?? 0);
             return $n ? ['icon' => 'download', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' đơn mua NCC trễ hẹn giao', 'detail' => 'Trễ nhất từ ' . date('d/m', strtotime((string) $r['d'])) . ' · gọi nhà cung cấp hoặc cập nhật "Đã nhận"', 'link' => url('kho') . '#hang-dang-ve'] : null;
         });
+        $add('nghi-phep', static function () use ($now): ?array {
+            $d = date('Y-m-d', $now);
+            $r = Leave::between($d, $d, true);
+            return $r ? ['icon' => 'users', 'tone' => 'gold', 'n' => count($r), 'label' => num(count($r)) . ' người nghỉ phép hôm nay', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 4)) . (count($r) > 4 ? '…' : '') . ' · chia lại việc gấp nếu cần', 'link' => url('nhan-su') . '#nghi-phep'] : null;
+        });
         $add('ngan-sach', static function () use ($now): ?array {
             if (!Perm::can('tai-chinh')) {
                 return null;
