@@ -34,6 +34,16 @@ final class Extend
         return ['to' => "$m[3]-$m[2]-$m[1] $m[4]:00", 'why' => (string) ($m[5] ?? ''), 'by' => (string) $l['username'], 'at' => (string) $l['created_at']];
     }
 
+    /** Đề xuất dời hạn đang chờ người này trả lời (việc do họ giao). @return list<array{id:int,title:string,to:string}> */
+    public static function waiting(string $u): array
+    {
+        $rows = Records::query("SELECT t.id, t.title, a.summary FROM ka_activity a
+            JOIN (SELECT record_id, MAX(id) mid FROM ka_activity WHERE action = 'doi-han' AND entity = 'tasks' GROUP BY record_id) m ON a.id = m.mid
+            JOIN ka_tasks t ON t.id = a.record_id
+            WHERE a.summary LIKE 'Xin dời hạn%' AND t.created_by = ? AND t.assignee <> ? AND t.status NOT IN ('Hoàn thành', 'Tạm dừng') ORDER BY a.id", [$u, $u]);
+        return array_map(static fn ($r) => ['id' => (int) $r['id'], 'title' => (string) $r['title'], 'to' => (string) $r['summary']], $rows);
+    }
+
     /** Gửi đề xuất. Trả lỗi hoặc null. */
     public static function ask(array $t, string $to, string $why): ?string
     {
