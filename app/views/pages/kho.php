@@ -66,6 +66,23 @@
                     </ul>
                 </section>
             <?php endif; ?>
+            <?php try { $exp = Expiry::lots(90); } catch (Throwable) { $exp = []; } if ($exp): $ex30 = count(array_filter($exp, static fn ($l) => $l['days'] <= 30)); ?>
+                <section class="panel" id="sap-het-han">
+                    <?= ph('clock', 'Hàng sắp hết hạn sử dụng', '<span class="pill ' . ($ex30 ? 'red' : 'gold') . '">' . count($exp) . ' lô' . ($ex30 ? ' · ' . $ex30 . ' lô ≤ 30 ngày' : '') . '</span>', 'Lô còn tồn (tính xuất trước nhập trước) có hạn trong 90 ngày. Ghi "Hạn sử dụng" và "Số lô" khi lập phiếu nhập để CRM theo dõi.') ?>
+                    <div class="tbl-wrap"><table class="tbl rec-tbl">
+                        <thead><tr><th>SKU</th><th>Sản phẩm · lô</th><th style="text-align:right">Còn</th><th>Hạn dùng</th><th>Nên làm</th><th></th></tr></thead>
+                        <tbody><?php foreach ($exp as $l): [$tone, $tag, $todo] = Expiry::advice($l['days']); ?>
+                            <tr><td style="white-space:nowrap"><a href="<?= e(url('ql', ['e' => 'products', 'id' => $l['product_id']])) ?>"><b><?= e($l['sku']) ?></b></a></td>
+                                <td><?= e($l['name']) ?><?= $l['lot'] !== '' ? '<br><small class="muted">Lô ' . e($l['lot']) . '</small>' : '' ?></td>
+                                <td style="text-align:right"><?= num($l['qty']) ?><?= $l['value'] !== null ? '<br><small class="muted">' . e(money_short($l['value'])) . '</small>' : '' ?></td>
+                                <td style="white-space:nowrap"><?= e(date('d/m/Y', strtotime($l['expiry']))) ?><br><span class="pill <?= $tone ?>"><?= e($tag) ?></span></td>
+                                <td><small><?= e($todo) ?></small></td>
+                                <td><?php if ($l['days'] < 0): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'stock_moves', 'new' => 1, 'kind' => 'Điều chỉnh', 'product_id' => $l['product_id'], 'qty' => -$l['qty'], 'lot' => $l['lot'], 'note' => 'Huỷ hàng hết hạn ' . date('d/m/Y', strtotime($l['expiry'])) . ($l['lot'] !== '' ? ', lô ' . $l['lot'] : ''), 'back' => url('kho') . '#sap-het-han'])) ?>">Ghi huỷ</a>
+                                <?php else: ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Đẩy bán ' . $l['sku'] . ' (' . num($l['qty']) . ' sp hết hạn ' . date('d/m/Y', strtotime($l['expiry'])) . ')', 'priority' => $l['days'] <= 30 ? 'Cao' : 'Bình thường', 'deadline' => date('Y-m-d\T17:00', strtotime('+' . max(1, min(7, intdiv(max(0, $l['days']), 4))) . ' day')), 'description' => 'Lô ' . ($l['lot'] ?: 'không ghi số') . ' của ' . $l['name'] . ' còn ' . num($l['qty']) . ' sp, hạn dùng ' . date('d/m/Y', strtotime($l['expiry'])) . '. Đưa vào giỏ live, làm combo / quà tặng, chạy mã giảm giá để bán hết trước hạn.', 'back' => url('kho') . '#sap-het-han'])) ?>">Giao đẩy bán</a><?php endif; ?></td></tr>
+                        <?php endforeach; ?></tbody>
+                    </table></div>
+                </section>
+            <?php endif; ?>
             <?php $slow = Live::slowStock(); if ($slow): $sv = array_sum(array_map(static fn ($r) => (float) ($r['value'] ?? 0), $slow)); ?>
                 <section class="panel" id="cham-ban">
                     <?= ph('clock', 'Hàng tồn chậm bán', '<span class="pill gold">' . count($slow) . ' SKU · vốn ≈ ' . e(money_short($sv)) . '</span>', 'Còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop') ?>

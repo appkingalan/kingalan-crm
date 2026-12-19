@@ -57,6 +57,11 @@ final class Today
             $r = Live::reorder();
             return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' SKU sắp hết hàng', 'detail' => 'Tồn ≤ mức tối thiểu, có sẵn đề xuất nhập', 'link' => url('kho')] : null;
         });
+        $add('het-han', static function () use ($now): ?array {
+            $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
+            $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));
+            return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' lô hàng hết hạn / còn ≤ 30 ngày', 'detail' => ($x ? num($x) . ' lô đã hết hạn · ' : '') . implode(', ', array_slice(array_unique(array_column($r, 'sku')), 0, 3)), 'link' => url('kho') . '#sap-het-han'] : null;
+        });
         $add('mua-tre', static function () use ($now): ?array {
             $r = Records::query("SELECT COUNT(*) n, MIN(expected_date) d FROM ka_purchase_orders WHERE status = 'Đã đặt' AND expected_date < ?", [date('Y-m-d', $now)])[0] ?? null;
             $n = (int) ($r['n'] ?? 0);
