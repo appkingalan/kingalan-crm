@@ -223,9 +223,7 @@ final class Today
             if (!Perm::isManager() || !Perm::can('kinh-doanh')) {
                 return null;
             }
-            $n = (int) Records::scalar("SELECT COUNT(*) FROM (SELECT p FROM (SELECT IF(d LIKE '84%' AND CHAR_LENGTH(d) >= 11, CONCAT('0', SUBSTRING(d, 3)), d) p
-                FROM (SELECT REGEXP_REPLACE(phone, '[^0-9]', '') d FROM ka_customers WHERE phone IS NOT NULL AND phone <> '') a) b
-                WHERE CHAR_LENGTH(p) >= 9 GROUP BY p HAVING COUNT(*) > 1) c");
+            $n = Dedupe::phoneGroupCount();
             return $n ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' nhóm khách hàng trùng số điện thoại',
                 'detail' => 'Đơn hàng, công nợ, lịch sử chăm sóc đang bị chia ra nhiều hồ sơ · gộp lại để số liệu khách đúng', 'link' => url('khach-trung')] : null;
         });

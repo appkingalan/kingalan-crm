@@ -23,7 +23,7 @@ foreach (Records::defs() as $k => $d) {
     <?php if (Perm::isManager()):
         $dups = [];
         try {
-            if (Perm::can('kinh-doanh')) { $dups[] = ['Khách hàng trùng (số điện thoại / tên)', count(Dedupe::groups(200)), 'khach-trung', 'users']; }
+            if (Perm::can('kinh-doanh')) { $dups[] = ['Khách hàng trùng số điện thoại', Dedupe::phoneGroupCount(), 'khach-trung', 'users']; }
             if (Perm::can('kho')) { $dups[] = ['Sản phẩm trùng Mã SKU / SKU sàn', count(ProductDedupe::groups(200)), 'sp-trung', 'package']; $dups[] = ['Nhà cung cấp trùng (số điện thoại / tên)', count(SupplierDedupe::groups(200)), 'ncc-trung', 'store']; }
         } catch (Throwable) {}
         $dups = array_values(array_filter($dups, static fn ($x) => $x[1] > 0));

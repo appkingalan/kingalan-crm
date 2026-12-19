@@ -11,13 +11,20 @@ final class Dedupe
     /** Bảng có cột customer_id trỏ về khách hàng. */
     public const REFS = ['ka_orders', 'ka_deals', 'ka_transactions', 'ka_cskh_cases'];
 
+    /** Số nhóm khách trùng số điện thoại (1 câu SQL, dùng cho Việc hôm nay / trang Dữ liệu, không nạp cả bảng khách). */
+    public static function phoneGroupCount(): int
+    {
+        return (int) Records::scalar("SELECT COUNT(*) FROM (SELECT p FROM (SELECT IF(d LIKE '84%' AND CHAR_LENGTH(d) >= 11, CONCAT('0', SUBSTRING(d, 3)), d) p
+            FROM (SELECT REGEXP_REPLACE(phone, '[^0-9]', '') d FROM ka_customers WHERE phone IS NOT NULL AND phone <> '') a) b
+            WHERE CHAR_LENGTH(p) >= 9 GROUP BY p HAVING COUNT(*) > 1) c");
+    }
+
     /** @return list<array{why:string,rows:list<array>}> */
     public static function groups(int $limit = 50): array
     {
-        $all = Records::query("SELECT c.id, c.name, c.phone, c.email, c.province, c.owner, c.status, c.created_at,
-            (SELECT COUNT(*) FROM ka_orders o WHERE o.customer_id = c.id) orders,
-            (SELECT COALESCE(SUM(o.total),0) FROM ka_orders o WHERE o.customer_id = c.id AND o.status <> 'Đã huỷ') revenue
-            FROM ka_customers c ORDER BY c.id");
+        $all = Records::query("SELECT c.id, c.name, c.phone, c.email, c.province, c.owner, c.status, c.created_at, COALESCE(o.n, 0) orders, COALESCE(o.rev, 0) revenue
+            FROM ka_customers c LEFT JOIN (SELECT customer_id, COUNT(*) n, SUM(CASE WHEN status <> 'Đã huỷ' THEN total ELSE 0 END) rev FROM ka_orders GROUP BY customer_id) o ON o.customer_id = c.id
+            ORDER BY c.id");
         $byPhone = $byName = [];
         foreach ($all as $c) {
             $p = CustomerView::phone($c['phone'] ?? '');
