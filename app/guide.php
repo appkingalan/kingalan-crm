@@ -135,7 +135,7 @@ return [
             'Cài giờ làm (quản lý): khung "Giờ làm việc" chọn giờ bắt đầu, kết thúc, số phút cho phép trễ và có làm thứ 7 không. Chủ nhật luôn nghỉ.',
             'Xuất bảng công: bấm "Xuất bảng công" để tải file CSV (mở bằng Excel) của tháng đang xem, có tổng hợp và ký hiệu từng ngày để tính lương.',
         ],
-        'auto' => ['Quản lý thấy "N người chưa vào ca hôm nay" trong Việc cần xử lý hôm nay (sau giờ bắt đầu + phút cho phép trễ, không tính người nghỉ phép). Mục này chỉ bật khi công ty đã bắt đầu dùng chấm công.', 'Ngày trước lần chấm công đầu tiên của công ty không bị tính vắng.'],
+        'auto' => ['Quản lý thấy "N người chưa vào ca hôm nay" trong Việc cần xử lý hôm nay (sau giờ bắt đầu + phút cho phép trễ, không tính người nghỉ phép). Mục này chỉ bật khi công ty đã bắt đầu dùng chấm công.', 'Ngày trước lần chấm công đầu tiên của công ty không bị tính vắng.', 'Hồ sơ cá nhân hiện khung "Chấm công tháng" (hôm nay, ngày công, đi trễ, vắng, nghỉ phép, giờ làm). Quản lý hỏi KA AI "hôm nay ai đi trễ", "ai chưa chấm công" để có danh sách ngay.'],
         'note' => ['Mặc định giờ làm 08:00 – 17:30, cho trễ 10 phút, làm thứ 2 – thứ 7. Người cần chấm công là nhân sự đã gắn tài khoản đăng nhập và chưa nghỉ việc.'],
         'links' => [['Chấm công', 'cham-cong', []]],
     ],

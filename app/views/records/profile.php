@@ -92,6 +92,17 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
         </div>
     </section>
     <?php endif; endif; ?>
+    <?php if ($full): try { $attM = Attendance::since() !== null ? (Attendance::month(date('Y-m'), $un)[0] ?? null) : null; $attT = Attendance::row($un, date('Y-m-d')); } catch (Throwable) { $attM = $attT = null; } if ($attM): ?>
+    <section class="panel">
+        <?= ph('clock', 'Chấm công tháng ' . date('m/Y'), '<a class="more" href="' . e(url('cham-cong', ['nguoi' => $un, 'thang' => date('Y-m')])) . '#chi-tiet">Xem lịch công</a>') ?>
+        <div class="c360-kpi">
+            <div><small>Hôm nay</small><b><?= $attT && $attT['in_at'] ? e(date('H:i', strtotime((string) $attT['in_at']))) . ($attT['out_at'] ? '–' . e(date('H:i', strtotime((string) $attT['out_at']))) : '') : '<span class="muted">chưa vào ca</span>' ?></b></div>
+            <div><small>Ngày công · giờ làm</small><b><?= num($attM['present']) ?>/<?= num($attM['work']) ?> · <?= num($attM['hours'], 1) ?> giờ</b></div>
+            <div><small>Đi trễ</small><b class="<?= $attM['late'] ? 'bad' : '' ?>"><?= num($attM['late']) ?> lần<?= $attM['late_min'] ? ' · ' . num($attM['late_min']) . "'" : '' ?></b></div>
+            <div><small>Vắng · nghỉ phép</small><b><?= num($attM['absent']) ?> · <?= num($attM['leave']) ?></b></div>
+        </div>
+    </section>
+    <?php endif; endif; ?>
     <?php if ($full): ?>
     <div class="row c3">
         <section class="panel">

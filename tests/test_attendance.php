@@ -34,6 +34,9 @@ $ok($m[0]['late'] === 0 && $m[0]['days'][$day] === 'X', 'after fix: full day X')
 $row = Attendance::row('att_a', $day);
 $ok($row['note'] === 'Quên bấm' && $row['edited_by'] !== '', 'fix keeps reason + editor');
 $ok(file_exists(__DIR__ . '/../app/views/pages/cham-cong.php') && Perm::PAGES['cham-cong'] === 'cong-viec', 'page + permission');
+$ai = (string) AiOffline::answer('Hôm nay ai đi trễ?');
+$ok(str_contains($ai, 'Chấm công hôm nay') || str_contains($ai, 'chưa bắt đầu chấm công'), 'KA AI offline answers attendance');
+$ok(isset(AiTools::attendance()['hom_nay']), 'AI tool cham_cong');
 $pdo->exec("DELETE FROM ka_attendance WHERE username LIKE 'att_%'");
 Settings::set('att_conf', $oldConf);
 echo $fails ? "ATTENDANCE FAIL\n" : "ATTENDANCE OK\n";

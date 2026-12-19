@@ -133,6 +133,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'cham_cong',
+                'description' => 'Chấm công (chỉ quản lý): hôm nay ai chưa vào ca, ai đi trễ bao nhiêu phút, ai nghỉ phép, ai đã vào / ra ca; và tổng hợp tháng này mỗi người (ngày công, số lần trễ, phút trễ, về sớm, quên ra ca, vắng không phép, giờ làm). Dùng cho câu hỏi "hôm nay ai đi trễ", "ai chưa chấm công", "ai hay đi muộn tháng này".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'gui_thong_bao',
                 'description' => 'HÀNH ĐỘNG: gửi thông báo nội bộ (chuông thông báo trong CRM) cho một đồng nghiệp.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -178,6 +183,7 @@ final class AiTools
             'hop_thu_khach_hang' => self::inbox(),
             'tinh_hinh_van_hanh' => self::ops(),
             'cong_no' => self::debts(),
+            'cham_cong' => self::attendance(),
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),
@@ -542,6 +548,24 @@ final class AiTools
         }
         $out['link'] = url('tong-quan');
         return $out;
+    }
+
+    /** Chấm công hôm nay + tổng hợp tháng (quản lý). */
+    public static function attendance(): array
+    {
+        self::need(Attendance::canManage(), 'chấm công (chỉ quản lý)');
+        $st = ['ok' => 'đúng giờ', 'late' => 'đi trễ', 'absent' => 'chưa vào ca', 'wait' => 'chưa tới giờ', 'leave' => 'nghỉ phép'];
+        $hm = static fn ($v) => $v ? date('H:i', strtotime((string) $v)) : null;
+        $c = Attendance::conf();
+        $month = Attendance::month(date('Y-m'));
+        usort($month, static fn ($a, $b) => [$b['late'], $b['absent']] <=> [$a['late'], $a['absent']]);
+        return [
+            'gio_lam' => $c['start'] . ' - ' . $c['end'] . ', cho trễ ' . $c['grace'] . ' phút' . ($c['sat'] ? ', làm thứ 7' : ', nghỉ thứ 7'),
+            'da_dung_cham_cong' => Attendance::since() !== null,
+            'hom_nay' => array_map(static fn ($r) => ['nhan_vien' => $r['name'], 'trang_thai' => $st[$r['status']], 'tre_phut' => $r['late'], 'vao_ca' => $hm($r['row']['in_at'] ?? null), 'ra_ca' => $hm($r['row']['out_at'] ?? null)], Attendance::today()),
+            'thang_nay' => array_map(static fn ($r) => ['nhan_vien' => $r['name'], 'ngay_cong' => $r['present'] . '/' . $r['work'], 'lan_tre' => $r['late'], 'phut_tre' => $r['late_min'], 've_som' => $r['early'],
+                'quen_ra_ca' => $r['no_out'], 'vang_khong_phep' => $r['absent'], 'nghi_phep' => $r['leave'], 'gio_lam' => $r['hours']], $month),
+        ];
     }
 
     /** Phải thu khách (tuổi nợ, quá hạn) + phải trả NCC + dòng tiền 14 ngày. */
