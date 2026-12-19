@@ -560,7 +560,7 @@ switch ($page) {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = Records::andWhere($extra, ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0']);
         }
-        $extra = Records::andWhere(Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)); // khách lâu chưa liên hệ / việc quá hạn / đơn còn nợ
+        $extra = Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)), Regions::where($def, $_GET)); // tỉnh / khách lâu chưa liên hệ / việc quá hạn / đơn còn nợ
         $uc = $def['unpaid']['col'] ?? null; // lọc "Còn nợ" theo cột tính => hiện cột đó (VD Công nợ khách)
         if ($uc && ($_GET['con_no'] ?? '') === '1' && !in_array($uc, $def['list'], true)) {
             $at = array_search('status', $def['list'], true);
@@ -1099,7 +1099,7 @@ switch ($page) {
         if (($_GET['mine'] ?? '') === '1') {
             $filters[$def['own'][0] ?? 'created_by'] = $user['username'];
         }
-        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)));
+        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)), Regions::where($def, $_GET)));
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
         $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
         header('Content-Type: text/csv; charset=utf-8');
