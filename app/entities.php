@@ -141,7 +141,7 @@ return [
             'email' => $f('Email', 'email'),
             'birthday' => $f('Ngày sinh', 'date', ['hint' => 'Để CRM nhắc người phụ trách chúc mừng / tặng ưu đãi sinh nhật']),
             'source' => $f('Nguồn khách', 'select', ['options' => Sources::OPTIONS, 'hint' => 'Khách biết đến mình từ đâu: để biết kênh nào mang khách mua thật (Kinh doanh › Khách mới theo nguồn)']),
-            'province' => $f('Tỉnh / Thành', 'text', ['suggest' => Regions::PROVINCES, 'hint' => 'Gõ vài chữ để chọn tỉnh; viết tắt như "hcm", "hn" tự đổi tên chuẩn khi lưu']),
+            'province' => $f('Tỉnh / Thành', 'text', ['suggest' => Regions::PROVINCES, 'bulk' => true, 'hint' => 'Gõ vài chữ để chọn tỉnh; viết tắt như "hcm", "hn" tự đổi tên chuẩn khi lưu']),
             'address' => $f('Địa chỉ', 'text'),
             'brand' => $f('Thương hiệu chính', 'select', ['options' => $brands]),
             'credit_limit' => $f('Hạn mức công nợ', 'money', ['hint' => 'Tổng nợ tối đa cho phép. Bỏ trống = không giới hạn. Đơn làm nợ vượt mức sẽ được nhắc trước khi lưu']),
@@ -297,7 +297,7 @@ return [
         'title' => 'Nhà cung cấp', 'one' => 'nhà cung cấp', 'icon' => 'store', 'module' => 'kho', 'page' => 'kho', 'label' => 'name',
         'fields' => [
             'name' => $f('Tên nhà cung cấp', 'text', ['required' => true]),
-            'supplies' => $f('Cung cấp mặt hàng', 'text', ['suggest' => 'db']),
+            'supplies' => $f('Cung cấp mặt hàng', 'text', ['suggest' => 'db', 'bulk' => true]),
             'contact' => $f('Người liên hệ', 'text'),
             'phone' => $f('Điện thoại', 'phone'),
             'email' => $f('Email', 'email'),
@@ -358,7 +358,7 @@ return [
         'fields' => [
             'code' => $f('Mã nhân viên', 'text', ['unique' => true, 'hint' => 'VD: KA015']),
             'name' => $f('Họ tên', 'text', ['required' => true]),
-            'position' => $f('Chức vụ', 'text', ['suggest' => 'db']),
+            'position' => $f('Chức vụ', 'text', ['suggest' => 'db', 'bulk' => true]),
             'gender' => $f('Giới tính', 'select', ['options' => ['Nam', 'Nữ'], 'hint' => 'Dùng cho hình chibi trong văn phòng 3D']),
             'department_id' => $f('Phòng ban', 'ref', ['ref' => 'departments']),
             'manager_id' => $f('Quản lý trực tiếp', 'ref', ['ref' => 'employees']),
