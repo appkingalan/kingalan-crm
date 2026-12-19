@@ -97,6 +97,31 @@
                     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Gợi ý giải phóng vốn: đưa vào giỏ live, làm combo với SKU bán chạy, tặng kèm đơn lớn hoặc chạy mã giảm giá. Bán trên Shopee / đơn tay chưa tạo phiếu xuất thì nhớ lập phiếu xuất để số tồn đúng.</p>
                 </section>
             <?php endif; ?>
+            <?php $rp = Returns::byProduct(); $rs = Returns::bySupplier(); if ($rp || $rs): ?>
+                <section class="panel" id="tra-hang">
+                    <?= ph('refresh', 'Hàng trả lại 90 ngày', '<span class="pill gold">' . e(money_short(array_sum(array_column($rp, 'value')) + array_sum(array_column($rs, 'value')))) . '</span>', 'Khách trả (so với đã giao theo đơn) và trả nhà cung cấp (so với đã nhận) · tỷ lệ cao nên kiểm tra chất lượng') ?>
+                    <?php if ($rp): ?>
+                        <h4 class="c360-h">Khách trả theo sản phẩm</h4>
+                        <div class="tbl-wrap"><table class="tbl rec-tbl">
+                            <thead><tr><th>SKU</th><th>Sản phẩm</th><th class="num">Đã giao</th><th class="num">Khách trả</th><th class="num">Tỷ lệ</th><th class="num">Giá trị</th></tr></thead>
+                            <tbody><?php foreach (array_slice($rp, 0, 10) as $r): ?>
+                                <tr data-href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><td><a href="<?= e(url('ql', ['e' => 'products', 'id' => $r['id']])) ?>"><b><?= e($r['sku']) ?></b></a></td><td><?= e($r['name']) ?></td>
+                                    <td class="num"><?= num($r['sold']) ?></td><td class="num"><?= num($r['back']) ?></td><td class="num"><?= cell_html(($r['pct'] >= 5 ? 'bad' : 'warn') . '|' . num($r['pct'], 1) . '%') ?></td><td class="num"><?= e(vnd($r['value'])) ?></td></tr>
+                            <?php endforeach; ?></tbody>
+                        </table></div>
+                    <?php endif; ?>
+                    <?php if ($rs): ?>
+                        <h4 class="c360-h">Trả nhà cung cấp</h4>
+                        <div class="tbl-wrap"><table class="tbl rec-tbl">
+                            <thead><tr><th>Nhà cung cấp</th><th class="num">Đã nhận</th><th class="num">Trả lại</th><th class="num">Tỷ lệ</th><th class="num">Giá trị</th></tr></thead>
+                            <tbody><?php foreach (array_slice($rs, 0, 10) as $r): ?>
+                                <tr data-href="<?= e(url('ql', ['e' => 'suppliers', 'id' => $r['id']])) ?>"><td><a href="<?= e(url('ql', ['e' => 'suppliers', 'id' => $r['id']])) ?>"><?= e($r['name']) ?></a></td>
+                                    <td class="num"><?= num($r['sold']) ?></td><td class="num"><?= num($r['back']) ?></td><td class="num"><?= cell_html(($r['pct'] >= 5 ? 'bad' : 'warn') . '|' . num($r['pct'], 1) . '%') ?></td><td class="num"><?= e(vnd($r['value'])) ?></td></tr>
+                            <?php endforeach; ?></tbody>
+                        </table></div>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'shield') ?>
             <?php if (isset($info['moves'])): ?><?= table_panel($info['moves'], 'download') ?><?php endif; ?>
             <?= list_panel($info['side'], 'store', 'store') ?>

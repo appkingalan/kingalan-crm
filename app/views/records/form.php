@@ -250,6 +250,7 @@ $products = null;
                         <div class="c360-kpi">
                             <div><small>Bán 30 ngày</small><b><?= num($sold) ?></b></div>
                             <div><small>Tồn đủ bán</small><b><?= $days === null ? ($stock > 0 ? 'Chưa bán' : '—') : cell_html($dtone . '|' . ($days > 365 ? '> 1 năm' : $days . ' ngày')) ?></b></div>
+                            <?php $rt = Returns::product((int) $row['id']); if ($rt['back'] > 0): ?><div><small>Khách trả 90 ngày</small><b><?= cell_html((($rt['pct'] ?? 100) >= 5 ? 'bad' : 'warn') . '|' . num($rt['back']) . ($rt['pct'] !== null ? ' · ' . num($rt['pct'], 1) . '%' : '')) ?></b></div><?php endif; ?>
                             <?php if ($margin !== null): ?><div><small>Lãi gộp / <?= e($row['unit'] ?: 'đơn vị') ?> (giá lẻ)</small><b><?= e(vnd($margin)) ?> · <?= num($margin / (float) $row['price'] * 100) ?>%</b></div><?php endif; ?>
                         </div>
                         <?php if ($need > 0 && ($row['status'] ?? '') !== 'Ngừng' && ($days === null ? $stock < $min : $days < 21) && Perm::can('cong-viec')): ?>
