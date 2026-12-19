@@ -20,6 +20,23 @@ foreach (Records::defs() as $k => $d) {
             </div>
         </section>
     <?php endif; endif; ?>
+    <?php if (Perm::isManager()):
+        $dups = [];
+        try {
+            if (Perm::can('kinh-doanh')) { $dups[] = ['Khách hàng trùng (số điện thoại / tên)', count(Dedupe::groups(200)), 'khach-trung', 'users']; }
+            if (Perm::can('kho')) { $dups[] = ['Sản phẩm trùng Mã SKU / SKU sàn', count(ProductDedupe::groups(200)), 'sp-trung', 'package']; $dups[] = ['Nhà cung cấp trùng (số điện thoại / tên)', count(SupplierDedupe::groups(200)), 'ncc-trung', 'store']; }
+        } catch (Throwable) {}
+        $dups = array_values(array_filter($dups, static fn ($x) => $x[1] > 0));
+        if ($dups): ?>
+        <section class="panel" id="ho-so-trung">
+            <?= ph('layers', 'Hồ sơ trùng cần gộp', '<span class="pill gold">' . count($dups) . ' loại</span>', 'Cùng một khách / sản phẩm / nhà cung cấp nhưng nhập thành nhiều hồ sơ: doanh số, tồn kho, công nợ bị chia nhỏ. Bấm để mở trang gộp.') ?>
+            <div class="rg-list">
+                <?php foreach ($dups as [$lb, $n, $pg, $ic]): ?>
+                    <a class="rg-row" href="<?= e(url($pg)) ?>"><span class="rg-n"><?= icon($ic, 'ico xs') ?> <?= e($lb) ?></span><span class="rg-bar"><i style="width:<?= min(100, 8 * $n) ?>%"></i></span><b><?= num($n) ?></b><small class="muted">nhóm</small></a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; endif; ?>
     <?php foreach ($groups as $mod => $items): ?>
         <section class="panel">
             <?= ph('folder', Perm::MODULES[$mod] ?? $mod) ?>
