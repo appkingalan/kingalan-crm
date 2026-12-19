@@ -100,6 +100,24 @@
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+            <?php $asSt = Records::query("SELECT status, COUNT(*) n, COALESCE(SUM(value),0) v FROM ka_assets WHERE status <> 'Thanh lý' GROUP BY status"); if ($asSt): $asBy = array_column($asSt, null, 'status');
+                $asWar = Records::query("SELECT id, name, code, warranty_until FROM ka_assets WHERE status <> 'Thanh lý' AND warranty_until BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY ORDER BY warranty_until LIMIT 8");
+                $asFix = Records::query("SELECT a.id, a.name, a.code, a.status, e.name holder FROM ka_assets a LEFT JOIN ka_employees e ON e.id = a.employee_id WHERE a.status IN ('Đang sửa', 'Hỏng') ORDER BY a.status, a.name LIMIT 8");
+                $asLeft = Records::query("SELECT a.id, a.name, e.name holder FROM ka_assets a JOIN ka_employees e ON e.id = a.employee_id WHERE e.status = 'Nghỉ việc' AND a.status IN ('Đang dùng', 'Đang sửa') LIMIT 8"); ?>
+                <section class="panel" id="tai-san">
+                    <?= ph('package', 'Tài sản công ty', '<a class="more" href="' . e(url('ql', ['e' => 'assets'])) . '">Tất cả</a>', num(array_sum(array_column($asSt, 'n'))) . ' tài sản đang quản lý' . (Perm::isManager() ? ' · giá trị mua ' . money_short(array_sum(array_map(static fn ($r) => (float) $r['v'], $asSt))) : '')) ?>
+                    <div class="c360-kpi">
+                        <?php foreach (['Đang dùng', 'Trong kho', 'Đang sửa', 'Hỏng'] as $asK): ?><div><small><?= e($asK) ?></small><b><a href="<?= e(url('ql', ['e' => 'assets', 'status' => $asK])) ?>"><?= num((int) ($asBy[$asK]['n'] ?? 0)) ?></a></b></div><?php endforeach; ?>
+                    </div>
+                    <?php if ($asLeft || $asFix || $asWar): ?>
+                        <ul class="list">
+                            <?php foreach ($asLeft as $a): ?><li><?= icon('package') ?><a class="t" href="<?= e(url('ql', ['e' => 'assets', 'id' => $a['id']])) ?>"><?= e($a['name']) ?><br><small class="bad"><?= e($a['holder']) ?> đã nghỉ việc nhưng còn giữ</small></a><span class="pill red">Thu hồi</span></li><?php endforeach; ?>
+                            <?php foreach ($asFix as $a): ?><li><?= icon('package') ?><a class="t" href="<?= e(url('ql', ['e' => 'assets', 'id' => $a['id']])) ?>"><?= e($a['name']) ?><br><small class="muted"><?= e(trim($a['code'] . ($a['holder'] ? ' · ' . $a['holder'] : ''), ' ·')) ?></small></a><span class="pill gold"><?= e($a['status']) ?></span></li><?php endforeach; ?>
+                            <?php foreach ($asWar as $a): ?><li><?= icon('clock') ?><a class="t" href="<?= e(url('ql', ['e' => 'assets', 'id' => $a['id']])) ?>"><?= e($a['name']) ?><br><small class="muted">Hết bảo hành <?= e(date('d/m/Y', strtotime($a['warranty_until']))) ?>: kiểm tra, mang đi bảo hành nếu có lỗi</small></a><span class="pill gold">Bảo hành</span></li><?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'target') ?>
             <div class="row c2">
                 <?= list_panel($info['side'], 'gift', 'gift') ?>

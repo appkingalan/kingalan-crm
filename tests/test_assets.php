@@ -19,8 +19,10 @@ $ok(!$e && $a['status'] === 'Đang dùng' && str_starts_with((string) $a['code']
 Records::save('employees', ['name' => 'AST Nhân viên', 'status' => 'Nghỉ việc'], $eid);
 $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE '%AST Nhân viên nghỉ việc, còn giữ 1 tài sản%'");
 $ok($n >= 1, 'offboarding reminder sent to managers');
+$ok(in_array('tai-san', array_column(Today::items(), 'key'), true), 'Today flags unreturned asset');
 Records::save('assets', ['name' => 'AST Laptop', 'category' => 'Máy tính', 'employee_id' => (string) $eid, 'status' => 'Trong kho'], $aid);
 $ok(Records::find('assets', $aid)['employee_id'] === null, 'back to stock => no holder');
+$ok(!in_array('tai-san', array_column(Today::items(), 'key'), true) || (int) Records::scalar("SELECT COUNT(*) FROM ka_assets a JOIN ka_employees e ON e.id = a.employee_id WHERE e.status = 'Nghỉ việc' AND a.status IN ('Đang dùng', 'Đang sửa')") > 0, 'Today clears after return');
 $clean();
 echo $fails ? "ASSETS FAIL\n" : "ASSETS OK\n";
 exit($fails ? 1 : 0);

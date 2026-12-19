@@ -90,6 +90,13 @@ final class Today
             $r = StaffDates::contracts(14, $now);
             return $r ? ['icon' => 'file', 'tone' => min(array_column($r, 'in')) <= 7 ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' hợp đồng lao động sắp / đã hết hạn', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · gia hạn hoặc ký mới', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
+        $add('tai-san', static function (): ?array {
+            if (!Perm::can('nhan-su')) {
+                return null;
+            }
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_assets a JOIN ka_employees e ON e.id = a.employee_id WHERE e.status = 'Nghỉ việc' AND a.status IN ('Đang dùng', 'Đang sửa')");
+            return $n ? ['icon' => 'package', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' tài sản chưa thu hồi từ người đã nghỉ việc', 'detail' => 'Thu hồi rồi chuyển tài sản về "Trong kho"', 'link' => url('nhan-su') . '#tai-san'] : null;
+        });
         $add('nghi-phep', static function () use ($now): ?array {
             $d = date('Y-m-d', $now);
             $r = Leave::between($d, $d, true);
