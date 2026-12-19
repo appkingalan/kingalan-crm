@@ -372,7 +372,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 18. Tạo đơn giống đơn cũ: trong khung "In đơn" bấm "Tạo đơn giống đơn này" để mở đơn mới cùng khách, cùng kênh, cùng sản phẩm và số lượng; giá lấy theo bảng giá hiện tại (giá sỉ nếu có), sản phẩm đã ngừng bán tự bỏ. Kiểm tra rồi bấm Lưu.
 19. Nhập từ Excel (quản lý): ở danh sách khách hàng, sản phẩm, nhà cung cấp, nhân sự, công việc… bấm "Nhập từ Excel", dán bảng từ Excel / Google Sheets (gồm dòng tiêu đề) hoặc tải tệp CSV. CRM tự khớp cột theo tên trường (bấm "Tải tệp mẫu" để có sẵn tiêu đề), đổi tên phòng ban / khách / người phụ trách thành dữ liệu trong CRM, ngày dd/mm/yyyy, thêm lại số 0 đầu số điện thoại. Bấm "Xem trước" để thấy dòng hợp lệ và dòng lỗi (trùng số điện thoại, thiếu trường bắt buộc…) rồi mới "Lưu". Tối đa 1.000 dòng mỗi lần; đơn hàng vẫn tạo từng đơn.
 20. Thu tiền đơn: mở 1 đơn hàng, khung "Thanh toán" hiện Đã thu / Còn phải thu. Nhập số tiền khách trả (gõ 3tr, 500k hoặc 1.500.000 đều được), chọn Ngân hàng / Tiền mặt / Ví sàn rồi bấm "Ghi nhận thu": CRM cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính, ghi vào lịch sử thay đổi.
-21. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+21. Khách trả hàng: mở đơn đã giao, khung "Khách trả hàng" bấm "Ghi khách trả hàng", nhập số lượng trả từng sản phẩm và lý do rồi xác nhận. CRM giảm đơn (tổng tiền, công nợ, lãi tự tính lại), tạo phiếu nhập kho TH-mã đơn để hàng về kho; tick "Hoàn lại cho khách" thì tự tạo phiếu chi hoàn phần đã thu thừa. Trả toàn bộ đơn thì chuyển đơn sang "Đã huỷ".
+22. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 

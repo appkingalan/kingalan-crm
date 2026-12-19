@@ -187,7 +187,7 @@ return [
         ],
         'list' => ['code', 'customer_id', 'order_date', 'total', 'paid', 'status'], 'order' => 'order_date DESC, id DESC',
         'filters' => ['status', 'channel', 'owner'], 'search' => ['code', 'note'], 'own' => ['owner'],
-        'hidden' => ['stock_done' => 'TINYINT(1) NOT NULL DEFAULT 0'],
+        'hidden' => ['stock_done' => 'TINYINT(1) NOT NULL DEFAULT 0', 'returned' => 'DECIMAL(15,0) NOT NULL DEFAULT 0'],
     ],
 
     // ---------------- Sản phẩm & Kho ----------------
