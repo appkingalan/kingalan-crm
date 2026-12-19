@@ -48,6 +48,9 @@ $ok(is_string($e1) && str_contains($e1, 'C360 Test'), 'duplicate phone warns wit
 [$dupId, $e2] = Records::save('customers', ['name' => 'C360 Dup', 'kind' => 'Khách lẻ', 'phone' => '+84 912.345.678']);
 $ok($e2 === null && $dupId > 0, 'saving again confirms it is a different customer');
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Dup'");
+$t = CustomerView::rebuyText($cid);
+$ok(str_contains($t, 'C360 Test') && str_contains($t, 'Lần trước (11/10)') && str_contains($t, 'lấy thêm hàng'), 'rebuy text: ' . $t);
+$ok(str_contains(CustomerView::birthdayText('Lan'), 'sinh nhật anh/chị Lan'), 'birthday text');
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'C360-%'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");

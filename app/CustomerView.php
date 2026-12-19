@@ -184,4 +184,44 @@ final class CustomerView
         usort($sleepers, static fn ($a, $b) => $b['tot'] <=> $a['tot']); // từng mua nhiều nhất lên đầu: đáng gọi lại nhất
         return ['tiers' => $tiers, 'map' => $map, 'vip' => $vip, 'sleep' => $sleepers, 'total' => $total];
     }
+
+    /** Tin hỏi khách đã cần nhập thêm chưa (theo đơn gần nhất + khuyến mãi đang chạy). */
+    public static function rebuyText(int $cid): string
+    {
+        $c = Records::query('SELECT name FROM ka_customers WHERE id = ?', [$cid])[0] ?? null;
+        if (!$c) {
+            return '';
+        }
+        $last = Records::query("SELECT order_date, items FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' ORDER BY order_date DESC, id DESC LIMIT 1", [$cid])[0] ?? null;
+        $co = OrderPrint::company();
+        $L = ['Chào anh/chị ' . $c['name'] . ', em bên ' . $co['name'] . ' ạ.'];
+        if ($last) {
+            $its = [];
+            foreach (json_decode((string) $last['items'], true) ?: [] as $it) {
+                if ((float) ($it['price'] ?? 0) > 0 && count($its) < 3) {
+                    $q = (float) ($it['qty'] ?? 0);
+                    $its[] = preg_replace('/^[A-Z0-9-]+ · /', '', trim((string) ($it['name'] ?? ''))) . ' × ' . num($q, fmod($q, 1) ? 2 : 0);
+                }
+            }
+            $L[] = 'Lần trước (' . date('d/m', strtotime((string) $last['order_date'])) . ') anh/chị lấy ' . ($its ? implode(', ', $its) : 'hàng bên em') . '.';
+        }
+        $L[] = 'Em xin phép hỏi anh/chị đã cần lấy thêm hàng chưa ạ? Anh/chị nhắn số lượng, em lên đơn và giao ngay.';
+        try {
+            $pr = Promotions::running();
+        } catch (Throwable) {
+            $pr = [];
+        }
+        if ($pr) {
+            $L[] = 'Hiện bên em đang có: ' . implode('; ', array_map(static fn ($p) => $p['name'] . ($p['end_date'] ? ' (đến ' . date('d/m', strtotime((string) $p['end_date'])) . ')' : ''), array_slice($pr, 0, 3))) . '.';
+        }
+        $L[] = 'Cảm ơn anh/chị!';
+        return implode("\n", $L);
+    }
+
+    /** Tin chúc mừng sinh nhật khách. */
+    public static function birthdayText(string $name): string
+    {
+        $co = OrderPrint::company();
+        return 'Chúc mừng sinh nhật anh/chị ' . $name . '! ' . $co['name'] . " chúc anh/chị tuổi mới thật nhiều sức khoẻ, niềm vui và kinh doanh thuận lợi.\nCảm ơn anh/chị đã luôn tin tưởng và đồng hành cùng bên em!";
+    }
 }

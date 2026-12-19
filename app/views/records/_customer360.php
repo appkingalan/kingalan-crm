@@ -42,6 +42,8 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
         <?php if (in_array($r['state'], ['late', 'due', 'one'], true) && Perm::can('cong-viec')): ?>
             <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Gọi chăm sóc ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' - mời mua lại', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => $r['state'] === 'late' ? 'Cao' : 'Bình thường', 'back' => $back])) ?>"><?= icon('tasks', 'ico xs') ?> Giao việc gọi khách</a>
         <?php endif; ?>
+        <?php if ($bdc && $bdc['in'] <= 7): ?><?= zalo_msg_btn(CustomerView::birthdayText((string) $row['name']), (string) ($row['phone'] ?? ''), 'Chúc sinh nhật qua Zalo') ?><?php endif; ?>
+        <?php if (in_array($cv['rhythm']['state'] ?? '', ['due', 'late'], true)): ?><?= zalo_msg_btn(CustomerView::rebuyText((int) $row['id']), (string) ($row['phone'] ?? ''), 'Hỏi nhập thêm qua Zalo') ?><?php endif; ?>
         <?php if ($bdc && $bdc['in'] <= 7 && Perm::can('cong-viec')): ?>
             <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Chúc mừng sinh nhật ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' + tặng ưu đãi', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 10:00', strtotime('+' . $bdc['in'] . ' day')), 'back' => $back])) ?>"><?= icon('gift', 'ico xs') ?> Giao việc chúc sinh nhật</a>
         <?php endif; ?>
