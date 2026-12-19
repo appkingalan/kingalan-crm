@@ -90,6 +90,14 @@ final class Today
             $r = StaffDates::contracts(14, $now);
             return $r ? ['icon' => 'file', 'tone' => min(array_column($r, 'in')) <= 7 ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' hợp đồng lao động sắp / đã hết hạn', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · gia hạn hoặc ký mới', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
+        $add('cham-cong', static function () use ($now): ?array {
+            if (!Attendance::workday(date('Y-m-d', $now)) || !(int) Records::scalar('SELECT COUNT(*) FROM ka_attendance WHERE att_date >= ?', [date('Y-m-d', $now - 7 * 86400)])) {
+                return null; // công ty chưa dùng chấm công thì không báo
+            }
+            $a = Attendance::absentToday($now);
+            return $a ? ['icon' => 'clock', 'tone' => 'gold', 'n' => count($a), 'label' => num(count($a)) . ' người chưa vào ca hôm nay',
+                'detail' => implode(', ', array_slice(array_column($a, 'name'), 0, 4)) . (count($a) > 4 ? '…' : '') . ' · không tính người nghỉ phép', 'link' => url('cham-cong')] : null;
+        });
         $add('tai-san', static function (): ?array {
             if (!Perm::can('nhan-su')) {
                 return null;

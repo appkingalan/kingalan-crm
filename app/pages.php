@@ -43,6 +43,10 @@ return [
         'title' => 'Kiểm kê kho', 'icon' => 'package',
         'desc'  => 'Nhập số đếm thực tế, CRM tự so với tồn hệ thống và tạo phiếu điều chỉnh chênh lệch.',
     ],
+    'cham-cong' => [
+        'title' => 'Chấm công', 'icon' => 'clock',
+        'desc'  => 'Bấm vào ca / ra ca trên CRM, tự tính đi trễ, về sớm, ngày công, giờ làm theo tháng; quản lý sửa giờ có lý do.',
+    ],
     'bang-diem' => [
         'title' => 'Bảng điểm tuần', 'icon' => 'trophy',
         'desc'  => 'Điểm nhân viên theo tuần tự tính từ công việc, điểm danh, giờ live và thao tác CRM.',
