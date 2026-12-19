@@ -12,10 +12,9 @@ final class SupplierDedupe
     /** @return list<array{why:string,rows:list<array>}> */
     public static function groups(int $limit = 50): array
     {
-        $all = Records::query("SELECT s.id, s.name, s.phone, s.contact, s.supplies, s.created_at,
-            (SELECT COUNT(*) FROM ka_purchase_orders p WHERE p.supplier_id = s.id) pos,
-            (SELECT COALESCE(SUM(p.total), 0) FROM ka_purchase_orders p WHERE p.supplier_id = s.id) spent
-            FROM ka_suppliers s ORDER BY s.id");
+        $all = Records::query("SELECT s.id, s.name, s.phone, s.contact, s.supplies, s.created_at, COALESCE(p.n, 0) pos, COALESCE(p.spent, 0) spent
+            FROM ka_suppliers s LEFT JOIN (SELECT supplier_id, COUNT(*) n, SUM(total) spent FROM ka_purchase_orders GROUP BY supplier_id) p ON p.supplier_id = s.id
+            ORDER BY s.id");
         $by = [];
         foreach ($all as $s) {
             $p = CustomerView::phone($s['phone'] ?? '');
