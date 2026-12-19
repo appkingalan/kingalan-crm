@@ -32,6 +32,8 @@ final class DataQuality
             'start_date' => ['Nhân viên chưa có ngày vào làm', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'phone' => ['Nhân viên chưa có số điện thoại', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'sdt_sai' => ['Nhân viên có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')", self::BAD_PHONE],
+            'salary' => ['Nhân viên chưa có lương cơ bản (Bảng lương tính 0đ)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
+            'department_id' => ['Nhân viên chưa xếp phòng ban', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
         ],
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
