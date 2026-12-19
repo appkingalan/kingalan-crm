@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -525,6 +525,28 @@ switch ($page) {
         Records::log('sua', 'orders', 0, 'Cài hoa hồng nhân viên bán: ' . num($c['pct'], 1) . '% ' . Commission::BASES[$c['base']] . ($c['users'] ? ', ' . count($c['users']) . ' mức riêng' : ''));
         flash('rec', 'ok|Đã lưu cách tính hoa hồng.');
         redirect(url('kinh-doanh') . '#thanh-tich');
+
+    case 'don-van-don': // lưu đơn vị vận chuyển + mã vận đơn; đơn Mới / Đã xác nhận => "Đang giao"
+        $order = $id ? Records::find('orders', $id) : null;
+        $odef = Records::def('orders');
+        $back = url('ql', ['e' => 'orders', 'id' => $id]);
+        if (!$order || $method !== 'POST' || !Perm::can($odef['module']) || !Perm::canEdit($odef, $order)) {
+            deny($shared, 'Bạn không sửa được đơn này.');
+        }
+        $trk = trim(mb_substr((string) ($_POST['tracking_no'] ?? ''), 0, 60));
+        $car = (string) ($_POST['carrier'] ?? '');
+        $err = $trk === '' ? 'Nhập mã vận đơn.' : null;
+        if (!$err && in_array($car, $odef['fields']['carrier']['options'], true)) {
+            $err = Records::setField('orders', $id, 'carrier', $car, 'vận chuyển');
+        }
+        $err ??= Records::setField('orders', $id, 'tracking_no', $trk, 'vận chuyển');
+        $moved = false;
+        if (!$err && in_array($order['status'], ['Mới', 'Đã xác nhận'], true)) {
+            $err = Records::setField('orders', $id, 'status', 'Đang giao', 'gửi hàng');
+            $moved = !$err;
+        }
+        flash('rec', $err ? 'bad|' . $err : 'ok|Đã lưu mã vận đơn ' . $trk . ($moved ? ', đơn chuyển "Đang giao".' : '.'));
+        redirect($back);
 
     case 'don-mua-tra-hang': // trả hàng lỗi / thừa cho NCC => giảm đơn mua, xuất kho, NCC hoàn tiền nếu đã trả thừa
         $po = $id ? Records::find('purchase_orders', $id) : null;

@@ -271,6 +271,25 @@ $products = null;
                     </section>
                 <?php endif; ?>
 
+                <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && ($row['tracking_no'] || (in_array($row['status'], ['Mới', 'Đã xác nhận', 'Đang giao'], true) && Perm::canEdit($def, $row)))): ?>
+                    <section class="panel" id="van-chuyen">
+                        <?= ph('send', 'Vận chuyển', $row['tracking_no'] ? '<span class="pill ' . ($row['status'] === 'Đã giao' ? 'green' : 'gold') . '">' . e($row['status']) . '</span>' : '') ?>
+                        <?php if ($row['tracking_no']): ?>
+                            <p style="margin:0 0 8px"><?= e($row['carrier'] ?: 'Mã vận đơn') ?>: <b class="mono"><?= e($row['tracking_no']) ?></b>
+                                <button class="btn-ghost sm" type="button" data-copy="<?= e($row['tracking_no']) ?>"><?= icon('file', 'ico xs') ?> Chép mã</button>
+                                <a class="btn-ghost sm" target="_blank" rel="noopener" href="<?= e('https://www.google.com/search?q=' . rawurlencode(trim(($row['carrier'] ?? '') . ' tra cứu vận đơn ' . $row['tracking_no']))) ?>"><?= icon('search', 'ico xs') ?> Tra hành trình</a></p>
+                        <?php endif; ?>
+                        <?php if (in_array($row['status'], ['Mới', 'Đã xác nhận', 'Đang giao'], true) && Perm::canEdit($def, $row)): ?>
+                            <form class="pay-form" method="post" action="<?= e(url('don-van-don', ['id' => $row['id']])) ?>">
+                                <?= csrf_field() ?>
+                                <select name="carrier" aria-label="Đơn vị vận chuyển"><option value="">Đơn vị VC</option><?php foreach ($def['fields']['carrier']['options'] as $cOpt): ?><option<?= ($row['carrier'] ?? '') === $cOpt ? ' selected' : '' ?>><?= e($cOpt) ?></option><?php endforeach; ?></select>
+                                <input name="tracking_no" maxlength="60" value="<?= e((string) $row['tracking_no']) ?>" placeholder="Mã vận đơn" aria-label="Mã vận đơn" required>
+                                <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Lưu</button>
+                            </form>
+                            <?php if (!$row['tracking_no']): ?><p class="muted" style="margin:6px 0 0;font-size:12px">Lưu mã vận đơn khi gửi hàng: đơn tự chuyển "Đang giao", khách hỏi là tra được ngay.</p><?php endif; ?>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (float) $row['total'] > 0): $oleft = round((float) $row['total'] - (float) $row['paid']); ?>
                     <section class="panel">
                         <?= ph('wallet', 'Thanh toán', '<span class="pill ' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'gold' : 'red') : 'green') . '">' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'Thu một phần' : 'Chưa thu') : 'Đã thu đủ') . '</span>') ?>
