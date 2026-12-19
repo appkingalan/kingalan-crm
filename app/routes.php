@@ -991,6 +991,10 @@ switch ($page) {
             deny($shared);
         }
         [$err, $tid] = CallLog::add($c, (string) ($_POST['kq'] ?? ''), (string) ($_POST['ghi_chu'] ?? ''), (string) ($_POST['hen'] ?? ''));
+        if ($err === null && ($_POST['kq'] ?? '') === 'Đã chốt đơn' && Perm::can(Records::def('orders')['module'])) { // chốt rồi => mở luôn đơn mới cho khách này
+            flash('rec', 'ok|Đã ghi cuộc gọi. Lên đơn cho ' . $c['name'] . ' ngay bên dưới.');
+            redirect(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $id, 'back' => url('ql', ['e' => 'customers', 'id' => $id])]));
+        }
         flash('rec', $err !== null ? 'bad|' . $err : 'ok|Đã ghi cuộc gọi.' . ($tid ? ' Đã tạo việc "Gọi lại" cho bạn.' : ''));
         redirect(url('ql', ['e' => 'customers', 'id' => $id]) . '#goi');
 
