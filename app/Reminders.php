@@ -96,6 +96,13 @@ final class Reminders
             $stale = (int) Records::scalar('SELECT COUNT(*) FROM ka_customers t WHERE t.owner = ? AND ' . $sw['where'], [$u]);
         } catch (Throwable) {
         }
+        try { // đề xuất dời hạn chờ mình (người giao việc) trả lời
+            $w = Extend::waiting($u);
+            if ($w) {
+                $out[] = ['icon' => 'clock', 'tone' => 'gold', 'label' => num(count($w)) . ' đề xuất dời hạn chờ bạn trả lời', 'detail' => 'VD: ' . mb_strimwidth($w[0]['title'], 0, 60, '…'), 'link' => url('ql', ['e' => 'tasks', 'id' => $w[0]['id']]) . '#doi-han'];
+            }
+        } catch (Throwable) {
+        }
         $staleItem = $stale > 0 ? ['icon' => 'users', 'tone' => 'gold', 'label' => num($stale) . ' khách của bạn chưa liên hệ ≥ 60 ngày', 'detail' => 'Gọi / nhắn hỏi thăm để giữ khách', 'link' => url('ql', ['e' => 'customers', 'lau' => 60, 'mine' => 1])] : null;
         if (!$x) {
             return $staleItem ? [...$out, $staleItem] : $out;
