@@ -389,9 +389,12 @@ switch ($page) {
         $bLoai = in_array($_GET['loai'] ?? '', ['si', 'le'], true) ? (string) $_GET['loai'] : 'ca-hai';
         $bCk = min(50.0, max(0.0, (float) str_replace(',', '.', (string) ($_GET['ck'] ?? '0'))));
         $bCap = in_array($_GET['cap'] ?? '', PriceTier::kinds(), true) ? (string) $_GET['cap'] : '';
+        $bCats = array_map('strval', array_column(Records::query("SELECT DISTINCT category c FROM ka_products WHERE (status IS NULL OR status = 'Đang bán') AND (COALESCE(price, 0) > 0 OR COALESCE(wholesale_price, 0) > 0) AND category IS NOT NULL AND category <> '' ORDER BY c"), 'c'));
+        $bCat = in_array($_GET['dm'] ?? '', $bCats, true) ? (string) $_GET['dm'] : '';
+        $bArgs = array_values(array_filter([$bBrand, $bCat], static fn ($v) => $v !== ''));
         $bRows = Records::query("SELECT id, sku, name, brand, unit, price, wholesale_price, barcode, image FROM ka_products
-            WHERE (status IS NULL OR status = 'Đang bán') AND (COALESCE(price, 0) > 0 OR COALESCE(wholesale_price, 0) > 0)" . ($bBrand !== '' ? ' AND brand = ?' : '') . ' ORDER BY brand, name', $bBrand !== '' ? [$bBrand] : []);
-        echo view('records/price-list', ['rows' => $bRows, 'co' => OrderPrint::company(), 'brand' => $bBrand, 'loai' => $bLoai, 'anh' => ($_GET['anh'] ?? '') === '1', 'brands' => $bBrands, 'ck' => $bCk, 'cap' => $bCap, 'tier' => $bCap !== '' ? PriceTier::conf()[$bCap] : null]);
+            WHERE (status IS NULL OR status = 'Đang bán') AND (COALESCE(price, 0) > 0 OR COALESCE(wholesale_price, 0) > 0)" . ($bBrand !== '' ? ' AND brand = ?' : '') . ($bCat !== '' ? ' AND category = ?' : '') . ' ORDER BY brand, name', $bArgs);
+        echo view('records/price-list', ['cats' => $bCats, 'cat' => $bCat, 'rows' => $bRows, 'co' => OrderPrint::company(), 'brand' => $bBrand, 'loai' => $bLoai, 'anh' => ($_GET['anh'] ?? '') === '1', 'brands' => $bBrands, 'ck' => $bCk, 'cap' => $bCap, 'tier' => $bCap !== '' ? PriceTier::conf()[$bCap] : null]);
         exit;
 
     case 'in-don-mua': // đơn đặt hàng gửi nhà cung cấp

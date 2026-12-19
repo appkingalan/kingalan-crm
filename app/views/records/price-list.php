@@ -13,7 +13,7 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Bảng giá <?= e($brand ?: 'sản phẩm') ?> <?= date('d-m-Y') ?></title>
+<title>Bảng giá <?= e(trim($brand . ' ' . ($cat ?? '')) ?: 'sản phẩm') ?> <?= date('d-m-Y') ?></title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   @page { size: A4; margin: 12mm; }
@@ -47,6 +47,7 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
     <input type="hidden" name="p" value="bang-gia">
     <a href="<?= e(url('ql', ['e' => 'products'])) ?>">‹ Sản phẩm</a>
     <select name="brand" aria-label="Thương hiệu"><option value="">Tất cả thương hiệu</option><?php foreach ($brands as $b): ?><option <?= $b === $brand ? 'selected' : '' ?>><?= e($b) ?></option><?php endforeach; ?></select>
+    <?php if (!empty($cats)): ?><select name="dm" aria-label="Danh mục"><option value="">Tất cả danh mục</option><?php foreach ($cats as $c): ?><option <?= $c === ($cat ?? '') ? 'selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?></select><?php endif; ?>
     <select name="loai" aria-label="Loại giá"><option value="ca-hai" <?= $loai === 'ca-hai' ? 'selected' : '' ?>>Giá sỉ + giá lẻ</option><option value="si" <?= $loai === 'si' ? 'selected' : '' ?>>Chỉ giá sỉ / đại lý</option><option value="le" <?= $loai === 'le' ? 'selected' : '' ?>>Chỉ giá bán lẻ</option></select>
     <select name="cap" aria-label="Bảng giá cho loại khách"><option value="">Theo loại giá</option><?php foreach (PriceTier::kinds() as $k): ?><option <?= $k === $cap ? 'selected' : '' ?>><?= e($k) ?></option><?php endforeach; ?></select>
     <label>Chiết khấu thêm % <input name="ck" inputmode="decimal" value="<?= $ck > 0 ? e((string) $ck) : '' ?>" placeholder="0"></label>
@@ -63,7 +64,7 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
             <small><?= e(implode(' · ', array_filter([$co['phone'] !== '' ? 'ĐT: ' . $co['phone'] : '', $co['tax'] !== '' ? 'MST: ' . $co['tax'] : '']))) ?></small>
         </div>
     </div>
-    <h1>BẢNG GIÁ <?= e(mb_strtoupper($brand ?: 'SẢN PHẨM')) ?></h1>
+    <h1>BẢNG GIÁ <?= e(mb_strtoupper(trim($brand . ' ' . ($cat ?? '')) ?: 'SẢN PHẨM')) ?></h1>
     <div class="sub"><?= $tier ? 'Dành cho ' . e(mb_strtolower($cap)) . ' · ' : '' ?>Áp dụng từ ngày <?= date('d/m/Y') ?><?= $ck > 0 ? ' · đã trừ chiết khấu ' . e((string) $ck) . '%' : '' ?></div>
     <?php foreach ($groups as $g => $list): ?>
         <?php if (!$brand): ?><h2><?= e($g) ?></h2><?php endif; ?>
