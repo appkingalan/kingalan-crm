@@ -430,12 +430,13 @@ switch ($page) {
         }
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
-        $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra);
+        $sort = $board ? [] : Records::sortBy($def, $_GET);
+        $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra + (isset($sort['order']) ? ['order' => $sort['order']] : []));
         // Dòng "Tổng" cuối bảng: chỉ các cột tiền cộng được có nghĩa (entities 'sums'); 'sums_by' = chỉ cộng khi đã lọc cột đó (VD Thu – Chi phải lọc Thu hoặc Chi)
         $data['sums'] = !$board && $data['total'] > 1 && !empty($def['sums']) && (empty($def['sums_by']) || ($filters[$def['sums_by']] ?? '') !== '')
             ? Records::sums($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters] + Records::andWhere($extra, ['where' => ($filters['status'] ?? '') === '' ? ($def['sums_where'] ?? '') : '']), $def['sums']) : [];
         $data['sums_note'] = $data['sums'] && !empty($def['sums_where']) && ($filters['status'] ?? '') === '' ? ' (trừ đơn huỷ)' : '';
-        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'range' => $range, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
+        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'range' => $range, 'sort' => $sort, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
         render_page($shared, $def['title'], $active, $content);
 
     case 'khach-trung-gop': // gộp khách trùng (quản lý)

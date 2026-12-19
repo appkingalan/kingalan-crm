@@ -388,6 +388,21 @@ final class Records
         return ['where' => implode(' AND ', $w), 'params' => $p, 'tu' => $tu, 'den' => $den];
     }
 
+    /**
+     * Sắp xếp khi bấm tiêu đề cột: ?sx=<cột trong danh sách>&chieu=tang|giam. Chỉ nhận cột có trong 'list' (an toàn SQL).
+     * @return array{order?:string, sx?:string, chieu?:string}
+     */
+    public static function sortBy(array $d, array $get): array
+    {
+        $col = (string) ($get['sx'] ?? '');
+        if ($col === '' || !in_array($col, $d['list'] ?? [], true) || (!empty($d['fields'][$col]['private']) && !Perm::isManager())) {
+            return [];
+        }
+        $dir = ($get['chieu'] ?? '') === 'tang' ? 'ASC' : 'DESC';
+        $expr = isset($d['virtual'][$col]) ? '`' . $col . '`' : 't.`' . $col . '`';
+        return ['order' => $expr . ' ' . $dir, 'sx' => $col, 'chieu' => $dir === 'ASC' ? 'tang' : 'giam'];
+    }
+
     /** Ghép 2 điều kiện where thô (where + params). */
     public static function andWhere(array $a, array $b): array
     {
