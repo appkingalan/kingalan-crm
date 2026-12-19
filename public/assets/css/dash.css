@@ -1615,3 +1615,12 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .rec-dates a{padding:4px 10px;border:1px solid rgba(242,195,81,.25);border-radius:999px;font-size:12px;color:var(--gold-2,#f2c351);text-decoration:none;white-space:nowrap}
 .rec-dates a.on,.rec-dates a:hover{background:rgba(242,195,81,.16)}
 .rec-tbl th a.th-sort{color:inherit;text-decoration:none;white-space:nowrap}.rec-tbl th a.th-sort:hover,.rec-tbl th a.th-sort.on{color:var(--gold-2,#f2c351)}
+/* Doanh số theo tỉnh */
+.rg-list { display: flex; flex-direction: column; gap: 6px; }
+.rg-row { display: grid; grid-template-columns: minmax(90px, 160px) 1fr auto; grid-template-areas: "n bar v" "n meta meta"; column-gap: 10px; align-items: center; padding: 6px 4px; border-radius: 8px; color: inherit; text-decoration: none; }
+.rg-row:hover { background: rgba(255,255,255,.04); }
+.rg-n { grid-area: n; font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+.rg-bar { grid-area: bar; height: 8px; border-radius: 5px; background: rgba(255,255,255,.07); overflow: hidden; }
+.rg-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold, #c9a34e), #f2c351); }
+.rg-row > b { grid-area: v; font-size: 13px; }
+.rg-row > small { grid-area: meta; font-size: 11px; }
