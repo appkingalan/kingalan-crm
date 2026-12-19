@@ -47,5 +47,12 @@ $res = Records::list('customers', ['where' => "($lt IS NULL OR $lt < DATE_SUB(CU
 $ok(!in_array($ltId, array_map('intval', array_column($res['rows'], 'id')), true), 'contacted customer leaves stale filter');
 $pdo->prepare("DELETE FROM ka_activity WHERE action = 'zalo' AND entity = 'customers' AND record_id = ?")->execute([$ltId]);
 $pdo->prepare('DELETE FROM ka_customers WHERE id = ?')->execute([$ltId]);
+// Việc quá hạn (?qua_han=1)
+$pdo->exec("INSERT INTO ka_tasks (title, assignee, status, deadline) VALUES ('QH trễ', 'hoang', 'Cần làm', '2020-01-01 10:00:00'), ('QH xong', 'hoang', 'Hoàn thành', '2020-01-01 10:00:00')");
+$res = Records::list('tasks', Records::overdueWhere(Records::def('tasks'), ['qua_han' => '1']) + ['limit' => 500]);
+$titles = array_column($res['rows'], 'title');
+$ok(in_array('QH trễ', $titles, true) && !in_array('QH xong', $titles, true), 'overdue tasks filter');
+$ok(Records::overdueWhere(Records::def('customers'), ['qua_han' => '1']) === [], 'overdue only for tasks');
+$pdo->exec("DELETE FROM ka_tasks WHERE title IN ('QH trễ', 'QH xong')");
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);
