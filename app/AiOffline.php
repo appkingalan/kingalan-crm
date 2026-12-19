@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -283,6 +283,30 @@ final class AiOffline
         }
         if ($r['chua_ghi_nguon']) {
             $l[] = $r['chua_ghi_nguon'] . ' khách chưa ghi nguồn: điền "Nguồn khách" trên hồ sơ để số đủ.';
+        }
+        $l[] = 'Xem: ' . $r['link'];
+        return implode("\n", $l);
+    }
+
+    private static function dealOutcome(string $n): ?string
+    {
+        if (!preg_match('/ty le chot|vi sao (mat|that bai|truot)|ly do (that bai|mat khach|truot)|mat khach vi|ai chot (co hoi|don|hop dong) (gioi|nhieu)|ket qua co hoi/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $days = preg_match('/(\d{1,3}) ngay/', $n, $m) ? (int) $m[1] : (str_contains($n, 'thang nay') ? 30 : 90);
+        $r = AiTools::dealOutcome($days);
+        self::$used[] = 'dealOutcome';
+        if (!$r['chot'] && !$r['that_bai']) {
+            return $r['so_ngay'] . ' ngày qua chưa có cơ hội nào chuyển "Chốt hợp đồng" hay "Thất bại".';
+        }
+        $l = ['Kết quả cơ hội ' . $r['so_ngay'] . ' ngày qua: chốt ' . $r['chot'] . ' (' . $r['gia_tri_chot'] . '), thất bại ' . $r['that_bai'] . ' (' . $r['gia_tri_that_bai'] . '), tỷ lệ chốt ' . $r['ty_le_chot'] . '.'];
+        if (count($r['theo_nguoi']) > 1) {
+            foreach ($r['theo_nguoi'] as $p) {
+                $l[] = '• ' . $p['nguoi'] . ': chốt ' . $p['chot'] . ', thất bại ' . $p['that_bai'] . ', tỷ lệ ' . $p['ty_le'] . ', ' . $p['gia_tri_chot'];
+            }
+        }
+        if ($r['ly_do_that_bai']) {
+            $l[] = 'Lý do thất bại: ' . implode('; ', array_slice($r['ly_do_that_bai'], 0, 5)) . '.';
         }
         $l[] = 'Xem: ' . $r['link'];
         return implode("\n", $l);
