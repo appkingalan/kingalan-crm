@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -263,6 +263,30 @@ final class AiOffline
             $l[] = '• ' . $x['ten'] . ($x['sdt'] ? ' · ' . $x['sdt'] : '') . ' · ' . $x['phu_trach'] . ' · liên hệ cuối: ' . $x['lien_he_cuoi'];
         }
         $l[] = 'Xem đủ danh sách: ' . $r['link'];
+        return implode("\n", $l);
+    }
+
+    private static function supplier(string $n): ?string
+    {
+        if (!preg_match('/(ncc|nha cung cap)( nao)? (hay |thuong |bi )?(giao tre|tre hen|tot|uy tin|dung hen|kem|giao cham|giao nhanh)|danh gia (ncc|nha cung cap)/', $n)) {
+            return null;
+        }
+        $r = AiTools::suppliers();
+        self::$used[] = 'supplier';
+        if (!$r['nha_cung_cap']) {
+            return 'Chưa có đơn mua NCC (Đã đặt / Đã nhận) trong 12 tháng để đánh giá. Lên đơn mua ở Kho › Đơn mua NCC và ghi "Ngày hẹn giao".';
+        }
+        $rank = ['Cần chú ý' => 0, 'Khá' => 1, 'Chưa đủ dữ liệu' => 2, 'Tốt' => 3];
+        $list = $r['nha_cung_cap'];
+        if (preg_match('/tot|uy tin|dung hen|giao nhanh/', $n)) {
+            $rank = array_map(static fn ($v) => -$v, $rank);
+        }
+        usort($list, static fn ($a, $b) => ($rank[$a['xep_loai']] ?? 9) <=> ($rank[$b['xep_loai']] ?? 9));
+        $l = ['Đánh giá nhà cung cấp 12 tháng:'];
+        foreach (array_slice($list, 0, 8) as $x) {
+            $l[] = '• ' . $x['ten'] . ' [' . $x['xep_loai'] . ']: ' . $x['tom_tat'];
+        }
+        $l[] = 'Xem bảng: ' . $r['link'];
         return implode("\n", $l);
     }
 
