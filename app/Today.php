@@ -245,7 +245,8 @@ final class Today
                 }
             }
             return $parts ? ['icon' => 'user', 'tone' => 'gold', 'n' => count($parts), 'label' => 'Người đã khoá tài khoản vẫn đang giữ ' . implode(', ', $parts),
-                'detail' => 'Không ai làm / chăm sóc · tick chọn cả trang rồi Đổi hàng loạt "Giao cho" / "Phụ trách" sang người khác', 'link' => $link] : null;
+                'detail' => 'Không ai làm / chăm sóc · ' . (Handover::can() ? 'dùng Bàn giao (Nhân sự) để chuyển hết sang người khác 1 lần' : 'tick chọn cả trang rồi Đổi hàng loạt "Giao cho" / "Phụ trách"'),
+                'link' => Handover::can() ? url('nhan-su') . '#ban-giao' : $link] : null;
         });
         $add('tk-nghi', static function (): ?array {
             if (!Perm::isAdmin()) {

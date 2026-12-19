@@ -15,7 +15,7 @@ $w = DataQuality::where(Records::def('tasks'), ['thieu' => 'tk_khoa']);
 $names = array_column(Records::query('SELECT title FROM ka_tasks t WHERE ' . $w['where']), 'title');
 $ok(in_array('LKT mở', $names, true) && !in_array('LKT xong', $names, true), 'open task of locked user listed, done task not');
 $td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'tk-khoa-viec'))[0] ?? null;
-$ok($td !== null && str_contains($td['label'], 'việc chưa xong') && str_contains($td['link'], 'tk_khoa'), 'Today item: ' . ($td['label'] ?? 'none'));
+$ok($td !== null && str_contains($td['label'], 'việc chưa xong') && (str_contains($td['link'], 'tk_khoa') || str_contains($td['link'], 'ban-giao')), 'Today item: ' . ($td['label'] ?? 'none'));
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'LKT %'");
 $pdo->exec("DELETE FROM users WHERE username = 'lkt_off'");
 exit($fails ? 1 : 0);
