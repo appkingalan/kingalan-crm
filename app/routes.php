@@ -257,7 +257,19 @@ switch ($page) {
                 redirect($back);
             }
             $err = Records::setField('purchase_orders', $id, 'status', 'Đã nhận', 'nhận hàng');
-            flash('rec', $err ? 'bad|' . $err : 'ok|Đã nhận hàng: CRM đã tạo phiếu nhập kho cho từng sản phẩm, tồn kho đã cộng.');
+            $nLot = 0;
+            if (!$err) { // số lô / hạn dùng từng sản phẩm => ghi vào phiếu nhập vừa tạo
+                $lotQ = Records::pdo()->prepare("UPDATE ka_stock_moves SET lot = ?, expiry = ? WHERE ref_doc = ? AND kind = 'Nhập' AND product_id = ?");
+                foreach ((array) ($_POST['hsd'] ?? []) + (array) ($_POST['lo'] ?? []) as $lp => $_) {
+                    $lLot = trim(mb_substr((string) ($_POST['lo'][$lp] ?? ''), 0, 60));
+                    $lExp = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_POST['hsd'][$lp] ?? '')) ? (string) $_POST['hsd'][$lp] : null;
+                    if ($lLot !== '' || $lExp) {
+                        $lotQ->execute([$lLot !== '' ? $lLot : null, $lExp, $po['code'], (int) $lp]);
+                        $nLot++;
+                    }
+                }
+            }
+            flash('rec', $err ? 'bad|' . $err : 'ok|Đã nhận hàng: CRM đã tạo phiếu nhập kho cho từng sản phẩm, tồn kho đã cộng' . ($nLot ? ', ghi số lô / hạn dùng cho ' . $nLot . ' sản phẩm' : '') . '.');
             redirect($back);
         }
         $left = round((float) $po['total'] - (float) $po['paid']);

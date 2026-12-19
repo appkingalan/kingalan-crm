@@ -21,6 +21,12 @@
   // Xác nhận trước khi xoá
   $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
+  // Đơn mua: bấm "Đã nhận hàng" => mở ô số lô / hạn dùng rồi xác nhận
+  $$('[data-toggle-recv]').forEach((b) => b.addEventListener('click', () => {
+    const f = b.closest('.panel') && b.closest('.panel').querySelector('.recv-form');
+    if (f) { f.hidden = !f.hidden; if (!f.hidden) { const i = f.querySelector('input:not([type=hidden])'); if (i) i.focus(); } }
+  }));
+
   // Dòng sản phẩm trong đơn hàng
   $$('[data-lines]').forEach((box) => {
     const body = box.querySelector('tbody');

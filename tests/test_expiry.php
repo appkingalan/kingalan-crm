@@ -25,6 +25,8 @@ $mine = array_values(array_filter(Expiry::lots(90, $now), static fn ($l) => $l['
 $ok(count($mine) === 2 && $mine[0]['lot'] === 'L1' && $mine[0]['qty'] === 40.0 && $mine[0]['days'] < 0 && $mine[1]['qty'] === 50.0, 'expired lot reappears when stock covers it');
 $ok(Expiry::advice(-3)[1] === 'Đã hết hạn' && Expiry::advice(10)[0] === 'red' && Expiry::advice(60)[0] === 'gold', 'advice tiers');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/kho.php'), 'id="sap-het-han"'), 'panel present');
+$r = (string) file_get_contents(__DIR__ . '/../app/routes.php');
+$ok(str_contains($r, "SET lot = ?, expiry = ? WHERE ref_doc = ?") && str_contains((string) file_get_contents(__DIR__ . '/../app/views/records/form.php'), 'name="hsd['), 'PO receive form saves lot / expiry');
 $clean();
 echo $fails ? "EXPIRY FAIL\n" : "EXPIRY OK\n";
 exit($fails ? 1 : 0);

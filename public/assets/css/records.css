@@ -313,3 +313,6 @@
 .wl-bar i { position: absolute; inset: 0 auto 0 0; background: #2f80ff; border-radius: 6px; } .wl-bar i.late { background: #ff7a6e; }
 .wl-num em { font-style: normal; } .wl-num .bad { color: #ff7a6e; } .wl-num .warn { color: #f2c351; }
 @media (max-width: 860px) { .wl-row { grid-template-columns: 1fr; gap: 4px; } }
+.recv-rows { display: grid; gap: 6px; margin-bottom: 8px; }
+.recv-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: center; font-size: 13px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.06); } .recv-row > span { grid-column: 1 / -1; } .recv-row input { min-width: 0; width: 100%; }
+.recv-row input { height: 34px; }
