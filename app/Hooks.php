@@ -23,6 +23,10 @@ final class Hooks
         if (($_POST['e'] ?? '') === $key && ($warn = self::phoneCheck($d, $data, $old)) !== null) {
             return $warn;
         }
+        // Ngày chứng từ (đơn, đơn mua, thu chi, xuất nhập kho) ở tương lai xa => thường gõ nhầm ngày / năm, nhắc 1 lần
+        if (($_POST['e'] ?? '') === $key && ($warn = self::futureDateCheck($d, $data, $old)) !== null) {
+            return $warn;
+        }
         switch ($key) {
             case 'customers':
                 if (array_key_exists('province', $data) && $data['province'] !== null) {
@@ -186,6 +190,26 @@ final class Hooks
                 break;
         }
         return $data;
+    }
+
+    /** Ngày chứng từ (date_col) mới nhập sau hôm nay quá 2 ngày => nhắc 1 lần (báo cáo theo ngày sẽ lệch). */
+    public static function futureDateCheck(array $d, array $data, ?array $old, ?int $now = null): ?string
+    {
+        $col = (string) ($d['date_col'] ?? '');
+        if (!in_array($d['key'] ?? '', ['orders', 'purchase_orders', 'transactions', 'stock_moves'], true) || $col === '' || empty($data[$col])) {
+            return null;
+        }
+        $v = substr((string) $data[$col], 0, 10);
+        if ($v === substr((string) ($old[$col] ?? ''), 0, 10) || strtotime($v) <= strtotime(date('Y-m-d', $now ?? time())) + 2 * 86400) {
+            return null;
+        }
+        $k = $d['key'] . '|' . $col . '|' . $v;
+        if (($_SESSION['ka_future_ok'] ?? '') === $k) {
+            unset($_SESSION['ka_future_ok']);
+            return null;
+        }
+        $_SESSION['ka_future_ok'] = $k;
+        return ($d['fields'][$col]['label'] ?? 'Ngày') . ' ' . date('d/m/Y', strtotime($v)) . ' còn ở tương lai, có thể gõ nhầm ngày / năm (báo cáo doanh thu, sổ quỹ theo ngày sẽ lệch). Kiểm tra lại; nếu đúng, bấm Lưu thêm lần nữa.';
     }
 
     /** Số điện thoại (ô kiểu phone) mới nhập phải có 9–11 chữ số sau khi bỏ +84 / dấu cách, như nút Gọi / Zalo yêu cầu. */
