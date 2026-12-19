@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -55,6 +55,14 @@ final class Reminders
         } catch (Throwable) {
         }
         try {
+            foreach (OrderFlow::stuck(null, $now) as $o) { // đơn hàng bị treo => nhân viên bán
+                if ($o['owner'] !== '') {
+                    $put($o['owner'], 'treo', 1, null);
+                }
+            }
+        } catch (Throwable) {
+        }
+        try {
             foreach (CustomerView::dueList(null, 500, $now) as $c) { // khách đến hạn / trễ mua lại => người phụ trách
                 if ($c['owner'] !== '') {
                     $put($c['owner'], 'buy', 1, null);
@@ -88,6 +96,7 @@ final class Reminders
             if ($x['buy']) { $parts[] = $x['buy'] . ' khách đến hạn mua lại'; }
             if ($x['bday']) { $parts[] = $x['bday'] . ' khách sắp sinh nhật (3 ngày tới)'; }
             if ($x['debt']) { $parts[] = $x['debt'] . ' khách nợ quá hạn / vượt hạn mức cần thu'; }
+            if ($x['treo']) { $parts[] = $x['treo'] . ' đơn hàng bị treo cần chuyển bước'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';
             Notify::send($u, 'clock', $msg, $x['today'] + $x['late'] > 0 ? url('ql', ['e' => 'tasks', 'mine' => 1]) : ($x['appr'] ? url('phe-duyet') : ($x['cs'] ? url('ql', ['e' => 'cskh_cases', 'mine' => 1]) : url('kinh-doanh') . ($x['debt'] ? '#no-qua-han' : ($x['buy'] ? '#khach-mua-lai' : '#sinh-nhat-khach')))));
             $out[] = $u . ': ' . $msg;

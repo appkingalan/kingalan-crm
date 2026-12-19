@@ -57,6 +57,7 @@ require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
 require APP_PATH . '/Recruiting.php';
+require APP_PATH . '/OrderFlow.php';
 require APP_PATH . '/Zalo.php';
 require APP_PATH . '/CsZalo.php';
 require APP_PATH . '/MediaTeam.php';

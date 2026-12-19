@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -132,6 +132,18 @@ switch ($page) {
         echo view('records/cashbook', ['co' => OrderPrint::company(), 'acc' => $qAcc, 'from' => $qFrom, 'to' => $qTo, 'book' => CashBook::book($qAcc, $qFrom, $qTo),
             'openings' => CashBook::openings(), 'canSet' => CashBook::canSet()]);
         exit;
+
+    case 'don-buoc': // chuyển đơn hàng sang bước kế tiếp (Mới → Đã xác nhận → Đang giao → Đã giao)
+        $bo = $id ? Records::find('orders', $id) : null;
+        $bdef = Records::def('orders');
+        if ($method !== 'POST' || !$bo || !Perm::can($bdef['module']) || !Perm::canEdit($bdef, $bo)) {
+            deny($shared, 'Bạn không sửa được đơn này.');
+        }
+        $bTo = (string) ($_POST['to'] ?? '');
+        $bErr = OrderFlow::advance($id, $bTo);
+        flash('rec', $bErr ? 'bad|' . $bErr : 'ok|Đơn ' . $bo['code'] . ' đã chuyển "' . $bTo . '".');
+        $bBack = (string) ($_POST['back'] ?? '');
+        redirect(str_starts_with($bBack, '/') && !str_starts_with($bBack, '//') ? $bBack : url('ql', ['e' => 'orders', 'id' => $id]));
 
     case 'ns-chinh-thuc': // quản lý chuyển nhân sự thử việc sang chính thức
         $ne = $id ? Records::find('employees', $id) : null;
