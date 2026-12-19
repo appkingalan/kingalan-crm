@@ -107,7 +107,7 @@ $products = null;
                             $mode = in_array($f['type'], ['money', 'number', 'percent'], true) ? ' inputmode="decimal" data-num' : '';
                         ?>
                             <input type="<?= $type ?>" name="<?= e($name) ?>" value="<?= e($val) ?>"<?= $mode . $req . $dis ?><?= $f['type'] === 'money' ? ' placeholder="VD: 1.500.000 hoặc 1,5tr"' : '' ?><?= !empty($f['suggest']) ? ' list="dl-' . e($name) . '" autocomplete="off"' : '' ?>>
-                            <?php if (!empty($f['suggest'])): ?><datalist id="dl-<?= e($name) ?>"><?php foreach ($f['suggest'] as $sg): ?><option value="<?= e((string) $sg) ?>"><?php endforeach; ?></datalist><?php endif; ?>
+                            <?php if (!empty($f['suggest'])): ?><datalist id="dl-<?= e($name) ?>"><?php foreach ($f['suggest'] === 'db' ? Records::used($def, $name) : $f['suggest'] as $sg): ?><option value="<?= e((string) $sg) ?>"><?php endforeach; ?></datalist><?php endif; ?>
                             <?php if ($f['type'] === 'phone' && $v): ?><?= phone_links((string) $v, false) ?><?php endif; ?>
                         <?php endif; ?>
                         <?php if (!empty($f['hint'])): ?><small class="muted"><?= e($f['hint']) ?></small><?php endif; ?>
