@@ -407,6 +407,19 @@ final class Records
 
     /** Ghép 2 điều kiện where thô (where + params). */
     /** Khách lâu chưa liên hệ (?lau=30|60|90, cột ảo last_touch; tính cả khách chưa từng liên hệ, bỏ khách Ngừng). */
+    /** Giá trị đã dùng của 1 cột chữ (hay dùng nhất trước) để gợi ý khi nhập: 'suggest' => 'db'. @return list<string> */
+    public static function used(array $d, string $col, int $limit = 60): array
+    {
+        if (!isset($d['fields'][$col]) || !preg_match('/^[a-z_0-9]+$/', $col)) {
+            return [];
+        }
+        try {
+            return array_map('strval', array_column(self::query("SELECT `$col` v, COUNT(*) n FROM {$d['table']} WHERE `$col` IS NOT NULL AND TRIM(`$col`) <> '' GROUP BY `$col` ORDER BY n DESC, v LIMIT " . $limit), 'v'));
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     public static function staleWhere(array $d, array $get): array
     {
         $n = (int) ($get['lau'] ?? 0);
