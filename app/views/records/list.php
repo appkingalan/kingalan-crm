@@ -129,7 +129,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                             <a class="kb-card" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
                                 <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b>
                                 <?php if ($bc['sum'] && (float) ($r[$bc['sum']] ?? 0) > 0): ?><span class="kb-val"><?= e(vnd((float) $r[$bc['sum']])) ?></span><?php endif; ?>
-                                <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', $bits)); ?></small>
+                                <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = Records::colType($def, $sf) === 'phone' ? (string) $r[$sf] : trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', $bits)); ?></small>
                             </a>
                         <?php endforeach; ?>
                         <?php if (!$col['rows']): ?><p class="kb-empty">Kéo thẻ vào đây</p><?php endif; ?>

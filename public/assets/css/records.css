@@ -319,3 +319,8 @@
 
 .hh-set { margin-top: 10px; } .hh-set summary { cursor: pointer; font-size: 13px; }
 .hh-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; align-items: end; margin-top: 8px; } .hh-form label { display: grid; gap: 4px; font-size: 12.5px; } .hh-form input, .hh-form select { min-width: 0; width: 100%; height: 34px; }
+.ph-links { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ph-a { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.12)); font-size: 11px; font-weight: 600; text-decoration: none; color: inherit; }
+.ph-a:hover { border-color: var(--gold, #c9a34e); color: var(--gold, #c9a34e); }
+.ph-a.zl { color: #0068ff; }
+label > .ph-links { margin-top: 6px; }
