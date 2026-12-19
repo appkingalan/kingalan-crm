@@ -239,6 +239,8 @@ return [
             'qty' => $f('Số lượng', 'number', ['required' => true, 'hint' => 'Phiếu xuất tự ghi số âm; phiếu điều chỉnh ghi số âm để giảm tồn']),
             'unit_cost' => $f('Đơn giá', 'money'),
             'supplier_id' => $f('Nhà cung cấp', 'ref', ['ref' => 'suppliers']),
+            'lot' => $f('Số lô', 'text', ['hint' => 'Phiếu nhập: ghi số lô in trên bao bì']),
+            'expiry' => $f('Hạn sử dụng', 'date', ['hint' => 'Phiếu nhập: CRM nhắc trước 90 ngày nếu lô này còn tồn']),
             'ref_doc' => $f('Chứng từ liên quan', 'text'),
             'note' => $f('Ghi chú', 'textarea'),
         ],
