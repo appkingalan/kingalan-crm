@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['board', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -217,6 +217,27 @@ final class AiOffline
         if (!$r['san_pham']) {
             $l[] = 'Nói kèm tên hoặc mã sản phẩm (VD: "giá đại lý bông tẩy trang QPBSM120") để em tính giá từng loại khách.';
         }
+        return implode("\n", $l);
+    }
+
+    private static function board(string $n): ?string
+    {
+        if (!preg_match('/ai ban (nhieu|tot|gioi|duoc nhieu|it)|thanh tich ban|thanh tich (thang|cua)|xep hang (ban|doanh so|nhan vien)|top (nhan vien|sale|ban hang)|doanh so (cua )?(toi|em|minh|nhan vien|tung nguoi|tung nhan vien|ca doi|doi sale)|hoa hong (thang|cua|toi|em)/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $r = AiTools::salesBoard();
+        self::$used[] = 'board';
+        if (!$r['nhan_vien']) {
+            return 'Tháng ' . $r['thang'] . ' chưa có đơn bán nào gắn người phụ trách' . (Perm::isManager() ? '' : ' của anh/chị') . '.';
+        }
+        $l = ['Thành tích bán hàng tháng ' . $r['thang'] . ' (tới ' . $r['den_ngay'] . ')' . ($r['tong_doanh_so'] ? ', cả đội ' . $r['tong_doanh_so'] : '') . ':'];
+        foreach (array_slice($r['nhan_vien'], 0, 10) as $x) {
+            $l[] = $x['hang'] . '. ' . $x['nhan_vien'] . ': ' . $x['doanh_so'] . ' · ' . $x['so_don'] . ' đơn · đã thu ' . $x['da_thu']
+                . (isset($x['so_cung_ky_thang_truoc']) ? ' · ' . $x['so_cung_ky_thang_truoc'] . ' so cùng kỳ' : '')
+                . ($x['khach_moi'] ? ' · ' . $x['khach_moi'] . ' khách mới' : '') . ($x['co_hoi_dang_mo'] ? ' · ' . $x['co_hoi_dang_mo'] . ' cơ hội mở' : '')
+                . (isset($x['hoa_hong_tam_tinh']) ? ' · hoa hồng ~' . $x['hoa_hong_tam_tinh'] : '');
+        }
+        $l[] = 'Tính đơn bán tay / sỉ theo người phụ trách đơn (trừ đơn huỷ); doanh thu sàn TMĐT hỏi "doanh thu tháng này".';
         return implode("\n", $l);
     }
 
