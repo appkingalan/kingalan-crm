@@ -5,7 +5,7 @@ $range ??= [];
 $sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'sap_het' => $def['key'] === 'products' && ($_GET['sap_het'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'tinh' => $def['key'] === 'customers' ? trim((string) ($_GET['tinh'] ?? '')) : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'sap_het' => $def['key'] === 'products' && ($_GET['sap_het'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'tinh' => $def['key'] === 'customers' ? trim((string) ($_GET['tinh'] ?? '')) : '', 'thieu' => DataQuality::label($def['key'], (string) ($_GET['thieu'] ?? '')) !== null ? (string) $_GET['thieu'] : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -69,6 +69,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
 
     <form class="panel rec-filter" method="get" action="/">
         <input type="hidden" name="p" value="ql"><input type="hidden" name="e" value="<?= e($def['key']) ?>">
+        <?php if (($thieuL = DataQuality::label($def['key'], (string) ($_GET['thieu'] ?? ''))) !== null): $tq = $query; unset($tq['thieu']); ?><input type="hidden" name="thieu" value="<?= e((string) $_GET['thieu']) ?>"><a class="pill gold" href="<?= e(url('ql', $tq)) ?>" title="Bỏ lọc"><?= e($thieuL) ?> ×</a><?php endif; ?>
         <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= $def['key'] === 'prompts' ? 'Tìm prompt hoặc hỏi số liệu, VD: doanh thu live tháng 11' : 'Tìm ' . e($def['one']) . '...' ?>"></label>
         <?php foreach ($def['filters'] ?? [] as $col): $f = $def['fields'][$col]; ?>
             <select name="<?= e($col) ?>" onchange="this.form.submit()" aria-label="<?= e($f['label']) ?>">
