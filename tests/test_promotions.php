@@ -56,6 +56,15 @@ $pdo->prepare('UPDATE ka_promotions SET customer_kind = NULL, end_date = ? WHERE
 $p = Records::find('promotions', $p10);
 $ok(Promotions::eligible($p, ['order_date' => date('Y-m-d'), 'customer_id' => $cid], 2000000) !== null, 'expired refused');
 $ok(count(array_filter(Promotions::running(), static fn ($r) => (int) $r['id'] === (int) $pg)) === 1, 'running list');
+// KA AI: hỏi khuyến mãi đang chạy + giá theo sản phẩm
+$ans = AiOffline::answer('đang có khuyến mãi gì');
+$ok(str_contains($ans, 'Khuyến mãi đang chạy') || str_contains($ans, 'quyền'), 'AI promo intent ' . mb_substr($ans, 0, 80));
+$prow = Records::find('products', $pid);
+$sku = (string) ($prow['sku'] ?? '');
+if ($sku !== '' && ((float) ($prow['price'] ?? 0) > 0 || (float) ($prow['wholesale_price'] ?? 0) > 0) && ($prow['status'] ?? '') !== 'Ngừng') {
+    $ans = AiOffline::answer('giá đại lý sản phẩm ' . $sku);
+    $ok(str_contains($ans, $sku) || str_contains($ans, 'quyền'), 'AI price intent finds SKU ' . mb_substr($ans, 0, 80));
+}
 $clean();
 echo $fails ? "PROMOTIONS FAIL\n" : "PROMOTIONS OK\n";
 exit($fails ? 1 : 0);
