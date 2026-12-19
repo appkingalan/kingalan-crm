@@ -81,6 +81,17 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
         </section>
     </div>
 
+    <?php if ($full): try { $sbMe = array_values(array_filter(SalesBoard::month(), static fn ($r) => $r['user'] === $un))[0] ?? null; } catch (Throwable) { $sbMe = null; } if ($sbMe && ($sbMe['rev'] > 0 || $sbMe['prev'] > 0)): $cmMe = Commission::active() ? Commission::of($sbMe) : null; ?>
+    <section class="panel">
+        <?= ph('cart', 'Bán hàng tháng ' . date('m/Y'), '<a class="more" href="' . e(url('kinh-doanh') . '#thanh-tich') . '">Bảng thành tích</a>', 'Đơn có "Nhân viên bán" là ' . $name . ' (trừ đơn huỷ)') ?>
+        <div class="c360-kpi">
+            <div><small>Doanh số</small><b><?= e(money_short($sbMe['rev'])) ?></b></div>
+            <div><small>So cùng kỳ tháng trước</small><b><?= $sbMe['trend'] === null ? '—' : cell_html(($sbMe['trend'] >= 0 ? 'ok' : 'bad') . '|' . ($sbMe['trend'] >= 0 ? '+' : '') . $sbMe['trend'] . '%') ?></b></div>
+            <div><small>Đơn · đã thu</small><b><?= num($sbMe['orders']) ?> · <?= e(money_short($sbMe['paid'])) ?></b></div>
+            <?php if ($cmMe !== null): ?><div><small>Hoa hồng tạm tính (<?= e(num(Commission::rate($un), 1)) ?>%)</small><b class="gold"><?= e(vnd($cmMe)) ?></b></div><?php endif; ?>
+        </div>
+    </section>
+    <?php endif; endif; ?>
     <?php if ($full): ?>
     <div class="row c3">
         <section class="panel">
