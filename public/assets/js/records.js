@@ -146,6 +146,7 @@
     if (form) ['discount', 'shipping', 'paid', 'promo_id', 'status'].forEach((n) => { const el = fi(n); if (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); } });
     // Giá lần trước của khách / NCC đang chọn: tự điền khi chọn sản phẩm + ghi chú nhỏ dưới ô sản phẩm
     let hist = {};
+    let best = {}; // đơn mua: NCC khác có giá nhập gần nhất rẻ hơn
     let tier = null; // chính sách giá theo loại khách: {kind, base: 'le'|'si', pct}
     const tierPrice = (o) => {
       if (!o || !o.value) return 0;
@@ -173,16 +174,19 @@
       const sel = tr.querySelector('select');
       let h = tr.querySelector('.line-hist');
       const x = hist[sel.value];
-      if (!x) { if (h) h.remove(); return; }
+      const bx = best[sel.value];
+      if (!x && !bx) { if (h) h.remove(); return; }
       if (!h) { h = document.createElement('small'); h.className = 'line-hist muted'; sel.parentNode.appendChild(h); }
-      h.textContent = 'Lần trước ' + fmt(x.price) + ' đ · ' + x.code + ' ' + x.date;
+      h.textContent = (x ? 'Lần trước ' + fmt(x.price) + ' đ · ' + x.code + ' ' + x.date : '')
+        + (bx ? (x ? ' · ' : '') + 'NCC ' + bx.name + ' rẻ hơn: ' + fmt(bx.price) + ' đ (' + bx.date + ')' : '');
     };
     const loadHist = () => {
-      hist = {};
+      hist = {}; best = {};
       if (!refSel || !refSel.value) { $$('[data-line]', body).forEach(hint); return; }
       fetch(box.dataset.hist + '&id=' + encodeURIComponent(refSel.value), { headers: { Accept: 'application/json' } })
         .then((r) => r.ok ? r.json() : {}).then((j) => {
           hist = j.items || {};
+          best = j.best || {};
           tier = j.tier || null;
           $$('[data-line]', body).forEach((tr) => { hint(tr); reprice(tr, false); });
           let tip = box.querySelector('.line-tier');
