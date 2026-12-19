@@ -322,6 +322,8 @@ return [
             'email' => $f('Email', 'email'),
             'birthday' => $f('Ngày sinh', 'date'),
             'start_date' => $f('Ngày vào làm', 'date'),
+            'contract_type' => $f('Loại hợp đồng', 'select', ['options' => ['Thử việc', 'Xác định thời hạn', 'Không xác định thời hạn', 'Cộng tác viên / thời vụ']]),
+            'contract_end' => $f('Hợp đồng hết hạn', 'date', ['hint' => 'CRM nhắc quản lý trước 30 ngày để gia hạn / ký mới']),
             'salary' => $f('Lương cơ bản', 'money', ['private' => true]),
             'status' => $f('Tình trạng', 'select', ['options' => ['Thử việc', 'Chính thức', 'Nghỉ việc'], 'default' => 'Chính thức']),
             'note' => $f('Ghi chú', 'textarea'),

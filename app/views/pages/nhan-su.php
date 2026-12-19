@@ -49,11 +49,15 @@
                     </ul>
                 </section>
             <?php endif; ?>
-            <?php try { $sdP = StaffDates::probation(14); $sdA = StaffDates::anniversaries(30); } catch (Throwable) { $sdP = $sdA = []; } if ($sdP || $sdA): $sdNm = Users::names(); ?>
+            <?php try { $sdP = StaffDates::probation(14); $sdA = StaffDates::anniversaries(30); $sdC = StaffDates::contracts(30); } catch (Throwable) { $sdP = $sdA = $sdC = []; } if ($sdP || $sdA || $sdC): $sdNm = Users::names(); ?>
                 <section class="panel" id="moc-nhan-su">
-                    <?= ph('idcard', 'Mốc nhân sự', $sdP ? '<span class="pill gold">' . count($sdP) . ' sắp hết thử việc</span>' : '', 'Thử việc ' . StaffDates::probationDays() . ' ngày tính từ ngày vào làm. Quản lý trực tiếp được nhắc trước 7 ngày; kỷ niệm năm làm việc được báo đúng ngày.') ?>
+                    <?= ph('idcard', 'Mốc nhân sự', ($sdC ? '<span class="pill red">' . count($sdC) . ' hợp đồng sắp hết hạn</span> ' : '') . ($sdP ? '<span class="pill gold">' . count($sdP) . ' sắp hết thử việc</span>' : ''), 'Hợp đồng lao động nhắc trước 30 và 7 ngày. Thử việc ' . StaffDates::probationDays() . ' ngày tính từ ngày vào làm, nhắc trước 7 ngày; kỷ niệm năm làm việc báo đúng ngày.') ?>
                     <?php if (!isset($lvMe)) { $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; } ?>
                     <ul class="list">
+                        <?php foreach ($sdC as $c): ?>
+                            <li><?= icon('file') ?><a class="t" href="<?= e(url('ql', ['e' => 'employees', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><?= $c['position'] ? ' · ' . e($c['position']) : '' ?><br><small class="<?= $c['in'] < 0 ? 'bad' : 'muted' ?>">Hợp đồng <?= e(mb_strtolower($c['type'] ?: 'lao động')) ?> hết hạn <?= e(date('d/m/Y', strtotime($c['end']))) ?> · <?= $c['in'] < 0 ? 'đã quá ' . num(-$c['in']) . ' ngày' : ($c['in'] === 0 ? 'hôm nay' : 'còn ' . num($c['in']) . ' ngày') ?></small></a>
+                                <span class="row-acts"><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Gia hạn / ký mới hợp đồng ' . $c['name'], 'deadline' => date('Y-m-d\T17:00', strtotime(max(date('Y-m-d', strtotime($c['end'] . ' -3 day')), date('Y-m-d')))), 'priority' => $c['in'] <= 7 ? 'Cao' : 'Bình thường', 'description' => 'Hợp đồng hết hạn ' . date('d/m/Y', strtotime($c['end'])) . '. Đánh giá, thống nhất điều khoản, ký phụ lục gia hạn hoặc hợp đồng mới (sau 2 lần xác định thời hạn phải ký không xác định thời hạn), cập nhật ngày hết hạn trong hồ sơ.', 'back' => url('nhan-su') . '#moc-nhan-su'] + ($c['manager'] ? ['assignee' => $c['manager']] : []))) ?>">Giao gia hạn</a></span></li>
+                        <?php endforeach; ?>
                         <?php foreach ($sdP as $p): ?>
                             <li><?= icon('idcard') ?><a class="t" href="<?= e(url('ql', ['e' => 'employees', 'id' => $p['id']])) ?>"><?= e($p['name']) ?><?= $p['position'] ? ' · ' . e($p['position']) : '' ?><br><small class="<?= $p['in'] < 0 ? 'bad' : 'muted' ?>">Hết thử việc <?= e(date('d/m/Y', strtotime($p['end']))) ?> · <?= $p['in'] < 0 ? 'đã quá ' . num(-$p['in']) . ' ngày' : ($p['in'] === 0 ? 'hôm nay' : 'còn ' . num($p['in']) . ' ngày') ?><?= $p['manager'] ? ' · QL: ' . e($sdNm[$p['manager']] ?? $p['manager']) : '' ?></small></a>
                                 <span class="row-acts">
