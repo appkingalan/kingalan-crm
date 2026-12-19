@@ -576,6 +576,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Yêu cầu hỗ trợ được giao → báo nhân viên nhận.
+- Yêu cầu hỗ trợ có hạn xử lý theo mức ưu tiên tính từ lúc tạo (Khẩn cấp 4 giờ, Cao 8 giờ, Bình thường 24 giờ, Thấp 72 giờ), hiện ở cột "Hạn xử lý"; quá hạn mà chưa "Đã xử lý" → báo người xử lý (chưa giao thì báo quản trị) một lần và hiện trong Việc cần xử lý hôm nay.
 - Quảng cáo TikTok: doanh thu thực = tiền về ví của đơn TikTok Shop (TikTok Shop Finance API: đơn đã quyết toán lấy số thật, đơn chưa quyết toán lấy số TikTok ước tính, đơn chưa có số thì tạm tính theo tỉ lệ tiền về ví thực trung bình 30 ngày), đã trừ phí sàn, affiliate, vận chuyển của từng đơn; chia cho chiến dịch theo tỉ lệ doanh thu TikTok báo của từng nhóm sản phẩm; giá vốn lấy từ Sản phẩm / SKU; lãi = tiền về ví − VAT − giá vốn − chi QC.
 
 ### Lưu ý

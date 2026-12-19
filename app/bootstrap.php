@@ -55,6 +55,7 @@ require APP_PATH . '/Leave.php';
 require APP_PATH . '/StaffDates.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
+require APP_PATH . '/TicketSla.php';
 require APP_PATH . '/Zalo.php';
 require APP_PATH . '/CsZalo.php';
 require APP_PATH . '/MediaTeam.php';

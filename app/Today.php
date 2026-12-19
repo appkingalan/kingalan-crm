@@ -57,6 +57,11 @@ final class Today
             $r = Live::reorder();
             return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' SKU sắp hết hàng', 'detail' => 'Tồn ≤ mức tối thiểu, có sẵn đề xuất nhập', 'link' => url('kho')] : null;
         });
+        $add('ho-tro', static function () use ($now): ?array {
+            $r = TicketSla::late($now);
+            $na = count(array_filter($r, static fn ($t) => $t['assignee'] === ''));
+            return $r ? ['icon' => 'headset', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' yêu cầu hỗ trợ quá hạn xử lý', 'detail' => ($na ? num($na) . ' chưa giao người · ' : '') . mb_strimwidth($r[0]['title'], 0, 50, '…'), 'link' => url('ql', ['e' => 'tickets'])] : null;
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));
