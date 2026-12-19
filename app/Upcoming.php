@@ -33,6 +33,10 @@ final class Upcoming
             WHERE b.air_at > ? AND b.air_at <= ? AND b.status <> 'Đã huỷ'", $win2) as $b) {
             $send('kb:' . $b['id'] . ':' . $b['air_at'], $b['created_by'], 'video', 'KOL ' . ($b['kol'] ?: '') . ' lên sóng lúc ' . $fmt($b['air_at']) . ': ' . $b['title'] . '. Kiểm tra mẫu, link sản phẩm, mã giảm giá.', url('ql', ['e' => 'kol_bookings', 'id' => $b['id']]));
         }
+        foreach (Records::query("SELECT c.id, c.name, c.phone, c.interview_at, c.owner, r.position FROM ka_candidates c LEFT JOIN ka_recruitments r ON r.id = c.recruitment_id
+            WHERE c.interview_at > ? AND c.interview_at <= ? AND c.stage IN ('Mới', 'Đã liên hệ', 'Hẹn phỏng vấn')", [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 3600)]) as $c) {
+            $send('pv:' . $c['id'] . ':' . $c['interview_at'], $c['owner'], 'user-plus', 'Phỏng vấn ' . $c['name'] . ($c['position'] ? ' (' . $c['position'] . ')' : '') . ' lúc ' . $fmt($c['interview_at']) . ($c['phone'] ? ' · ' . $c['phone'] : '') . '. Xem CV và ghi đánh giá sau buổi.', url('ql', ['e' => 'candidates', 'id' => $c['id']]));
+        }
         // Lên sóng 1–7 ngày trước, chưa có kết quả => nhắc nhập số đơn / doanh thu
         foreach (Records::query("SELECT b.id, b.title, b.air_at, b.created_by, k.name kol FROM ka_kol_bookings b LEFT JOIN ka_kols k ON k.id = b.kol_id
             WHERE b.air_at <= ? AND b.air_at > ? AND b.status NOT IN ('Đã huỷ', 'Hoàn thành') AND COALESCE(b.orders, 0) = 0 AND COALESCE(b.revenue, 0) = 0",

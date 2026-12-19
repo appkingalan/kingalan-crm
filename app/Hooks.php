@@ -175,6 +175,17 @@ final class Hooks
         $me = Perm::me();
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
+            case 'candidates':
+                // Nhận việc => cập nhật "Đã tuyển được" của vị trí; đủ số lượng => "Đã tuyển đủ"
+                if (($old['stage'] ?? null) !== $new['stage'] || (int) ($old['recruitment_id'] ?? 0) !== (int) $new['recruitment_id']) {
+                    foreach (array_unique(array_filter([(int) $new['recruitment_id'], (int) ($old['recruitment_id'] ?? 0)])) as $rid) {
+                        Recruiting::recount($rid);
+                    }
+                }
+                if ($new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
+                    Notify::send($new['owner'], 'user-plus', $me['name'] . ' giao bạn phụ trách ứng viên ' . $new['name'], $link);
+                }
+                break;
             case 'transactions':
                 if (($new['kind'] ?? '') === 'Chi' && ($new['status'] ?? '') === 'Đã ghi sổ' && substr((string) $new['tx_date'], 0, 7) === date('Y-m')) {
                     try {

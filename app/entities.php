@@ -345,6 +345,26 @@ return [
         'virtual' => ['rate' => ['label' => 'Hoàn thành', 'type' => 'percent', 'sql' => 'ROUND(100 * t.actual / NULLIF(t.target,0))']],
     ],
 
+    'candidates' => [
+        'title' => 'Ứng viên', 'one' => 'ứng viên', 'icon' => 'user-plus', 'module' => 'nhan-su', 'page' => 'nhan-su', 'label' => 'name',
+        'fields' => [
+            'name' => $f('Họ tên ứng viên', 'text', ['required' => true]),
+            'phone' => $f('Điện thoại', 'phone'),
+            'email' => $f('Email', 'email'),
+            'recruitment_id' => $f('Ứng tuyển vị trí', 'ref', ['ref' => 'recruitments', 'required' => true]),
+            'source' => $f('Nguồn', 'select', ['options' => ['Facebook', 'TopCV / VietnamWorks', 'Người quen giới thiệu', 'Website / Fanpage', 'Zalo / TikTok', 'Khác'], 'default' => 'Facebook']),
+            'stage' => $f('Giai đoạn', 'select', ['options' => ['Mới', 'Đã liên hệ', 'Hẹn phỏng vấn', 'Đạt', 'Nhận việc', 'Loại'], 'default' => 'Mới']),
+            'interview_at' => $f('Lịch phỏng vấn', 'datetime', ['hint' => 'CRM nhắc người phụ trách trước 1 giờ']),
+            'rating' => $f('Đánh giá', 'select', ['options' => ['Rất tốt', 'Tốt', 'Đạt', 'Chưa đạt']]),
+            'expected_salary' => $f('Lương mong muốn', 'text'),
+            'cv' => $f('CV / hồ sơ', 'file'),
+            'owner' => $f('Người phụ trách', 'user', ['default' => '@me']),
+            'note' => $f('Ghi chú phỏng vấn', 'textarea'),
+        ],
+        'list' => ['name', 'recruitment_id', 'phone', 'source', 'interview_at', 'stage', 'rating'], 'order' => "FIELD(stage,'Hẹn phỏng vấn','Đã liên hệ','Mới','Đạt','Nhận việc','Loại'), interview_at IS NULL, interview_at ASC, id DESC",
+        'filters' => ['stage', 'recruitment_id', 'source', 'owner'], 'search' => ['name', 'phone', 'email', 'note'], 'own' => ['owner'],
+    ],
+
     'recruitments' => [
         'title' => 'Tuyển dụng', 'one' => 'vị trí tuyển dụng', 'icon' => 'user-plus', 'module' => 'nhan-su', 'page' => 'nhan-su', 'label' => 'position',
         'fields' => [

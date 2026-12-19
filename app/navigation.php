@@ -146,6 +146,7 @@ return [
                 ['label' => 'KPI', 'page' => 'ql', 'q' => ['e' => 'kpis']],
                 ['label' => 'Bảng điểm tuần', 'page' => 'bang-diem'],
                 ['label' => 'Tuyển dụng', 'page' => 'ql', 'q' => ['e' => 'recruitments']],
+                ['label' => 'Ứng viên', 'page' => 'ql', 'q' => ['e' => 'candidates']],
             ]],
             ['page' => 'tri-thuc', 'label' => 'Tri thức & Đào tạo', 'icon' => 'book', 'sub' => [
                 ['label' => 'Tài liệu', 'page' => 'tri-thuc'],

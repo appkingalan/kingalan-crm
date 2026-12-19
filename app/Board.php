@@ -7,6 +7,7 @@ final class Board
     public const CONF = [
         'deals' => ['col' => 'stage', 'title' => 'name', 'sub' => ['customer_id', 'owner'], 'sum' => 'value'],
         'tasks' => ['col' => 'status', 'title' => 'title', 'sub' => ['assignee', 'deadline', 'priority'], 'sum' => null],
+        'candidates' => ['col' => 'stage', 'title' => 'name', 'sub' => ['recruitment_id', 'interview_at', 'owner'], 'sum' => null],
         'cskh_cases' => ['col' => 'status', 'title' => 'title', 'sub' => ['customer_name', 'assignee', 'due_date'], 'sum' => null],
     ];
     public const LIMIT = 300;

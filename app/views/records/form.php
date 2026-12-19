@@ -288,6 +288,33 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'recruitments'): $fun = Recruiting::funnel((int) $row['id']); $cands = Records::query("SELECT id, name, phone, stage, interview_at, rating FROM ka_candidates WHERE recruitment_id = ? ORDER BY FIELD(stage,'Hẹn phỏng vấn','Đạt','Đã liên hệ','Mới','Nhận việc','Loại'), interview_at, id DESC LIMIT 50", [(int) $row['id']]); ?>
+                    <section class="panel">
+                        <?= ph('user-plus', 'Ứng viên', '<a class="more" href="' . e(url('ql', ['e' => 'candidates', 'new' => 1, 'recruitment_id' => $row['id'], 'back' => url('ql', ['e' => 'recruitments', 'id' => $row['id']])])) . '">' . icon('plus', 'ico xs') . ' Thêm ứng viên</a>') ?>
+                        <div class="c360-kpi">
+                            <?php foreach ($fun as $st => $n): ?><div><small><?= e($st) ?></small><b><?= num($n) ?></b></div><?php endforeach; ?>
+                        </div>
+                        <ul class="list">
+                            <?php foreach ($cands as $c): ?>
+                                <li><?= icon('user-plus') ?><a class="t" href="<?= e(url('ql', ['e' => 'candidates', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ?? '') . ($c['interview_at'] ? ' · PV ' . date('H:i d/m', strtotime((string) $c['interview_at'])) : '') . ($c['rating'] ? ' · ' . $c['rating'] : ''), ' ·')) ?></small></a>
+                                    <span class="pill <?= ['Nhận việc' => 'green', 'Đạt' => 'green', 'Hẹn phỏng vấn' => 'gold', 'Loại' => 'red'][$c['stage']] ?? 'blue' ?>"><?= e($c['stage']) ?></span></li>
+                            <?php endforeach; ?>
+                            <?php if (!$cands): ?><li class="muted">Chưa có ứng viên. Bấm "Thêm ứng viên" khi nhận CV.</li><?php endif; ?>
+                        </ul>
+                        <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'candidates', 'recruitment_id' => $row['id'], 'xem' => 'the'])) ?>">Xem dạng thẻ (kéo thả giai đoạn)</a>
+                    </section>
+                <?php endif; ?>
+                <?php if ($def['key'] === 'candidates' && in_array($row['stage'], ['Đạt', 'Nhận việc'], true) && Perm::can('nhan-su')):
+                    $crec = $row['recruitment_id'] ? Records::find('recruitments', (int) $row['recruitment_id']) : null;
+                    $hasEmp = $row['phone'] ? (int) (Records::query('SELECT COUNT(*) n FROM ka_employees WHERE phone = ?', [$row['phone']])[0]['n'] ?? 0) : 0; ?>
+                    <section class="panel">
+                        <?= ph('idcard', 'Nhận việc', $hasEmp ? '<span class="pill green">Đã có hồ sơ nhân sự</span>' : '') ?>
+                        <?php if (!$hasEmp): ?>
+                            <p class="muted" style="margin:0 0 8px">Tạo hồ sơ nhân sự từ ứng viên này (trạng thái Thử việc, ngày vào làm hôm nay; sửa lại nếu khác). CRM tự nhắc đánh giá thử việc.</p>
+                            <a class="btn-gold sm" href="<?= e(url('ql', ['e' => 'employees', 'new' => 1, 'name' => $row['name'], 'phone' => (string) $row['phone'], 'email' => (string) $row['email'], 'position' => (string) ($crec['position'] ?? ''), 'department_id' => (string) ($crec['department_id'] ?? ''), 'status' => 'Thử việc', 'start_date' => date('Y-m-d'), 'note' => 'Tuyển từ ứng viên #' . $row['id'] . ($row['source'] ? ' (nguồn ' . $row['source'] . ')' : '')])) ?>"><?= icon('plus', 'ico xs') ?> Tạo hồ sơ nhân sự</a>
+                        <?php else: ?><p class="muted" style="margin:0">Số điện thoại này đã có trong Hồ sơ nhân sự.</p><?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'purchase_orders' && $row['status'] !== 'Đã huỷ'): $pleft = round((float) $row['total'] - (float) $row['paid']); $pEdit = Perm::canEdit($def, $row); ?>
                     <section class="panel">
                         <?= ph('download', 'Nhận hàng & trả NCC', '<span class="pill ' . ($row['status'] === 'Đã nhận' ? 'green' : 'gold') . '">' . e($row['status'] === 'Đã nhận' ? 'Đã nhận hàng' : 'Chờ hàng về') . '</span>') ?>
