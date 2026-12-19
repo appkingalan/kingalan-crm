@@ -5,7 +5,7 @@ $range ??= [];
 $sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -87,6 +87,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         <?php endforeach; ?>
         <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
         <?php if (!empty($def['overdue'])): ?><label class="rec-check" title="<?= e('Đã qua ' . mb_strtolower(Records::colLabel($def, $def['overdue']['col'])) . ' mà chưa ' . implode(' / ', $def['overdue']['done'])) ?>"><input type="checkbox" name="qua_han" value="1" <?= ($_GET['qua_han'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Quá hạn</label><?php endif; ?>
+        <?php if (!empty($def['unpaid'])): ?><label class="rec-check" title="Tổng tiền lớn hơn số đã thanh toán"><input type="checkbox" name="con_no" value="1" <?= ($_GET['con_no'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> <?= e($def['unpaid']['label']) ?></label><?php endif; ?>
         <?php if ($def['key'] === 'customers'): $lau = (int) ($_GET['lau'] ?? 0); ?>
             <select name="lau" onchange="this.form.submit()" title="Khách chưa có đơn, phiếu CSKH, bình luận hay tin Zalo trong khoảng này">
                 <option value="">Liên hệ: tất cả</option>
