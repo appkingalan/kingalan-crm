@@ -82,6 +82,7 @@ return [
         'list' => ['title', 'assignee', 'department_id', 'deadline', 'priority', 'status'],
         'order' => "status = 'Hoàn thành', deadline IS NULL, deadline ASC", 'filters' => ['status', 'priority', 'assignee', 'project_id'], 'search' => ['title', 'description'],
         'own' => ['assignee'],
+        'hidden' => ['checklist' => 'TEXT NULL'],
     ],
     'events' => [
         'title' => 'Lịch làm việc', 'one' => 'lịch', 'icon' => 'calendar', 'module' => 'cong-viec', 'page' => 'lich-lam-viec', 'label' => 'title',

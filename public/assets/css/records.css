@@ -361,3 +361,15 @@ label > .ph-links { margin-top: 6px; }
 .c360-call .list .t { white-space: normal; overflow: visible; text-overflow: clip; }
 .c360-call > small { display: block; margin-bottom: 6px; }
 input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px rgba(255,107,94,.18); }
+/* Các bước (checklist) của việc */
+.cl-bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 8px; }
+.cl-bar > i { display: block; height: 100%; background: var(--gold, #c9a34e); }
+.cl-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.cl-list li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-soft, rgba(255,255,255,.06)); }
+.cl-list li form { margin: 0; display: contents; }
+.cl-list .t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.cl-list li.done .t { text-decoration: line-through; opacity: .6; }
+.cl-box { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.3); background: transparent; color: var(--gold, #c9a34e); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.cl-list li.done .cl-box { border-color: var(--gold, #c9a34e); background: rgba(201,163,78,.15); }
+.cl-del { flex: 0 0 auto; background: none; border: 0; color: var(--muted, #888); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.cl-del:hover { color: #e66; }
