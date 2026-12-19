@@ -14,5 +14,14 @@ $ok(Hooks::phoneCheck($d, ['phone' => '090123'], null) === null, 'second save pa
 $ok(is_string(Hooks::phoneCheck($d, ['phone' => '0901234567 / 0912345678'], null)), 'two numbers in one box warns');
 $ok(Hooks::phoneCheck($d, ['phone' => '123'], ['phone' => '123']) === null, 'unchanged old value not re-checked');
 $ok(Hooks::phoneCheck($d, ['phone' => ''], null) === null, 'empty OK');
+// Ngày chứng từ ở tương lai xa
+$o = Records::def('orders');
+$fw = Hooks::futureDateCheck($o, ['order_date' => date('Y-m-d', time() + 30 * 86400)], null);
+$ok(is_string($fw) && str_contains($fw, 'tương lai'), 'future order date warns: ' . $fw);
+$ok(Hooks::futureDateCheck($o, ['order_date' => date('Y-m-d', time() + 30 * 86400)], null) === null, 'second save passes');
+$ok(Hooks::futureDateCheck($o, ['order_date' => date('Y-m-d', time() + 86400)], null) === null, 'tomorrow OK');
+$ok(Hooks::futureDateCheck($o, ['order_date' => '2020-01-01'], null) === null, 'past OK');
+$ok(Hooks::futureDateCheck(Records::def('customers'), ['order_date' => '2099-01-01'], null) === null, 'other entities ignored');
+$ok(is_string(Hooks::futureDateCheck(Records::def('transactions'), ['tx_date' => '2099-01-01'], null)), 'transactions checked');
 echo $fails ? "PHONE CHECK FAIL\n" : "PHONE CHECK OK\n";
 exit($fails ? 1 : 0);
