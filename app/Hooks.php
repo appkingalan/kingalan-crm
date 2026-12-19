@@ -55,6 +55,11 @@ final class Hooks
                     return 'Đơn hàng cần ít nhất 1 sản phẩm.';
                 }
                 $data['total'] = (int) round($sum - (int) ($data['discount'] ?? 0) + (int) ($data['shipping'] ?? 0));
+                // Vừa nhập mã vận đơn cho đơn chưa giao => tự chuyển "Đang giao"
+                $trk = trim((string) ($data['tracking_no'] ?? ''));
+                if ($trk !== '' && $trk !== trim((string) ($old['tracking_no'] ?? '')) && in_array($data['status'] ?? 'Mới', ['Mới', 'Đã xác nhận'], true) && ($data['status'] ?? '') === ($old['status'] ?? $data['status'] ?? '')) {
+                    $data['status'] = 'Đang giao';
+                }
                 // Bán dưới giá vốn => nhắc trước (Lưu lần nữa để vẫn bán)
                 if (($warn = Profit::check($data, $old)) !== null) {
                     return $warn;

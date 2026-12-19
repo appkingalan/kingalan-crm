@@ -102,6 +102,7 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
         <div><span>Điện thoại:</span> <?= e($c['phone'] ?? '') ?></div>
         <div style="grid-column:1/-1"><span>Địa chỉ:</span> <?= e(trim(implode(', ', array_filter([$c['address'] ?? '', $c['province'] ?? ''])))) ?></div>
         <div><span>Kênh bán:</span> <?= e($o['channel'] ?? '') ?></div>
+        <?php if (!$po && !$quote && (!empty($o['carrier']) || !empty($o['tracking_no']))): ?><div><span>Vận chuyển:</span> <?= e(trim(($o['carrier'] ?? '') . ' ' . ($o['tracking_no'] ?? ''))) ?></div><?php endif; ?>
         <div><span>Nhân viên bán:</span> <?= e($sales) ?></div>
     </div>
     <?php endif; ?>

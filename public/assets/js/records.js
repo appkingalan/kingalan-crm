@@ -21,6 +21,13 @@
   // Xác nhận trước khi xoá
   $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
+  // Nút chép (mã vận đơn...)
+  $$('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.copy; const done = () => { const o = b.innerHTML; b.textContent = 'Đã chép'; setTimeout(() => { b.innerHTML = o; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => window.prompt('Chép mã:', t));
+    else window.prompt('Chép mã:', t);
+  }));
+
   // Đơn mua: bấm "Đã nhận hàng" => mở ô số lô / hạn dùng rồi xác nhận
   $$('[data-toggle-recv]').forEach((b) => b.addEventListener('click', () => {
     const f = b.closest('.panel') && b.closest('.panel').querySelector('.recv-form');
