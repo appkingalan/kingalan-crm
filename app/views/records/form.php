@@ -53,7 +53,8 @@ $products = null;
                         <?php elseif ($f['type'] === 'user'): ?>
                             <select name="<?= e($name) ?>"<?= $req . $dis ?>>
                                 <option value="">— Chọn người —</option>
-                                <?php foreach (Users::all(true) as $u): ?><option value="<?= e($u['username']) ?>" <?= (string) $v === $u['username'] ? 'selected' : '' ?>><?= e($u['name']) ?> · <?= e($u['role']) ?></option><?php endforeach; ?>
+                                <?php $actU = Users::all(true); foreach ($actU as $u): ?><option value="<?= e($u['username']) ?>" <?= (string) $v === $u['username'] ? 'selected' : '' ?>><?= e($u['name']) ?> · <?= e($u['role']) ?></option><?php endforeach; ?>
+                                <?php if ((string) $v !== '' && !in_array((string) $v, array_column($actU, 'username'), true)): // người cũ đã khoá: giữ nguyên, không tự xoá khi lưu ?><option value="<?= e((string) $v) ?>" selected><?= e(Users::names()[(string) $v] ?? (string) $v) ?> (tài khoản đã khoá)</option><?php endif; ?>
                             </select>
                         <?php elseif ($f['type'] === 'ref'): $opts = Records::options($f['ref']); ?>
                             <span class="rec-ref">
