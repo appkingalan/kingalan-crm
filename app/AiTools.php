@@ -148,6 +148,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['tim' => ['type' => 'string', 'description' => 'Mã đơn, hoặc tên / SĐT khách']], 'required' => ['tim']],
             ],
             [
+                'name' => 'khach_lau_chua_lien_he',
+                'description' => 'Khách hàng / đại lý lâu chưa ai liên hệ (không đơn, phiếu CSKH, bình luận hay tin Zalo soạn sẵn trong N ngày, mặc định 60; tính cả khách chưa từng liên hệ, bỏ khách Ngừng), khách lâu nhất lên đầu: tên, SĐT, người phụ trách, lần liên hệ cuối. Nhân viên chỉ thấy khách mình. Dùng cho "khách nào lâu chưa liên hệ", "khách nào bị bỏ quên".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['so_ngay' => ['type' => 'integer', 'description' => '30, 60 hoặc 90']]],
+            ],
+            [
                 'name' => 'thanh_tich_ban_hang',
                 'description' => 'Thành tích bán hàng tháng này theo từng nhân viên (đơn bán tay / sỉ, trừ đơn huỷ): doanh số, số đơn, đã thu, khách mới, cơ hội đang mở, so với cùng kỳ tháng trước, hoa hồng tạm tính (nếu đã bật). Quản lý xem cả đội; nhân viên chỉ xem của mình. Dùng cho câu hỏi "ai bán nhiều nhất tháng này", "thành tích bán hàng", "doanh số của tôi tháng này", "hoa hồng tháng này".',
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
@@ -218,6 +223,7 @@ final class AiTools
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
             'tra_don_hang' => self::orderLookup((string) ($in['tim'] ?? '')),
             'thanh_tich_ban_hang' => self::salesBoard(),
+            'khach_lau_chua_lien_he' => self::staleCustomers((int) ($in['so_ngay'] ?? 60)),
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
             'tim_tai_lieu' => self::docs($in),
@@ -688,6 +694,30 @@ final class AiTools
     }
 
     /** Thành tích bán tháng này: quản lý xem cả đội, nhân viên chỉ dòng của mình. */
+    /** Khách lâu chưa liên hệ (Records::staleWhere), lâu nhất trước. */
+    public static function staleCustomers(int $days = 60): array
+    {
+        if (!Perm::can('kinh-doanh')) {
+            return ['loi' => 'Bạn không có quyền xem khách hàng.'];
+        }
+        $days = in_array($days, [30, 60, 90], true) ? $days : 60;
+        $d = Records::def('customers');
+        $sw = Records::staleWhere($d, ['lau' => $days]);
+        $args = [];
+        $w = $sw['where'];
+        if (!Perm::isManager()) {
+            $w .= ' AND t.owner = ?';
+            $args[] = (string) Perm::me()['username'];
+        }
+        $lt = $d['virtual']['last_touch']['sql'];
+        $total = (int) Records::scalar("SELECT COUNT(*) FROM ka_customers t WHERE $w", $args);
+        $rows = Records::query("SELECT t.id, t.name, t.phone, t.owner, $lt lt FROM ka_customers t WHERE $w ORDER BY lt IS NOT NULL, lt, t.name LIMIT 15", $args);
+        $nm = Users::names();
+        return ['so_ngay' => $days, 'tong' => $total, 'link' => url('ql', ['e' => 'customers', 'lau' => $days, 'sx' => 'last_touch', 'chieu' => 'tang'] + (Perm::isManager() ? [] : ['mine' => 1])),
+            'khach' => array_map(static fn ($r) => ['ten' => $r['name'], 'sdt' => (string) $r['phone'], 'phu_trach' => $nm[$r['owner']] ?? ($r['owner'] ?: 'chưa giao'),
+                'lien_he_cuoi' => $r['lt'] ? date('d/m/Y', strtotime((string) $r['lt'])) : 'chưa từng'], $rows)];
+    }
+
     public static function salesBoard(): array
     {
         self::need(Perm::can('kinh-doanh'), 'thành tích bán hàng (cần quyền Kinh doanh)');

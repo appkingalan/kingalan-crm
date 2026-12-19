@@ -38,6 +38,8 @@ $pdo->exec("INSERT INTO ka_customers (name, status, owner) VALUES ('RM test khá
 $sid = (int) $pdo->lastInsertId();
 $m = Reminders::mine('rm_stale_user');
 $ok((bool) array_filter($m, static fn ($i) => str_contains($i['label'], 'chưa liên hệ ≥ 60 ngày') && str_contains($i['link'], 'lau=60')), 'stale customers item: ' . json_encode($m, JSON_UNESCAPED_UNICODE));
+$ans = (string) AiOffline::answer('khách nào lâu chưa liên hệ');
+$ok(str_contains($ans, 'RM test khách cũ') && str_contains($ans, 'chưa từng'), 'AI stale customers: ' . $ans);
 $pdo->prepare('DELETE FROM ka_customers WHERE id = ?')->execute([$sid]);
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'RM test%'");
