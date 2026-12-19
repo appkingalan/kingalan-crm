@@ -806,6 +806,7 @@ final class Records
         if (is_string($chk)) {
             return $chk;
         }
+        $val = array_key_exists($field, $chk) ? $chk[$field] : $val; // hook chuẩn hoá giá trị (vd. "hcm" => TP. Hồ Chí Minh)
         self::pdo()->prepare("UPDATE {$d['table']} SET `$field` = ? WHERE id = ?")->execute([$val, $id]);
         $new = self::find($key, $id);
         Hooks::after($key, $id, $old, $new);
