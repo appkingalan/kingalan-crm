@@ -9,6 +9,7 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
 ?>
 <section class="panel c360">
     <?= ph('target', 'Chăm sóc khách 360°') ?>
+    <?php if (trim((string) ($row['alert_note'] ?? '')) !== ''): ?><p class="cust-alert"><?= icon('pin', 'ico xs') ?> <?= e((string) $row['alert_note']) ?></p><?php endif; ?>
     <div class="c360-kpi">
         <div><small>Số đơn</small><b><?= num($r['orders']) ?></b></div>
         <div><small>TB / đơn</small><b><?= $r['orders'] ? e(vnd($r['avg'])) : '—' ?></b></div>

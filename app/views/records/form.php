@@ -328,6 +328,9 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'orders' && $row['customer_id'] && !in_array($row['status'], ['Đã giao', 'Đã huỷ'], true) && ($oAlert = trim((string) (Records::query('SELECT alert_note FROM ka_customers WHERE id = ?', [(int) $row['customer_id']])[0]['alert_note'] ?? ''))) !== ''): ?>
+                    <p class="cust-alert"><?= icon('pin', 'ico xs') ?> <b>Lưu ý khách:</b> <?= e($oAlert) ?></p>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (Perm::can('tai-chinh') || Perm::canEdit($def, $row))): $vi = (string) ($row['vat_invoice'] ?? 'Không cần'); ?>
                     <section class="panel" id="hoa-don">
                         <?= ph('file', 'Hoá đơn VAT', '<span class="pill ' . (['Cần xuất' => 'gold', 'Đã xuất' => 'green'][$vi] ?? 'gray') . '">' . e($vi) . '</span>') ?>

@@ -162,6 +162,11 @@
             if (!tip) { tip = document.createElement('small'); tip.className = 'line-tier muted'; box.insertBefore(tip, box.firstChild); }
             tip.textContent = 'Khách ' + tier.kind + ': ' + (tier.base === 'le' ? 'giá lẻ' : 'giá sỉ') + (Number(tier.pct) > 0 ? ' − ' + tier.pct + '%' : '') + ' (giá lần trước của khách được ưu tiên)';
           } else if (tip) tip.remove();
+          let warn = box.querySelector('.line-alert');
+          if (j.note) {
+            if (!warn) { warn = document.createElement('p'); warn.className = 'line-alert'; box.insertBefore(warn, box.firstChild); }
+            warn.textContent = '⚠ Lưu ý khách: ' + j.note;
+          } else if (warn) warn.remove();
           calc();
         }).catch(() => {});
     };

@@ -52,6 +52,9 @@ ok('PC' in r,'transaction PC code')
 for e,d in [('contents',{'title':'Video review serum','channel':'TikTok','stage':'Ý tưởng'}),('goals',{'name':'Doanh thu 2027 50 tỷ','target':'50','current':'10','status':'Đúng tiến độ'}),('events',{'title':'Họp BGĐ','start_at':'2026-12-10T15:00','kind':'Họp'}),('kols',{'name':'Thu Hà Review','platform':'TikTok','status':'Đang hợp tác'}),('campaigns',{'name':'Tết Q.P','channel':'TikTok Ads','budget':'50tr','spend':'10tr','revenue':'45tr','status':'Đang chạy'}),('docs',{'title':'SOP chốt đơn','category':'Quy trình (SOP)','content':'B1...'}),('kpis',{'metric':'Doanh số','target':'100','actual':'80','period':'2026-12'}),('projects',{'name':'Ra mắt serum Tết','status':'Đúng tiến độ','brand':'Q.P Cosmétique'})]:
     d=dict(d); d.update({'e':e,'id':'0'})
     r,u=post('?p=ql-save',d); ok('Đã lưu' in r, 'save '+e)
+r,u=post('?p=ql-save',{'e':'customers','id':'0','name':'Spa Lưu Ý','kind':'Spa / Clinic','status':'Đang hoạt động','alert_note':'Giao trước 10h'}); cid=re.search(r'id=(\d+)',u).group(1)
+j=json.loads(get('?p=gia-cu&id='+cid)); ok(j.get('note')=='Giao trước 10h','customer alert note in order form JSON')
+ok('Giao trước 10h' in get('?p=ql&e=customers&id='+cid),'customer alert note on c360')
 h=get('?p=ql-csv&e=orders'); ok('Mã đơn' in h and 'NPP Miền Trung' in h,'csv')
 # chat
 h=get('?p=chat'); room=re.search(r'data-live-chat="(\d+)"',h).group(1)
