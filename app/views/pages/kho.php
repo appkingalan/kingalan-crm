@@ -66,6 +66,22 @@
                     </ul>
                 </section>
             <?php endif; ?>
+            <?php try { $ssc = SupplierScore::all(); } catch (Throwable) { $ssc = []; } if ($ssc): $sBad = count(array_filter($ssc, static fn ($x) => $x['grade'] === 'Cần chú ý')); ?>
+                <section class="panel" id="danh-gia-ncc">
+                    <?= ph('star', 'Đánh giá nhà cung cấp 12 tháng', '<span class="pill ' . ($sBad ? 'red' : 'gold') . '">' . count($ssc) . ' NCC' . ($sBad ? ' · ' . $sBad . ' cần chú ý' : '') . '</span>', 'Từ đơn mua NCC: đúng hẹn = ngày nhận hàng (phiếu nhập) không quá "Ngày hẹn giao", đơn quá hẹn chưa nhận tính là trễ. Tốt: đúng hẹn ≥ 90% và trả lại < 2%; Cần chú ý: đúng hẹn < 70% hoặc trả lại ≥ 5%.') ?>
+                    <div class="tbl-wrap"><table class="tbl rec-tbl">
+                        <thead><tr><th>Nhà cung cấp</th><th class="num">Đơn</th><th class="num">Tiền mua</th><th class="num">Đúng hẹn</th><th class="num">Giao TB</th><th class="num">Trả lại</th><th>Đánh giá</th></tr></thead>
+                        <tbody><?php foreach (array_slice($ssc, 0, 12) as $x): $u = url('ql', ['e' => 'suppliers', 'id' => $x['sid']]); ?>
+                            <tr data-href="<?= e($u) ?>"><td><a href="<?= e($u) ?>"><b><?= e($x['name']) ?></b></a><?= $x['late_open'] ? ' <span class="pill red">' . $x['late_open'] . ' đơn trễ</span>' : '' ?></td>
+                                <td class="num"><?= num($x['orders']) ?></td><td class="num"><?= e(money_short($x['spend'])) ?></td>
+                                <td class="num"><?= $x['pct'] !== null ? $x['ontime'] . '/' . $x['timed'] . ' <small class="muted">' . $x['pct'] . '%</small>' : '<span class="muted">–</span>' ?></td>
+                                <td class="num"><?= $x['lead'] !== null ? e(num($x['lead'], fmod($x['lead'], 1) ? 1 : 0)) . ' ngày' : '<span class="muted">–</span>' ?></td>
+                                <td class="num"><?= $x['ret_pct'] !== null ? e(num($x['ret_pct'], fmod($x['ret_pct'], 1) ? 1 : 0)) . '%' : '<span class="muted">–</span>' ?></td>
+                                <td><?= cell_html(SupplierScore::tone($x['grade']) . '|' . $x['grade']) ?></td></tr>
+                        <?php endforeach; ?></tbody>
+                    </table></div>
+                </section>
+            <?php endif; ?>
             <?php try { $exp = Expiry::lots(90); } catch (Throwable) { $exp = []; } if ($exp): $ex30 = count(array_filter($exp, static fn ($l) => $l['days'] <= 30)); ?>
                 <section class="panel" id="sap-het-han">
                     <?= ph('clock', 'Hàng sắp hết hạn sử dụng', '<span class="pill ' . ($ex30 ? 'red' : 'gold') . '">' . count($exp) . ' lô' . ($ex30 ? ' · ' . $ex30 . ' lô ≤ 30 ngày' : '') . '</span>', 'Lô còn tồn (tính xuất trước nhập trước) có hạn trong 90 ngày. Ghi "Hạn sử dụng" và "Số lô" khi lập phiếu nhập để CRM theo dõi.') ?>
