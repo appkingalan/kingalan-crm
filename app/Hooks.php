@@ -194,6 +194,12 @@ final class Hooks
             case 'employees': // nghỉ việc mà còn giữ tài sản công ty => nhắc quản lý thu hồi
                 if (($new['status'] ?? '') === 'Nghỉ việc' && ($old['status'] ?? '') !== 'Nghỉ việc') {
                     $held = Records::query("SELECT name, code FROM ka_assets WHERE employee_id = ? AND status IN ('Đang dùng', 'Đang sửa')", [$id]);
+                    if (!empty($new['username']) && ($cnt = Handover::counts((string) $new['username']))) {
+                        $msg = $new['name'] . ' nghỉ việc, còn phụ trách ' . implode(', ', array_map(static fn ($k, $n) => num($n) . ' ' . mb_strtolower(Handover::KINDS[$k][0]), array_keys($cnt), $cnt)) . '. Bàn giao cho người khác.';
+                        foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')") as $u) {
+                            Notify::send((string) $u['username'], 'users', $msg, $link . '#ban-giao');
+                        }
+                    }
                     if ($held) {
                         $msg = $new['name'] . ' nghỉ việc, còn giữ ' . count($held) . ' tài sản: ' . implode(', ', array_map(static fn ($a) => $a['name'] . ($a['code'] ? ' (' . $a['code'] . ')' : ''), array_slice($held, 0, 5))) . '. Thu hồi trước khi bàn giao.';
                         foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')") as $u) {
