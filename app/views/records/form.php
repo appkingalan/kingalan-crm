@@ -411,7 +411,7 @@ $products = null;
                             <?php endif; ?>
                             <a class="btn-ghost sm" href="<?= e(url('in-don-mua', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In đơn đặt hàng</a>
                             <?php if ($row['status'] !== 'Đã huỷ'): $sp = Records::query('SELECT name, contact, phone FROM ka_suppliers WHERE id = ?', [(int) $row['supplier_id']])[0] ?? []; $wh = $row['warehouse_id'] ? (Records::options('warehouses')[(int) $row['warehouse_id']] ?? '') : ''; ?>
-                                <?= zalo_msg_btn(OrderPrint::poText($row, (string) ($sp['name'] ?? ''), (string) ($sp['contact'] ?? ''), (string) $wh), (string) ($sp['phone'] ?? ''), 'Gửi NCC qua Zalo') ?>
+                                <?= zalo_msg_btn(OrderPrint::poText($row, (string) ($sp['name'] ?? ''), (string) ($sp['contact'] ?? ''), (string) $wh), (string) ($sp['phone'] ?? ''), 'Gửi NCC qua Zalo', 'btn-ghost sm', 'purchase_orders:' . (int) $row['id'] . ':ncc') ?>
                             <?php endif; ?>
                             <?php $re = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (float) ($i['qty'] ?? 0) > 0)); if ($re && Perm::can($def['module'])): ?>
                                 <a class="btn-ghost sm" title="Cùng NCC, sản phẩm, số lượng và giá mua lần này" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['supplier_id'], 'warehouse_id' => $row['warehouse_id'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'note' => 'Đặt lại theo đơn ' . $row['code']])) ?>"><?= icon('refresh', 'ico xs') ?> Đặt lại đơn này</a>
@@ -468,7 +468,7 @@ $products = null;
                             <?php endif; ?>
                         </div>
                         <?php $cu = $row['customer_id'] ? (Records::query('SELECT name, phone FROM ka_customers WHERE id = ?', [(int) $row['customer_id']])[0] ?? []) : []; ?>
-                        <div class="c360-btns" style="margin-top:8px"><?= zalo_msg_btn(OrderPrint::messageText($row, (string) ($cu['name'] ?? '')), (string) ($cu['phone'] ?? ''), 'Gửi xác nhận qua Zalo') ?></div>
+                        <div class="c360-btns" style="margin-top:8px"><?= zalo_msg_btn(OrderPrint::messageText($row, (string) ($cu['name'] ?? '')), (string) ($cu['phone'] ?? ''), 'Gửi xác nhận qua Zalo', 'btn-ghost sm', 'orders:' . (int) $row['id'] . ':xac-nhan') ?><?php $cn = Contact::note('orders', (int) $row['id'], 'xac-nhan', 'đã gửi'); if ($cn): ?><small class="muted"><?= e('Khách ' . $cn) ?></small><?php endif; ?></div>
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>
@@ -479,7 +479,7 @@ $products = null;
                         <?= ph('activity', 'Lịch sử thay đổi', '<a class="more" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">Nhật ký</a>') ?>
                         <ul class="list">
                             <?php foreach ($hist as $h): $sum = (string) $h['summary']; $pos = mb_strpos($sum, ': '); ?>
-                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
+                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
                             <?php endforeach; ?>
                         </ul>
                     </section>

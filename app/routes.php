@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -206,6 +206,14 @@ switch ($page) {
         }
         redirect(url('tai-chinh') . '#so-du-quy');
 
+    case 'ql-lien-he': // ghi nhận đã gửi tin soạn sẵn qua Zalo (nút "... qua Zalo")
+        $kind = (string) ($_POST['kind'] ?? '');
+        if ($method !== 'POST' || !$def || !$id || !isset(Contact::KINDS[$kind]) || !Perm::can($def['module']) || !Records::find($e, $id)) {
+            json_out(['ok' => false], 403);
+        }
+        Contact::log($e, $id, $kind);
+        json_out(['ok' => true]);
+
     case 'gia-cu': // giá lần trước theo sản phẩm của 1 khách (đơn bán) hoặc 1 NCC (đơn mua), JSON cho ô dòng sản phẩm
         $gNcc = ($_GET['loai'] ?? '') === 'ncc';
         if (!Perm::can($gNcc ? 'kho' : 'kinh-doanh') || $id <= 0) {
@@ -349,7 +357,7 @@ switch ($page) {
         $names = Users::names();
         $t = ['title' => 'Nhật ký hoạt động' . ($ent !== '' ? ': ' . Records::def($ent)['title'] : '') . ' (' . num($total) . ' thao tác, trang ' . $pg . ')', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
             'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
-                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục'][$l['action']] ?? $l['action']), $l['summary']], $logs),
+                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục', 'zalo' => 'info|Zalo'][$l['action']] ?? $l['action']), $l['summary']], $logs),
             'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
             'empty' => 'Chưa có thao tác nào.'];
         $ents = Records::query('SELECT DISTINCT entity FROM ka_activity ORDER BY entity');

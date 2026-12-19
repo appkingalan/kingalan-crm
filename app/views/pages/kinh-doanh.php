@@ -176,9 +176,9 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?= ph('users', 'Khách đến hạn mua lại', '<span class="pill gold">' . count($due) . ' khách</span>', 'Tính theo chu kỳ mua của từng khách (từ 2 đơn). Gọi / nhắn trước khi khách mua chỗ khác.') ?>
                     <ul class="list">
                         <?php foreach ($due as $c): $rh = $c['rhythm']; $late = $rh['since'] - $rh['cycle']; ?>
-                            <li><?= icon('user') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . 'mua ' . $rh['cycle'] . ' ngày/lần · lần cuối ' . date('d/m', strtotime($rh['last'])) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
+                            <li><?= icon('user') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . 'mua ' . $rh['cycle'] . ' ngày/lần · lần cuối ' . date('d/m', strtotime($rh['last'])) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao') . (($cn = Contact::note('customers', (int) $c['id'], 'mua-lai', 'đã hỏi')) ? ' · ' . $cn : ''))) ?></small></a>
                                 <span class="pill <?= $rh['state'] === 'late' ? 'red' : 'gold' ?>"><?= $late > 0 ? 'Trễ ' . $late . ' ngày' : 'Đến hạn' ?></span>
-                                <?= zalo_msg_btn(CustomerView::rebuyText((int) $c['id']), (string) $c['phone'], 'Hỏi qua Zalo', 'pill') ?></li>
+                                <?= zalo_msg_btn(CustomerView::rebuyText((int) $c['id']), (string) $c['phone'], 'Hỏi qua Zalo', 'pill', 'customers:' . (int) $c['id'] . ':mua-lai') ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </section>
@@ -317,10 +317,10 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?= ph('wallet', 'Khách nợ quá hạn / vượt hạn mức', '<span class="pill red">' . count($rk) . ' khách</span>', 'Tính theo "Hạn mức công nợ" và "Hạn thanh toán (ngày)" đặt ở từng khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>
                     <ul class="list">
                         <?php foreach (array_slice($rk, 0, 12) as $c): ?>
-                            <li><?= icon('wallet') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim('Nợ ' . money_short($c['debt']) . ($c['limit'] > 0 ? ' / hạn mức ' . money_short($c['limit']) : '') . ($c['overdue'] > 0 ? ' · quá hạn ' . money_short($c['overdue']) . ', trễ ' . $c['late_days'] . ' ngày' : '') . ' · ' . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
+                            <li><?= icon('wallet') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim('Nợ ' . money_short($c['debt']) . ($c['limit'] > 0 ? ' / hạn mức ' . money_short($c['limit']) : '') . ($c['overdue'] > 0 ? ' · quá hạn ' . money_short($c['overdue']) . ', trễ ' . $c['late_days'] . ' ngày' : '') . ' · ' . ($nm[$c['owner']] ?? 'chưa giao') . (($cn = Contact::note('customers', (int) $c['id'], 'nhac-no')) ? ' · ' . $cn : ''))) ?></small></a>
                                 <?php $lb = $c['overdue'] > 0 ? 'Quá hạn ' . $c['late_days'] . ' ngày' : 'Vượt ' . money_short($c['over']); ?>
                                 <?php if (Perm::can('cong-viec')): ?><a class="pill red" title="Giao việc thu nợ" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Thu nợ ' . $c['name'] . ($c['phone'] ? ' (' . $c['phone'] . ')' : '') . ': ' . ($c['overdue'] > 0 ? 'quá hạn ' . vnd($c['overdue']) : 'vượt hạn mức ' . vnd($c['over'])), 'assignee' => $c['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => 'Cao', 'back' => url('kinh-doanh') . '#no-qua-han'])) ?>"><?= e($lb) ?> · Giao thu</a><?php else: ?><span class="pill red"><?= e($lb) ?></span><?php endif; ?>
-                                <?= zalo_msg_btn(Credit::reminderText($c['id']), $c['phone'], 'Nhắc nợ qua Zalo', 'pill') ?></li>
+                                <?= zalo_msg_btn(Credit::reminderText($c['id']), $c['phone'], 'Nhắc nợ qua Zalo', 'pill', 'customers:' . (int) $c['id'] . ':nhac-no') ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </section>
@@ -332,7 +332,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                         <?php foreach (array_slice($bd, 0, 12) as $c): ?>
                             <li><?= icon('gift') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . ($c['age'] ? 'tròn ' . $c['age'] . ' tuổi · ' : '') . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
                                 <span class="pill <?= $c['in'] === 0 ? 'red' : ($c['in'] <= 2 ? 'gold' : '') ?>"><?= e(Birthdays::when($c)) ?></span>
-                                <?= zalo_msg_btn(CustomerView::birthdayText((string) $c['name']), (string) $c['phone'], 'Chúc qua Zalo', 'pill') ?></li>
+                                <?= zalo_msg_btn(CustomerView::birthdayText((string) $c['name']), (string) $c['phone'], 'Chúc qua Zalo', 'pill', 'customers:' . (int) $c['id'] . ':sinh-nhat') ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </section>

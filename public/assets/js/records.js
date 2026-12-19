@@ -23,7 +23,7 @@
 
   // Nút chép (mã vận đơn...)
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => {
-    const t = b.dataset.copy; const done = () => { const o = b.innerHTML; b.textContent = b.dataset.open ? 'Đã chép, dán vào Zalo' : 'Đã chép'; setTimeout(() => { b.innerHTML = o; }, 2000); if (b.dataset.open) window.open(b.dataset.open, '_blank', 'noopener'); };
+    const t = b.dataset.copy; const done = () => { const o = b.innerHTML; b.textContent = b.dataset.open ? 'Đã chép, dán vào Zalo' : 'Đã chép'; setTimeout(() => { b.innerHTML = o; }, 2000); if (b.dataset.open) window.open(b.dataset.open, '_blank', 'noopener'); if (b.dataset.log) { const [e, id, kind] = b.dataset.log.split(':'); const fd = new FormData(); fd.append('e', e); fd.append('id', id); fd.append('kind', kind); const m = document.querySelector('meta[name="csrf-token"]'); fd.append('_csrf', m ? m.content : ''); fetch('/?p=ql-lien-he', { method: 'POST', body: fd, credentials: 'same-origin' }).catch(() => {}); } };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => window.prompt('Chép mã:', t));
     else window.prompt('Chép mã:', t);
   }));

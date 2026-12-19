@@ -231,11 +231,11 @@ function phone_links(?string $phone, bool $withNumber = true): string
         . '<a class="ph-a zl" href="https://zalo.me/' . e($d) . '" target="_blank" rel="noopener" title="Nhắn Zalo ' . e($raw) . '">Zalo</a></span>';
 }
 
-/** Nút chép tin nhắn soạn sẵn rồi mở Zalo của SĐT (không có SĐT => chỉ chép). */
-function zalo_msg_btn(string $text, ?string $phone, string $label, string $class = 'btn-ghost sm'): string
+/** Nút chép tin nhắn soạn sẵn rồi mở Zalo của SĐT (không có SĐT => chỉ chép). $log = "entity:id:kind" để ghi nhật ký liên hệ (Contact). */
+function zalo_msg_btn(string $text, ?string $phone, string $label, string $class = 'btn-ghost sm', string $log = ''): string
 {
     preg_match('~https://zalo\.me/\d+~', phone_links($phone, false), $m);
-    return '<button class="' . e($class) . '" type="button" data-copy="' . e($text) . '"' . ($m ? ' data-open="' . e($m[0]) . '"' : '')
+    return '<button class="' . e($class) . '" type="button" data-copy="' . e($text) . '"' . ($m ? ' data-open="' . e($m[0]) . '"' : '') . ($log !== '' ? ' data-log="' . e($log) . '"' : '')
         . ' title="' . e($m ? 'Chép tin soạn sẵn rồi mở Zalo của khách, chỉ cần dán và gửi' : 'Chép tin soạn sẵn để dán vào Zalo / Messenger') . '">'
         . icon('chat', 'ico xs') . ' ' . e($m ? $label : str_replace(' qua Zalo', ' (chép tin)', $label)) . '</button>';
 }
