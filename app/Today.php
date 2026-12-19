@@ -57,6 +57,10 @@ final class Today
             $r = Live::reorder();
             return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' SKU sắp hết hàng', 'detail' => 'Tồn ≤ mức tối thiểu, có sẵn đề xuất nhập', 'link' => url('kho')] : null;
         });
+        $add('don-treo', static function () use ($now): ?array {
+            $r = OrderFlow::stuck(null, $now);
+            return $r ? ['icon' => 'cart', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' đơn hàng bị treo', 'detail' => 'Tổng ' . money_short(array_sum(array_column($r, 'total'))) . ' · ' . $r[0]['code'] . ' ' . $r[0]['status'] . ' ' . $r[0]['days'] . ' ngày', 'link' => url('kinh-doanh') . '#don-treo'] : null;
+        });
         $add('ho-tro', static function () use ($now): ?array {
             $r = TicketSla::late($now);
             $na = count(array_filter($r, static fn ($t) => $t['assignee'] === ''));

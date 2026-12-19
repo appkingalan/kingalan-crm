@@ -255,6 +255,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $st = OrderFlow::stuck(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $st = []; } $nm ??= Users::names(); $flash = flash('rec'); if ($flash) { require APP_PATH . '/views/records/_flash.php'; } if ($st): ?>
+                <section class="panel" id="don-treo">
+                    <?= ph('cart', 'Đơn hàng bị treo', '<span class="pill red">' . count($st) . ' đơn · ' . e(money_short(array_sum(array_column($st, 'total')))) . '</span>', 'Mới quá 1 ngày chưa xác nhận, Đã xác nhận quá 2 ngày chưa giao, Đang giao quá 5 ngày. Bấm nút để chuyển bước ngay.') ?>
+                    <ul class="list">
+                        <?php foreach (array_slice($st, 0, 12) as $o): ?>
+                            <li><?= icon('cart') ?><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $o['id']])) ?>"><?= e($o['code'] . ' · ' . $o['customer']) ?><br><small class="muted"><?= e($o['status'] . ' ' . $o['days'] . ' ngày · ' . money_short($o['total']) . ' · ' . ($nm[$o['owner']] ?? '—') . ' · ' . $o['todo']) ?></small></a>
+                                <form method="post" action="<?= e(url('don-buoc', ['id' => $o['id']])) ?>" class="inline-form" data-confirm="Chuyển đơn <?= e($o['code']) ?> sang &quot;<?= e($o['next']) ?>&quot;?"><?= csrf_field() ?><input type="hidden" name="to" value="<?= e($o['next']) ?>"><input type="hidden" name="back" value="<?= e(url('kinh-doanh') . '#don-treo') ?>"><button class="btn-ghost sm"><?= e($o['next']) ?></button></form></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $rk = Credit::risky(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $rk = []; } $nm ??= Users::names(); if ($rk): ?>
                 <section class="panel" id="no-qua-han">
                     <?= ph('wallet', 'Khách nợ quá hạn / vượt hạn mức', '<span class="pill red">' . count($rk) . ' khách</span>', 'Tính theo "Hạn mức công nợ" và "Hạn thanh toán (ngày)" đặt ở từng khách. Người phụ trách được nhắc trong tin buổi sáng.') ?>
