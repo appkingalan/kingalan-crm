@@ -50,6 +50,20 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
         <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'cskh_cases', 'new' => 1, 'back' => $back] + array_filter($pf))) ?>"><?= icon('plus', 'ico xs') ?> Phiếu CSKH</a>
         <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'deals', 'new' => 1, 'customer_id' => $row['id'], 'back' => $back])) ?>"><?= icon('plus', 'ico xs') ?> Cơ hội</a>
     </div>
+    <form class="c360-call" id="goi" method="post" action="<?= e(url('kh-goi', ['id' => $row['id']])) ?>"><?= csrf_field() ?>
+        <h4 class="c360-h">Ghi lại cuộc gọi</h4>
+        <div class="c360-call-row">
+            <select name="kq" required aria-label="Kết quả"><option value="">Kết quả…</option><?php foreach (CallLog::OUTCOMES as $o): ?><option><?= e($o) ?></option><?php endforeach; ?></select>
+            <input type="date" name="hen" min="<?= date('Y-m-d') ?>" title="Hẹn gọi lại (tạo việc cho bạn)" aria-label="Hẹn gọi lại">
+        </div>
+        <div class="c360-call-row"><input name="ghi_chu" maxlength="300" placeholder="Khách nói gì? (tuỳ chọn)"><button class="btn-ghost sm" type="submit"><?= icon('phone', 'ico xs') ?> Lưu</button></div>
+        <small class="muted">Chọn ngày ở ô bên phải nếu hẹn gọi lại: CRM tạo việc nhắc bạn đúng ngày đó.</small>
+        <?php $calls = CallLog::recent((int) $row['id']); if ($calls): $cn2 = Users::names(); ?>
+            <ul class="list">
+                <?php foreach ($calls as $cl): ?><li><?= icon('phone') ?><span class="t"><?= e(mb_substr((string) $cl['body'], 2)) ?><br><small class="muted"><?= e(($cn2[$cl['username']] ?? $cl['username']) . ' · ' . date('d/m H:i', strtotime((string) $cl['created_at']))) ?></small></span></li><?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </form>
     <?php if ($cv['deals']): ?>
         <h4 class="c360-h">Cơ hội đang mở</h4>
         <ul class="list">

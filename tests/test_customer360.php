@@ -51,6 +51,22 @@ $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Dup'");
 $t = CustomerView::rebuyText($cid);
 $ok(str_contains($t, 'C360 Test') && str_contains($t, 'Lần trước (11/10)') && str_contains($t, 'lấy thêm hàng'), 'rebuy text: ' . $t);
 $ok(str_contains(CustomerView::birthdayText('Lan'), 'sinh nhật anh/chị Lan'), 'birthday text');
+// Ghi lại cuộc gọi: bình luận 📞 + việc hẹn gọi lại + tính vào liên hệ gần nhất
+$cu = (string) (Records::query('SELECT username FROM users ORDER BY id LIMIT 1')[0]['username'] ?? 'c360_call');
+$_SESSION['user'] = ['username' => $cu, 'name' => 'Call', 'role' => '', 'initials' => 'C'];
+(new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+$cc = ['id' => $cid, 'name' => 'C360 Test', 'phone' => '0912 345 678'];
+$ok(CallLog::add($cc, 'Linh tinh', '', '')[0] !== null && CallLog::add($cc, 'Hẹn gọi lại', '', '2020-01-01')[0] !== null, 'call outcome + future date validated');
+[$cerr, $ctid] = CallLog::add($cc, 'Hẹn gọi lại', 'Đi công tác', date('Y-m-d', strtotime('+2 day')));
+$ct = $ctid ? Records::find('tasks', $ctid) : null;
+$ok($cerr === null && $ct && ($ct['assignee'] === $cu || !isset(Users::names()[$cu])) && str_starts_with((string) $ct['deadline'], date('Y-m-d', strtotime('+2 day'))) && str_contains((string) $ct['title'], 'Gọi lại C360 Test'), 'follow-up task created: ' . json_encode($ct['title'] ?? null, JSON_UNESCAPED_UNICODE));
+$rc = CallLog::recent($cid);
+$ok(count($rc) === 1 && str_contains((string) $rc[0]['body'], 'Hẹn gọi lại: Đi công tác'), 'recent calls');
+$lt = Records::find('customers', $cid)['last_touch'] ?? null;
+$ok($lt !== null && substr((string) $lt, 0, 10) === date('Y-m-d'), 'call counts as last touch: ' . var_export($lt, true));
+$pdo->prepare("DELETE FROM ka_comments WHERE entity = 'customers' AND record_id = ?")->execute([$cid]);
+$pdo->prepare("DELETE FROM ka_activity WHERE action = 'goi' AND record_id = ?")->execute([$cid]);
+if ($ctid) { $pdo->prepare('DELETE FROM ka_tasks WHERE id = ?')->execute([$ctid]); }
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'C360-%'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'C360 Test'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'C360%'");
