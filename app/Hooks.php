@@ -123,6 +123,9 @@ final class Hooks
                 if ($old && (int) ($old['stock_done'] ?? 0) && $data['status'] === 'Đã nhận' && ($data['items'] ?? '') !== ($old['items'] ?? '')) {
                     return 'Đơn đã nhận hàng (đã có phiếu nhập kho), không sửa sản phẩm được. Nhập thêm bằng đơn mua mới hoặc phiếu điều chỉnh.';
                 }
+                if (($warn = OrderDup::checkPo($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'stock_moves':
                 $q = abs((float) ($data['qty'] ?? 0));
