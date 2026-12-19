@@ -73,7 +73,7 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
             <tbody>
             <?php foreach ($list as $i => $r): $si = (float) ($r['wholesale_price'] ?: $r['price']); ?>
                 <tr><td class="c"><?= $i + 1 ?></td>
-                    <?php if ($anh): ?><td class="c"><?php if ($r['image']): ?><img loading="lazy" alt="" src="<?= e(url('tep', ['e' => 'products', 'id' => $r['id'], 'f' => 'image', 'xem' => 1, 'nho' => 1, 'v' => substr(md5((string) $r['image']), 0, 6)])) ?>"><?php endif; ?></td><?php endif; ?>
+                    <?php if ($anh): ?><td class="c"><?php if (Records::fileOk($r['image'])): ?><img loading="lazy" alt="" src="<?= e(url('tep', ['e' => 'products', 'id' => $r['id'], 'f' => 'image', 'xem' => 1, 'nho' => 1, 'v' => substr(md5((string) $r['image']), 0, 6)])) ?>"><?php endif; ?></td><?php endif; ?>
                     <td><?= e((string) $r['sku']) ?></td><td><?= e((string) $r['name']) ?><?= $r['barcode'] ? '<br><small style="color:#666">Mã vạch ' . e((string) $r['barcode']) . '</small>' : '' ?></td><td class="c"><?= e((string) ($r['unit'] ?: '')) ?></td>
                     <?php if ($showSi): ?><td class="n"><b><?= $si > 0 ? num($price($si)) : '—' ?></b></td><?php endif; ?>
                     <?php if ($showLe): ?><td class="n"><?= (float) $r['price'] > 0 ? num((float) $r['price']) : '—' ?></td><?php endif; ?>

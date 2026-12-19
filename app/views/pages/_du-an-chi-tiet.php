@@ -54,7 +54,7 @@ $kolNames = $bookings ? Records::options('kols') : [];
 $econ = $product && Perm::isManager() ? Launches::economics($p, $product) : [];
 $partners = array_filter(array_map('trim', preg_split('/\R/', (string) ($p['partners'] ?? ''))));
 $tabs = ['tat-ca' => 'Tất cả', 'chua' => 'Chưa xong', 'cua-toi' => 'Việc của tôi' . ($nMine ? ' (' . $nMine . ')' : ''), 'tre' => 'Trễ hạn' . ($nLate ? ' (' . $nLate . ')' : ''), 'xong' => 'Đã xong'];
-$cover = $gallery[0]['url'] ?? ($product && $product['image'] ? url('tep', ['e' => 'products', 'id' => $product['id'], 'f' => 'image', 'xem' => 1]) : asset('img/' . (['Q.P Cosmétique' => 'qp-cosmetique.png', 'ALAN Farm' => 'alan-farm.png'][$p['brand'] ?? ''] ?? 'ka-mark.png')));
+$cover = $gallery[0]['url'] ?? ($product && Records::fileOk($product['image']) ? url('tep', ['e' => 'products', 'id' => $product['id'], 'f' => 'image', 'xem' => 1]) : asset('img/' . (['Q.P Cosmétique' => 'qp-cosmetique.png', 'ALAN Farm' => 'alan-farm.png'][$p['brand'] ?? ''] ?? 'ka-mark.png')));
 $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.') . 'đ';
 ?>
 <div class="dash pj-ws">
