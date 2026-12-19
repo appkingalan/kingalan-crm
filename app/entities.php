@@ -124,7 +124,8 @@ return [
             'status' => $f('Trạng thái', 'select', ['options' => ['Mới', 'Đang xử lý', 'Đã xử lý'], 'default' => 'Mới']),
             'description' => $f('Mô tả chi tiết', 'textarea'),
         ],
-        'list' => ['title', 'created_by', 'category', 'priority', 'status'], 'order' => "status = 'Đã xử lý', created_at DESC", 'filters' => ['status', 'category', 'priority'], 'search' => ['title', 'description'],
+        'list' => ['title', 'created_by', 'category', 'priority', 'status', 'due'], 'order' => "status = 'Đã xử lý', created_at DESC", 'filters' => ['status', 'category', 'priority'], 'search' => ['title', 'description'],
+        'virtual' => ['due' => ['label' => 'Hạn xử lý', 'type' => 'datetime', 'sql' => "DATE_ADD(t.created_at, INTERVAL CASE t.priority WHEN 'Khẩn cấp' THEN 4 WHEN 'Cao' THEN 8 WHEN 'Thấp' THEN 72 ELSE 24 END HOUR)"]],
         'own' => ['assignee'],
     ],
 

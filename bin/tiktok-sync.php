@@ -66,6 +66,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Birthdays: ' . $e->getMessage() . "\n");
 }
+// Yêu cầu hỗ trợ quá hạn xử lý: báo người xử lý một lần
+try {
+    foreach (TicketSla::cron() as $m) {
+        printf("[%s] Hỗ trợ: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'TicketSla: ' . $e->getMessage() . "\n");
+}
 // Mốc nhân sự: sắp hết thử việc (báo quản lý), kỷ niệm năm làm việc
 try {
     foreach (StaffDates::cron() as $m) {
