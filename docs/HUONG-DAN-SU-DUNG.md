@@ -574,14 +574,15 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Bấm "Thêm sản phẩm": mã SKU (không trùng), tên, thương hiệu, giá bán lẻ, giá sỉ, giá vốn, tồn tối thiểu, mã SKU trên TikTok/Shopee. Nếu giá bán lẻ hoặc giá sỉ thấp hơn giá vốn, CRM báo mỗi đơn vị lỗ bao nhiêu trước khi lưu; đúng ý (xả hàng, quà tặng) thì bấm Lưu thêm lần nữa. Mã vạch đã gắn cho sản phẩm khác, hoặc mã EAN-13 / EAN-8 sai số kiểm tra (gõ nhầm 1 số), cũng được nhắc trước khi lưu.
 2. Sản phẩm trùng mã (Kho > Sản phẩm trùng mã, quản lý): CRM gom các sản phẩm có Mã SKU / SKU TikTok / SKU Shopee trùng nhau. Chọn sản phẩm giữ lại, tick sản phẩm cần gộp rồi bấm Gộp: phiếu kho, dòng hàng trên đơn bán / đơn mua, quà khuyến mãi, dự án, booking KOL chuyển sang sản phẩm giữ lại, ô còn trống được điền thêm, sản phẩm bị gộp vào Thùng rác (khôi phục được). Việc hôm nay báo đỏ khi có sản phẩm trùng mã.
-3. Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.
-4. Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).
-5. Bấm "Lấy SKU từ TikTok Shop" ở danh sách sản phẩm: mọi SKU trên TikTok Shop (trừ SKU đã xoá) được thêm vào, giá vốn để trống để anh nhập dần; sản phẩm đã có chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống, không ghi đè. Mỗi lần đồng bộ TikTok Shop cũng tự thêm SKU mới.
-6. Ảnh sản phẩm tự lấy từ TikTok Shop (ảnh phân loại, không có thì ảnh chính), lưu trên máy chủ; muốn đổi ảnh thì mở sản phẩm, tải ảnh khác lên, app giữ ảnh của anh. Cột Bán 30 ngày / Doanh thu 30 ngày lấy từ đơn TikTok (bỏ đơn huỷ).
-7. Bấm "Lấy SKU từ Shopee": tương tự cho SKU Shopee; SKU trùng mã với sản phẩm đã có (VD cùng mã với TikTok) chỉ được điền thêm Mã SKU Shopee, dùng chung giá vốn. Mỗi lần đồng bộ Shopee cũng tự thêm SKU mới.
-8. Giá vốn tự tính theo quy cách (quản lý): mở mục này trên danh sách sản phẩm, đặt giá vốn mỗi gói / hộp (mặc định bông tẩy trang 13.000đ/gói, 23.000đ/hộp) rồi bấm "Lưu & áp dụng". Combo tự nhân theo số gói/hộp đọc từ tên phân loại TikTok, mã SKU hoặc tên; giá sửa tay được giữ, combo lẫn sản phẩm khác để nhập tay.
-9. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
-10. Khung "Xếp hạng SKU bán chạy" (đầu trang): mọi SKU xếp từ bán chạy nhất đến thấp nhất, gộp TikTok Shop + Shopee + đơn tay (bỏ đơn huỷ / chưa thanh toán). Chọn kỳ (7 ngày → 12 tháng), thương hiệu, xếp theo doanh thu hoặc số lượng, gõ tìm SKU; sản phẩm Đang bán chưa có đơn trong kỳ hiện mờ ở cuối. Bấm 1 dòng để mở sản phẩm.
+3. Nhà cung cấp trùng (Kho > Nhà cung cấp trùng, quản lý): gom NCC cùng số điện thoại hoặc cùng tên; gộp chuyển đơn mua, phiếu kho, bình luận sang NCC giữ lại để công nợ và đánh giá NCC tính chung, NCC bị gộp vào Thùng rác.
+4. Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.
+5. Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).
+6. Bấm "Lấy SKU từ TikTok Shop" ở danh sách sản phẩm: mọi SKU trên TikTok Shop (trừ SKU đã xoá) được thêm vào, giá vốn để trống để anh nhập dần; sản phẩm đã có chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống, không ghi đè. Mỗi lần đồng bộ TikTok Shop cũng tự thêm SKU mới.
+7. Ảnh sản phẩm tự lấy từ TikTok Shop (ảnh phân loại, không có thì ảnh chính), lưu trên máy chủ; muốn đổi ảnh thì mở sản phẩm, tải ảnh khác lên, app giữ ảnh của anh. Cột Bán 30 ngày / Doanh thu 30 ngày lấy từ đơn TikTok (bỏ đơn huỷ).
+8. Bấm "Lấy SKU từ Shopee": tương tự cho SKU Shopee; SKU trùng mã với sản phẩm đã có (VD cùng mã với TikTok) chỉ được điền thêm Mã SKU Shopee, dùng chung giá vốn. Mỗi lần đồng bộ Shopee cũng tự thêm SKU mới.
+9. Giá vốn tự tính theo quy cách (quản lý): mở mục này trên danh sách sản phẩm, đặt giá vốn mỗi gói / hộp (mặc định bông tẩy trang 13.000đ/gói, 23.000đ/hộp) rồi bấm "Lưu & áp dụng". Combo tự nhân theo số gói/hộp đọc từ tên phân loại TikTok, mã SKU hoặc tên; giá sửa tay được giữ, combo lẫn sản phẩm khác để nhập tay.
+10. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
+11. Khung "Xếp hạng SKU bán chạy" (đầu trang): mọi SKU xếp từ bán chạy nhất đến thấp nhất, gộp TikTok Shop + Shopee + đơn tay (bỏ đơn huỷ / chưa thanh toán). Chọn kỳ (7 ngày → 12 tháng), thương hiệu, xếp theo doanh thu hoặc số lượng, gõ tìm SKU; sản phẩm Đang bán chưa có đơn trong kỳ hiện mờ ở cuối. Bấm 1 dòng để mở sản phẩm.
 
 ### Hệ thống tự làm
 
