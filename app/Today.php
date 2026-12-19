@@ -201,6 +201,16 @@ final class Today
             return $r && (int) $r['n'] ? ['icon' => 'flag', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' lần vượt cảnh báo trong 24 giờ qua',
                 'detail' => 'Của ' . num((int) $r['p']) . ' người (bán dưới giá vốn, vượt hạn mức, nghi trùng...) · xem lại có đúng không', 'link' => url('nhat-ky', ['hd' => 'bo-qua'])] : null;
         });
+        $add('sku-trung', static function (): ?array {
+            if (!Perm::isManager() || !Perm::can('kho') || !($d = Records::def('products'))) {
+                return null;
+            }
+            $w = DataQuality::where($d, ['thieu' => 'sku_trung']);
+            $r = $w ? Records::query("SELECT t.sku FROM ka_products t WHERE " . $w['where'] . ' ORDER BY t.sku LIMIT 50') : [];
+            return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' sản phẩm trùng mã SKU / SKU sàn',
+                'detail' => implode(', ', array_slice(array_unique(array_column($r, 'sku')), 0, 4)) . ' · đơn TikTok / Shopee, tồn kho, giá vốn có thể khớp nhầm hàng: sửa mã hoặc gộp',
+                'link' => url('ql', ['e' => 'products', 'thieu' => 'sku_trung'])] : null;
+        });
         $add('khach-trung', static function (): ?array {
             if (!Perm::isManager() || !Perm::can('kinh-doanh')) {
                 return null;
