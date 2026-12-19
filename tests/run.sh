@@ -81,6 +81,7 @@ php "${PHPTZ[@]}" tests/test_last_price.php 2>&1 | tee /tmp/ka_test.out; [ "${PI
 php "${PHPTZ[@]}" tests/test_cashbook.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_payables.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_budget.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_leave.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_deals.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_reminders.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_content_engine.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }

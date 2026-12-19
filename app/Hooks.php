@@ -85,6 +85,9 @@ final class Hooks
                 $data['qty'] = match ($data['kind'] ?? 'Nhập') { 'Xuất' => -$q, 'Nhập' => $q, default => (float) $data['qty'] };
                 break;
             case 'approvals':
+                if ($err = Leave::prepare($data)) {
+                    return $err;
+                }
                 // Khoản chi chưa chọn người duyệt: trong hạn mức => CFO, vượt => CEO
                 if (!$old && empty($data['approver']) && Finance::isPayment($data) && (int) ($data['amount'] ?? 0) > 0) {
                     $data['approver'] = Finance::route((int) $data['amount']);
@@ -200,6 +203,13 @@ final class Hooks
                 if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
                     Notify::send($new['assignee'], 'assign', $me['name'] . ' giao việc cho bạn: "' . $new['title'] . '"'
                         . ($new['deadline'] ? ' · hạn ' . date('d/m H:i', strtotime($new['deadline'])) : ''), $link);
+                    try {
+                        $away = Leave::on((string) $new['assignee'], date('Y-m-d')) ?? ($new['deadline'] ? Leave::on((string) $new['assignee'], substr((string) $new['deadline'], 0, 10)) : null);
+                        if ($away && $me['username'] !== '') {
+                            Notify::send($me['username'], 'clock', $away['name'] . ' nghỉ phép ' . date('d/m', strtotime($away['from'])) . '–' . date('d/m', strtotime($away['to'])) . ': việc "' . $new['title'] . '" có thể chậm, cân nhắc giao người khác.', $link);
+                        }
+                    } catch (Throwable) {
+                    }
                 }
                 if ($old && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
                     Notify::send($new['created_by'], 'tasks', $me['name'] . ' cập nhật "' . $new['title'] . '": ' . $new['status'], $link);
@@ -229,8 +239,10 @@ final class Hooks
                     $to = $new['approver'] ? [$new['approver']] : array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username');
                     foreach ($to as $u) {
                         if ($u !== $me['username']) {
+                            $lv = ($new['kind'] ?? '') === Leave::KIND && !empty($new['leave_from']) ? Leave::balance((string) $new['created_by'], (int) substr((string) $new['leave_from'], 0, 4)) : null;
                             Notify::send($u, 'shield', $me['name'] . ' gửi đề xuất cần duyệt: "' . $new['title'] . '"'
-                                . ($new['amount'] ? ' · ' . vnd((float) $new['amount']) : ''), $link);
+                                . ($new['amount'] ? ' · ' . vnd((float) $new['amount']) : '')
+                                . ($lv ? ' · nghỉ ' . num((float) $new['leave_days']) . ' ngày (' . date('d/m', strtotime((string) $new['leave_from'])) . '–' . date('d/m', strtotime((string) ($new['leave_to'] ?: $new['leave_from']))) . '), còn ' . num($lv['left']) . '/' . num($lv['quota']) . ' ngày phép năm' : ''), $link);
                         }
                     }
                 }

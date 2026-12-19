@@ -101,6 +101,8 @@ return [
             'title' => $f('Nội dung đề xuất', 'text', ['required' => true]),
             'kind' => $f('Loại đề xuất', 'select', ['options' => ['Ngân sách', 'Thanh toán', 'Mua hàng', 'Nhân sự', 'Nghỉ phép', 'Hợp đồng', 'Kế hoạch dự án', 'Khác'], 'default' => 'Ngân sách']),
             'amount' => $f('Số tiền', 'money'),
+            'leave_from' => $f('Nghỉ từ ngày', 'date', ['hint' => 'Chỉ điền khi đề xuất Nghỉ phép']),
+            'leave_to' => $f('Nghỉ đến ngày', 'date', ['hint' => 'Nghỉ 1 ngày thì để trống. CRM tự đếm số ngày, không tính Chủ nhật']),
             'approver' => $f('Người duyệt', 'user'),
             'level' => $f('Mức độ', 'select', ['options' => ['Bình thường', 'Cao', 'Khẩn cấp'], 'default' => 'Bình thường']),
             'status' => $f('Trạng thái', 'select', ['options' => ['Chờ duyệt', 'Đã duyệt', 'Từ chối'], 'default' => 'Chờ duyệt', 'readonly' => true]),
@@ -110,6 +112,7 @@ return [
         'list' => ['title', 'created_by', 'amount', 'created_at', 'level', 'status'],
         'order' => "status <> 'Chờ duyệt', created_at DESC", 'filters' => ['status', 'kind'], 'search' => ['title', 'description'],
         'own' => ['approver'],
+        'hidden' => ['leave_days' => 'DECIMAL(5,1) NULL'],
     ],
     'tickets' => [
         'title' => 'Yêu cầu hỗ trợ', 'one' => 'yêu cầu', 'icon' => 'headset', 'module' => 'cong-viec', 'page' => 'ho-tro', 'label' => 'title',

@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -132,6 +132,16 @@ switch ($page) {
         echo view('records/cashbook', ['co' => OrderPrint::company(), 'acc' => $qAcc, 'from' => $qFrom, 'to' => $qTo, 'book' => CashBook::book($qAcc, $qFrom, $qTo),
             'openings' => CashBook::openings(), 'canSet' => CashBook::canSet()]);
         exit;
+
+    case 'phep-nam': // CEO đặt số ngày phép năm mỗi người
+        if ($method !== 'POST' || !Perm::isAdmin()) {
+            deny($shared, 'Chỉ CEO / quản trị đặt được phép năm.');
+        }
+        $pq = max(1, min(60, (int) ($_POST['quota'] ?? 12)));
+        Records::log('sua', 'settings', 0, 'Phép năm mỗi người: ' . num(Leave::quota()) . ' → ' . $pq . ' ngày');
+        Settings::set('leave_quota', (string) $pq);
+        flash('rec', 'ok|Đã đặt phép năm ' . $pq . ' ngày mỗi người.');
+        redirect(url('nhan-su') . '#nghi-phep');
 
     case 'ngan-sach-luu': // CEO / CFO / quản lý tài chính đặt ngân sách chi tháng theo khoản mục
         if ($method !== 'POST' || !CashBook::canSet()) {

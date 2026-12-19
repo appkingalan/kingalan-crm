@@ -49,6 +49,35 @@
                     </ul>
                 </section>
             <?php endif; ?>
+            <?php try { $lvToday = date('Y-m-d'); $lvSoon = Leave::between($lvToday, date('Y-m-d', strtotime('+14 day'))); $lvMe = Leave::balance((string) $user['username']); $lvAll = Perm::isManager() ? Leave::balances() : []; } catch (Throwable) { $lvSoon = $lvAll = []; $lvMe = null; } if ($lvMe !== null): $lvNow = array_filter($lvSoon, static fn ($l) => $l['status'] === 'Đã duyệt' && $l['from'] <= $lvToday && $l['to'] >= $lvToday); ?>
+                <section class="panel" id="nghi-phep">
+                    <?= ph('users', 'Nghỉ phép', '<a class="more" href="' . e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => Leave::KIND, 'title' => 'Xin nghỉ phép', 'leave_from' => date('Y-m-d', strtotime(date('N', strtotime('+1 day')) === '7' ? '+2 day' : '+1 day')), 'back' => url('nhan-su') . '#nghi-phep'])) . '">' . icon('plus', 'ico xs') . ' Xin nghỉ phép</a>', 'Phép năm ' . num(Leave::quota()) . ' ngày/người, không tính Chủ nhật. Bạn còn ' . num($lvMe['left']) . ' ngày' . ($lvMe['pending'] > 0 ? ' (' . num($lvMe['pending']) . ' ngày đang chờ duyệt)' : '') . '.') ?>
+                    <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
+                    <p><b><?= $lvNow ? num(count($lvNow)) . ' người nghỉ hôm nay: ' : 'Hôm nay không ai nghỉ phép.' ?></b><?= e(implode(', ', array_column($lvNow, 'name'))) ?></p>
+                    <?php if ($lvSoon): ?>
+                        <ul class="list">
+                            <?php foreach ($lvSoon as $l): ?>
+                                <li><?= icon('clock') ?><a class="t" href="<?= e(url('ql', ['e' => 'approvals', 'id' => $l['id']])) ?>"><?= e($l['name']) ?> · <?= e(date('d/m', strtotime($l['from']))) ?><?= $l['to'] !== $l['from'] ? '–' . e(date('d/m', strtotime($l['to']))) : '' ?> (<?= num($l['days']) ?> ngày)<br><small class="muted"><?= e($l['title']) ?></small></a>
+                                    <span class="pill <?= $l['status'] === 'Đã duyệt' ? 'green' : 'gold' ?>"><?= e($l['status']) ?></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?><p class="muted">14 ngày tới chưa có lịch nghỉ.</p><?php endif; ?>
+                    <?php if ($lvAll): ?>
+                        <details class="cash-open"><summary>Phép năm <?= date('Y') ?> từng người</summary>
+                            <div class="table-wrap"><table class="table"><thead><tr><th>Nhân sự</th><th class="num">Đã nghỉ</th><th class="num">Chờ duyệt</th><th class="num">Còn lại</th></tr></thead><tbody>
+                            <?php foreach ($lvAll as $b): ?>
+                                <tr><td><?= e($b['name']) ?></td><td class="num"><?= num($b['used']) ?></td><td class="num <?= $b['pending'] > 0 ? 'warn' : 'muted' ?>"><?= $b['pending'] > 0 ? num($b['pending']) : '—' ?></td><td class="num <?= $b['left'] < 0 ? 'bad' : '' ?>"><b><?= num($b['left']) ?></b></td></tr>
+                            <?php endforeach; ?>
+                            </tbody></table></div>
+                            <?php if (Perm::isAdmin()): ?>
+                                <form method="post" action="<?= e(url('phep-nam')) ?>" class="form cfo-limit-form" style="margin-top:8px"><?= csrf_field() ?>
+                                    <label><span>Phép năm mỗi người (ngày)</span><input name="quota" type="number" min="1" max="60" value="<?= e((string) Leave::quota()) ?>"></label>
+                                    <button class="btn-gold"><?= icon('check', 'ico sm') ?> Lưu</button></form>
+                            <?php endif; ?>
+                        </details>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'target') ?>
             <div class="row c2">
                 <?= list_panel($info['side'], 'gift', 'gift') ?>
