@@ -26,6 +26,8 @@ $p = array_column(Invoices::pending(500), 'code');
 $ok(in_array($r1['code'], $p, true) && !in_array($r2['code'], $p, true), 'pending list');
 $t = Invoices::text($r1);
 $ok(str_contains($t, 'Công ty TNHH INVT A') && str_contains($t, '0312345678') && str_contains($t, 'ketoan@invt.vn') && str_contains($t, ' × 2 × 50.000') && str_contains($t, '100.000'), 'copy text: ' . str_replace("\n", ' | ', $t));
+$ans = (string) AiOffline::answer('còn đơn nào chưa xuất hoá đơn');
+$ok(str_contains($ans, 'Hoá đơn VAT chờ xuất') && str_contains($ans, $r1['code']), 'AI offline pending invoices: ' . mb_substr($ans, 0, 300));
 $ok(Records::setField('orders', (int) $o1, 'invoice_no', '0000123', 'hoá đơn') === null && Records::setField('orders', (int) $o1, 'vat_invoice', 'Đã xuất', 'hoá đơn') === null, 'set invoice no');
 $ok(!in_array($r1['code'], array_column(Invoices::pending(500), 'code'), true), 'leaves pending after Đã xuất');
 // Lưu qua form với số hoá đơn => tự Đã xuất + ngày hôm nay

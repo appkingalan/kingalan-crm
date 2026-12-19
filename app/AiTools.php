@@ -129,7 +129,7 @@ final class AiTools
             ],
             [
                 'name' => 'cong_no',
-                'description' => 'Công nợ (quản lý / tài chính): khách còn nợ nhiều nhất theo tuổi nợ (0-30, 31-60, 61-90, >90 ngày), khách nợ quá hạn thanh toán hoặc vượt hạn mức, tiền phải trả nhà cung cấp (quá hạn, 7 ngày tới) và dự báo dòng tiền 14 ngày. Dùng cho câu hỏi "khách nào nợ nhiều", "nợ quá hạn", "phải thu / phải trả bao nhiêu", "sắp phải trả NCC".',
+                'description' => 'Công nợ (quản lý / tài chính): khách còn nợ nhiều nhất theo tuổi nợ (0-30, 31-60, 61-90, >90 ngày), khách nợ quá hạn thanh toán hoặc vượt hạn mức, tiền phải trả nhà cung cấp (quá hạn, 7 ngày tới) và dự báo dòng tiền 14 ngày. đơn chờ xuất hoá đơn VAT. Dùng cho câu hỏi "khách nào nợ nhiều", "nợ quá hạn", "phải thu / phải trả bao nhiêu", "sắp phải trả NCC", "còn đơn nào chưa xuất hoá đơn".',
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
@@ -159,7 +159,7 @@ final class AiTools
             ],
             [
                 'name' => 'ton_kho',
-                'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày".',
+                'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
             ],
             [
@@ -778,6 +778,8 @@ final class AiTools
                 'dang_ve' => ($inc[$id] ?? 0) > 0 ? num($inc[$id]) . ' (đơn mua NCC đã đặt)' : null,
                 'sap_het_han' => $lots[$id] ?? null,
                 'nen_nhap' => $need > 0 && ($days === null ? $stock < $min : $days < 21) ? 'khoảng ' . num($need) . ($unit !== '' ? ' ' . $unit : '') . ' để đủ bán ~45 ngày' : null,
+                'gia_nhap_ncc' => array_map(static fn ($x) => $x['name'] . ': ' . vnd($x['price']) . ' (' . $x['date'] . ')', array_values(array_slice(OrderPrint::supplierPrices($id)[$id] ?? [], 0, 3))) ?: null,
+                'hay_mua_kem' => array_map(static fn ($x) => $x[1] . ' (' . $x[2] . ' đơn)', CrossSell::forProduct($id)) ?: null,
                 'link' => url('ql', ['e' => 'products', 'id' => $id]),
             ], static fn ($v) => $v !== null && $v !== '');
         }
@@ -894,6 +896,8 @@ final class AiTools
             'phai_tra_ncc' => array_map(static fn ($s) => ['ncc' => $s['name'], 'con_phai_tra' => self::money((float) $s['total']), 'qua_han' => self::money((float) $s['overdue']), '7_ngay_toi' => self::money((float) $s['week']),
                 'han_gan_nhat' => $s['next'] ? date('d/m/Y', strtotime((string) $s['next'])) : null], array_slice(Payables::bySupplier(), 0, 10)),
         ];
+        $inv = Invoices::pending(10);
+        $out['hoa_don_vat_cho_xuat'] = ['so_don' => Invoices::count(), 'cu_nhat' => array_map(static fn ($r) => ['don' => $r['code'], 'khach' => trim((string) $r['invoice_name']) ?: $r['name'], 'mst' => $r['tax_code'] ?: null, 'tong' => self::money((float) $r['total']), 'cho_ngay' => $r['days']], $inv)];
         $f = Payables::forecast(14);
         $out['dong_tien_14_ngay'] = ['ton_quy' => self::money($f['cash']), 'khach_den_han_tra' => self::money($f['in']), 'phai_tra_ncc' => self::money($f['out']), 'du_kien' => self::money($f['end'])];
         $out['link'] = url('tai-chinh');
