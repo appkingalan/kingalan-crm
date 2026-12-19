@@ -42,7 +42,7 @@ $cover = static function (array $p) use ($prods, $logos): array {
     if ($pr && ($g = Launches::gallery($pr['sku']))) {
         return [$g[0]['url'], true];
     }
-    if ($pr && $pr['image']) {
+    if ($pr && Records::fileOk($pr['image'])) {
         return [url('tep', ['e' => 'products', 'id' => $pr['id'], 'f' => 'image', 'xem' => 1, 'nho' => 1]), true];
     }
     return [asset('img/' . ($logos[$p['brand'] ?? ''] ?? 'ka-mark.png')), false];

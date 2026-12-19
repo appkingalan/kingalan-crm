@@ -378,7 +378,7 @@ final class Metrics
             $p = $pid !== null ? $prod[$pid] : null;
             $code = $p ? ((string) $p['sku'] ?: $sku) : $sku;
             $src = '';
-            if ($p && (string) $p['image'] !== '') {
+            if ($p && Records::fileOk((string) $p['image'])) {
                 $src = url('tep', ['e' => 'products', 'id' => $p['id'], 'f' => 'image', 'xem' => 1, 'v' => substr(md5((string) $p['image']), 0, 6)]);
             } elseif ($sku !== '' && ($img[$sku] ?? '') !== '') {
                 $src = $img[$sku];
