@@ -382,3 +382,7 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .cust-alert .ico { vertical-align: -2px; }
 .line-cross { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .line-cross .btn-ghost { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-grid i.k-gh, .cal-kind.k-gh { background: rgba(70, 211, 90, .14); color: #a8efb4; }
+.cal-grid i.k-np, .cal-kind.k-np { background: rgba(178, 132, 255, .16); color: #d6c2ff; }
+.cal-dots u.k-gh, .cal-legend i.k-gh { background: #46d35a; }
+.cal-dots u.k-np, .cal-legend i.k-np { background: #b284ff; }
