@@ -56,7 +56,7 @@ final class ProductDedupe
                 foreach ([$p['sku'], $p['tiktok_sku'], $p['shopee_sku']] as $x) {
                     $x = trim((string) $x);
                     if ($x !== '') {
-                        $c[mb_strtolower($x)] = $x;
+                        $c[mb_strtolower($x)] ??= $x;
                     }
                 }
             }

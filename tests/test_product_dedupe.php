@@ -19,6 +19,8 @@ $mv = (int) $pdo->lastInsertId();
 $pdo->prepare("INSERT INTO ka_orders (code, order_date, status, total, items) VALUES ('PDT-DH1', CURDATE(), 'Mới', 90000, ?)")
     ->execute([json_encode([['product_id' => $dup, 'name' => 'PDT cũ', 'qty' => 2, 'price' => 45000]], JSON_UNESCAPED_UNICODE)]);
 $oid = (int) $pdo->lastInsertId();
+$ans = (string) AiOffline::answer('có sản phẩm nào trùng mã không');
+$ok(str_contains($ans, 'PDT1-OLD') && str_contains($ans, 'sp-trung'), 'AI product dupes: ' . mb_substr($ans, 0, 100));
 $ok(ProductDedupe::merge($keep, $dup) === null, 'merge ok');
 $ok((int) Records::scalar('SELECT product_id FROM ka_stock_moves WHERE id = ?', [$mv]) === $keep, 'stock move moved');
 $it = json_decode((string) (Records::query('SELECT items FROM ka_orders WHERE id = ?', [$oid])[0]['items'] ?? ''), true);
