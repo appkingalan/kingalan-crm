@@ -415,11 +415,18 @@ final class Records
         return ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL $n DAY)) AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))"];
     }
 
-    /** Việc quá hạn chưa xong (?qua_han=1 trên danh sách công việc). */
+    /** Mục quá hạn chưa xong (?qua_han=1; entities 'overdue' => col hạn, done = trạng thái đã xong). */
     public static function overdueWhere(array $d, array $get): array
     {
-        return ($d['key'] ?? '') === 'tasks' && ($get['qua_han'] ?? '') === '1'
-            ? ['where' => "t.deadline IS NOT NULL AND t.deadline < NOW() AND t.status NOT IN ('Hoàn thành', 'Tạm dừng')"] : [];
+        $o = $d['overdue'] ?? null;
+        if (!$o || ($get['qua_han'] ?? '') !== '1') {
+            return [];
+        }
+        $c = $o['col'];
+        $type = $d['fields'][$c]['type'] ?? 'date';
+        $done = implode(', ', array_map(static fn ($v) => self::pdo()->quote($v), $o['done']));
+        $st = $o['status'] ?? 'status';
+        return ['where' => "t.`$c` IS NOT NULL AND t.`$c` < " . ($type === 'datetime' ? 'NOW()' : 'CURDATE()') . " AND (t.`$st` IS NULL OR t.`$st` NOT IN ($done))"];
     }
 
     public static function andWhere(array $a, array $b): array

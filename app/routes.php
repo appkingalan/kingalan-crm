@@ -206,25 +206,28 @@ switch ($page) {
         }
         redirect(url('tai-chinh') . '#so-du-quy');
 
-    case 'viec-nhac-het': // quản lý nhắc 1 lần mọi người đang có việc quá hạn (gộp 1 thông báo / người, bỏ việc vừa nhắc < 2 giờ)
-        if ($method !== 'POST' || !Perm::isManager()) {
+    case 'viec-nhac-het': // quản lý nhắc 1 lần mọi người đang có mục quá hạn (việc, phiếu CSKH, cơ hội, đơn mua): 1 thông báo / người, bỏ mục vừa nhắc < 2 giờ
+        $o = $def['overdue'] ?? null;
+        if ($method !== 'POST' || !$o || !Perm::isManager() || !Perm::can($def['module'])) {
             deny($shared);
         }
-        $rows = Records::query("SELECT id, title, assignee FROM ka_tasks WHERE assignee IS NOT NULL AND assignee <> '' AND assignee <> ? AND deadline < NOW() AND status NOT IN ('Hoàn thành', 'Tạm dừng')
-            AND id NOT IN (SELECT record_id FROM ka_activity WHERE entity = 'tasks' AND action = 'nhac' AND created_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)) ORDER BY deadline", [$user['username']]);
+        $who = $o['who'];
+        $ow = Records::overdueWhere($def, ['qua_han' => '1']);
+        $rows = Records::query("SELECT t.id, t.`{$def['label']}` lb, t.`$who` u FROM `{$def['table']}` t WHERE t.`$who` IS NOT NULL AND t.`$who` <> '' AND t.`$who` <> ? AND {$ow['where']}"
+            . " AND t.id NOT IN (SELECT record_id FROM ka_activity WHERE entity = ? AND action = 'nhac' AND created_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)) ORDER BY t.`{$o['col']}`", [$user['username'], $e]);
         $by = [];
         foreach ($rows as $r) {
-            $by[$r['assignee']][] = $r;
+            $by[$r['u']][] = $r;
         }
         foreach ($by as $u => $list) {
-            Notify::send((string) $u, 'bell', $user['name'] . ' nhắc: bạn có ' . count($list) . ' việc quá hạn: ' . implode('; ', array_map(static fn ($r) => mb_strimwidth((string) $r['title'], 0, 50, '…'), array_slice($list, 0, 3))) . (count($list) > 3 ? '…' : ''),
-                url('ql', ['e' => 'tasks', 'mine' => 1, 'qua_han' => 1]));
+            Notify::send((string) $u, 'bell', $user['name'] . ' nhắc: bạn có ' . count($list) . ' ' . $o['what'] . ' quá hạn: ' . implode('; ', array_map(static fn ($r) => mb_strimwidth((string) $r['lb'], 0, 50, '…'), array_slice($list, 0, 3))) . (count($list) > 3 ? '…' : ''),
+                url('ql', ['e' => $e, 'mine' => 1, 'qua_han' => 1]));
             foreach ($list as $r) {
-                Contact::log('tasks', (int) $r['id'], 'nhac-viec');
+                Contact::log($e, (int) $r['id'], 'nhac-viec');
             }
         }
-        flash('rec', $by ? 'ok|Đã nhắc ' . count($by) . ' người, ' . count($rows) . ' việc quá hạn.' : 'info|Không có việc quá hạn nào cần nhắc (việc vừa nhắc trong 2 giờ được bỏ qua).');
-        redirect(url('ql', ['e' => 'tasks', 'qua_han' => 1]));
+        flash('rec', $by ? 'ok|Đã nhắc ' . count($by) . ' người, ' . count($rows) . ' mục quá hạn.' : 'info|Không có mục quá hạn nào cần nhắc (mục vừa nhắc trong 2 giờ được bỏ qua).');
+        redirect(url('ql', ['e' => $e, 'qua_han' => 1]));
 
     case 'viec-nhac': // nhắc người làm việc / người duyệt đề xuất (thông báo, tối đa 1 lần / 2 giờ)
         $ne = in_array($e, ['tasks', 'approvals'], true) ? $e : 'tasks';

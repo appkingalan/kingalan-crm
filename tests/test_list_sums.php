@@ -52,7 +52,15 @@ $pdo->exec("INSERT INTO ka_tasks (title, assignee, status, deadline) VALUES ('QH
 $res = Records::list('tasks', Records::overdueWhere(Records::def('tasks'), ['qua_han' => '1']) + ['limit' => 500]);
 $titles = array_column($res['rows'], 'title');
 $ok(in_array('QH trễ', $titles, true) && !in_array('QH xong', $titles, true), 'overdue tasks filter');
-$ok(Records::overdueWhere(Records::def('customers'), ['qua_han' => '1']) === [], 'overdue only for tasks');
+$ok(Records::overdueWhere(Records::def('customers'), ['qua_han' => '1']) === [], 'no overdue config for customers');
+foreach (['cskh_cases', 'deals', 'purchase_orders'] as $k) {
+    $r = Records::list($k, Records::overdueWhere(Records::def($k), ['qua_han' => '1']) + ['limit' => 5]);
+    $ok(isset($r['rows']), 'overdue filter runs for ' . $k);
+}
+$pdo->exec("INSERT INTO ka_deals (name, stage, expected_date) VALUES ('QH deal trễ', 'Đàm phán', '2020-01-01'), ('QH deal chốt', 'Chốt hợp đồng', '2020-01-01')");
+$names = array_column(Records::list('deals', Records::overdueWhere(Records::def('deals'), ['qua_han' => '1']) + ['limit' => 500])['rows'], 'name');
+$ok(in_array('QH deal trễ', $names, true) && !in_array('QH deal chốt', $names, true), 'overdue deals use stage');
+$pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'QH deal%'");
 $pdo->exec("DELETE FROM ka_tasks WHERE title IN ('QH trễ', 'QH xong')");
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);
