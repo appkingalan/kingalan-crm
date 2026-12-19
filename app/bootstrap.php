@@ -70,6 +70,7 @@ require APP_PATH . '/Invoices.php';
 require APP_PATH . '/CrossSell.php';
 require APP_PATH . '/WhCheck.php';
 require APP_PATH . '/Deliveries.php';
+require APP_PATH . '/Regions.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';

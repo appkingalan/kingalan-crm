@@ -241,6 +241,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+            <?php if ($real): try { $rg = Regions::sales(90, Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $rg = ['rows' => []]; } if ($rg['rows']): $rgMax = max(array_column($rg['rows'], 'rev')) ?: 1; ?>
+                <section class="panel" id="theo-tinh">
+                    <?= ph('pie', 'Doanh số theo tỉnh 90 ngày', '<span class="pill gold">' . count($rg['rows']) . ' tỉnh / thành</span>', 'Đơn bán (trừ huỷ) theo "Tỉnh / Thành" ghi trên hồ sơ khách. Tỉnh mạnh: giữ khách, tìm thêm đại lý; tỉnh yếu: cơ hội mở rộng.') ?>
+                    <div class="rg-list">
+                        <?php foreach (array_slice($rg['rows'], 0, 12) as $r): ?>
+                            <a class="rg-row" href="<?= e(url('ql', ['e' => 'customers', 'q' => $r['name']])) ?>"><span class="rg-n"><?= e($r['name']) ?></span><span class="rg-bar"><i style="width:<?= max(2, (int) round($r['rev'] * 100 / $rgMax)) ?>%"></i></span><b><?= e(money_short($r['rev'])) ?></b><small class="muted"><?= num($r['customers']) ?> khách · <?= num($r['orders']) ?> đơn · <?= num($rg['total'] > 0 ? $r['rev'] * 100 / $rg['total'] : 0) ?>%</small></a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if ($rg['none'] > 0): ?><p class="muted" style="margin:8px 0 0;font-size:12px"><?= e(money_short($rg['none'])) ?> doanh số từ khách chưa ghi tỉnh: bổ sung "Tỉnh / Thành" trên hồ sơ khách để báo cáo đủ.</p><?php endif; ?>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $sb = SalesBoard::month(); } catch (Throwable) { $sb = []; } if ($sb): $mgrSb = Perm::isManager(); $hh = Commission::active(); $hc = Commission::conf(); ?>
                 <section class="panel" id="thanh-tich">
                     <?= ph('star', 'Thành tích bán hàng tháng ' . date('m/Y'), '<span class="pill gold">' . count($sb) . ' người</span>', 'Theo "Nhân viên bán" trên đơn (trừ đơn huỷ) · so cùng kỳ tháng trước') ?>
