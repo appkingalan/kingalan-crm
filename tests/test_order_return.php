@@ -12,7 +12,7 @@ if (!$pid || !$cid) {
 }
 $stock = static fn (): float => (float) Records::scalar('SELECT COALESCE(SUM(qty),0) FROM ka_stock_moves WHERE product_id = ?', [$pid]);
 $s0 = $stock();
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 [$id, $err] = Records::save('orders', ['customer_id' => (string) $cid, 'order_date' => date('Y-m-d'), 'channel' => 'Bán lẻ', 'status' => 'Đã giao', 'paid' => '1000000', 'note' => 'DEMORET',
     'items' => ['product_id' => [(string) $pid], 'qty' => ['10'], 'price' => ['100000']]]);
 if ($err) { // cảnh báo giá vốn / công nợ => lưu lại lần nữa

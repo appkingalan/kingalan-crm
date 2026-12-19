@@ -11,7 +11,7 @@ $ok(Regions::current('Bình Dương') === 'TP. Hồ Chí Minh' && Regions::curre
 $u = (string) Records::query('SELECT username FROM users ORDER BY id LIMIT 1')[0]['username'];
 $_SESSION['user'] = ['username' => $u, 'name' => 'RG', 'role' => '', 'initials' => 'R'];
 (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 $pdo = Records::pdo();
 $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE FROM ka_orders WHERE note = 'RGT'");

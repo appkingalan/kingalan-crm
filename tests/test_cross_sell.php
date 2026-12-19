@@ -12,7 +12,7 @@ $ok(count($big[10]) === CrossSell::TOP, 'max 3 suggestions');
 $u = (string) Records::query('SELECT username FROM users ORDER BY id LIMIT 1')[0]['username'];
 $_SESSION['user'] = ['username' => $u, 'name' => 'XS', 'role' => '', 'initials' => 'X'];
 (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 $pdo = Records::pdo();
 $pdo->exec("DELETE FROM ka_orders WHERE note = 'XST'");
 $pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'XST-%'");

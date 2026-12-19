@@ -15,7 +15,7 @@ $pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'INVT %'");
 [$c2] = Records::save('customers', ['name' => 'INVT Khách lẻ', 'kind' => 'Khách lẻ', 'status' => 'Đang hoạt động']);
 $pid = (int) (Records::query('SELECT id FROM ka_products ORDER BY id LIMIT 1')[0]['id'] ?? 0);
 $items = ['product_id' => [$pid], 'qty' => ['2'], 'price' => ['50000']];
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 [$o1, $e1] = Records::save('orders', ['customer_id' => (string) $c1, 'items' => $items, 'order_date' => date('Y-m-d'), 'status' => 'Mới', 'paid' => '100000', 'note' => 'INVT test']);
 [$o2, $e2] = Records::save('orders', ['customer_id' => (string) $c2, 'items' => $items, 'order_date' => date('Y-m-d'), 'status' => 'Mới', 'paid' => '100000', 'note' => 'INVT test']);
 $ok($e1 === null && $e2 === null, 'orders saved ' . $e1 . $e2);

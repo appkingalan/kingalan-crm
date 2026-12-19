@@ -11,7 +11,7 @@ if (!$pid || !$cid) {
     echo "SKIP no product/customer\nPROMOTIONS OK\n";
     exit(0);
 }
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE FROM ka_orders WHERE note = 'DEMOKM'");
     $pdo->exec("DELETE FROM ka_promotions WHERE name LIKE 'KMT %'");

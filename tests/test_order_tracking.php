@@ -9,7 +9,7 @@ if (!$pid || !$cid) {
     echo "SKIP\nTRACKING OK\n";
     exit(0);
 }
-$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = $_SESSION['ka_dup_order_ok'] = true;
 $base = ['customer_id' => (string) $cid, 'order_date' => date('Y-m-d'), 'channel' => 'Bán lẻ', 'status' => 'Mới', 'note' => 'DEMOTRK', 'items' => ['product_id' => [(string) $pid], 'qty' => ['1'], 'price' => ['100000']]];
 $save = static function (array $d, ?int $id = null): array { [$i, $e] = Records::save('orders', $d, $id); if ($e) { [$i, $e] = Records::save('orders', $d, $id); } return [$i, $e]; };
 [$id, $e] = $save($base);
