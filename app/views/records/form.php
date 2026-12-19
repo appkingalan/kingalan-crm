@@ -153,6 +153,18 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'employees'): $held = Records::query("SELECT id, code, name, category, status FROM ka_assets WHERE employee_id = ? AND status <> 'Thanh lý' ORDER BY name", [(int) $row['id']]); ?>
+                    <section class="panel">
+                        <?= ph('package', 'Tài sản đang giữ', Perm::can('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'assets', 'new' => 1, 'employee_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Giao tài sản</a>' : '') ?>
+                        <ul class="list">
+                            <?php foreach ($held as $a): ?>
+                                <li><?= icon('package') ?><a class="t" href="<?= e(url('ql', ['e' => 'assets', 'id' => $a['id']])) ?>"><?= e($a['name']) ?><br><small class="muted"><?= e(trim($a['code'] . ' · ' . $a['category'], ' ·')) ?></small></a><span class="pill <?= $a['status'] === 'Đang dùng' ? 'green' : 'gold' ?>"><?= e($a['status']) ?></span></li>
+                            <?php endforeach; ?>
+                            <?php if (!$held): ?><li class="muted">Chưa giữ tài sản nào của công ty.</li><?php endif; ?>
+                        </ul>
+                        <?php if ($held && ($row['status'] ?? '') === 'Nghỉ việc'): ?><p class="c360-note"><?= cell_html('bad|Cần thu hồi') ?> Nhân sự đã nghỉ việc nhưng còn giữ <?= num(count($held)) ?> tài sản.</p><?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'employees' && $row['username']): ?>
                     <section class="panel"><?= ph('user', 'Hồ sơ cá nhân') ?><a class="btn-gold" href="<?= e(url('ho-so', ['u' => $row['username']])) ?>"><?= icon('user', 'ico sm') ?> Xem hồ sơ, việc, KPI, lịch</a></section>
                 <?php endif; ?>

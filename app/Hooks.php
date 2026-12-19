@@ -41,6 +41,14 @@ final class Hooks
                     return 'Phiếu đã huỷ và hoàn KA COIN, không mở lại được.';
                 }
                 break;
+            case 'assets': // giao cho người => Đang dùng; nhập kho / thanh lý => không còn người giữ
+                if (!empty($data['employee_id']) && ($data['status'] ?? 'Trong kho') === 'Trong kho' && (int) $data['employee_id'] !== (int) ($old['employee_id'] ?? 0)) {
+                    $data['status'] = 'Đang dùng';
+                }
+                if (in_array($data['status'] ?? '', ['Trong kho', 'Thanh lý'], true)) {
+                    $data['employee_id'] = null;
+                }
+                break;
             case 'tournaments':
                 if (!empty($data['end_date']) && !empty($data['start_date']) && $data['end_date'] < $data['start_date']) {
                     return 'Ngày kết thúc phải sau ngày bắt đầu.';
@@ -180,6 +188,17 @@ final class Hooks
         $me = Perm::me();
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
+            case 'employees': // nghỉ việc mà còn giữ tài sản công ty => nhắc quản lý thu hồi
+                if (($new['status'] ?? '') === 'Nghỉ việc' && ($old['status'] ?? '') !== 'Nghỉ việc') {
+                    $held = Records::query("SELECT name, code FROM ka_assets WHERE employee_id = ? AND status IN ('Đang dùng', 'Đang sửa')", [$id]);
+                    if ($held) {
+                        $msg = $new['name'] . ' nghỉ việc, còn giữ ' . count($held) . ' tài sản: ' . implode(', ', array_map(static fn ($a) => $a['name'] . ($a['code'] ? ' (' . $a['code'] . ')' : ''), array_slice($held, 0, 5))) . '. Thu hồi trước khi bàn giao.';
+                        foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')") as $u) {
+                            Notify::send((string) $u['username'], 'package', $msg, url('ql', ['e' => 'assets', 'employee_id' => $id]));
+                        }
+                    }
+                }
+                break;
             case 'candidates':
                 // Nhận việc => cập nhật "Đã tuyển được" của vị trí; đủ số lượng => "Đã tuyển đủ"
                 if (($old['stage'] ?? null) !== $new['stage'] || (int) ($old['recruitment_id'] ?? 0) !== (int) $new['recruitment_id']) {
