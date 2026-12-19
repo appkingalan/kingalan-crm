@@ -106,14 +106,14 @@ $cell = static function (string $cell): string {
         $meU = (string) (Auth::user()['username'] ?? '');
         $given = Records::query("SELECT id, title, assignee, deadline, status, progress FROM ka_tasks WHERE created_by = ? ORDER BY (status IN ('Hoàn thành','Tạm dừng')), deadline IS NULL, deadline ASC, id DESC LIMIT 12", [$meU]);
         $gStat = Records::query("SELECT SUM(status NOT IN ('Hoàn thành','Tạm dừng')) open_n, SUM(status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < NOW()) late_n, SUM(status = 'Chờ duyệt') wait_n FROM ka_tasks WHERE created_by = ?", [$meU])[0] ?? [];
-        $nm = Users::names(); ?>
+        $nm = Users::names(); try { $work = Workload::all(); } catch (Throwable) { $work = []; } ?>
         <div class="assign-wrap">
         <form class="card form assign-form" method="post" action="<?= e(url('ql-save')) ?>">
             <?= csrf_field() ?><input type="hidden" name="e" value="tasks"><input type="hidden" name="status" value="Cần làm"><input type="hidden" name="progress" value="0">
             <div class="form-grid">
                 <label class="span-2"><span>Tên công việc <b class="req">*</b></span><input type="text" name="title" required placeholder="VD: Chuẩn bị kịch bản livestream 12.12"></label>
                 <label><span>Giao cho</span>
-                    <select name="assignee" required><option value="">— Chọn người —</option><?php foreach (Users::all(true) as $u): ?><option value="<?= e($u['username']) ?>"><?= e($u['name'] . ' · ' . $u['role']) ?></option><?php endforeach; ?></select>
+                    <select name="assignee" required><option value="">— Chọn người —</option><?php foreach (Users::all(true) as $u): $wl = $work[$u['username']] ?? null; ?><option value="<?= e($u['username']) ?>"<?= $wl && $wl['leave'] && $wl['leave']['from'] <= date('Y-m-d') ? ' data-away="1"' : '' ?>><?= e($u['name'] . ' · ' . $u['role'] . ' (' . Workload::label($wl) . ')') ?></option><?php endforeach; ?></select>
                 </label>
                 <label><span>Phòng ban</span>
                     <select name="department_id"><option value="">—</option><?php foreach ($depts as $id => $n): ?><option value="<?= (int) $id ?>"><?= e($n) ?></option><?php endforeach; ?></select>
@@ -148,6 +148,23 @@ $cell = static function (string $cell): string {
             <?php endforeach; ?>
         </aside>
         </div>
+        <?php $wlRows = array_values(array_filter(Users::all(true), static fn ($u) => isset($work[$u['username']]))); if ($wlRows && Perm::isManager()):
+            usort($wlRows, static fn ($a, $b) => [$work[$b['username']]['late'], $work[$b['username']]['open']] <=> [$work[$a['username']]['late'], $work[$a['username']]['open']]);
+            $wlMax = max(1, ...array_map(static fn ($u) => $work[$u['username']]['open'], $wlRows)); ?>
+        <section class="card wl-card" id="khoi-luong">
+            <h3 class="card-title"><?= icon('users', 'ico sm gold') ?> Khối lượng việc của đội <small class="muted">việc đang mở · trễ hạn · hạn trong 7 ngày · nghỉ phép</small></h3>
+            <div class="wl-rows">
+                <?php foreach ($wlRows as $u): $w = $work[$u['username']]; ?>
+                    <a class="wl-row" href="<?= e(url('ql', ['e' => 'tasks', 'assignee' => $u['username']])) ?>">
+                        <span><b><?= e($u['name']) ?></b><small class="muted"><?= e($u['role']) ?></small></span>
+                        <span class="wl-bar"><i style="width:<?= sprintf('%.1F', $w['open'] / $wlMax * 100) ?>%"></i><?php if ($w['late']): ?><i class="late" style="width:<?= sprintf('%.1F', $w['late'] / $wlMax * 100) ?>%"></i><?php endif; ?></span>
+                        <span class="wl-num"><b><?= num($w['open']) ?></b> mở<?= $w['late'] ? ' · <em class="bad">' . num($w['late']) . ' trễ</em>' : '' ?><?= $w['week'] ? ' · ' . num($w['week']) . ' trong tuần' : '' ?><?= $w['leave'] ? '<br><em class="warn">' . e(Workload::label(['open' => 0, 'late' => 0, 'week' => 0, 'high' => 0, 'leave' => $w['leave']])) . '</em>' : '' ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <p class="muted" style="font-size:12px;margin:8px 0 0">Người nhiều việc trễ lên đầu. Bấm một người để xem danh sách việc của họ. Ô "Giao cho" phía trên cũng ghi số việc đang mở của từng người.</p>
+        </section>
+        <?php endif; ?>
 
     <?php elseif ($type === 'notifications' && Records::ready()): $list = Notify::latest(100); ?>
         <div class="hero-btns" style="margin-top:-4px">
