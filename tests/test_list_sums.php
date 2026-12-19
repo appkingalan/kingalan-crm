@@ -36,5 +36,16 @@ $ok(!str_contains(phone_links('abc'), 'tel:'), 'not a phone');
 // Liên hệ gần nhất (khách) + sắp xếp theo cột ảo
 $res = Records::list('customers', ['sort' => Records::sortBy(Records::def('customers'), ['sx' => 'last_touch', 'chieu' => 'tang'])]);
 $ok(is_array($res['rows'] ?? null) && (!$res['rows'] || array_key_exists('last_touch', $res['rows'][0])), 'customers last_touch column');
+$pdo = Records::pdo();
+$pdo->exec("INSERT INTO ka_customers (name, status) VALUES ('LT chưa liên hệ', 'Đang hoạt động')");
+$ltId = (int) $pdo->lastInsertId();
+$lt = Records::def('customers')['virtual']['last_touch']['sql'];
+$res = Records::list('customers', ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL 30 DAY))", 'limit' => 500]);
+$ok(in_array($ltId, array_map('intval', array_column($res['rows'], 'id')), true), 'never-contacted customer in stale filter');
+Contact::log('customers', $ltId, 'mua-lai');
+$res = Records::list('customers', ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL 30 DAY))", 'limit' => 500]);
+$ok(!in_array($ltId, array_map('intval', array_column($res['rows'], 'id')), true), 'contacted customer leaves stale filter');
+$pdo->prepare("DELETE FROM ka_activity WHERE action = 'zalo' AND entity = 'customers' AND record_id = ?")->execute([$ltId]);
+$pdo->prepare('DELETE FROM ka_customers WHERE id = ?')->execute([$ltId]);
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);
