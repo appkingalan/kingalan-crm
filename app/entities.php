@@ -147,10 +147,16 @@ return [
             'status' => $f('Trạng thái', 'select', ['options' => ['Tiếp cận', 'Đang hoạt động', 'Tạm dừng', 'Ngừng'], 'default' => 'Đang hoạt động']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['name', 'kind', 'phone', 'province', 'owner', 'status'], 'order' => 'name ASC',
+        'list' => ['name', 'kind', 'phone', 'province', 'owner', 'last_touch', 'status'], 'order' => 'name ASC',
         'filters' => ['kind', 'status', 'brand', 'owner'], 'search' => ['name', 'phone', 'email', 'province', 'address'],
         'virtual' => ['revenue' => ['label' => 'Doanh số', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"],
-                      'debt' => ['label' => 'Công nợ', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total - o.paid),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"]],
+                      'debt' => ['label' => 'Công nợ', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total - o.paid),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"],
+                      // Lần gần nhất có tương tác: đơn, phiếu CSKH, bình luận, tin Zalo soạn sẵn
+                      'last_touch' => ['label' => 'Liên hệ gần nhất', 'type' => 'date', 'sql' => "NULLIF(GREATEST(
+                          COALESCE((SELECT MAX(o.created_at) FROM ka_orders o WHERE o.customer_id = t.id), '1000-01-01'),
+                          COALESCE((SELECT MAX(c.created_at) FROM ka_cskh_cases c WHERE c.customer_id = t.id), '1000-01-01'),
+                          COALESCE((SELECT MAX(m.created_at) FROM ka_comments m WHERE m.entity = 'customers' AND m.record_id = t.id), '1000-01-01'),
+                          COALESCE((SELECT MAX(a.created_at) FROM ka_activity a WHERE a.entity = 'customers' AND a.record_id = t.id AND a.action = 'zalo'), '1000-01-01')), '1000-01-01')"]],
         'own' => ['owner'],
     ],
     'deals' => [
