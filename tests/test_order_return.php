@@ -43,5 +43,24 @@ $pdo->prepare('DELETE FROM ka_transactions WHERE note LIKE ?')->execute(['%' . $
 $pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ?')->execute([$o['code']]);
 $pdo->prepare('DELETE FROM ka_orders WHERE id = ?')->execute([$nid]);
 $pdo->prepare("DELETE FROM ka_trash WHERE entity = 'orders' AND record_id IN (?, ?)")->execute([$id, $nid]);
+// Trả hàng NCC
+$pdo->exec("INSERT INTO ka_suppliers (name) VALUES ('DEMORET NCC')");
+$sid = (int) $pdo->lastInsertId();
+$s1 = $stock();
+[$po, $err] = Records::save('purchase_orders', ['supplier_id' => (string) $sid, 'order_date' => date('Y-m-d'), 'status' => 'Đã nhận', 'paid' => '500000', 'note' => 'DEMORET',
+    'items' => ['product_id' => [(string) $pid], 'qty' => ['5'], 'price' => ['100000']]]);
+$ok(!$err && $stock() === $s1 + 5, 'PO received +5 ' . ($err ?? ''));
+$pc = (string) Records::find('purchase_orders', $po)['code'];
+[$e, $val, $ref] = OrderReturn::toSupplier($po, [0 => '2'], 'Hàng lỗi', true, 'Tiền mặt');
+$p2 = Records::find('purchase_orders', $po);
+$ok($e === null && $val == 200000 && $ref == 200000 && (float) $p2['total'] === 300000.0 && (float) $p2['paid'] === 300000.0, 'supplier return 2, refund 200k ' . ($e ?? ''));
+$ok($stock() === $s1 + 3 && count(OrderReturn::poHistory($pc)) === 1, 'stock -2 + history');
+$ok(OrderReturn::toSupplier($po, [0 => '1'], '')[0] !== null, 'supplier reason required');
+Records::setField('purchase_orders', $po, 'status', 'Đã huỷ', 'test');
+$ok($stock() === $s1, 'cancel PO removes receipt + return');
+$pdo->prepare('DELETE FROM ka_transactions WHERE note LIKE ?')->execute(['%' . $pc . '%']);
+$pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ?')->execute([$pc]);
+$pdo->prepare('DELETE FROM ka_purchase_orders WHERE id = ?')->execute([$po]);
+$pdo->prepare('DELETE FROM ka_suppliers WHERE id = ?')->execute([$sid]);
 echo $fails ? "ORDER RETURN FAIL\n" : "ORDER RETURN OK\n";
 exit($fails ? 1 : 0);

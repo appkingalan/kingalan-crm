@@ -374,7 +374,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 20. Nhập từ Excel (quản lý): ở danh sách khách hàng, sản phẩm, nhà cung cấp, nhân sự, công việc… bấm "Nhập từ Excel", dán bảng từ Excel / Google Sheets (gồm dòng tiêu đề) hoặc tải tệp CSV. CRM tự khớp cột theo tên trường (bấm "Tải tệp mẫu" để có sẵn tiêu đề), đổi tên phòng ban / khách / người phụ trách thành dữ liệu trong CRM, ngày dd/mm/yyyy, thêm lại số 0 đầu số điện thoại. Bấm "Xem trước" để thấy dòng hợp lệ và dòng lỗi (trùng số điện thoại, thiếu trường bắt buộc…) rồi mới "Lưu". Tối đa 1.000 dòng mỗi lần; đơn hàng vẫn tạo từng đơn.
 21. Thu tiền đơn: mở 1 đơn hàng, khung "Thanh toán" hiện Đã thu / Còn phải thu. Nhập số tiền khách trả (gõ 3tr, 500k hoặc 1.500.000 đều được), chọn Ngân hàng / Tiền mặt / Ví sàn rồi bấm "Ghi nhận thu": CRM cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính, ghi vào lịch sử thay đổi.
 22. Khách trả hàng: mở đơn đã giao, khung "Khách trả hàng" bấm "Ghi khách trả hàng", nhập số lượng trả từng sản phẩm và lý do rồi xác nhận. CRM giảm đơn (tổng tiền, công nợ, lãi tự tính lại), tạo phiếu nhập kho TH-mã đơn để hàng về kho; tick "Hoàn lại cho khách" thì tự tạo phiếu chi hoàn phần đã thu thừa. Trả toàn bộ đơn thì chuyển đơn sang "Đã huỷ".
-23. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+23. Trả hàng cho NCC: mở đơn mua đã nhận (Kho > Đơn mua hàng), khung "Trả hàng cho NCC" bấm "Ghi trả hàng NCC", nhập số lượng trả và lý do. CRM giảm đơn mua (tổng tiền, phải trả NCC), xuất hàng khỏi kho (phiếu TN-mã đơn mua; không cho trả quá tồn kho); tick "NCC hoàn lại" thì tự tạo phiếu thu phần đã trả thừa.
+24. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 
