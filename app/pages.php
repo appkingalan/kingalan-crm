@@ -39,6 +39,10 @@ return [
         'title' => 'Khách hàng trùng', 'icon' => 'users',
         'desc'  => 'Tìm khách trùng số điện thoại / trùng tên và gộp làm một, giữ đủ đơn hàng, cơ hội, công nợ.',
     ],
+    'chuyen-kho' => [
+        'title' => 'Chuyển kho', 'icon' => 'package',
+        'desc'  => 'Chuyển hàng giữa các kho: tự tạo phiếu xuất ở kho đi và phiếu nhập ở kho nhận.',
+    ],
     'kiem-ke' => [
         'title' => 'Kiểm kê kho', 'icon' => 'package',
         'desc'  => 'Nhập số đếm thực tế, CRM tự so với tồn hệ thống và tạo phiếu điều chỉnh chênh lệch.',
