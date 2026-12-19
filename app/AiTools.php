@@ -128,6 +128,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'cong_no',
+                'description' => 'Công nợ (quản lý / tài chính): khách còn nợ nhiều nhất theo tuổi nợ (0-30, 31-60, 61-90, >90 ngày), khách nợ quá hạn thanh toán hoặc vượt hạn mức, tiền phải trả nhà cung cấp (quá hạn, 7 ngày tới) và dự báo dòng tiền 14 ngày. Dùng cho câu hỏi "khách nào nợ nhiều", "nợ quá hạn", "phải thu / phải trả bao nhiêu", "sắp phải trả NCC".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'gui_thong_bao',
                 'description' => 'HÀNH ĐỘNG: gửi thông báo nội bộ (chuông thông báo trong CRM) cho một đồng nghiệp.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -172,6 +177,7 @@ final class AiTools
             'kol_affiliate' => self::affiliate($in),
             'hop_thu_khach_hang' => self::inbox(),
             'tinh_hinh_van_hanh' => self::ops(),
+            'cong_no' => self::debts(),
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),
@@ -535,6 +541,25 @@ final class AiTools
         } catch (Throwable) {
         }
         $out['link'] = url('tong-quan');
+        return $out;
+    }
+
+    /** Phải thu khách (tuổi nợ, quá hạn) + phải trả NCC + dòng tiền 14 ngày. */
+    public static function debts(): array
+    {
+        self::need(Perm::isManager() || Perm::can('tai-chinh'), 'công nợ (chỉ quản lý / tài chính)');
+        $ag = Live::debtAging(10);
+        $out = [
+            'phai_thu_top' => array_map(static fn ($r) => ['khach' => $r['name'], 'con_no' => self::money((float) $r['debt']), 'den_30_ngay' => self::money((float) $r['b30']), '31_60' => self::money((float) $r['b60']),
+                '61_90' => self::money((float) $r['b90']), 'tren_90' => self::money((float) $r['b90p']), 'so_don' => (int) $r['orders'], 'don_cu_nhat' => $r['oldest'] ? date('d/m/Y', strtotime((string) $r['oldest'])) : null], $ag),
+            'tong_phai_thu' => self::money((float) Records::scalar("SELECT COALESCE(SUM(total - COALESCE(paid,0)),0) FROM ka_orders WHERE status <> 'Đã huỷ' AND total - COALESCE(paid,0) > 0")),
+            'khach_qua_han' => array_map(static fn ($r) => ['khach' => $r['name'], 'qua_han' => self::money((float) $r['overdue']), 'vuot_han_muc' => self::money((float) $r['over']), 'sdt' => $r['phone']], array_slice(Credit::risky(), 0, 10)),
+            'phai_tra_ncc' => array_map(static fn ($s) => ['ncc' => $s['name'], 'con_phai_tra' => self::money((float) $s['total']), 'qua_han' => self::money((float) $s['overdue']), '7_ngay_toi' => self::money((float) $s['week']),
+                'han_gan_nhat' => $s['next'] ? date('d/m/Y', strtotime((string) $s['next'])) : null], array_slice(Payables::bySupplier(), 0, 10)),
+        ];
+        $f = Payables::forecast(14);
+        $out['dong_tien_14_ngay'] = ['ton_quy' => self::money($f['cash']), 'khach_den_han_tra' => self::money($f['in']), 'phai_tra_ncc' => self::money($f['out']), 'du_kien' => self::money($f['end'])];
+        $out['link'] = url('tai-chinh');
         return $out;
     }
 

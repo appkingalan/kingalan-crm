@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['ops', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -187,6 +187,37 @@ final class AiOffline
             $out .= "\nNgân sách " . $b['danh_muc'] . ': ' . $b['trang_thai'] . ' (' . $b['phan_tram'] . '%)';
         }
         return $out;
+    }
+
+    private static function debts(string $n): ?string
+    {
+        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|ai dang no/', $n)) {
+            return null;
+        }
+        $r = AiTools::debts();
+        self::$used[] = 'debts';
+        $l = ['Tổng phải thu khách: ' . vnd($r['tong_phai_thu']) . '.'];
+        if ($r['phai_thu_top']) {
+            $l[] = 'Khách nợ nhiều nhất:';
+            foreach (array_slice($r['phai_thu_top'], 0, 5) as $k) {
+                $old = (float) $k['61_90'] + (float) $k['tren_90'];
+                $l[] = '• ' . $k['khach'] . ': ' . money_short($k['con_no']) . ' (' . $k['so_don'] . ' đơn' . ($old > 0 ? ', ' . money_short($old) . ' quá 60 ngày' : '') . ')';
+            }
+        }
+        foreach (array_slice($r['khach_qua_han'], 0, 5) as $k) {
+            $l[] = '• [Quá hạn] ' . $k['khach'] . ': ' . money_short($k['qua_han']) . ($k['vuot_han_muc'] > 0 ? ', vượt hạn mức ' . money_short($k['vuot_han_muc']) : '');
+        }
+        if ($r['phai_tra_ncc']) {
+            $l[] = 'Phải trả nhà cung cấp:';
+            foreach (array_slice($r['phai_tra_ncc'], 0, 5) as $s) {
+                $l[] = '• ' . $s['ncc'] . ': ' . money_short($s['con_phai_tra']) . ($s['qua_han'] > 0 ? ' (quá hạn ' . money_short($s['qua_han']) . ')' : ($s['han_gan_nhat'] ? ' · hạn ' . $s['han_gan_nhat'] : ''));
+            }
+        } else {
+            $l[] = 'Không còn khoản phải trả nhà cung cấp.';
+        }
+        $d = $r['dong_tien_14_ngay'];
+        $l[] = 'Dòng tiền 14 ngày: quỹ ' . money_short($d['ton_quy']) . ' + khách trả ' . money_short($d['khach_den_han_tra']) . ' - trả NCC ' . money_short($d['phai_tra_ncc']) . ' = ' . money_short($d['du_kien']) . ($d['du_kien'] < 0 ? ' (THIẾU TIỀN)' : '') . '.';
+        return implode("\n", $l);
     }
 
     private static function approvals(string $n): ?string
