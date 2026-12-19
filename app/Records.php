@@ -574,6 +574,10 @@ final class Records
                 return e(basename((string) $v));
             case 'textarea':
                 return e(mb_strimwidth((string) $v, 0, 80, '…'));
+            case 'phone':
+                return phone_links((string) $v);
+            case 'email':
+                return filter_var((string) $v, FILTER_VALIDATE_EMAIL) ? '<a href="mailto:' . e($v) . '">' . e($v) . '</a>' : e($v);
             default:
                 return e($v);
         }

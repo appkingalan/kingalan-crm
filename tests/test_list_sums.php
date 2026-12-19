@@ -29,5 +29,9 @@ $ok(Records::sortBy($def, ['sx' => 'total', 'chieu' => 'tang'])['order'] === 't.
 $ok(Records::sortBy($def, ['sx' => 'total; DROP TABLE x']) === [] && Records::sortBy($def, ['sx' => 'note']) === [], 'sort rejects columns not in list');
 $ok(Records::list('orders', ['q' => 'LST-', 'order' => Records::sortBy($def, ['sx' => 'total', 'chieu' => 'giam'])['order']])['rows'][0]['code'] === 'LST-3', 'list sorted by total desc');
 $pdo->exec("DELETE FROM ka_orders WHERE note = 'LST'");
+// SĐT -> Gọi + Zalo
+$h = phone_links('+84 905 123 456');
+$ok(str_contains($h, 'tel:0905123456') && str_contains($h, 'zalo.me/0905123456'), 'phone links: ' . $h);
+$ok(!str_contains(phone_links('abc'), 'tel:'), 'not a phone');
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);

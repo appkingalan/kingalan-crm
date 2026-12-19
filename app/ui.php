@@ -215,6 +215,22 @@ function tiles(array $items, string $active = ''): string
 }
 
 /** Ô bảng theo quy ước pages.php: "ok|Chữ" => nhãn màu, "%78" => thanh tiến độ. */
+/** SĐT -> nút Gọi + Zalo (để trống nếu không phải số). */
+function phone_links(?string $phone, bool $withNumber = true): string
+{
+    $raw = trim((string) $phone);
+    $d = preg_replace('/\D/', '', $raw);
+    if (str_starts_with($d, '84') && strlen($d) >= 11) {
+        $d = '0' . substr($d, 2);
+    }
+    if (strlen($d) < 9 || strlen($d) > 11) {
+        return $withNumber ? e($raw) : '';
+    }
+    return '<span class="ph-links">' . ($withNumber ? '<span class="ph-num">' . e($raw) . '</span>' : '')
+        . '<a class="ph-a" href="tel:' . e($d) . '" title="Gọi ' . e($raw) . '">' . icon('phone', 'ico xs') . '</a>'
+        . '<a class="ph-a zl" href="https://zalo.me/' . e($d) . '" target="_blank" rel="noopener" title="Nhắn Zalo ' . e($raw) . '">Zalo</a></span>';
+}
+
 function cell_html(string $cell): string
 {
     $map = ['ok' => 'green', 'warn' => 'gold', 'bad' => 'red', 'info' => 'blue', 'gold' => 'gold'];
