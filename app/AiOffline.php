@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -216,6 +216,49 @@ final class AiOffline
         }
         if (!$r['san_pham']) {
             $l[] = 'Nói kèm tên hoặc mã sản phẩm (VD: "giá đại lý bông tẩy trang QPBSM120") để em tính giá từng loại khách.';
+        }
+        return implode("\n", $l);
+    }
+
+    private static function customer(string $n): ?string
+    {
+        $q = null;
+        if (preg_match('/(?:\+?84|0)[\d .-]{8,13}\d/', $n, $m) && preg_match('/khach|so (dien thoai|dt)|sdt|\bso\b/', $n)) {
+            $q = $m[0];
+        } elseif (preg_match('/(?:thong tin|ho so|tra cuu|tinh hinh|lich su mua( hang)?|xem)( cua| ve)? (?:khach hang|khach|dai ly|npp) (.{2,60})$/', $n, $m)) {
+            $q = trim((string) preg_replace('/\s*(the nao|ra sao|nhu the nao|gi|nao|di|nhe|a|voi)\s*\??$/', '', rtrim($m[3], ' ?.!')));
+        }
+        if ($q === null || $q === '' || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $r = AiTools::customer($q);
+        self::$used[] = 'customer';
+        if (!$r['khach']) {
+            return 'Không tìm thấy khách "' . $q . '"' . (Perm::isManager() ? '' : ' trong danh sách khách anh/chị phụ trách') . '.';
+        }
+        $l = [];
+        foreach ($r['khach'] as $k) {
+            $l[] = '• ' . $k['khach'] . (isset($k['hang']) ? ' [' . $k['hang'] . ']' : '') . (isset($k['loai']) ? ' · ' . $k['loai'] : '') . (isset($k['sdt']) ? ' · ' . $k['sdt'] : '') . (isset($k['phu_trach']) ? ' · phụ trách ' . $k['phu_trach'] : '');
+            $l[] = '  ' . $k['so_don'] . ' đơn, tổng ' . $k['tong_mua'] . (isset($k['don_gan_nhat']) ? '. Gần nhất: ' . $k['don_gan_nhat'] : '') . '.';
+            if (isset($k['hay_mua'])) {
+                $l[] = '  Hay mua (12 tháng): ' . implode(', ', $k['hay_mua']) . '.';
+            }
+            $l[] = '  ' . $k['nhip_mua'];
+            if (isset($k['con_no'])) {
+                $l[] = '  Còn nợ ' . $k['con_no'] . (isset($k['no_qua_han']) ? ', quá hạn ' . $k['no_qua_han'] : '') . (isset($k['han_muc']) ? ', hạn mức ' . $k['han_muc'] : '') . '.';
+            }
+            if (isset($k['co_hoi_dang_mo'])) {
+                $l[] = '  Cơ hội đang mở: ' . implode('; ', $k['co_hoi_dang_mo']) . '.';
+            }
+            if (isset($k['cskh_dang_mo'])) {
+                $l[] = '  ' . $k['cskh_dang_mo'] . ' ca CSKH đang mở.';
+            }
+            if (isset($k['sinh_nhat'])) {
+                $l[] = '  Sinh nhật ' . $k['sinh_nhat'] . '.';
+            }
+        }
+        if (isset($r['ghi_chu'])) {
+            $l[] = $r['ghi_chu'];
         }
         return implode("\n", $l);
     }

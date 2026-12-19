@@ -143,6 +143,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']]],
             ],
             [
+                'name' => 'khach_hang',
+                'description' => 'Hồ sơ nhanh 1 khách hàng / đại lý (tìm theo tên hoặc số điện thoại): loại khách, hạng (VIP / Thân thiết / Mua 1 lần / Ngủ đông), nhịp mua và ngày dự kiến mua lại, số đơn, tổng mua, đơn gần nhất, công nợ và nợ quá hạn, hạn mức, cơ hội đang mở, ca CSKH đang mở, sinh nhật, người phụ trách và việc nên làm. Nhân viên chỉ xem khách mình phụ trách. Dùng cho câu hỏi "thông tin khách X", "khách 09xx mua gì gần đây", "khách X còn nợ không".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['tim' => ['type' => 'string', 'description' => 'Tên hoặc số điện thoại khách']], 'required' => ['tim']],
+            ],
+            [
                 'name' => 'cham_cong',
                 'description' => 'Chấm công (chỉ quản lý): hôm nay ai chưa vào ca, ai đi trễ bao nhiêu phút, ai nghỉ phép, ai đã vào / ra ca; và tổng hợp tháng này mỗi người (ngày công, số lần trễ, phút trễ, về sớm, quên ra ca, vắng không phép, giờ làm). Dùng cho câu hỏi "hôm nay ai đi trễ", "ai chưa chấm công", "ai hay đi muộn tháng này".',
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
@@ -196,6 +201,7 @@ final class AiTools
             'cham_cong' => self::attendance(),
             'khuyen_mai' => self::promos(),
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
+            'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),
@@ -618,6 +624,72 @@ final class AiTools
             'san_pham' => array_map(static fn ($p) => ['san_pham' => $p['name'] . ($p['sku'] ? ' (' . $p['sku'] . ')' : ''), 'gia_le' => vnd((float) $p['price']), 'gia_si' => vnd((float) ($p['wholesale_price'] ?: $p['price'])),
                 'theo_loai' => array_filter(array_map(static fn ($t) => ($v = PriceTier::price((float) $p['price'], (float) $p['wholesale_price'], $t)) > 0 ? vnd($v) : null, $conf))], array_slice($found, 0, 5)),
         ];
+    }
+
+    /** Hồ sơ nhanh khách hàng theo tên / SĐT (nhân viên: chỉ khách mình phụ trách). */
+    public static function customer(string $q): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'khách hàng (cần quyền Kinh doanh)');
+        $q = trim($q);
+        $digits = preg_replace('/\D/', '', $q) ?? '';
+        $args = [];
+        if (preg_match('/(?:\+?84|0)\d{8,10}/', $digits, $m)) {
+            $ph = CustomerView::phone($m[0]);
+            $where = "REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', ''), '+', '') IN (?, ?)";
+            $args = [$ph, '84' . substr($ph, 1)];
+        } else {
+            $n = AiOffline::plain($q);
+            if (mb_strlen($n) < 2) {
+                return ['tim_thay' => 0, 'ghi_chu' => 'Cần tên hoặc số điện thoại khách.'];
+            }
+            $where = 'name LIKE ?';
+            $args = ['%' . $q . '%'];
+        }
+        if (!Perm::isManager()) {
+            $where = "($where) AND owner = ?";
+            $args[] = (string) (Perm::me()['username'] ?? '');
+        }
+        $rows = Records::query("SELECT * FROM ka_customers WHERE ($where) ORDER BY name LIMIT 4", $args);
+        if (!$rows && !isset($ph)) {
+            // tên không dấu / gõ thiếu dấu: so khớp sau khi bỏ dấu
+            $n = AiOffline::plain($q);
+            $all = Records::query('SELECT * FROM ka_customers' . (Perm::isManager() ? '' : ' WHERE owner = ?'), Perm::isManager() ? [] : [(string) (Perm::me()['username'] ?? '')]);
+            $rows = array_slice(array_values(array_filter($all, static fn ($c) => str_contains(AiOffline::plain((string) $c['name']), $n))), 0, 4);
+        }
+        $names = Users::names();
+        $map = $rows ? CustomerView::tiers()['map'] : [];
+        $out = [];
+        foreach (array_slice($rows, 0, 3) as $c) {
+            $d = CustomerView::data($c);
+            $r = $d['rhythm'];
+            $cr = Credit::status((int) $c['id']);
+            $last = Records::query("SELECT code, order_date, total, status FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' ORDER BY order_date DESC, id DESC LIMIT 1", [(int) $c['id']])[0] ?? null;
+            $tier = $map[(int) $c['id']] ?? null;
+            $buy = [];
+            foreach (Records::query("SELECT items FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' AND order_date >= ?", [(int) $c['id'], date('Y-m-d', strtotime('-365 day'))]) as $o) {
+                foreach (json_decode((string) $o['items'], true) ?: [] as $it) {
+                    if ((float) ($it['price'] ?? 0) > 0 && ($nm = trim((string) ($it['name'] ?? ''))) !== '') {
+                        $buy[$nm] = ($buy[$nm] ?? 0) + (float) ($it['qty'] ?? 0);
+                    }
+                }
+            }
+            arsort($buy);
+            $out[] = array_filter([
+                'khach' => $c['name'], 'loai' => $c['kind'] ?? null, 'sdt' => $c['phone'] ?? null, 'phu_trach' => $names[$c['owner'] ?? ''] ?? ($c['owner'] ?? null),
+                'hang' => $tier ? CustomerView::TIERS[$tier][0] : null,
+                'so_don' => $r['orders'], 'tong_mua' => vnd((float) $r['total']), 'gia_tri_tb' => $r['orders'] ? vnd((float) $r['avg']) : null,
+                'don_gan_nhat' => $last ? $last['code'] . ' ngày ' . date('d/m/Y', strtotime((string) $last['order_date'])) . ' · ' . vnd((float) $last['total']) . ' · ' . $last['status'] : null,
+                'hay_mua' => $buy ? array_map(static fn ($k, $v) => $k . ' × ' . num($v), array_keys(array_slice($buy, 0, 3, true)), array_slice($buy, 0, 3, true)) : null,
+                'nhip_mua' => $r['note'], 'du_kien_mua_lai' => $r['next'] ? date('d/m/Y', strtotime((string) $r['next'])) : null,
+                'con_no' => $cr['debt'] > 0 ? vnd($cr['debt']) : null, 'no_qua_han' => $cr['overdue'] > 0 ? vnd($cr['overdue']) . ' (trễ ' . $cr['late_days'] . ' ngày)' : null,
+                'han_muc' => $cr['limit'] > 0 ? vnd($cr['limit']) : null,
+                'co_hoi_dang_mo' => $d['deals'] ? array_map(static fn ($x) => $x['name'] . ' (' . $x['stage'] . ', ' . vnd((float) $x['value']) . ')', $d['deals']) : null,
+                'cskh_dang_mo' => $d['openCases'] ?: null,
+                'sinh_nhat' => !empty($c['birthday']) ? date('d/m', strtotime((string) $c['birthday'])) : null,
+                'link' => url('ql', ['e' => 'customers', 'id' => (int) $c['id']]),
+            ], static fn ($v) => $v !== null && $v !== '' && $v !== []);
+        }
+        return ['tim_thay' => count($rows), 'khach' => $out] + (count($rows) > 3 ? ['ghi_chu' => 'Có hơn 3 khách khớp, hãy nói rõ hơn (tên đầy đủ hoặc số điện thoại).'] : []);
     }
 
     /** Chấm công hôm nay + tổng hợp tháng (quản lý). */

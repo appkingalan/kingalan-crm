@@ -49,6 +49,13 @@ $in = ['customer_id' => (string) $cid, 'order_date' => date('Y-m-d'), 'items' =>
 $ok(is_string($err) && str_contains($err, 'Lưu thêm lần nữa'), 'save refused first time: ' . var_export($err, true));
 [$id2, $err] = Records::save('orders', $in);
 $ok($err === null && $id2 > 0, 'save again creates order');
+// KA AI: hồ sơ khách theo tên (không dấu cũng được) + công nợ
+$pdo->prepare("UPDATE ka_customers SET phone = '0987 000 111' WHERE id = ?")->execute([$cid]);
+$r = AiTools::customer('crt dai ly');
+$ok($r['tim_thay'] === 1 && isset($r['khach'][0]['con_no']) && isset($r['khach'][0]['han_muc']), 'AI customer by unaccented name ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+$ans = (string) AiOffline::answer('khách 0987000111 còn nợ không');
+$ok(str_contains($ans, 'CRT đại lý') && str_contains($ans, 'Còn nợ'), 'AI customer by phone: ' . $ans);
+$ok(str_contains((string) AiOffline::answer('thông tin khách khongtontai123'), 'Không tìm thấy'), 'AI customer not found');
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
 exit($fails ? 1 : 0);
