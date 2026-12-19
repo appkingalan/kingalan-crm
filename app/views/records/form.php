@@ -464,10 +464,8 @@ $products = null;
                                 <a class="btn-ghost sm" title="Tạo đơn mới cùng khách, cùng sản phẩm và số lượng, giá theo bảng giá hiện tại" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['customer_id'], 'channel' => $row['channel'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'note' => 'Đặt lại theo đơn ' . $row['code'], 'back' => url('ql', ['e' => 'orders', 'id' => $row['id']])])) ?>"><?= icon('refresh', 'ico xs') ?> Tạo đơn giống đơn này</a>
                             <?php endif; ?>
                         </div>
-                        <?php $cu = $row['customer_id'] ? (Records::query('SELECT name, phone FROM ka_customers WHERE id = ?', [(int) $row['customer_id']])[0] ?? []) : []; $zl = phone_links((string) ($cu['phone'] ?? ''), false); preg_match('~https://zalo\.me/\d+~', $zl, $zm); ?>
-                        <div class="c360-btns" style="margin-top:8px">
-                            <button class="btn-ghost sm" type="button" data-copy="<?= e(OrderPrint::messageText($row, (string) ($cu['name'] ?? ''))) ?>"<?= $zm ? ' data-open="' . e($zm[0]) . '"' : '' ?> title="Chép tin xác nhận đơn (sản phẩm, tiền, còn lại, vận đơn)<?= $zm ? ' rồi mở Zalo của khách để dán' : '' ?>"><?= icon('chat', 'ico xs') ?> <?= $zm ? 'Gửi xác nhận qua Zalo' : 'Chép tin xác nhận đơn' ?></button>
-                        </div>
+                        <?php $cu = $row['customer_id'] ? (Records::query('SELECT name, phone FROM ka_customers WHERE id = ?', [(int) $row['customer_id']])[0] ?? []) : []; ?>
+                        <div class="c360-btns" style="margin-top:8px"><?= zalo_msg_btn(OrderPrint::messageText($row, (string) ($cu['name'] ?? '')), (string) ($cu['phone'] ?? ''), 'Gửi xác nhận qua Zalo') ?></div>
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>

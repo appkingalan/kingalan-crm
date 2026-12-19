@@ -28,6 +28,36 @@ final class Credit
         return $out;
     }
 
+    /** Tin nhắc nợ lịch sự gửi khách: các đơn còn nợ (quá hạn đánh dấu), tổng, tài khoản. '' nếu hết nợ. */
+    public static function reminderText(int $cid, ?int $now = null): string
+    {
+        $now ??= time();
+        $c = Records::query('SELECT name, pay_days FROM ka_customers WHERE id = ?', [$cid])[0] ?? null;
+        if (!$c) {
+            return '';
+        }
+        $days = max(0, (int) $c['pay_days']);
+        $today = strtotime(date('Y-m-d', $now));
+        $rows = Records::query("SELECT code, order_date, total - COALESCE(paid, 0) owe FROM ka_orders WHERE customer_id = ? AND status <> 'Đã huỷ' AND total - COALESCE(paid, 0) > 0 ORDER BY order_date, id", [$cid]);
+        if (!$rows) {
+            return '';
+        }
+        $co = OrderPrint::company();
+        $L = ['Chào anh/chị ' . $c['name'] . ',', $co['name'] . ' xin gửi thông tin công nợ đến ngày ' . date('d/m/Y', $now) . ':'];
+        $sum = 0.0;
+        foreach ($rows as $o) {
+            $sum += (float) $o['owe'];
+            $late = $days > 0 ? (int) round(($today - strtotime($o['order_date'] . ' +' . $days . ' day')) / 86400) : 0;
+            $L[] = '- Đơn' . ($o['code'] ? ' ' . $o['code'] : '') . ' ngày ' . date('d/m/Y', strtotime((string) $o['order_date'])) . ': còn ' . vnd((float) $o['owe']) . ($late > 0 ? ' (quá hạn ' . $late . ' ngày)' : '');
+        }
+        $L[] = 'Tổng còn nợ: ' . vnd($sum);
+        if ($co['bank'] !== '') {
+            $L[] = 'Chuyển khoản: ' . $co['bank'] . ' (nội dung: tên + mã đơn)';
+        }
+        $L[] = 'Anh/chị kiểm tra giúp và sắp xếp thanh toán. Nếu đã chuyển rồi, anh/chị gửi giúp ảnh chuyển khoản để bên em đối chiếu. Cảm ơn anh/chị!';
+        return implode("\n", $L);
+    }
+
     /**
      * Khách có nợ quá hạn thanh toán hoặc đang vượt hạn mức (chỉ khách đã đặt hạn mức / hạn thanh toán).
      * Quá hạn nhiều nhất lên đầu.

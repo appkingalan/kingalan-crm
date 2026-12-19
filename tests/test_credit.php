@@ -63,6 +63,9 @@ $ok($code !== '' && str_contains($ans, $code) && str_contains($ans, 'Mới'), 'A
 $r = AiTools::orderLookup('CRT đại lý');
 $ok(($r['tim_thay'] ?? 0) >= 1, 'AI orders by customer ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 $ok(str_contains((string) AiOffline::answer('đơn DH9999-999 tới đâu'), 'Không tìm thấy'), 'AI order not found');
+$t = Credit::reminderText($cid);
+$ok(str_contains($t, 'CRT đại lý') && str_contains($t, 'Tổng còn nợ') && str_contains($t, 'quá hạn'), 'debt reminder text: ' . $t);
+$ok(str_contains(zalo_msg_btn('x', '0987 000 111', 'Nhắc nợ qua Zalo'), 'zalo.me/0987000111') && str_contains(zalo_msg_btn('x', '', 'Nhắc nợ qua Zalo'), 'Nhắc nợ (chép tin)'), 'zalo msg button');
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
 exit($fails ? 1 : 0);

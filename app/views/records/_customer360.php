@@ -25,6 +25,7 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
         <p class="c360-note"><?= cell_html(($cr['overdue'] > 0 || $over ? 'bad' : ($cr['limit'] > 0 && $cr['debt'] >= 0.8 * $cr['limit'] ? 'warn' : 'info')) . '|Công nợ ' . money_short($cr['debt'])) ?>
             <?= $cr['limit'] > 0 ? e('Hạn mức ' . vnd($cr['limit']) . ' (đã dùng ' . num((int) round($cr['debt'] * 100 / $cr['limit'])) . '%' . ($over ? ', VƯỢT ' . vnd($cr['debt'] - $cr['limit']) : ', còn được nợ ' . vnd($cr['limit'] - $cr['debt'])) . ').') : e('Chưa đặt hạn mức.') ?>
             <?= $cr['overdue'] > 0 ? e(' Quá hạn ' . vnd($cr['overdue']) . ' ở ' . $cr['late_orders'] . ' đơn, trễ nhất ' . $cr['late_days'] . ' ngày (hạn ' . $cr['days'] . ' ngày).') : ($cr['days'] ? e(' Hạn thanh toán ' . $cr['days'] . ' ngày, chưa có nợ quá hạn.') : '') ?></p>
+        <?php if ($cr['debt'] > 0): ?><div class="c360-btns"><?= zalo_msg_btn(Credit::reminderText((int) $row['id']), (string) ($row['phone'] ?? ''), 'Nhắc nợ qua Zalo') ?></div><?php endif; ?>
         <?php if ($cr['overdue'] > 0 && Perm::can('cong-viec')): ?>
             <div class="c360-btns"><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Nhắc thu nợ quá hạn ' . vnd($cr['overdue']) . ' - ' . $row['name'], 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => 'Cao', 'back' => $back])) ?>"><?= icon('wallet', 'ico xs') ?> Giao việc thu nợ</a></div>
         <?php endif; ?>
