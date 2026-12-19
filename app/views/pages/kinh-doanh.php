@@ -171,6 +171,22 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     </ul>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $oc = Deals::outcome(90, Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $oc = ['won' => 0, 'lost' => 0]; } $nm ??= Users::names(); if ($oc['won'] + $oc['lost'] > 0): ?>
+                <section class="panel" id="ket-qua-co-hoi">
+                    <?= ph('target', 'Kết quả cơ hội 90 ngày', '<span class="pill ' . ($oc['rate'] >= 50 ? 'green' : 'gold') . '">Tỷ lệ chốt ' . $oc['rate'] . '%</span>', 'Cơ hội đã chuyển "Chốt hợp đồng" hoặc "Thất bại" trong 90 ngày. Ghi "Lý do thất bại" để biết vì sao mất khách và sửa đúng chỗ.') ?>
+                    <p class="muted" style="margin:0 0 8px">Chốt <b class="gold"><?= num($oc['won']) ?></b> cơ hội · <?= e(money_short($oc['won_value'])) ?> · Thất bại <b><?= num($oc['lost']) ?></b> · <?= e(money_short($oc['lost_value'])) ?></p>
+                    <?php if (count($oc['people']) > 1 || !Perm::isManager()): ?><div class="tbl-wrap"><table class="tbl rec-tbl">
+                        <thead><tr><th>Phụ trách</th><th class="num">Chốt</th><th class="num">Thất bại</th><th class="num">Tỷ lệ chốt</th><th class="num">Giá trị chốt</th></tr></thead>
+                        <tbody><?php foreach ($oc['people'] as $p): ?><tr><td><?= e($nm[$p['owner']] ?? ($p['owner'] ?: 'Chưa giao')) ?></td><td class="num"><?= num($p['won']) ?></td><td class="num"><?= num($p['lost']) ?></td><td class="num"><?= $p['rate'] === null ? '–' : cell_html(($p['rate'] >= 50 ? 'ok' : 'warn') . '|' . $p['rate'] . '%') ?></td><td class="num"><?= e(money_short($p['won_value'])) ?></td></tr><?php endforeach; ?></tbody>
+                    </table></div><?php endif; ?>
+                    <?php if ($oc['reasons']): $rsMax = max(array_column($oc['reasons'], 'n')) ?: 1; ?>
+                        <h4 class="c360-h">Vì sao thất bại</h4>
+                        <div class="rg-list"><?php foreach ($oc['reasons'] as $r): ?>
+                            <a class="rg-row" href="<?= e(url('ql', ['e' => 'deals', 'stage' => 'Thất bại'] + ($r['reason'] !== 'Chưa ghi lý do' ? ['lost_reason' => $r['reason']] : []))) ?>"><span class="rg-n"><?= e($r['reason']) ?></span><span class="rg-bar"><i style="width:<?= max(2, (int) round($r['n'] * 100 / $rsMax)) ?>%"></i></span><b><?= num($r['n']) ?> cơ hội</b><small class="muted"><?= e(money_short($r['value'])) ?></small></a>
+                        <?php endforeach; ?></div>
+                    <?php endif; ?>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $due = CustomerView::dueList(Perm::isManager() ? null : (string) $user['username'], 12); } catch (Throwable) { $due = []; } $nm ??= Users::names(); if ($due): ?>
                 <section class="panel" id="khach-mua-lai">
                     <?= ph('users', 'Khách đến hạn mua lại', '<span class="pill gold">' . count($due) . ' khách</span>', 'Tính theo chu kỳ mua của từng khách (từ 2 đơn). Gọi / nhắn trước khi khách mua chỗ khác.') ?>
