@@ -209,7 +209,7 @@ final class Today
             $r = $w ? Records::query("SELECT t.sku FROM ka_products t WHERE " . $w['where'] . ' ORDER BY t.sku LIMIT 50') : [];
             return $r ? ['icon' => 'package', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' sản phẩm trùng mã SKU / SKU sàn',
                 'detail' => implode(', ', array_slice(array_unique(array_column($r, 'sku')), 0, 4)) . ' · đơn TikTok / Shopee, tồn kho, giá vốn có thể khớp nhầm hàng: sửa mã hoặc gộp',
-                'link' => url('ql', ['e' => 'products', 'thieu' => 'sku_trung'])] : null;
+                'link' => url('sp-trung')] : null;
         });
         $add('khach-trung', static function (): ?array {
             if (!Perm::isManager() || !Perm::can('kinh-doanh')) {

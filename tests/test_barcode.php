@@ -28,7 +28,7 @@ $ok($e7 === null && $c > 0, 'second save passes');
 [, $e8] = Records::save('products', ['sku' => 'BCT6', 'name' => 'BCT Sáu', 'shopee_sku' => 'BCT6-SP']);
 $ok($e8 === null, 'unique shopee sku passes');
 $td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'sku-trung'))[0] ?? null;
-$ok($td === null || str_contains($td['link'], 'sku_trung'), 'Today sku-trung item: ' . ($td['label'] ?? 'none (no manager perm)'));
+$ok($td === null || str_contains($td['link'], 'sp-trung'), 'Today sku-trung item: ' . ($td['label'] ?? 'none (no manager perm)'));
 $pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'BCT%'");
 unset($_POST['e']);
 exit($fails ? 1 : 0);
