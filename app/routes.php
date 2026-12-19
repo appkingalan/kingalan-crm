@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -519,6 +519,30 @@ switch ($page) {
         }
         render_page($shared, 'Nhập ' . $def['title'], $def['page'] ?? '', view('records/import', $shared + ['def' => $def, 'res' => $res, 'step' => $step,
             'rows' => $res ? array_slice(Import::parse((string) ($_SESSION['ka_import'][$e] ?? ($text ?? ''))), 0, 6) : [], 'flash' => flash('rec')]));
+
+    case 'bang-luong-luu': // lưu phụ cấp / thưởng / khấu trừ / ghi chú + mức phạt đi trễ
+    case 'bang-luong-chot': // chốt lương => phiếu chi Chờ duyệt từng người
+    case 'bang-luong-mo': // mở lại 1 dòng đã chốt
+        $ym = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) ($_POST['thang'] ?? '')) ? (string) $_POST['thang'] : date('Y-m');
+        $back = url('bang-luong', ['thang' => $ym]);
+        if ($method !== 'POST' || !Payroll::canSee()) {
+            deny($shared, 'Chỉ CEO / CFO / quản lý tài chính làm bảng lương.');
+        }
+        if ($page === 'bang-luong-luu') {
+            $n = Payroll::save($ym, (array) ($_POST['r'] ?? []));
+            if (isset($_POST['late_fine'])) {
+                Settings::set('payroll_late_fine', (string) max(0, (int) preg_replace('/[^\d]/', '', (string) $_POST['late_fine'])));
+            }
+            Records::log('sua', 'bang-luong', 0, 'Cập nhật bảng lương tháng ' . $ym . ' (' . $n . ' người)');
+            flash('rec', 'ok|Đã lưu bảng lương tháng ' . date('m/Y', strtotime($ym . '-01')) . '.');
+        } elseif ($page === 'bang-luong-chot') {
+            $r = Payroll::lock($ym);
+            flash('rec', $r['n'] ? 'ok|Đã chốt lương ' . $r['n'] . ' người, tổng ' . vnd($r['total']) . '. Phiếu chi "Lương & thưởng" đang Chờ duyệt ở Thu – Chi; mỗi người đã nhận thông báo phiếu lương.' : 'warn|Không có dòng nào cần chốt (đã chốt hết hoặc thực nhận bằng 0).');
+        } else {
+            $err = Payroll::unlock($ym, (string) ($_POST['nguoi'] ?? ''));
+            flash('rec', $err ? 'bad|' . $err : 'ok|Đã mở lại, phiếu chi cũ chuyển Đã huỷ. Sửa xong bấm Chốt lương lại.');
+        }
+        redirect($back);
 
     case 'cham-cong-bam': // vào ca / ra ca cho chính mình
         if ($method !== 'POST' || !Perm::canPage('cham-cong') || empty($user['username'])) {

@@ -10,6 +10,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [AI AGENT KA (18 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
 - [Bảng điểm tuần (xếp hạng nhân viên tự động)](#bang-diem)
 - [Chấm công (vào ca / ra ca, bảng công tháng)](#cham-cong)
+- [Bảng lương tháng (tự tính từ chấm công + hoa hồng)](#bang-luong)
 - [Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)](#phong-live)
 - [Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)](#studio-live)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
@@ -229,6 +230,33 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Mặc định giờ làm 08:00 – 17:30, cho trễ 10 phút, làm thứ 2 – thứ 7. Người cần chấm công là nhân sự đã gắn tài khoản đăng nhập và chưa nghỉ việc.
 
 **Mở nhanh:** `/?p=cham-cong` (Chấm công)
+
+<a id="bang-luong"></a>
+
+## Bảng lương tháng (tự tính từ chấm công + hoa hồng)
+
+**Ai dùng:** CEO, CFO, quản lý tài chính làm bảng lương; mọi nhân viên xem phiếu lương của mình
+
+**Dùng để:** CRM tự tính lương mỗi người: lương cơ bản (hồ sơ nhân sự) × ngày được trả / ngày công chuẩn + hoa hồng bán hàng + phụ cấp + thưởng − phạt đi trễ − khấu trừ. Ngày được trả = ngày công chuẩn của tháng trừ ngày vắng không phép; nghỉ phép đã duyệt vẫn được trả.
+
+### Các bước
+
+1. Chuẩn bị: trong Hồ sơ nhân sự điền "Lương cơ bản" và gắn "Tài khoản đăng nhập" cho từng người. Trang Bảng lương liệt kê ai chưa có lương cơ bản để bấm vào điền.
+2. Mở Nhân sự & KPI › Bảng lương, chọn tháng. Tháng đang chạy là tạm tính (ngày chưa tới chưa bị trừ).
+3. Nhập Phụ cấp, Thưởng, Khấu trừ, Ghi chú cho từng người và mức "Phạt đi trễ (đ/lần)" (để 0 nếu không phạt), bấm "Lưu & tính lại".
+4. Sau ngày cuối tháng bấm "Chốt lương": mỗi người có 1 phiếu chi "Lương & thưởng" trạng thái Chờ duyệt ở Tài chính › Thu – Chi, số liệu dòng đó được giữ nguyên, người nhận được thông báo phiếu lương.
+5. Cần sửa sau khi chốt: bấm "Mở lại" ở dòng đó (chỉ khi phiếu chi chưa ghi sổ), phiếu chi cũ chuyển Đã huỷ, sửa rồi chốt lại.
+6. Nhân viên xem "Phiếu lương của tôi" ở trang Bảng lương (hoặc nút Phiếu lương trên trang Chấm công): lương cơ bản, ngày được trả, hoa hồng, phụ cấp, thưởng, phạt, khấu trừ, thực nhận.
+
+### Hệ thống tự làm
+
+- Ngày công lấy từ trang Chấm công; hoa hồng lấy theo cách tính ở Kinh doanh › Thành tích bán hàng.
+
+### Lưu ý
+
+- Lương cơ bản chỉ CEO / CFO / quản lý tài chính thấy. Chưa tính bảo hiểm, thuế TNCN: nhập vào cột Khấu trừ nếu cần.
+
+**Mở nhanh:** `/?p=bang-luong` (Bảng lương) · `/?p=cham-cong` (Chấm công)
 
 <a id="phong-live"></a>
 
