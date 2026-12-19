@@ -45,5 +45,16 @@ $ok(is_array(Hooks::before('stock_moves', $in, null)), 'expired lot second save 
 $ok(is_array(Hooks::before('stock_moves', ['expiry' => date('Y-m-d', time() + 400 * 86400)] + $in, null)), 'long expiry OK');
 $pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = " . (int) $pid);
 $pdo->exec("DELETE FROM ka_products WHERE id = " . (int) $pid);
+// Đơn mua NCC: đơn giá lệch >= 3 lần giá mua trước / giá vốn
+$pdo->exec("DELETE FROM ka_products WHERE sku = 'PLT-PO'");
+[$pp] = Records::save('products', ['sku' => 'PLT-PO', 'name' => 'PLT mua', 'status' => 'Đang bán', 'cost' => '20000']);
+$_POST['e'] = 'purchase_orders';
+$po = ['items' => json_encode([['product_id' => (int) $pp, 'qty' => 10, 'price' => 200000]])];
+$w = Hooks::poPriceCheck($po, null);
+$ok(is_string($w) && str_contains($w, 'giá vốn'), 'PO price 10x cost warns: ' . (is_string($w) ? $w : 'none'));
+$ok(Hooks::poPriceCheck($po, null) === null, 'PO second save passes');
+$ok(Hooks::poPriceCheck(['items' => json_encode([['product_id' => (int) $pp, 'qty' => 10, 'price' => 22000]])], null) === null, 'PO normal price OK');
+$ok(is_string(Hooks::poPriceCheck(['items' => json_encode([['product_id' => (int) $pp, 'qty' => 10, 'price' => 2000]])], null)), 'PO price 1/10 warns');
+$pdo->exec("DELETE FROM ka_products WHERE id = " . (int) $pp);
 echo $fails ? "PRICE LOW FAIL\n" : "PRICE LOW OK\n";
 exit($fails ? 1 : 0);
