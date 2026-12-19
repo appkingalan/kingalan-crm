@@ -33,5 +33,8 @@ $pdo->exec("DELETE FROM ka_orders WHERE note = 'LST'");
 $h = phone_links('+84 905 123 456');
 $ok(str_contains($h, 'tel:0905123456') && str_contains($h, 'zalo.me/0905123456'), 'phone links: ' . $h);
 $ok(!str_contains(phone_links('abc'), 'tel:'), 'not a phone');
+// Liên hệ gần nhất (khách) + sắp xếp theo cột ảo
+$res = Records::list('customers', ['sort' => Records::sortBy(Records::def('customers'), ['sx' => 'last_touch', 'chieu' => 'tang'])]);
+$ok(is_array($res['rows'] ?? null) && (!$res['rows'] || array_key_exists('last_touch', $res['rows'][0])), 'customers last_touch column');
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);
