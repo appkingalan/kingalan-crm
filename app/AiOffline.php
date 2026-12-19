@@ -531,16 +531,34 @@ final class AiOffline
 
     private static function stock(string $n): ?string
     {
-        if (!preg_match('/ton kho|het hang|sap het|\bton\b|nhap kho|xuat kho/', $n)) {
+        if (!preg_match('/ton kho|het hang|sap het|\bton\b|nhap kho|xuat kho|con bao nhieu|du ban/', $n)) {
             return null;
         }
         if (!Perm::can('kho')) {
             throw new AiToolError('Người hỏi không có quyền xem Kho');
         }
+        $one = AiTools::stockOf($n)['san_pham'];
+        if ($one) {
+            self::$used[] = 'stock';
+            $l = [];
+            foreach ($one as $p) {
+                $l[] = '• ' . $p['san_pham'] . ': còn ' . $p['ton'] . (isset($p['toi_thieu']) ? ' (tối thiểu ' . $p['toi_thieu'] . ')' : '') . ', bán 30 ngày ' . $p['ban_30_ngay'] . ', ' . $p['du_ban'] . '.';
+                if (isset($p['dang_ve'])) {
+                    $l[] = '  Đang về: ' . $p['dang_ve'] . '.';
+                }
+                foreach ($p['sap_het_han'] ?? [] as $x) {
+                    $l[] = '  Sắp hết hạn: ' . $x . '.';
+                }
+                if (isset($p['nen_nhap'])) {
+                    $l[] = '  Nên nhập ' . $p['nen_nhap'] . '.';
+                }
+            }
+            return implode("\n", $l);
+        }
         $low = Records::query("SELECT p.name, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock, p.min_stock FROM ka_products p
             WHERE (p.status IS NULL OR p.status = 'Đang bán') HAVING stock <= COALESCE(p.min_stock,0) ORDER BY stock LIMIT 15");
         self::$used[] = 'stock';
-        return $low ? "Sản phẩm dưới mức tồn tối thiểu:\n" . implode("\n", array_map(static fn ($r) => '• ' . $r['name'] . ': còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')', $low))
+        return $low ? "Sản phẩm dưới mức tồn tối thiểu:\n" . implode("\n", array_map(static fn ($r) => '• ' . $r['name'] . ((float) $r['stock'] <= 0 ? ': hết hàng' : ': còn ' . num((float) $r['stock'])) . ((float) $r['min_stock'] > 0 ? ' (tối thiểu ' . num((float) $r['min_stock']) . ')' : ''), $low))
             : 'Không có sản phẩm nào dưới mức tồn tối thiểu.';
     }
 
