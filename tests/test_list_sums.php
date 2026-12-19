@@ -17,6 +17,13 @@ $s = Records::sums('orders', ['q' => 'LST-', 'filters' => ['status' => 'Đã hu�
 $ok(($s['total'] ?? 0) === 9000000.0, 'status filter wins');
 $ok(Records::sums('products', [], ['name', 'stock']) === [], 'non-money / virtual columns ignored');
 $ok(isset(Records::def('transactions')['sums_by']), 'Thu – Chi needs kind filter before summing');
+// Lọc khoảng ngày (cột ngày của thực thể)
+$pdo->exec("UPDATE ka_orders SET order_date = DATE_SUB(CURDATE(), INTERVAL 40 DAY) WHERE code = 'LST-2'");
+$r = Records::dateRange($def, ['tu' => date('Y-m-d', strtotime('-7 day')), 'den' => date('Y-m-d')]);
+$s = Records::sums('orders', ['q' => 'LST-'] + Records::andWhere($r, ['where' => $def['sums_where']]), $def['sums']);
+$ok(($s['total'] ?? 0) === 1000000.0, 'date range excludes older order: ' . json_encode($s));
+$ok(Records::dateRange($def, ['tu' => 'x; DROP', 'den' => '']) === [] && Records::dateRange(Records::def('products'), ['tu' => '2026-01-01']) === [], 'bad date / no date column ignored');
+$ok(Records::list('orders', ['q' => 'LST-'] + $r)['total'] === 2, 'list honours range (LST-1 + LST-3)');
 $pdo->exec("DELETE FROM ka_orders WHERE note = 'LST'");
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);

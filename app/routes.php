@@ -428,12 +428,14 @@ switch ($page) {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
+        $range = Records::dateRange($def, $_GET);
+        $extra = Records::andWhere($extra, $range);
         $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra);
         // Dòng "Tổng" cuối bảng: chỉ các cột tiền cộng được có nghĩa (entities 'sums'); 'sums_by' = chỉ cộng khi đã lọc cột đó (VD Thu – Chi phải lọc Thu hoặc Chi)
         $data['sums'] = !$board && $data['total'] > 1 && !empty($def['sums']) && (empty($def['sums_by']) || ($filters[$def['sums_by']] ?? '') !== '')
-            ? Records::sums($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'where' => trim(implode(' AND ', array_filter([$extra['where'] ?? '', ($filters['status'] ?? '') === '' ? ($def['sums_where'] ?? '') : ''])))], $def['sums']) : [];
+            ? Records::sums($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters] + Records::andWhere($extra, ['where' => ($filters['status'] ?? '') === '' ? ($def['sums_where'] ?? '') : '']), $def['sums']) : [];
         $data['sums_note'] = $data['sums'] && !empty($def['sums_where']) && ($filters['status'] ?? '') === '' ? ' (trừ đơn huỷ)' : '';
-        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
+        $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'range' => $range, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
         render_page($shared, $def['title'], $active, $content);
 
     case 'khach-trung-gop': // gộp khách trùng (quản lý)
@@ -895,7 +897,10 @@ switch ($page) {
         foreach ($def['filters'] ?? [] as $col) {
             $filters[$col] = (string) ($_GET[$col] ?? '');
         }
-        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000]);
+        if (($_GET['mine'] ?? '') === '1') {
+            $filters[$def['own'][0] ?? 'created_by'] = $user['username'];
+        }
+        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::dateRange($def, $_GET));
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
         $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
         header('Content-Type: text/csv; charset=utf-8');

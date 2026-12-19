@@ -1,9 +1,10 @@
 <?php
-/** @var array $def @var array $res @var array $filters @var int $pg @var int $per @var ?string $flash @var bool $board */
+/** @var array $def @var array $res @var array $range @var array $filters @var int $pg @var int $per @var ?string $flash @var bool $board */
 $board = !empty($board);
+$range ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -78,6 +79,17 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             </select>
         <?php endforeach; ?>
         <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
+        <?php if (!empty($def['date_col'])):
+            $dq = $query; unset($dq['tu'], $dq['den']);
+            $presets = ['Hôm nay' => [date('Y-m-d'), date('Y-m-d')], '7 ngày' => [date('Y-m-d', strtotime('-6 day')), date('Y-m-d')],
+                'Tháng này' => [date('Y-m-01'), date('Y-m-d')], 'Tháng trước' => [date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('first day of last month'))]]; ?>
+            <span class="rec-dates" title="Lọc theo <?= e(mb_strtolower(Records::colLabel($def, $def['date_col']))) ?>">
+                <input type="date" name="tu" value="<?= e($range['tu'] ?? '') ?>" aria-label="Từ ngày" onchange="this.form.submit()">
+                <span>→</span>
+                <input type="date" name="den" value="<?= e($range['den'] ?? '') ?>" aria-label="Đến ngày" onchange="this.form.submit()">
+                <?php foreach ($presets as $pl => [$pa, $pb]): ?><a class="<?= ($range['tu'] ?? '') === $pa && ($range['den'] ?? '') === $pb ? 'on' : '' ?>" href="<?= e(url('ql', $dq + ['tu' => $pa, 'den' => $pb])) ?>"><?= e($pl) ?></a><?php endforeach; ?>
+            </span>
+        <?php endif; ?>
         <label class="rec-check"><input type="checkbox" name="mine" value="1" <?= ($_GET['mine'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Của tôi</label>
         <?php if ($board): ?><input type="hidden" name="xem" value="the"><?php endif; ?>
         <button class="btn-ghost sm" type="submit">Lọc</button>
