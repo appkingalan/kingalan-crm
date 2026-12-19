@@ -10,6 +10,16 @@ foreach (Records::defs() as $k => $d) {
 <div class="dash">
     <?= hero_deco('database', 'Dữ liệu các phân hệ', 'Nhập, tra cứu, sửa và xuất Excel mọi dữ liệu của tập đoàn. Tất cả lưu trong cơ sở dữ liệu của công ty.',
         '<div class="hero-btns">' . (Perm::isAdmin() ? '<a class="btn-gold" href="' . e(url('tai-khoan')) . '">' . icon('users', 'ico sm') . 'Tài khoản & phân quyền</a>' : '') . data_tag(true) . '</div>') ?>
+    <?php if (Perm::isManager()): try { $dq = DataQuality::report(); } catch (Throwable) { $dq = []; } if ($dq): ?>
+        <section class="panel" id="du-lieu-thieu">
+            <?= ph('flag', 'Dữ liệu còn thiếu', '<span class="pill gold">' . count($dq) . ' mục</span>', 'Bổ sung để báo cáo đúng: thiếu giá vốn thì lãi sai, thiếu tỉnh / nguồn thì không biết khách ở đâu, đến từ đâu. Bấm từng dòng để mở đúng danh sách cần điền.') ?>
+            <div class="rg-list">
+                <?php foreach ($dq as $x): ?>
+                    <a class="rg-row" href="<?= e(url('ql', ['e' => $x['e'], 'thieu' => $x['col']])) ?>"><span class="rg-n"><?= e($x['label']) ?></span><span class="rg-bar"><i style="width:<?= max(2, (int) round($x['n'] * 100 / max(1, $x['total']))) ?>%"></i></span><b><?= num($x['n']) ?></b><small class="muted">/ <?= num($x['total']) ?></small></a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; endif; ?>
     <?php foreach ($groups as $mod => $items): ?>
         <section class="panel">
             <?= ph('folder', Perm::MODULES[$mod] ?? $mod) ?>
