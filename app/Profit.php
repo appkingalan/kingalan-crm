@@ -125,4 +125,43 @@ final class Profit
         $sum['pct'] = $sum['rev'] > 0 ? round($sum['gp'] * 100 / $sum['rev'], 1) : null;
         return $sum + ['products' => $prod, 'low' => $low, 'ym' => $ym];
     }
+
+    /** Biểu mẫu sản phẩm: giá bán lẻ / giá sỉ thấp hơn giá vốn => nhắc 1 lần (Lưu thêm lần nữa để vẫn lưu, vd. xả hàng). */
+    public static function checkProduct(array $data, ?array $old): ?string
+    {
+        if (($_POST['e'] ?? '') !== 'products' || ($_SESSION['ka_price_low_ok'] ?? null) === true) {
+            return null; // chỉ khi người sửa ở biểu mẫu; đồng bộ sàn không chặn
+        }
+        $cost = (float) (array_key_exists('cost', $data) ? $data['cost'] : ($old['cost'] ?? 0));
+        if ($cost <= 0) {
+            return null;
+        }
+        $changed = !$old;
+        foreach (['price', 'wholesale_price', 'cost'] as $k) {
+            if ($old && array_key_exists($k, $data) && (float) $data[$k] !== (float) ($old[$k] ?? 0)) {
+                $changed = true;
+            }
+        }
+        if (!$changed) {
+            return null;
+        }
+        $unit = trim((string) ($data['unit'] ?? $old['unit'] ?? '')) ?: 'đơn vị';
+        $bad = [];
+        foreach (['price' => 'Giá bán lẻ', 'wholesale_price' => 'Giá sỉ / đại lý'] as $k => $lbl) {
+            $v = (float) (array_key_exists($k, $data) ? $data[$k] : ($old[$k] ?? 0));
+            if ($v > 0 && $v < $cost) {
+                $bad[] = $lbl . ' ' . vnd($v) . ' (lỗ ' . vnd($cost - $v) . ' mỗi ' . $unit . ')';
+            }
+        }
+        if (!$bad) {
+            return null;
+        }
+        $key = md5(json_encode([$data['sku'] ?? '', $data['price'] ?? '', $data['wholesale_price'] ?? '', $cost]));
+        if (($_SESSION['ka_price_low_ok'] ?? '') === $key) {
+            unset($_SESSION['ka_price_low_ok']);
+            return null;
+        }
+        $_SESSION['ka_price_low_ok'] = $key;
+        return implode(', ', $bad) . ' thấp hơn giá vốn ' . vnd($cost) . '. Nếu đúng ý (xả hàng, quà tặng), bấm Lưu thêm lần nữa.';
+    }
 }
