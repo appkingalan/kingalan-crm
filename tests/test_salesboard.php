@@ -32,6 +32,10 @@ $ok(count($b) === 2 && $b[0]['user'] === 'sbt1', 'two sellers, sorted by revenue
 $ok($b[0]['rev'] === 5000000.0 && $b[0]['orders'] === 2 && $b[0]['paid'] === 1000000.0, 'cancelled excluded: ' . json_encode($b[0]));
 $ok($b[0]['prev'] === 4000000.0 && $b[0]['trend'] === 25.0, 'same-period previous month only (+25%)');
 $ok($b[0]['newc'] >= 1 && $b[1]['open'] === 1 && $b[1]['name'] === 'SBT Hai', 'new customers + open deals');
+$pdo->exec("INSERT INTO ka_activity (username, action, entity, record_id, summary) VALUES ('sbt2', 'goi', 'customers', 0, 'SBT gọi'), ('sbt2', 'zalo', 'customers', 0, 'SBT zalo'), ('sbt2', 'sua', 'customers', 0, 'SBT sửa')");
+$b2 = array_values(array_filter(SalesBoard::month(), static fn ($r) => $r['user'] === 'sbt2'));
+$ok(($b2[0]['calls'] ?? null) === 2, 'customer contacts this month = calls + zalo: ' . json_encode($b2[0]['calls'] ?? null));
+$pdo->exec("DELETE FROM ka_activity WHERE username = 'sbt2' AND summary LIKE 'SBT %'");
 // KA AI (quản lý, CLI = admin): ai bán nhiều nhất tháng này
 $ins->execute([$cid, date('Y-m-d'), 900000000, 0, 'Mới', 'sbt2']);
 $ans = (string) AiOffline::answer('ai bán nhiều nhất tháng này');
