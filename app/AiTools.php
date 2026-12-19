@@ -158,6 +158,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'doanh_so_theo_tinh',
+                'description' => 'Doanh số đơn bán (trừ huỷ) theo tỉnh / thành của khách trong N ngày (mặc định 90), gộp về 34 tỉnh mới (tỉnh cũ như Bình Dương tính vào TP. Hồ Chí Minh): doanh số, số đơn, số khách, % tổng, phần khách chưa ghi tỉnh. Quản lý xem cả công ty, nhân viên xem đơn của mình. Dùng cho "tỉnh nào mua nhiều nhất", "doanh số theo tỉnh", "khách Hà Nội mua bao nhiêu".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['so_ngay' => ['type' => 'integer', 'description' => 'Số ngày gần nhất, 7-365']]],
+            ],
+            [
                 'name' => 'ton_kho',
                 'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
@@ -223,6 +228,7 @@ final class AiTools
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
             'tra_don_hang' => self::orderLookup((string) ($in['tim'] ?? '')),
             'thanh_tich_ban_hang' => self::salesBoard(),
+            'doanh_so_theo_tinh' => self::regions((int) ($in['so_ngay'] ?? 90)),
             'khach_lau_chua_lien_he' => self::staleCustomers((int) ($in['so_ngay'] ?? 60)),
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
@@ -716,6 +722,17 @@ final class AiTools
         return ['so_ngay' => $days, 'tong' => $total, 'link' => url('ql', ['e' => 'customers', 'lau' => $days, 'sx' => 'last_touch', 'chieu' => 'tang'] + (Perm::isManager() ? [] : ['mine' => 1])),
             'khach' => array_map(static fn ($r) => ['ten' => $r['name'], 'sdt' => (string) $r['phone'], 'phu_trach' => $nm[$r['owner']] ?? ($r['owner'] ?: 'chưa giao'),
                 'lien_he_cuoi' => $r['lt'] ? date('d/m/Y', strtotime((string) $r['lt'])) : 'chưa từng'], $rows)];
+    }
+
+    /** Doanh số theo tỉnh (Regions::sales), quản lý cả công ty, nhân viên đơn của mình. */
+    public static function regions(int $days = 90): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'doanh số theo tỉnh (cần quyền Kinh doanh)');
+        $days = max(7, min(365, $days ?: 90));
+        $r = Regions::sales($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
+        return ['so_ngay' => $days, 'tong' => vnd($r['total']), 'chua_ghi_tinh' => vnd($r['none']), 'link' => url('kinh-doanh') . '#theo-tinh',
+            'tinh' => array_map(static fn ($x) => array_filter(['tinh' => $x['name'], 'doanh_so' => vnd($x['rev']), 'so_don' => $x['orders'], 'so_khach' => $x['customers'],
+                'ty_le' => ($r['total'] > 0 ? round($x['rev'] * 100 / $r['total'], 1) : 0) . '%', 'gom_tinh_cu' => $x['old'] ? implode(', ', $x['old']) : null], static fn ($v) => $v !== null), array_slice($r['rows'], 0, 15))];
     }
 
     public static function salesBoard(): array

@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -263,6 +263,28 @@ final class AiOffline
             $l[] = '• ' . $x['ten'] . ($x['sdt'] ? ' · ' . $x['sdt'] : '') . ' · ' . $x['phu_trach'] . ' · liên hệ cuối: ' . $x['lien_he_cuoi'];
         }
         $l[] = 'Xem đủ danh sách: ' . $r['link'];
+        return implode("\n", $l);
+    }
+
+    private static function region(string $n): ?string
+    {
+        if (!preg_match('/(theo|tung|moi|cac) (tinh|tinh thanh|khu vuc|vung)|tinh (nao|thanh nao) (mua|ban|doanh)|khu vuc nao (mua|ban)/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $days = preg_match('/(\d{1,3}) ngay/', $n, $m) ? (int) $m[1] : (str_contains($n, 'thang nay') || str_contains($n, '30 ngay') ? 30 : 90);
+        $r = AiTools::regions($days);
+        self::$used[] = 'region';
+        if (!$r['tinh']) {
+            return $r['so_ngay'] . ' ngày qua chưa có đơn bán nào của khách đã ghi tỉnh' . ($r['chua_ghi_tinh'] !== vnd(0) ? ' (' . $r['chua_ghi_tinh'] . ' từ khách chưa ghi tỉnh)' : '') . '.';
+        }
+        $l = ['Doanh số theo tỉnh ' . $r['so_ngay'] . ' ngày qua (tổng ' . $r['tong'] . (Perm::isManager() ? '' : ', đơn của anh/chị') . '):'];
+        foreach (array_slice($r['tinh'], 0, 10) as $i => $x) {
+            $l[] = ($i + 1) . '. ' . $x['tinh'] . ': ' . $x['doanh_so'] . ' (' . $x['ty_le'] . ') · ' . $x['so_don'] . ' đơn · ' . $x['so_khach'] . ' khách' . (isset($x['gom_tinh_cu']) ? ' · gồm ' . $x['gom_tinh_cu'] : '');
+        }
+        if ($r['chua_ghi_tinh'] !== vnd(0)) {
+            $l[] = $r['chua_ghi_tinh'] . ' từ khách chưa ghi tỉnh: bổ sung "Tỉnh / Thành" trên hồ sơ khách để số đủ.';
+        }
+        $l[] = 'Xem biểu đồ: ' . $r['link'];
         return implode("\n", $l);
     }
 

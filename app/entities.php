@@ -255,7 +255,7 @@ return [
             'description' => $f('Mô tả', 'textarea'),
         ],
         'list' => ['image', 'sku', 'name', 'brand', 'price', 'cost', 'sold30', 'rev30', 'stock', 'status'], 'order' => 'brand, name',
-        'filters' => ['brand', 'status'], 'search' => ['sku', 'name', 'category', 'barcode', 'tiktok_sku', 'shopee_sku'],
+        'filters' => ['brand', 'category', 'status'], 'search' => ['sku', 'name', 'category', 'barcode', 'tiktok_sku', 'shopee_sku'],
         'virtual' => ['stock' => ['label' => 'Tồn kho', 'type' => 'number', 'sql' => '(SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = t.id)'],
             // Bán 30 ngày trên TikTok Shop theo mã SKU TikTok (hoặc Mã SKU), bảng tiktok_sku_stats tự cập nhật sau mỗi lần đồng bộ
             'sold30' => ['label' => 'Bán 30 ngày (TikTok)', 'type' => 'number', 'sql' => "(SELECT COALESCE(MAX(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.tiktok_sku,''), t.sku))"],
@@ -372,7 +372,7 @@ return [
             'note' => $f('Ghi chú', 'textarea'),
         ],
         'list' => ['code', 'name', 'position', 'department_id', 'username', 'status'], 'order' => "status = 'Nghỉ việc', code, name",
-        'filters' => ['department_id', 'status'], 'search' => ['code', 'name', 'position', 'phone', 'email'],
+        'filters' => ['department_id', 'position', 'status'], 'search' => ['code', 'name', 'position', 'phone', 'email'],
     ],
     'kpis' => [
         'title' => 'KPI', 'one' => 'chỉ tiêu KPI', 'icon' => 'target', 'module' => 'nhan-su', 'page' => 'nhan-su', 'label' => 'metric',
@@ -531,7 +531,7 @@ return [
             'note' => $f('Ghi chú', 'textarea'),
         ],
         'list' => ['name', 'platform', 'followers', 'orders', 'revenue', 'status'], 'order' => 'name',
-        'filters' => ['platform', 'status'], 'search' => ['name', 'handle', 'niche'],
+        'filters' => ['platform', 'niche', 'status'], 'search' => ['name', 'handle', 'niche'],
         'virtual' => ['orders' => ['label' => 'Đơn', 'type' => 'number', 'sql' => '(SELECT COALESCE(SUM(b.orders),0) FROM ka_kol_bookings b WHERE b.kol_id = t.id)'],
                       'revenue' => ['label' => 'Doanh thu', 'type' => 'money', 'sql' => '(SELECT COALESCE(SUM(b.revenue),0) FROM ka_kol_bookings b WHERE b.kol_id = t.id)']],
     ],
