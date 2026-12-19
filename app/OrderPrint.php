@@ -113,6 +113,52 @@ final class OrderPrint
         return $out;
     }
 
+    /**
+     * Giá nhập gần nhất của từng NCC (đơn mua 365 ngày, bỏ huỷ).
+     * @return array<int, array<int, array{sid:int,name:string,price:float,date:string,code:string,n:int,min:float}>> product_id => supplier_id => ...
+     */
+    public static function supplierPrices(?int $pid = null): array
+    {
+        $rows = Records::query("SELECT po.code, po.order_date, po.items, po.supplier_id, s.name FROM ka_purchase_orders po JOIN ka_suppliers s ON s.id = po.supplier_id
+            WHERE po.status <> 'Đã huỷ' AND po.order_date >= ? ORDER BY po.order_date DESC, po.id DESC", [date('Y-m-d', strtotime('-365 day'))]);
+        $out = [];
+        foreach ($rows as $r) {
+            $sid = (int) $r['supplier_id'];
+            foreach (json_decode((string) $r['items'], true) ?: [] as $i) {
+                $p = (int) ($i['product_id'] ?? 0);
+                $pr = (float) ($i['price'] ?? 0);
+                if ($p <= 0 || $pr <= 0 || ($pid !== null && $p !== $pid)) {
+                    continue;
+                }
+                if (!isset($out[$p][$sid])) {
+                    $out[$p][$sid] = ['sid' => $sid, 'name' => (string) $r['name'], 'price' => $pr, 'date' => date('d/m/Y', strtotime((string) $r['order_date'])), 'code' => (string) $r['code'], 'n' => 0, 'min' => $pr];
+                }
+                $out[$p][$sid]['n']++;
+                $out[$p][$sid]['min'] = min($out[$p][$sid]['min'], $pr);
+            }
+        }
+        foreach ($out as &$list) {
+            uasort($list, static fn ($a, $b) => $a['price'] <=> $b['price']);
+        }
+        return $out;
+    }
+
+    /** Với 1 NCC đang chọn: sản phẩm mà NCC khác có giá nhập gần nhất rẻ hơn. @return array<int, array{price:float,name:string,date:string}> */
+    public static function cheaperElsewhere(int $sid): array
+    {
+        $out = [];
+        foreach (self::supplierPrices() as $p => $list) {
+            $mine = $list[$sid]['price'] ?? null;
+            foreach ($list as $osid => $x) {
+                if ($osid !== $sid && ($mine === null || $x['price'] < $mine)) {
+                    $out[$p] = ['price' => $x['price'], 'name' => $x['name'], 'date' => $x['date']];
+                }
+                break; // danh sách đã xếp rẻ nhất trước
+            }
+        }
+        return $out;
+    }
+
     public static function reorderItems(string $json): array
     {
         $items = json_decode($json, true) ?: [];

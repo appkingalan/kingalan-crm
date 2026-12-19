@@ -291,6 +291,9 @@ $products = null;
                             <p class="c360-note wh-split"><b>Tồn theo kho:</b> <?php foreach ($byWh as $i => $w): ?><?= $i ? ' · ' : '' ?><?= e($w['name']) ?> <b class="<?= (float) $w['q'] < 0 ? 'bad' : '' ?>"><?= e(StockCount::n((float) $w['q'])) ?></b><?php endforeach; ?>
                                 <?php if (Perm::can('kho') && count(Records::options('warehouses')) > 1): ?> <a class="more" href="<?= e(url('chuyen-kho', ['tu' => (int) $byWh[0]['id']])) ?>">Chuyển kho</a><?php endif; ?></p>
                         <?php endif; ?>
+                        <?php $spP = Perm::can('kho') ? (OrderPrint::supplierPrices((int) $row['id'])[(int) $row['id']] ?? []) : []; if ($spP): ?>
+                            <p class="c360-note"><b>Giá nhập theo NCC</b> <small class="muted">(lần gần nhất, 12 tháng)</small>: <?php $i = 0; foreach (array_slice($spP, 0, 4) as $sp): ?><?= $i++ ? ' · ' : '' ?><a class="<?= $i === 1 && count($spP) > 1 ? 'gold' : '' ?>" href="<?= e(url('ql', ['e' => 'suppliers', 'id' => $sp['sid']])) ?>"><?= e($sp['name']) ?></a> <b><?= e(vnd($sp['price'])) ?></b> <small class="muted"><?= e($sp['date']) ?><?= $sp['min'] < $sp['price'] ? ', từng ' . e(vnd($sp['min'])) : '' ?></small><?php endforeach; ?></p>
+                        <?php endif; ?>
                         <?php try { $xsP = CrossSell::forProduct((int) $row['id']); } catch (Throwable) { $xsP = []; } if ($xsP): ?>
                             <p class="c360-note"><b>Khách hay mua kèm:</b> <?php foreach ($xsP as $i => [$xid, $xn, $xc]): ?><?= $i ? ' · ' : '' ?><a class="gold" href="<?= e(url('ql', ['e' => 'products', 'id' => $xid])) ?>"><?= e($xn) ?></a> <small class="muted">(<?= num($xc) ?> đơn)</small><?php endforeach; ?>
                                 <br><small class="muted">Gợi ý làm combo / khuyến mãi mua kèm, nhân viên thấy nút thêm nhanh khi lên đơn.</small></p>
