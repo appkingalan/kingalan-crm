@@ -36,6 +36,14 @@ $ok($b[0]['newc'] >= 1 && $b[1]['open'] === 1 && $b[1]['name'] === 'SBT Hai', 'n
 $ins->execute([$cid, date('Y-m-d'), 900000000, 0, 'Mới', 'sbt2']);
 $ans = (string) AiOffline::answer('ai bán nhiều nhất tháng này');
 $ok(str_contains($ans, 'Thành tích bán hàng tháng') && str_contains($ans, '1. SBT Hai') && str_contains($ans, 'SBT Một'), 'AI sales board: ' . mb_substr($ans, 0, 160));
+// Gợi ý câu hỏi KA AI: tối đa 6, câu nào cũng trả lời được bằng số liệu thật (không cần mô hình AI)
+$sg = ai_suggestions();
+$ok(count($sg) >= 4 && count($sg) <= 6 && count(ai_suggestions(true)) === 6, 'AI suggestion chips count');
+foreach ($sg as [$lbl, $q]) {
+    if (in_array($lbl, ['Cần xử lý hôm nay', 'Ai bán nhiều nhất', 'Công nợ', 'Việc cần duyệt'], true)) {
+        $ok(AiOffline::answer($q) !== null, 'chip answered offline: ' . $lbl);
+    }
+}
 $clean();
 echo $fails ? "SALESBOARD FAIL\n" : "SALESBOARD OK\n";
 exit($fails ? 1 : 0);

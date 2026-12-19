@@ -103,6 +103,42 @@ function icon(string $name, string $class = 'ico'): string
     return '<svg class="' . e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $body . '</svg>';
 }
 
+/**
+ * Gợi ý câu hỏi nhanh cho KA AI theo quyền người dùng (tối đa 6): quản lý thấy điểm nghẽn, doanh thu, công nợ;
+ * nhân viên thấy việc của mình, khuyến mãi, doanh số của mình. $agent = trang AI AGENT KA (thêm việc giao / đặt lịch).
+ * @return list<array{0:string,1:string}> [nhãn, câu hỏi]
+ */
+function ai_suggestions(bool $agent = false): array
+{
+    $mgr = Perm::isManager();
+    $ks = Perm::can('kinh-doanh');
+    $list = [];
+    if ($mgr) {
+        $list[] = ['Cần xử lý hôm nay', 'Hôm nay có gì cần xử lý?'];
+        $list[] = ['Doanh thu hôm nay', 'Doanh thu hôm nay thế nào?'];
+        $list[] = ['Lãi tháng này', 'Tháng này doanh thu, chi phí quảng cáo và lãi các sàn thế nào? So với tháng trước?'];
+        if ($ks) {
+            $list[] = ['Ai bán nhiều nhất', 'Ai bán nhiều nhất tháng này?'];
+            $list[] = ['Công nợ', 'Khách nào đang nợ nhiều, có nợ quá hạn không?'];
+        }
+    } else {
+        $list[] = ['Việc của tôi', 'Việc của tôi hôm nay?'];
+        if ($ks) {
+            $list[] = ['Doanh số của tôi', 'Doanh số của tôi tháng này?'];
+            $list[] = ['Khuyến mãi', 'Đang có khuyến mãi gì?'];
+        }
+    }
+    $list[] = ['Việc cần duyệt', 'Có gì cần tôi phê duyệt?'];
+    if (Perm::can('kho')) {
+        $list[] = ['Tồn kho', 'Sản phẩm nào sắp hết hàng?'];
+    }
+    $list[] = ['Về King Alan', 'Giới thiệu ngắn về King Alan Group và các thương hiệu'];
+    if ($agent) { // trang AGENT: luôn có đặt lịch / giao việc
+        return [...array_slice($list, 0, 4), ['Đặt lịch họp', 'Đặt lịch họp giao ban 9h sáng mai ở phòng họp'], ['Giao việc', 'Tạo việc cho tôi: kiểm tra tồn kho bông tẩy trang trước 17h hôm nay']];
+    }
+    return array_slice($list, 0, 6);
+}
+
 /** Lời chào theo giờ trong ngày. */
 function greeting(): string
 {
