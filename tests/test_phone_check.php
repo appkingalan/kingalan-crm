@@ -23,5 +23,21 @@ $ok(Hooks::futureDateCheck($o, ['order_date' => date('Y-m-d', time() + 86400)], 
 $ok(Hooks::futureDateCheck($o, ['order_date' => '2020-01-01'], null) === null, 'past OK');
 $ok(Hooks::futureDateCheck(Records::def('customers'), ['order_date' => '2099-01-01'], null) === null, 'other entities ignored');
 $ok(is_string(Hooks::futureDateCheck(Records::def('transactions'), ['tx_date' => '2099-01-01'], null)), 'transactions checked');
+// Thu chi gõ thừa số 0
+$pdo = Records::pdo();
+Records::rows('transactions', ['limit' => 1]);
+$pdo->exec("DELETE FROM ka_transactions WHERE note = 'AMTT'");
+for ($i = 0; $i < 5; $i++) {
+    $pdo->exec("INSERT INTO ka_transactions (code, tx_date, kind, category, amount, status, note) VALUES ('AMTT$i', CURDATE(), 'Chi', 'Mặt bằng', " . (10000000 + $i) . ", 'Đã ghi sổ', 'AMTT')");
+}
+$_POST['e'] = 'transactions';
+$tx = ['kind' => 'Chi', 'category' => 'Mặt bằng', 'amount' => 150000000];
+$w = Hooks::amountCheck($tx, null);
+$ok(is_string($w) && str_contains($w, 'thừa số 0'), 'amount 15x max warns: ' . $w);
+$ok(Hooks::amountCheck($tx, null) === null, 'second save passes');
+$ok(Hooks::amountCheck(['amount' => 20000000] + $tx, null) === null, 'normal amount OK');
+$ok(Hooks::amountCheck(['category' => 'Quảng cáo'] + $tx, null) === null, 'no history => no warning');
+$pdo->exec("DELETE FROM ka_transactions WHERE note = 'AMTT'");
+unset($_POST['e']);
 echo $fails ? "PHONE CHECK FAIL\n" : "PHONE CHECK OK\n";
 exit($fails ? 1 : 0);
