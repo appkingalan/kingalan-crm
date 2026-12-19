@@ -563,7 +563,7 @@ tbody tr:hover td { background: rgba(231, 182, 74, .04); }
   .user-text { display: none; }
   .dock { left: 50%; width: calc(100vw - 24px); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid-main, .grid-2 { grid-template-columns: 1fr; }
+  .grid-main, .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .hint { display: none; }
 }
 @media (max-width: 760px) {
