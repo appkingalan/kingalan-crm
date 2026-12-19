@@ -133,6 +133,16 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'khuyen_mai',
+                'description' => 'Chương trình khuyến mãi đang chạy hôm nay (đơn sỉ / offline): ưu đãi, điều kiện (đơn tối thiểu, loại khách), hạn, số đơn đã dùng, doanh số. Dùng cho câu hỏi "đang có khuyến mãi gì", "ưu đãi cho đại lý".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
+                'name' => 'gia_ban',
+                'description' => 'Giá bán sản phẩm theo chính sách giá từng loại khách (Khách lẻ, Đại lý, Nhà phân phối, Spa...): giá lẻ, giá sỉ, giá sau chiết khấu theo loại khách. Không có giá vốn. Dùng cho câu hỏi "giá đại lý sản phẩm X", "báo giá cho NPP".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']]],
+            ],
+            [
                 'name' => 'cham_cong',
                 'description' => 'Chấm công (chỉ quản lý): hôm nay ai chưa vào ca, ai đi trễ bao nhiêu phút, ai nghỉ phép, ai đã vào / ra ca; và tổng hợp tháng này mỗi người (ngày công, số lần trễ, phút trễ, về sớm, quên ra ca, vắng không phép, giờ làm). Dùng cho câu hỏi "hôm nay ai đi trễ", "ai chưa chấm công", "ai hay đi muộn tháng này".',
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
@@ -184,6 +194,8 @@ final class AiTools
             'tinh_hinh_van_hanh' => self::ops(),
             'cong_no' => self::debts(),
             'cham_cong' => self::attendance(),
+            'khuyen_mai' => self::promos(),
+            'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),
@@ -548,6 +560,64 @@ final class AiTools
         }
         $out['link'] = url('tong-quan');
         return $out;
+    }
+
+    /** Khuyến mãi đang chạy. */
+    public static function promos(): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'khuyến mãi (cần quyền Kinh doanh)');
+        $out = [];
+        foreach (Promotions::running() as $p) {
+            $f = Records::find('promotions', (int) $p['id']);
+            $out[] = ['ten' => $p['name'], 'ma' => $p['code'], 'uu_dai' => match ($p['kind']) {
+                    'Giảm % trên đơn' => 'giảm ' . rtrim(rtrim(num((float) $p['value'], 1), '0'), ',') . '%' . ((float) $f['max_off'] > 0 ? ' (tối đa ' . vnd((float) $f['max_off']) . ')' : ''),
+                    'Giảm tiền trên đơn' => 'giảm ' . vnd((float) $p['value']),
+                    default => 'tặng ' . num((float) ($f['gift_qty'] ?: 1)) . ' ' . (Records::options('products')[(int) $f['gift_product_id']] ?? 'sản phẩm'),
+                },
+                'dieu_kien' => trim(((float) $f['min_order'] > 0 ? 'đơn từ ' . vnd((float) $f['min_order']) : '') . ($f['customer_kind'] ? ' · chỉ ' . mb_strtolower((string) $f['customer_kind']) : ''), ' ·'),
+                'den_ngay' => $p['end_date'] ? date('d/m/Y', strtotime((string) $p['end_date'])) : null, 'da_dung' => (int) $p['used'], 'doanh_so' => self::money((float) $p['rev'])];
+        }
+        return ['dang_chay' => $out];
+    }
+
+    /** Giá theo loại khách cho sản phẩm khớp tên / SKU (tối đa 5). */
+    public static function prices(string $q): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'giá bán (cần quyền Kinh doanh)');
+        $conf = PriceTier::conf();
+        $n = AiOffline::plain($q);
+        $found = [];
+        if ($n !== '') {
+            $stop = ['gia', 'si', 'le', 'dai', 'ly', 'npp', 'nha', 'phan', 'phoi', 'ban', 'cho', 'spa', 'bao', 'chinh', 'sach', 'san', 'pham', 'cua', 'bao', 'nhieu', 'la', 'the', 'nao', 'khach', 'hang', 'loai', 'mot', 'hop', 'goi'];
+            $words = array_values(array_diff(preg_split('/[^\p{L}\p{N}]+/u', $n, -1, PREG_SPLIT_NO_EMPTY) ?: [], $stop));
+            $best = 0;
+            $scored = [];
+            foreach (Records::query("SELECT name, sku, price, wholesale_price FROM ka_products WHERE (status IS NULL OR status <> 'Ngừng') AND (COALESCE(price,0) > 0 OR COALESCE(wholesale_price,0) > 0)") as $p) {
+                $sku = AiOffline::plain((string) $p['sku']);
+                $nm = AiOffline::plain((string) $p['name']);
+                if (($sku !== '' && str_contains($n, $sku)) || ($nm !== '' && str_contains($n, $nm))) {
+                    $found[] = $p;
+                    continue;
+                }
+                $hit = $words ? count(array_filter($words, static fn ($w) => preg_match('/(^|[^\p{L}\p{N}])' . preg_quote($w, '/') . '($|[^\p{L}\p{N}])/u', $nm))) : 0;
+                if ($hit >= 2 || ($hit === 1 && count($words) === 1 && mb_strlen($words[0]) >= 4)) {
+                    $scored[] = [$hit, $p];
+                    $best = max($best, $hit);
+                }
+            }
+            if (!$found) {
+                foreach ($scored as [$h, $p]) {
+                    if ($h === $best) {
+                        $found[] = $p;
+                    }
+                }
+            }
+        }
+        return [
+            'chinh_sach' => array_map(static fn ($t) => PriceTier::label($t), $conf),
+            'san_pham' => array_map(static fn ($p) => ['san_pham' => $p['name'] . ($p['sku'] ? ' (' . $p['sku'] . ')' : ''), 'gia_le' => vnd((float) $p['price']), 'gia_si' => vnd((float) ($p['wholesale_price'] ?: $p['price'])),
+                'theo_loai' => array_filter(array_map(static fn ($t) => ($v = PriceTier::price((float) $p['price'], (float) $p['wholesale_price'], $t)) > 0 ? vnd($v) : null, $conf))], array_slice($found, 0, 5)),
+        ];
     }
 
     /** Chấm công hôm nay + tổng hợp tháng (quản lý). */

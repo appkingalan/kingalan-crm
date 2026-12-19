@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -187,6 +187,37 @@ final class AiOffline
             $out .= "\nNgân sách " . $b['danh_muc'] . ': ' . $b['trang_thai'] . ' (' . $b['phan_tram'] . '%)';
         }
         return $out;
+    }
+
+    private static function promo(string $n): ?string
+    {
+        if (!preg_match('/khuyen mai|uu dai|chuong trinh giam|dang giam gia|ma giam/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $r = AiTools::promos();
+        self::$used[] = 'promo';
+        if (!$r['dang_chay']) {
+            return 'Hôm nay chưa có chương trình khuyến mãi nào đang chạy. Tạo ở Kinh doanh › Khuyến mãi.';
+        }
+        return "Khuyến mãi đang chạy:\n" . implode("\n", array_map(static fn ($k) => '• ' . $k['ten'] . ': ' . $k['uu_dai'] . ($k['dieu_kien'] ? ' · ' . $k['dieu_kien'] : '') . ($k['den_ngay'] ? ' · đến ' . $k['den_ngay'] : '') . ' · đã dùng ' . $k['da_dung'] . ' đơn', $r['dang_chay']))
+            . "\nKhi lên đơn chọn ở ô \"Khuyến mãi\", CRM tự kiểm điều kiện.";
+    }
+
+    private static function price(string $n): ?string
+    {
+        if (!preg_match('/\bgia (si|dai ly|npp|nha phan phoi|le|ban|cho|spa)|chinh sach gia|bao gia/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $r = AiTools::prices($n);
+        self::$used[] = 'price';
+        $l = ['Chính sách giá: ' . implode('; ', array_map(static fn ($k, $v) => $k . ' ' . $v, array_keys($r['chinh_sach']), $r['chinh_sach'])) . '.'];
+        foreach ($r['san_pham'] as $p) {
+            $l[] = '• ' . $p['san_pham'] . ': lẻ ' . $p['gia_le'] . ', sỉ ' . $p['gia_si'] . ($p['theo_loai'] ? ' · ' . implode(', ', array_map(static fn ($k, $v) => $k . ' ' . $v, array_keys($p['theo_loai']), $p['theo_loai'])) : '');
+        }
+        if (!$r['san_pham']) {
+            $l[] = 'Nói kèm tên hoặc mã sản phẩm (VD: "giá đại lý bông tẩy trang QPBSM120") để em tính giá từng loại khách.';
+        }
+        return implode("\n", $l);
     }
 
     private static function attendance(string $n): ?string
