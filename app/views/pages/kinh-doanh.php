@@ -211,6 +211,22 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                 </section>
             <?php endif; endif; ?>
             <?php if ($real) { $flash = flash('rec'); if ($flash) { require APP_PATH . '/views/records/_flash.php'; } } ?>
+            <?php if ($real): $ptc = PriceTier::conf(); $ptMgr = Perm::isManager(); ?>
+                <section class="panel" id="chinh-sach-gia">
+                    <?= ph('coins', 'Chính sách giá theo loại khách', '<a class="more" href="' . e(url('bang-gia')) . '" target="_blank" rel="noopener">Bảng giá</a>', 'Lên đơn: tự điền giá lần trước của khách, chưa mua thì theo loại khách') ?>
+                    <div class="c360-kpi"><?php foreach ($ptc as $k => $t): ?><div><small><?= e($k) ?></small><b><?= e(PriceTier::label($t)) ?></b></div><?php endforeach; ?></div>
+                    <?php if ($ptMgr): ?>
+                    <details class="hh-set"><summary class="muted"><?= icon('settings', 'ico xs') ?> Sửa chính sách giá</summary>
+                        <form method="post" action="<?= e(url('gia-cap-luu')) ?>" class="hh-form"><?= csrf_field() ?>
+                            <?php $i = 0; foreach ($ptc as $k => $t): ?>
+                                <label><?= e($k) ?><span style="display:flex;gap:6px"><select name="base[<?= $i ?>]"><option value="si"<?= $t['base'] === 'si' ? ' selected' : '' ?>>Giá sỉ</option><option value="le"<?= $t['base'] === 'le' ? ' selected' : '' ?>>Giá lẻ</option></select><input name="pct[<?= $i ?>]" value="<?= e($t['pct'] > 0 ? (string) $t['pct'] : '') ?>" placeholder="CK %" inputmode="decimal" style="max-width:70px"></span></label>
+                            <?php $i++; endforeach; ?>
+                            <button class="btn-gold sm" type="submit">Lưu chính sách giá</button>
+                        </form>
+                    </details>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php if ($real): try { $sb = SalesBoard::month(); } catch (Throwable) { $sb = []; } if ($sb): $mgrSb = Perm::isManager(); $hh = Commission::active(); $hc = Commission::conf(); ?>
                 <section class="panel" id="thanh-tich">
                     <?= ph('star', 'Thành tích bán hàng tháng ' . date('m/Y'), '<span class="pill gold">' . count($sb) . ' người</span>', 'Theo "Nhân viên bán" trên đơn (trừ đơn huỷ) · so cùng kỳ tháng trước') ?>

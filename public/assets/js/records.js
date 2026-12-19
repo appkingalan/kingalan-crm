@@ -51,6 +51,28 @@
     };
     // Giá lần trước của khách / NCC đang chọn: tự điền khi chọn sản phẩm + ghi chú nhỏ dưới ô sản phẩm
     let hist = {};
+    let tier = null; // chính sách giá theo loại khách: {kind, base: 'le'|'si', pct}
+    const tierPrice = (o) => {
+      if (!o || !o.value) return 0;
+      if (!tier) return Number(o.dataset.price) || 0;
+      const le = Number(o.dataset.retail) || 0, si = Number(o.dataset.whole) || 0;
+      const b = tier.base === 'le' ? le : (si || le);
+      return b > 0 ? Math.round(b * (100 - (Number(tier.pct) || 0)) / 100 / 100) * 100 : 0;
+    };
+    // Giá tự điền cho 1 dòng: giá lần trước của khách > chính sách giá theo loại khách > giá sỉ / lẻ mặc định
+    const autoPrice = (tr) => {
+      const sel = tr.querySelector('select');
+      const o = sel.selectedOptions[0];
+      const x = hist[sel.value];
+      return x ? x.price : tierPrice(o);
+    };
+    const reprice = (tr, force) => {
+      const price = tr.querySelector('[name="items[price][]"]');
+      const cur = parse(price.value);
+      if (!force && price.value && cur !== 0 && String(cur) !== tr.dataset.auto) return; // người dùng đã tự sửa giá
+      const v = autoPrice(tr);
+      if (v > 0) { price.value = fmt(v); tr.dataset.auto = String(v); }
+    };
     const refSel = box.dataset.hist ? box.closest('form').querySelector('select[name="' + box.dataset.histRef + '"]') : null;
     const hint = (tr) => {
       const sel = tr.querySelector('select');
@@ -64,17 +86,24 @@
       hist = {};
       if (!refSel || !refSel.value) { $$('[data-line]', body).forEach(hint); return; }
       fetch(box.dataset.hist + '&id=' + encodeURIComponent(refSel.value), { headers: { Accept: 'application/json' } })
-        .then((r) => r.ok ? r.json() : {}).then((j) => { hist = j.items || {}; $$('[data-line]', body).forEach(hint); }).catch(() => {});
+        .then((r) => r.ok ? r.json() : {}).then((j) => {
+          hist = j.items || {};
+          tier = j.tier || null;
+          $$('[data-line]', body).forEach((tr) => { hint(tr); reprice(tr, false); });
+          let tip = box.querySelector('.line-tier');
+          if (tier && tier.kind) {
+            if (!tip) { tip = document.createElement('small'); tip.className = 'line-tier muted'; box.insertBefore(tip, box.firstChild); }
+            tip.textContent = 'Khách ' + tier.kind + ': ' + (tier.base === 'le' ? 'giá lẻ' : 'giá sỉ') + (Number(tier.pct) > 0 ? ' − ' + tier.pct + '%' : '') + ' (giá lần trước của khách được ưu tiên)';
+          } else if (tip) tip.remove();
+          calc();
+        }).catch(() => {});
     };
     if (refSel) { refSel.addEventListener('change', loadHist); loadHist(); }
     const wire = (tr) => {
       const sel = tr.querySelector('select');
       const price = tr.querySelector('[name="items[price][]"]');
       sel.addEventListener('change', () => {
-        const o = sel.selectedOptions[0];
-        const x = hist[sel.value];
-        if (x && (!price.value || parse(price.value) === 0 || (o && parse(price.value) === Number(o.dataset.price)))) price.value = fmt(x.price);
-        else if (o && o.dataset.price && (!price.value || parse(price.value) === 0)) price.value = fmt(Number(o.dataset.price));
+        reprice(tr, !price.value || parse(price.value) === 0 || String(parse(price.value)) === tr.dataset.auto);
         hint(tr);
         calc();
       });
@@ -94,6 +123,7 @@
       tr.querySelector('select').value = '';
       tr.querySelector('[name="items[qty][]"]').value = '1';
       tr.querySelector('[name="items[price][]"]').value = '';
+      delete tr.dataset.auto;
       tr.querySelector('[data-line-total]').textContent = '';
       const oldHint = tr.querySelector('.line-hist'); if (oldHint) oldHint.remove();
       body.appendChild(tr);
