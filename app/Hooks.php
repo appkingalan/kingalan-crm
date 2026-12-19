@@ -170,6 +170,9 @@ final class Hooks
                 if (($warn = Profit::checkProduct($data, $old)) !== null) {
                     return $warn;
                 }
+                if (($_POST['e'] ?? '') === $key && ($warn = self::barcodeCheck($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'transactions':
                 if (($warn = OrderDup::checkTx($data, $old)) !== null) {
@@ -400,6 +403,42 @@ final class Hooks
     }
 
     /** Số điện thoại (ô kiểu phone) mới nhập phải có 9–11 chữ số sau khi bỏ +84 / dấu cách, như nút Gọi / Zalo yêu cầu. */
+    /** Mã vạch sản phẩm: trùng sản phẩm khác (quét nhầm hàng) hoặc EAN-13 / EAN-8 sai số kiểm tra (in bao bì lỗi) => nhắc 1 lần. */
+    public static function barcodeCheck(array $data, ?array $old): ?string
+    {
+        $bc = preg_replace('/\s+/', '', (string) ($data['barcode'] ?? ''));
+        if ($bc === '' || $bc === preg_replace('/\s+/', '', (string) ($old['barcode'] ?? ''))) {
+            unset($_SESSION['ka_bc_ok']);
+            return null;
+        }
+        $msg = null;
+        $dup = Records::query("SELECT sku, name FROM ka_products WHERE id <> ? AND REPLACE(barcode, ' ', '') = ? LIMIT 1", [(int) ($old['id'] ?? 0), $bc])[0] ?? null;
+        if ($dup) {
+            $msg = 'Mã vạch ' . $bc . ' đã gắn cho sản phẩm ' . $dup['sku'] . ' "' . $dup['name'] . '" (quét mã sẽ ra nhầm hàng).';
+        } elseif (preg_match('/^\d{8}$|^\d{13}$/', $bc)) {
+            $d = array_map('intval', str_split($bc));
+            $chk = array_pop($d);
+            $sum = 0;
+            foreach (array_reverse($d) as $i => $x) {
+                $sum += $x * ($i % 2 === 0 ? 3 : 1);
+            }
+            if ((10 - $sum % 10) % 10 !== $chk) {
+                $msg = 'Mã vạch ' . $bc . ' sai số kiểm tra (số cuối phải là ' . ((10 - $sum % 10) % 10) . '), có thể gõ nhầm 1 số.';
+            }
+        }
+        if ($msg === null) {
+            unset($_SESSION['ka_bc_ok']);
+            return null;
+        }
+        if (($_SESSION['ka_bc_ok'] ?? '') === $bc) {
+            unset($_SESSION['ka_bc_ok']);
+            self::skip($dup ? 'mã vạch trùng sản phẩm khác' : 'mã vạch sai số kiểm tra');
+            return null;
+        }
+        $_SESSION['ka_bc_ok'] = $bc;
+        return $msg . ' Nếu đúng, bấm Lưu thêm lần nữa.';
+    }
+
     public static function phoneCheck(array $d, array $data, ?array $old): ?string
     {
         foreach ($d['fields'] as $name => $f) {
