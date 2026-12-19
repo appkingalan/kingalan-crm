@@ -49,6 +49,24 @@
                     </ul>
                 </section>
             <?php endif; ?>
+            <?php try { $sdP = StaffDates::probation(14); $sdA = StaffDates::anniversaries(30); } catch (Throwable) { $sdP = $sdA = []; } if ($sdP || $sdA): $sdNm = Users::names(); ?>
+                <section class="panel" id="moc-nhan-su">
+                    <?= ph('idcard', 'Mốc nhân sự', $sdP ? '<span class="pill gold">' . count($sdP) . ' sắp hết thử việc</span>' : '', 'Thử việc ' . StaffDates::probationDays() . ' ngày tính từ ngày vào làm. Quản lý trực tiếp được nhắc trước 7 ngày; kỷ niệm năm làm việc được báo đúng ngày.') ?>
+                    <?php if (!isset($lvMe)) { $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; } ?>
+                    <ul class="list">
+                        <?php foreach ($sdP as $p): ?>
+                            <li><?= icon('idcard') ?><a class="t" href="<?= e(url('ql', ['e' => 'employees', 'id' => $p['id']])) ?>"><?= e($p['name']) ?><?= $p['position'] ? ' · ' . e($p['position']) : '' ?><br><small class="<?= $p['in'] < 0 ? 'bad' : 'muted' ?>">Hết thử việc <?= e(date('d/m/Y', strtotime($p['end']))) ?> · <?= $p['in'] < 0 ? 'đã quá ' . num(-$p['in']) . ' ngày' : ($p['in'] === 0 ? 'hôm nay' : 'còn ' . num($p['in']) . ' ngày') ?><?= $p['manager'] ? ' · QL: ' . e($sdNm[$p['manager']] ?? $p['manager']) : '' ?></small></a>
+                                <span class="row-acts">
+                                    <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Đánh giá thử việc ' . $p['name'], 'deadline' => date('Y-m-d\T17:00', strtotime(max($p['end'], date('Y-m-d')))), 'priority' => 'Cao', 'description' => 'Thử việc từ ' . date('d/m/Y', strtotime($p['start'])) . ' đến ' . date('d/m/Y', strtotime($p['end'])) . '. Đánh giá kết quả công việc, thái độ, KPI; đề xuất chuyển chính thức hoặc dừng.', 'back' => url('nhan-su') . '#moc-nhan-su'] + ($p['manager'] ? ['assignee' => $p['manager']] : []))) ?>">Giao đánh giá</a>
+                                    <?php if (Perm::isManager()): ?><form method="post" action="<?= e(url('ns-chinh-thuc', ['id' => $p['id']])) ?>" class="inline-form" data-confirm="Chuyển <?= e($p['name']) ?> sang nhân viên chính thức?"><?= csrf_field() ?><button class="btn-gold sm">Chính thức</button></form><?php endif; ?>
+                                </span></li>
+                        <?php endforeach; ?>
+                        <?php foreach ($sdA as $a): ?>
+                            <li><?= icon('gift') ?><a class="t" href="<?= e(url('ql', ['e' => 'employees', 'id' => $a['id']])) ?>"><?= e($a['name']) ?> tròn <?= num($a['years']) ?> năm làm việc<br><small class="muted"><?= e(date('d/m', strtotime($a['date']))) ?> · <?= $a['in'] === 0 ? 'hôm nay' : 'còn ' . num($a['in']) . ' ngày' ?></small></a><span class="pill green"><?= num($a['years']) ?> năm</span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
             <?php try { $lvToday = date('Y-m-d'); $lvSoon = Leave::between($lvToday, date('Y-m-d', strtotime('+14 day'))); $lvMe = Leave::balance((string) $user['username']); $lvAll = Perm::isManager() ? Leave::balances() : []; } catch (Throwable) { $lvSoon = $lvAll = []; $lvMe = null; } if ($lvMe !== null): $lvNow = array_filter($lvSoon, static fn ($l) => $l['status'] === 'Đã duyệt' && $l['from'] <= $lvToday && $l['to'] >= $lvToday); ?>
                 <section class="panel" id="nghi-phep">
                     <?= ph('users', 'Nghỉ phép', '<a class="more" href="' . e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => Leave::KIND, 'title' => 'Xin nghỉ phép', 'leave_from' => date('Y-m-d', strtotime(date('N', strtotime('+1 day')) === '7' ? '+2 day' : '+1 day')), 'back' => url('nhan-su') . '#nghi-phep'])) . '">' . icon('plus', 'ico xs') . ' Xin nghỉ phép</a>', 'Phép năm ' . num(Leave::quota()) . ' ngày/người, không tính Chủ nhật. Bạn còn ' . num($lvMe['left']) . ' ngày' . ($lvMe['pending'] > 0 ? ' (' . num($lvMe['pending']) . ' ngày đang chờ duyệt)' : '') . '.') ?>

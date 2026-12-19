@@ -66,6 +66,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Birthdays: ' . $e->getMessage() . "\n");
 }
+// Mốc nhân sự: sắp hết thử việc (báo quản lý), kỷ niệm năm làm việc
+try {
+    foreach (StaffDates::cron() as $m) {
+        printf("[%s] Mốc nhân sự: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'StaffDates: ' . $e->getMessage() . "\n");
+}
 // Cơ hội bán hàng cần chăm: sáng thứ Hai nhắc người phụ trách
 try {
     foreach (Deals::cron() as $m) {

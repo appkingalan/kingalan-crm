@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -132,6 +132,23 @@ switch ($page) {
         echo view('records/cashbook', ['co' => OrderPrint::company(), 'acc' => $qAcc, 'from' => $qFrom, 'to' => $qTo, 'book' => CashBook::book($qAcc, $qFrom, $qTo),
             'openings' => CashBook::openings(), 'canSet' => CashBook::canSet()]);
         exit;
+
+    case 'ns-chinh-thuc': // quản lý chuyển nhân sự thử việc sang chính thức
+        $ne = $id ? Records::find('employees', $id) : null;
+        if ($method !== 'POST' || !$ne || !Perm::can('nhan-su') || !Perm::isManager()) {
+            deny($shared, 'Chỉ quản lý có quyền Nhân sự chuyển chính thức được.');
+        }
+        if (($ne['status'] ?? '') !== 'Thử việc') {
+            flash('rec', 'bad|' . $ne['name'] . ' không còn ở trạng thái Thử việc.');
+        } elseif ($nErr = Records::setField('employees', $id, 'status', 'Chính thức', 'chuyển chính thức sau thử việc')) {
+            flash('rec', 'bad|' . $nErr);
+        } else {
+            if (!empty($ne['username']) && $ne['username'] !== $user['username']) {
+                Notify::send((string) $ne['username'], 'idcard', 'Chúc mừng bạn đã được chuyển nhân viên chính thức! (' . $user['name'] . ')', url('ho-so'));
+            }
+            flash('rec', 'ok|Đã chuyển ' . $ne['name'] . ' sang nhân viên chính thức.');
+        }
+        redirect(url('nhan-su') . '#moc-nhan-su');
 
     case 'phep-nam': // CEO đặt số ngày phép năm mỗi người
         if ($method !== 'POST' || !Perm::isAdmin()) {

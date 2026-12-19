@@ -304,3 +304,4 @@
 .budget-row.over b { color: #ff7a6e; } .budget-bar.none { opacity: .35; }
 .budget-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; margin-bottom: 6px; } .budget-form label { margin: 0; }
 @media (max-width: 860px) { .budget-row { grid-template-columns: 1fr; gap: 4px; } }
+.row-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; } .inline-form { display: inline; margin: 0; }
