@@ -373,3 +373,7 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .cl-list li.done .cl-box { border-color: var(--gold, #c9a34e); background: rgba(201,163,78,.15); }
 .cl-del { flex: 0 0 auto; background: none; border: 0; color: var(--muted, #888); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
 .cl-del:hover { color: #e66; }
+.cl-chip { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--muted, #9aa); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); white-space: nowrap; vertical-align: middle; }
+.cl-chip.all { color: var(--gold, #c9a34e); border-color: rgba(201,163,78,.4); }
+.cl-chip .ico { width: 11px; height: 11px; }
+.kb-card .cl-chip { align-self: flex-start; width: fit-content; margin: 2px 0 0; }

@@ -21,6 +21,7 @@ $t = Records::find('tasks', (int) $id);
 $ok(array_column(Checklist::items($t), 't') === ['Gọi NCC', 'Chốt giá', 'Đặt hàng'] && (int) $t['progress'] === 0, 'items stored, progress 0');
 $ok(Checklist::apply($t, 'tick', '', 0) === null, 'tick 0');
 $t = Records::find('tasks', (int) $id);
+$ok(str_contains(Checklist::chip($t), '1/3') && !str_contains(Checklist::chip($t), ' all') && Checklist::chip(['checklist' => null]) === '', 'chip');
 $ok(Checklist::count($t) === '1/3' && (int) $t['progress'] === 33, 'progress 33% after 1/3: ' . $t['progress']);
 $ok(Checklist::apply($t, 'tick', '', 9) !== null && Checklist::apply($t, 'lam-bay', '') !== null && Checklist::apply($t, 'them', '   ') !== null, 'bad index / op / empty rejected');
 Checklist::apply($t, 'xoa', '', 2);
