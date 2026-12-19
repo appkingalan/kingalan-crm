@@ -540,6 +540,9 @@ $products = null;
                             <form method="post" action="<?= e(url('viec-buoc', ['id' => $row['id']])) ?>" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="op" value="xong"><button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Xong hết, đánh dấu hoàn thành</button></form>
                         <?php endif; ?>
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Tick bước nào xong thì Tiến độ tự cập nhật. Việc lặp lại sẽ mang theo các bước sang kỳ sau.</p>
+                        <?php if (Perm::isManager() || Perm::owns($def, $row)): ?>
+                            <form method="post" action="<?= e(url('viec-nhan-ban', ['id' => $row['id']])) ?>" style="margin-top:8px"><?= csrf_field() ?><button class="btn-ghost sm" type="submit" title="Tạo việc mới giống việc này: cùng mô tả, dự án, các bước (bỏ tick), hạn để trống"><?= icon('layers', 'ico xs') ?> Nhân bản việc</button></form>
+                        <?php endif; ?>
                     </section>
                 <?php endif; ?>
                 <?php if ($def['key'] === 'tasks' && !in_array($row['status'] ?? '', ['Hoàn thành', 'Tạm dừng'], true) && (($xp = Extend::pending((int) $row['id'])) || Extend::canAsk($row))): $xn = Users::names(); ?>
