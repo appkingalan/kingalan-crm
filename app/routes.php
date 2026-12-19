@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -601,6 +601,22 @@ switch ($page) {
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . ($okN ? 'Đã gộp ' . $okN . ' sản phẩm vào sản phẩm giữ lại (phiếu kho, đơn bán, đơn mua, liên kết đã chuyển; sản phẩm bị gộp nằm trong Thùng rác).' : 'Chưa chọn sản phẩm nào để gộp.') . ($errs ? ' ' . implode(' ', $errs) : ''));
         redirect(url('sp-trung'));
+
+    case 'ncc-trung-gop': // gộp nhà cung cấp trùng (quản lý kho)
+        if ($method !== 'POST' || !Perm::can('kho') || !Perm::isManager()) {
+            deny($shared, 'Chỉ quản lý / quản trị gộp nhà cung cấp được.');
+        }
+        $keep = (int) ($_POST['keep'] ?? 0);
+        $okN = 0; $errs = [];
+        foreach (array_unique(array_map('intval', (array) ($_POST['gop'] ?? []))) as $dup) {
+            if ($dup === $keep || $dup <= 0) {
+                continue;
+            }
+            $err = SupplierDedupe::merge($keep, $dup);
+            $err === null ? $okN++ : $errs[] = $err;
+        }
+        flash('rec', ($errs ? 'warn|' : 'ok|') . ($okN ? 'Đã gộp ' . $okN . ' nhà cung cấp vào NCC giữ lại (đơn mua, phiếu kho, bình luận đã chuyển; NCC bị gộp nằm trong Thùng rác).' : 'Chưa chọn nhà cung cấp nào để gộp.') . ($errs ? ' ' . implode(' ', $errs) : ''));
+        redirect(url('ncc-trung'));
 
     case 'khach-trung-gop': // gộp khách trùng (quản lý)
         if ($method !== 'POST' || !Perm::can('kinh-doanh') || !Perm::isManager()) {
