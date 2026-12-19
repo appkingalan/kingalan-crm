@@ -210,11 +210,12 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
-            <?php if ($real): try { $sb = SalesBoard::month(); } catch (Throwable) { $sb = []; } if ($sb): $mgrSb = Perm::isManager(); ?>
+            <?php if ($real) { $flash = flash('rec'); if ($flash) { require APP_PATH . '/views/records/_flash.php'; } } ?>
+            <?php if ($real): try { $sb = SalesBoard::month(); } catch (Throwable) { $sb = []; } if ($sb): $mgrSb = Perm::isManager(); $hh = Commission::active(); $hc = Commission::conf(); ?>
                 <section class="panel" id="thanh-tich">
                     <?= ph('star', 'Thành tích bán hàng tháng ' . date('m/Y'), '<span class="pill gold">' . count($sb) . ' người</span>', 'Theo "Nhân viên bán" trên đơn (trừ đơn huỷ) · so cùng kỳ tháng trước') ?>
                     <div class="tbl-wrap"><table class="tbl rec-tbl">
-                        <thead><tr><th>#</th><th>Nhân viên</th><th class="num">Doanh số</th><th class="num">So tháng trước</th><th class="num">Đơn</th><th class="num">Đã thu</th><th class="num">Khách mới</th><th class="num">Cơ hội mở</th><?php if ($mgrSb): ?><th class="num">Lãi gộp</th><?php endif; ?></tr></thead>
+                        <thead><tr><th>#</th><th>Nhân viên</th><th class="num">Doanh số</th><th class="num">So tháng trước</th><th class="num">Đơn</th><th class="num">Đã thu</th><th class="num">Khách mới</th><th class="num">Cơ hội mở</th><?php if ($mgrSb): ?><th class="num">Lãi gộp</th><?php endif; ?><?php if ($hh): ?><th class="num" title="<?= e(Commission::BASES[$hc['base']]) ?> × % hoa hồng">Hoa hồng</th><?php endif; ?></tr></thead>
                         <tbody><?php foreach ($sb as $i => $r): ?>
                             <tr class="<?= $r['user'] === $user['username'] ? 'me' : '' ?>"><td><?= $i < 3 && $r['rev'] > 0 ? ['🥇', '🥈', '🥉'][$i] : $i + 1 ?></td>
                                 <td><a class="gold" href="<?= e(url('ql', ['e' => 'orders', 'owner' => $r['user']])) ?>"><?= e($r['name']) ?></a></td>
@@ -222,9 +223,24 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                                 <td class="num"><?= $r['trend'] === null ? '<span class="muted">–</span>' : cell_html(($r['trend'] >= 0 ? 'ok' : 'bad') . '|' . ($r['trend'] >= 0 ? '+' : '') . $r['trend'] . '%') ?></td>
                                 <td class="num"><?= num($r['orders']) ?></td><td class="num"><?= e(money_short($r['paid'])) ?></td>
                                 <td class="num"><?= num($r['newc']) ?></td><td class="num"><?= num($r['open']) ?></td>
-                                <?php if ($mgrSb): ?><td class="num"><?= $r['cost'] > 0 ? e(money_short((float) $r['gp'])) : '<span class="muted" title="Đơn chưa có SKU nhập giá vốn">–</span>' ?></td><?php endif; ?></tr>
+                                <?php if ($mgrSb): ?><td class="num"><?= $r['cost'] > 0 ? e(money_short((float) $r['gp'])) : '<span class="muted" title="Đơn chưa có SKU nhập giá vốn">–</span>' ?></td><?php endif; ?>
+                                <?php if ($hh): $cm = ($mgrSb || $r['user'] === $user['username']) ? Commission::of($r) : null; ?><td class="num"><?php if ($cm === null): ?><span class="muted">–</span><?php else: ?><b class="gold"><?= e(money_short($cm)) ?></b> <small class="muted"><?= e(num(Commission::rate($r['user']), 1)) ?>%</small>
+                                    <?php if ($mgrSb && $cm > 0 && Perm::can('tai-chinh')): ?><a class="pill gold" title="Tạo phiếu chi hoa hồng" href="<?= e(url('ql', ['e' => 'transactions', 'new' => 1, 'kind' => 'Chi', 'category' => 'Lương & thưởng', 'amount' => (string) $cm, 'partner' => $r['name'], 'status' => 'Chờ duyệt', 'note' => 'Hoa hồng bán hàng tháng ' . date('m/Y') . ' (' . Commission::BASES[$hc['base']] . ' ' . money_short(match ($hc['base']) { 'da_thu' => (float) $r['paid'], 'lai_gop' => (float) $r['gp'], default => (float) $r['rev'] }) . ' × ' . num(Commission::rate($r['user']), 1) . '%)', 'back' => url('kinh-doanh') . '#thanh-tich'])) ?>">Chi</a><?php endif; ?><?php endif; ?></td><?php endif; ?></tr>
                         <?php endforeach; ?></tbody>
                     </table></div>
+                    <?php if (Commission::canSet()): ?>
+                        <details class="hh-set"<?= $hh ? '' : ' open' ?>>
+                            <summary class="muted"><?= icon('settings', 'ico xs') ?> <?= $hh ? 'Cách tính hoa hồng: ' . e(num($hc['pct'], 1)) . '% ' . e(mb_strtolower(Commission::BASES[$hc['base']])) . ($hc['users'] ? ' · ' . count($hc['users']) . ' người có mức riêng' : '') : 'Cài % hoa hồng nhân viên bán (chưa cài)' ?></summary>
+                            <form method="post" action="<?= e(url('hh-ban-luu')) ?>" class="hh-form">
+                                <?= csrf_field() ?>
+                                <label>Tính trên <select name="base"><?php foreach (Commission::BASES as $k => $l): ?><option value="<?= e($k) ?>"<?= $hc['base'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
+                                <label>Mức chung (%) <input name="pct" type="number" min="0" max="100" step="0.1" value="<?= e($hc['pct'] > 0 ? (string) $hc['pct'] : '') ?>" placeholder="VD: 2"></label>
+                                <?php foreach ($sb as $r): ?><label><?= e($r['name']) ?> (%) <input name="u[<?= e($r['user']) ?>]" type="number" min="0" max="100" step="0.1" value="<?= e(isset($hc['users'][$r['user']]) ? (string) $hc['users'][$r['user']] : '') ?>" placeholder="theo mức chung"></label><?php endforeach; ?>
+                                <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Lưu</button>
+                            </form>
+                            <p class="muted" style="margin:6px 0 0;font-size:12px">Tính theo đơn trong tháng có "Nhân viên bán" (trừ đơn huỷ). Nhân viên chỉ thấy hoa hồng của mình. Bấm "Chi" để tạo phiếu chi chờ duyệt.</p>
+                        </details>
+                    <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
             <?php if ($real && Perm::isManager()): try { $pm = Profit::month(); $pp = Profit::month(date('Y-m', strtotime('first day of last month'))); } catch (Throwable) { $pm = null; } if ($pm && $pm['orders']): ?>
@@ -255,7 +271,7 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
-            <?php if ($real): try { $st = OrderFlow::stuck(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $st = []; } $nm ??= Users::names(); $flash = flash('rec'); if ($flash) { require APP_PATH . '/views/records/_flash.php'; } if ($st): ?>
+            <?php if ($real): try { $st = OrderFlow::stuck(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $st = []; } $nm ??= Users::names(); if ($st): ?>
                 <section class="panel" id="don-treo">
                     <?= ph('cart', 'Đơn hàng bị treo', '<span class="pill red">' . count($st) . ' đơn · ' . e(money_short(array_sum(array_column($st, 'total')))) . '</span>', 'Mới quá 1 ngày chưa xác nhận, Đã xác nhận quá 2 ngày chưa giao, Đang giao quá 5 ngày. Bấm nút để chuyển bước ngay.') ?>
                     <ul class="list">
