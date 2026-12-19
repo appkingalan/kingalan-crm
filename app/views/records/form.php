@@ -472,6 +472,33 @@ $products = null;
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'tasks' && !in_array($row['status'] ?? '', ['Hoàn thành', 'Tạm dừng'], true) && (($xp = Extend::pending((int) $row['id'])) || Extend::canAsk($row))): $xn = Users::names(); ?>
+                    <section class="panel" id="doi-han">
+                        <?= ph('clock', 'Xin dời hạn') ?>
+                        <?php if ($xp): ?>
+                            <p style="margin:0 0 8px"><b><?= e($xn[$xp['by']] ?? $xp['by']) ?></b> xin dời hạn đến <b><?= e(date('d/m/Y H:i', strtotime($xp['to']))) ?></b><?= $xp['why'] !== '' ? ': ' . e($xp['why']) : '' ?> <small class="muted">(gửi <?= e(date('d/m H:i', strtotime($xp['at']))) ?>)</small></p>
+                            <?php if (Extend::canDecide($row)): ?>
+                                <form method="post" action="<?= e(url('viec-doi-han', ['id' => $row['id']])) ?>" class="c360-btns">
+                                    <?= csrf_field() ?>
+                                    <input class="nhac-in" name="ghi_chu" maxlength="200" placeholder="Ghi chú cho người làm (tuỳ chọn)">
+                                    <button class="btn-gold sm" name="op" value="dong-y" type="submit"><?= icon('check', 'ico xs') ?> Đồng ý dời hạn</button>
+                                    <button class="btn-ghost sm" name="op" value="tu-choi" type="submit">Giữ hạn cũ</button>
+                                </form>
+                            <?php else: ?>
+                                <p class="muted" style="margin:0;font-size:12px">Đang chờ <?= e($xn[$row['created_by']] ?? (string) $row['created_by']) ?> trả lời.</p>
+                            <?php endif; ?>
+                        <?php else: $late = !empty($row['deadline']) && strtotime((string) $row['deadline']) < time(); ?>
+                            <form method="post" action="<?= e(url('viec-doi-han', ['id' => $row['id']])) ?>" class="c360-btns">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="op" value="xin">
+                                <input type="datetime-local" name="han" required value="<?= e(date('Y-m-d\TH:i', max(time(), !empty($row['deadline']) ? strtotime((string) $row['deadline']) : time()) + 86400)) ?>">
+                                <input class="nhac-in" name="ly_do" maxlength="200" required placeholder="Lý do (bắt buộc)">
+                                <button class="btn-<?= $late ? 'gold' : 'ghost' ?> sm" type="submit"><?= icon('clock', 'ico xs') ?> Gửi <?= e($xn[$row['created_by']] ?? (string) $row['created_by']) ?></button>
+                            </form>
+                            <p class="muted" style="margin:6px 0 0;font-size:12px"><?= $late ? 'Việc đã quá hạn. ' : '' ?>Không kịp hạn? Báo sớm cho người giao, họ bấm đồng ý là hạn tự đổi.</p>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if (in_array($def['key'], ['tasks', 'approvals'], true) && ($nTo = Contact::nudgeTarget($def['key'], $row))):
                     $isT = $def['key'] === 'tasks'; $late = $isT && !empty($row['deadline']) && strtotime((string) $row['deadline']) < time();
                     $wait = !$isT && strtotime((string) $row['created_at']) < time() - 86400; $ln = Contact::note($def['key'], (int) $row['id'], $isT ? 'nhac-viec' : 'nhac-duyet', 'Lần nhắc trước:'); ?>
@@ -492,7 +519,7 @@ $products = null;
                         <?= ph('activity', 'Lịch sử thay đổi', '<a class="more" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">Nhật ký</a>') ?>
                         <ul class="list">
                             <?php foreach ($hist as $h): $sum = (string) $h['summary']; $pos = mb_strpos($sum, ': '); ?>
-                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat', 'nhac' => 'bell'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
+                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat', 'nhac' => 'bell', 'doi-han' => 'clock'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
                             <?php endforeach; ?>
                         </ul>
                     </section>
