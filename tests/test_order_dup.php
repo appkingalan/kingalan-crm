@@ -45,6 +45,18 @@ unset($_POST['e']);
 [$t5, $f5] = Records::save('transactions', $tx);
 $ok($f5 === null && $t5 > 0, 'system-created tx (not form) never blocked');
 $pdo->exec("DELETE FROM ka_transactions WHERE note = 'ODT'");
+// Đơn mua NCC
+$pdo->exec("DELETE FROM ka_purchase_orders WHERE note = 'ODT'");
+$pdo->exec("DELETE FROM ka_suppliers WHERE name = 'ODT NCC'");
+$pdo->exec("INSERT INTO ka_suppliers (name) VALUES ('ODT NCC')");
+$sid = (int) $pdo->lastInsertId();
+$po = ['supplier_id' => (string) $sid, 'order_date' => date('Y-m-d'), 'items' => ['product_id' => [$pid], 'qty' => ['10'], 'price' => ['10000']], 'status' => 'Nháp', 'note' => 'ODT'];
+[$p1, $g1] = Records::save('purchase_orders', $po);
+[$p2, $g2] = Records::save('purchase_orders', $po);
+[$p3, $g3] = Records::save('purchase_orders', $po);
+$ok($g1 === null && $p1 > 0 && str_contains((string) $g2, 'lên trùng') && $g3 === null && $p3 > 0, 'PO dup warned once then allowed: ' . var_export($g2, true));
+$pdo->exec("DELETE FROM ka_purchase_orders WHERE note = 'ODT'");
+$pdo->exec("DELETE FROM ka_suppliers WHERE name = 'ODT NCC'");
 $clean();
 echo $fails ? "ORDER DUP FAIL\n" : "ORDER DUP OK\n";
 exit($fails ? 1 : 0);
