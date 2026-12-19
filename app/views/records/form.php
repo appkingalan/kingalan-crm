@@ -204,7 +204,7 @@ $products = null;
                 <?php if ($def['key'] === 'suppliers'): $spos = Records::rows('purchase_orders', ['filters' => ['supplier_id' => $row['id']], 'limit' => 20]); ?>
                     <section class="panel">
                         <?= ph('download', 'Đơn mua hàng', '<a class="more" href="' . e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Lên đơn mua</a>') ?>
-                        <p class="muted" style="margin:0 0 8px">Còn phải trả NCC: <b class="<?= (float) $row['payable'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['payable'])) ?></b></p>
+                        <p class="muted" style="margin:0 0 8px">Còn phải trả NCC: <b class="<?= (float) $row['payable'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['payable'])) ?></b><?php if ($spos && (Perm::isManager() || Perm::can('tai-chinh'))): ?> · <a class="gold" href="<?= e(url('cong-no-ncc', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ với nhà cung cấp (chọn kỳ, in / lưu PDF)">Đối chiếu công nợ</a><?php endif; ?></p>
                         <ul class="list">
                             <?php foreach ($spos as $o): ?>
                                 <li><?= icon('download') ?><a class="t" href="<?= e(url('ql', ['e' => 'purchase_orders', 'id' => $o['id']])) ?>"><?= e($o['code']) ?> · <?= e(vnd((float) $o['total'])) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($o['order_date']))) ?></small></a><?= Records::display(Records::def('purchase_orders'), 'status', $o) ?></li>
