@@ -140,7 +140,7 @@ return [
             'phone' => $f('Điện thoại', 'phone'),
             'email' => $f('Email', 'email'),
             'birthday' => $f('Ngày sinh', 'date', ['hint' => 'Để CRM nhắc người phụ trách chúc mừng / tặng ưu đãi sinh nhật']),
-            'province' => $f('Tỉnh / Thành', 'text'),
+            'province' => $f('Tỉnh / Thành', 'text', ['suggest' => Regions::PROVINCES, 'hint' => 'Gõ vài chữ để chọn tỉnh; viết tắt như "hcm", "hn" tự đổi tên chuẩn khi lưu']),
             'address' => $f('Địa chỉ', 'text'),
             'brand' => $f('Thương hiệu chính', 'select', ['options' => $brands]),
             'credit_limit' => $f('Hạn mức công nợ', 'money', ['hint' => 'Tổng nợ tối đa cho phép. Bỏ trống = không giới hạn. Đơn làm nợ vượt mức sẽ được nhắc trước khi lưu']),

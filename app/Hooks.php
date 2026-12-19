@@ -21,6 +21,9 @@ final class Hooks
         }
         switch ($key) {
             case 'customers':
+                if (array_key_exists('province', $data) && $data['province'] !== null) {
+                    $data['province'] = Regions::norm((string) $data['province']) ?: null;
+                }
                 // Trùng số điện thoại với khách đã có => báo trước (lưu lại lần nữa nếu đúng là khách khác)
                 $ph = CustomerView::phone($data['phone'] ?? '');
                 if ($ph !== '' && $ph !== CustomerView::phone($old['phone'] ?? '')) {
