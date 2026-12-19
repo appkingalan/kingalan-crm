@@ -328,3 +328,5 @@ label > .ph-links { margin-top: 6px; }
 .nhac-in:focus { outline: none; border-color: var(--gold, #c9a34e); }
 .nudge-all { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(245, 185, 66, .35); background: rgba(245, 185, 66, .08); font-size: 13px; }
 .nudge-all span { display: inline-flex; align-items: center; gap: 8px; }
+.late-cell { color: #ff8a8a; font-weight: 600; }
+.late-cell::before { content: "⚠ "; font-size: 11px; }

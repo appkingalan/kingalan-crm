@@ -429,6 +429,17 @@ final class Records
         return ['where' => "t.`$c` IS NOT NULL AND t.`$c` < " . ($type === 'datetime' ? 'NOW()' : 'CURDATE()') . " AND (t.`$st` IS NULL OR t.`$st` NOT IN ($done))"];
     }
 
+    /** 1 dòng đã quá hạn chưa xong (theo entities 'overdue'). */
+    public static function isOverdue(array $d, array $row): bool
+    {
+        $o = $d['overdue'] ?? null;
+        $v = $o ? ($row[$o['col']] ?? null) : null;
+        if (!$v || in_array((string) ($row[$o['status'] ?? 'status'] ?? ''), $o['done'], true)) {
+            return false;
+        }
+        return ($d['fields'][$o['col']]['type'] ?? 'date') === 'datetime' ? strtotime((string) $v) < time() : (string) $v < date('Y-m-d');
+    }
+
     public static function andWhere(array $a, array $b): array
     {
         $w = array_values(array_filter([$a['where'] ?? '', $b['where'] ?? '']));
