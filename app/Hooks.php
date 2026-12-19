@@ -301,8 +301,9 @@ final class Hooks
 
     public static function deleted(string $key, ?array $row): void
     {
+        // Xoá đơn => gỡ phiếu kho tự tạo (xuất + khách trả); khôi phục thì dựng lại theo số trên đơn
         if ($key === 'orders' && $row && $row['code']) {
-            Records::pdo()->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$row['code'], 'Xuất']);
+            Records::pdo()->prepare("DELETE FROM ka_stock_moves WHERE ref_doc = ? AND (kind = 'Xuất' OR (kind = 'Nhập' AND code LIKE 'TH-%'))")->execute([$row['code']]);
         }
         if ($key === 'purchase_orders' && $row && $row['code']) {
             Records::pdo()->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$row['code'], 'Nhập']);
@@ -318,6 +319,15 @@ final class Hooks
         $row = Records::find($key, $id);
         if (!$row) {
             return;
+        }
+        // Bản lưu trong Thùng rác còn cờ "đã xuất/nhập kho" trong khi phiếu kho đã bị gỡ => xoá cờ để dựng lại
+        if ($key === 'orders' || $key === 'purchase_orders') {
+            $t = $key === 'orders' ? 'ka_orders' : 'ka_purchase_orders';
+            $kind = $key === 'orders' ? 'Xuất' : 'Nhập';
+            if (!Records::scalar('SELECT COUNT(*) FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?', [(string) $row['code'], $kind])) {
+                Records::pdo()->prepare("UPDATE $t SET stock_done = 0 WHERE id = ?")->execute([$id]);
+                $row['stock_done'] = 0;
+            }
         }
         if ($key === 'orders') {
             self::orderStock($row);
@@ -373,7 +383,7 @@ final class Hooks
             }
             $pdo->prepare('UPDATE ka_orders SET stock_done = 1 WHERE id = ?')->execute([$o['id']]);
         } elseif ($o['status'] === 'Đã huỷ' && (int) $o['stock_done']) {
-            $pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$o['code'], 'Xuất']);
+            $pdo->prepare("DELETE FROM ka_stock_moves WHERE ref_doc = ? AND (kind = 'Xuất' OR (kind = 'Nhập' AND code LIKE 'TH-%'))")->execute([$o['code']]);
             $pdo->prepare('UPDATE ka_orders SET stock_done = 0 WHERE id = ?')->execute([$o['id']]);
         }
     }

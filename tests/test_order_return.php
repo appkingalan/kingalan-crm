@@ -1,0 +1,47 @@
+<?php
+// Khách trả hàng: đơn giảm, hàng về kho (TH-), hoàn tiền thừa, huỷ/xoá/khôi phục giữ tồn kho đúng.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$pdo = Records::pdo();
+$pid = (int) Records::scalar('SELECT MIN(id) FROM ka_products');
+$cid = (int) Records::scalar('SELECT MIN(id) FROM ka_customers');
+if (!$pid || !$cid) {
+    echo "SKIP no product/customer\nORDER RETURN OK\n";
+    exit(0);
+}
+$stock = static fn (): float => (float) Records::scalar('SELECT COALESCE(SUM(qty),0) FROM ka_stock_moves WHERE product_id = ?', [$pid]);
+$s0 = $stock();
+$_SESSION['ka_cost_ok'] = $_SESSION['ka_credit_ok'] = true;
+[$id, $err] = Records::save('orders', ['customer_id' => (string) $cid, 'order_date' => date('Y-m-d'), 'channel' => 'Bán lẻ', 'status' => 'Đã giao', 'paid' => '1000000', 'note' => 'DEMORET',
+    'items' => ['product_id' => [(string) $pid], 'qty' => ['10'], 'price' => ['100000']]]);
+if ($err) { // cảnh báo giá vốn / công nợ => lưu lại lần nữa
+    [$id, $err] = Records::save('orders', ['customer_id' => (string) $cid, 'order_date' => date('Y-m-d'), 'channel' => 'Bán lẻ', 'status' => 'Đã giao', 'paid' => '1000000', 'note' => 'DEMORET',
+        'items' => ['product_id' => [(string) $pid], 'qty' => ['10'], 'price' => ['100000']]]);
+}
+$ok(!$err && $id, 'demo order saved ' . ($err ?? ''));
+$o = Records::find('orders', $id);
+$ok((float) $o['total'] === 1000000.0 && $stock() === $s0 - 10, 'delivered: stock -10');
+$ok(OrderReturn::apply($id, [0 => '3'], '')[0] !== null, 'reason required');
+$ok(OrderReturn::apply($id, [0 => '11'], 'lỗi')[0] !== null, 'cannot return more than ordered');
+$ok(str_contains((string) OrderReturn::apply($id, [0 => '10'], 'lỗi')[0], 'Đã huỷ'), 'full return => suggest cancel');
+[$e, $val, $ref] = OrderReturn::apply($id, [0 => '3'], 'Hàng lỗi', true, 'Tiền mặt');
+$o = Records::find('orders', $id);
+$ok($e === null && $val == 300000 && $ref == 300000, 'return 3 -> value 300k, refund 300k ' . ($e ?? ''));
+$ok((float) $o['total'] === 700000.0 && (float) $o['paid'] === 700000.0 && (float) $o['returned'] === 300000.0, 'order reduced, paid = new total');
+$ok($stock() === $s0 - 7, 'stock back +3');
+$ok((float) Records::scalar("SELECT amount FROM ka_transactions WHERE kind = 'Chi' AND note = ?", ['Hoàn tiền khách trả hàng đơn ' . $o['code']]) === 300000.0, 'refund payment voucher');
+$ok(count(OrderReturn::history((string) $o['code'])) === 1, 'history row');
+Records::delete('orders', $id);
+$ok($stock() === $s0, 'delete removes issue + return moves');
+$tid = (int) Records::scalar("SELECT id FROM ka_trash WHERE entity = 'orders' AND record_id = ? ORDER BY id DESC LIMIT 1", [$id]);
+$r = Records::restore($tid);
+$nid = is_array($r) ? (int) $r[1] : 0;
+$ok($nid > 0 && $stock() === $s0 - 7, 'restore rebuilds issue with reduced qty');
+$ok(Records::setField('orders', $nid, 'status', 'Đã huỷ', 'test') === null && $stock() === $s0, 'cancel returns all to stock');
+$pdo->prepare('DELETE FROM ka_transactions WHERE note LIKE ?')->execute(['%' . $o['code'] . '%']);
+$pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ?')->execute([$o['code']]);
+$pdo->prepare('DELETE FROM ka_orders WHERE id = ?')->execute([$nid]);
+$pdo->prepare("DELETE FROM ka_trash WHERE entity = 'orders' AND record_id IN (?, ?)")->execute([$id, $nid]);
+echo $fails ? "ORDER RETURN FAIL\n" : "ORDER RETURN OK\n";
+exit($fails ? 1 : 0);
