@@ -9,6 +9,55 @@ final class Deals
 {
     public const STALE_DAYS = 14;
 
+    public const LOST = ['Giá cao hơn đối thủ', 'Chọn nhà cung cấp khác', 'Chưa có nhu cầu / hoãn', 'Không liên lạc được', 'Sản phẩm chưa phù hợp', 'Chính sách / công nợ không đáp ứng', 'Khác'];
+
+    /**
+     * Kết quả cơ hội đã đóng trong N ngày (theo lần cập nhật cuối): chốt / thất bại, tỷ lệ thắng theo người, lý do thất bại.
+     * @return array{won:int,won_value:float,lost:int,lost_value:float,rate:?int,people:list<array{owner:string,won:int,lost:int,won_value:float,rate:?int}>,reasons:list<array{reason:string,n:int,value:float}>}
+     */
+    public static function outcome(int $days = 90, ?string $owner = null): array
+    {
+        $rows = Records::query("SELECT COALESCE(owner, '') owner, stage, COALESCE(value, 0) value, COALESCE(NULLIF(lost_reason, ''), 'Chưa ghi lý do') reason FROM ka_deals
+            WHERE stage IN ('Chốt hợp đồng', 'Thất bại') AND updated_at >= ?" . ($owner !== null ? ' AND owner = ?' : ''),
+            $owner !== null ? [date('Y-m-d', strtotime('-' . $days . ' day')), $owner] : [date('Y-m-d', strtotime('-' . $days . ' day'))]);
+        $out = ['won' => 0, 'won_value' => 0.0, 'lost' => 0, 'lost_value' => 0.0, 'rate' => null, 'people' => [], 'reasons' => []];
+        $people = [];
+        $reasons = [];
+        foreach ($rows as $r) {
+            $won = $r['stage'] === 'Chốt hợp đồng';
+            $v = (float) $r['value'];
+            $p = &$people[$r['owner']];
+            $p ??= ['owner' => $r['owner'], 'won' => 0, 'lost' => 0, 'won_value' => 0.0];
+            if ($won) {
+                $out['won']++;
+                $out['won_value'] += $v;
+                $p['won']++;
+                $p['won_value'] += $v;
+            } else {
+                $out['lost']++;
+                $out['lost_value'] += $v;
+                $p['lost']++;
+                $x = &$reasons[$r['reason']];
+                $x ??= ['reason' => $r['reason'], 'n' => 0, 'value' => 0.0];
+                $x['n']++;
+                $x['value'] += $v;
+                unset($x);
+            }
+            unset($p);
+        }
+        $rate = static fn (int $w, int $l): ?int => $w + $l ? (int) round($w * 100 / ($w + $l)) : null;
+        $out['rate'] = $rate($out['won'], $out['lost']);
+        foreach ($people as &$p) {
+            $p['rate'] = $rate($p['won'], $p['lost']);
+        }
+        unset($p);
+        usort($people, static fn ($a, $b) => [$b['won_value'], $b['won']] <=> [$a['won_value'], $a['won']]);
+        usort($reasons, static fn ($a, $b) => [$b['n'], $b['value']] <=> [$a['n'], $a['value']]);
+        $out['people'] = array_values($people);
+        $out['reasons'] = array_values($reasons);
+        return $out;
+    }
+
     /** @return list<array{id:int,name:string,customer:?string,value:float,stage:string,owner:?string,expected_date:?string,updated_at:string,why:string}> */
     public static function attention(?string $owner = null, int $limit = 50): array
     {
