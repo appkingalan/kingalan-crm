@@ -15,6 +15,10 @@ $ok($got === ['DQT A', 'DQT B'], 'customers missing phone, skip Ngừng: ' . jso
 $w = DataQuality::where(Records::def('products'), ['thieu' => 'cost']);
 $got = array_column(Records::query("SELECT t.sku FROM ka_products t WHERE t.sku LIKE 'DQT%' AND " . $w['where']), 'sku');
 $ok($got === ['DQT1'], 'selling products missing cost (0 counts as missing): ' . json_encode($got));
+$pdo->exec("INSERT INTO ka_customers (name, phone, status) VALUES ('DQT E', '09012', 'Đang hoạt động'), ('DQT F', '+84 901 234 567', 'Đang hoạt động'), ('DQT G', '0901.234.567', 'Đang hoạt động')");
+$w = DataQuality::where(Records::def('customers'), ['thieu' => 'sdt_sai']);
+$got = array_column(Records::query("SELECT t.name FROM ka_customers t WHERE t.name LIKE 'DQT %' AND " . $w['where'] . ' ORDER BY t.name'), 'name');
+$ok($got === ['DQT C', 'DQT E'], 'bad phone numbers (short), +84 and dotted OK: ' . json_encode($got));
 $ok(DataQuality::where(Records::def('customers'), ['thieu' => 'name']) === [] && DataQuality::where(Records::def('customers'), ['thieu' => 'x`; DROP']) === [] && DataQuality::label('customers', 'phone') !== null, 'unknown column ignored');
 $rep = array_column(DataQuality::report(), 'n', 'label');
 $ok(($rep['Khách hàng chưa có số điện thoại'] ?? 0) >= 2, 'report counts (CLI = admin)');

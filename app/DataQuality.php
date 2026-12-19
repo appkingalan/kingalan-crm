@@ -4,13 +4,17 @@ declare(strict_types=1);
 /** Dữ liệu còn thiếu: đếm hồ sơ thiếu thông tin quan trọng, lọc danh sách theo ?thieu=<cột>. */
 final class DataQuality
 {
-    /** entity => cột => [nhãn, điều kiện thêm] */
+    /** Số điện thoại không thành 9–11 chữ số (84xxxxxxxxx 12 số = +84 vẫn đúng): nút Gọi / Zalo không chạy. */
+    private const BAD_PHONE = "t.phone IS NOT NULL AND t.phone <> '' AND NOT (CHAR_LENGTH(REGEXP_REPLACE(t.phone, '[^0-9]', '')) BETWEEN 9 AND 11 OR (REGEXP_REPLACE(t.phone, '[^0-9]', '') LIKE '84%' AND CHAR_LENGTH(REGEXP_REPLACE(t.phone, '[^0-9]', '')) = 12))";
+
+    /** entity => cột (hoặc mã kiểm tra) => [nhãn, điều kiện thêm, điều kiện lỗi riêng (tuỳ chọn, mặc định = ô trống)] */
     public const CHECKS = [
         'customers' => [
             'phone' => ['Khách hàng chưa có số điện thoại', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'owner' => ['Khách hàng chưa có người phụ trách', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'province' => ['Khách hàng chưa ghi tỉnh / thành', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'source' => ['Khách hàng chưa ghi nguồn', "(t.status IS NULL OR t.status <> 'Ngừng')"],
+            'sdt_sai' => ['Khách hàng có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Ngừng')", self::BAD_PHONE],
         ],
         'products' => [
             'price' => ['Sản phẩm đang bán chưa có giá bán', "t.status = 'Đang bán'"],
@@ -27,9 +31,11 @@ final class DataQuality
             'username' => ['Nhân viên chưa gắn tài khoản CRM', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'start_date' => ['Nhân viên chưa có ngày vào làm', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'phone' => ['Nhân viên chưa có số điện thoại', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
+            'sdt_sai' => ['Nhân viên có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')", self::BAD_PHONE],
         ],
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
+            'sdt_sai' => ['Nhà cung cấp có số điện thoại sai (thiếu / thừa số)', '1 = 1', self::BAD_PHONE],
         ],
     ];
 
@@ -38,6 +44,9 @@ final class DataQuality
     {
         $col = (string) ($get['thieu'] ?? '');
         $c = self::CHECKS[$d['key'] ?? ''][$col] ?? null;
+        if ($c && isset($c[2])) {
+            return isset($d['fields']['phone']) ? ['where' => '(' . $c[2] . ') AND ' . $c[1]] : [];
+        }
         if (!$c || !isset($d['fields'][$col])) {
             return [];
         }
@@ -60,7 +69,8 @@ final class DataQuality
             if (!$d || !Perm::can($d['module'])) {
                 continue;
             }
-            foreach ($cols as $col => [$label, $extra]) {
+            foreach ($cols as $col => $c) {
+                [$label, $extra] = $c;
                 $w = self::where($d, ['thieu' => $col]);
                 if (!$w) {
                     continue;
