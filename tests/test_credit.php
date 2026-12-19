@@ -75,6 +75,29 @@ $pdo->exec("DELETE FROM ka_activity WHERE entity = 'tasks' AND record_id = 98765
 $ok(Contact::nudgeTarget('approvals', ['status' => 'Chờ duyệt', 'approver' => 'ka_x', 'created_by' => 'hoang']) === 'ka_x' && Contact::nudgeTarget('approvals', ['status' => 'Đã duyệt', 'approver' => 'ka_x']) === null
     && Contact::nudgeTarget('tasks', ['status' => 'Hoàn thành', 'assignee' => 'ka_x']) === null, 'nudge targets');
 $pdo->prepare("DELETE FROM ka_activity WHERE action = 'zalo' AND entity = 'customers' AND record_id = ?")->execute([$cid]);
+// Xin dời hạn việc: người làm xin, người giao đồng ý => hạn đổi + báo
+$as = static function (string $u): void { $_SESSION['user'] = ['username' => $u, 'name' => $u, 'role' => '', 'initials' => 'X']; (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null); };
+$dl = date('Y-m-d H:i:00', strtotime('-1 day'));
+$pdo->prepare("INSERT INTO ka_tasks (title, assignee, created_by, deadline, status, priority) VALUES ('EXT việc', 'ext_lam', 'ext_giao', ?, 'Đang làm', 'Trung bình')")->execute([$dl]);
+$tid = (int) $pdo->lastInsertId();
+$t = Records::find('tasks', $tid);
+$as('ext_giao');
+$ok(!Extend::canAsk($t) && Extend::ask($t, date('Y-m-d\TH:i', strtotime('+2 day')), 'x') !== null, 'only assignee can ask');
+$as('ext_lam');
+$ok(Extend::canAsk($t) && Extend::ask($t, date('Y-m-d\TH:i', strtotime('+2 day')), '') !== null && Extend::ask($t, date('Y-m-d\TH:i', strtotime('-2 day')), 'kẹt') !== null, 'reason + future date required');
+$new = date('Y-m-d H:i', strtotime('+2 day 10:00'));
+$ok(Extend::ask($t, str_replace(' ', 'T', $new), 'Chờ NCC giao mẫu') === null, 'assignee asks');
+$p = Extend::pending($tid);
+$ok($p && $p['to'] === $new . ':00' && $p['why'] === 'Chờ NCC giao mẫu', 'pending request: ' . json_encode($p, JSON_UNESCAPED_UNICODE));
+$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = 'ext_giao' AND body LIKE '%xin dời hạn%'") === 1, 'giver notified once');
+$ok(Extend::decide($t, true) !== null, 'assignee cannot approve own request');
+$as('ext_giao');
+$ok(Extend::decide($t, true, 'Ok') === null && substr((string) Records::find('tasks', $tid)['deadline'], 0, 16) === $new && Extend::pending($tid) === null, 'giver approves -> deadline moved');
+$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = 'ext_lam' AND body LIKE '%đồng ý dời hạn%'") === 1 && (int) Records::scalar("SELECT COUNT(*) FROM ka_comments WHERE entity = 'tasks' AND record_id = ?", [$tid]) === 2, 'assignee notified + comments logged');
+$pdo->prepare("DELETE FROM ka_comments WHERE entity = 'tasks' AND record_id = ?")->execute([$tid]);
+$pdo->prepare("DELETE FROM ka_activity WHERE entity = 'tasks' AND record_id = ?")->execute([$tid]);
+$pdo->prepare('DELETE FROM ka_tasks WHERE id = ?')->execute([$tid]);
+$pdo->exec("DELETE FROM ka_notifications WHERE username IN ('ext_lam', 'ext_giao')");
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
 exit($fails ? 1 : 0);
