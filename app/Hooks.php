@@ -80,6 +80,10 @@ final class Hooks
                 if (($warn = Credit::check($data, $old)) !== null) {
                     return $warn;
                 }
+                // Giao hàng mà kho xuất không đủ => nhắc trước, gợi ý kho khác (Lưu lần nữa để vẫn xuất)
+                if (($warn = WhCheck::check($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'promotions':
                 if (!empty($data['end_date']) && $data['end_date'] < ($data['start_date'] ?? '')) {
