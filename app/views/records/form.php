@@ -165,6 +165,12 @@ $products = null;
                         <?php if ($held && ($row['status'] ?? '') === 'Nghỉ việc'): ?><p class="c360-note"><?= cell_html('bad|Cần thu hồi') ?> Nhân sự đã nghỉ việc nhưng còn giữ <?= num(count($held)) ?> tài sản.</p><?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'employees' && $row['username'] && Handover::can() && ($hvCounts = Handover::counts((string) $row['username']))): $hvFrom = (string) $row['username']; $hvBack = $_SERVER['REQUEST_URI'] ?? ''; ?>
+                    <section class="panel" id="ban-giao">
+                        <?= ph('users', 'Bàn giao công việc', '', ($row['status'] ?? '') === 'Nghỉ việc' ? '(đã nghỉ việc, cần bàn giao)' : '(chuyển sang người khác)') ?>
+                        <?php require __DIR__ . '/_handover.php'; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'employees' && $row['username']): ?>
                     <section class="panel"><?= ph('user', 'Hồ sơ cá nhân') ?><a class="btn-gold" href="<?= e(url('ho-so', ['u' => $row['username']])) ?>"><?= icon('user', 'ico sm') ?> Xem hồ sơ, việc, KPI, lịch</a></section>
                 <?php endif; ?>

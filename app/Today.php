@@ -90,6 +90,15 @@ final class Today
             $r = StaffDates::contracts(14, $now);
             return $r ? ['icon' => 'file', 'tone' => min(array_column($r, 'in')) <= 7 ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' hợp đồng lao động sắp / đã hết hạn', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · gia hạn hoặc ký mới', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
+        $add('ban-giao', static function (): ?array {
+            $p = Handover::pending();
+            if (!$p) {
+                return null;
+            }
+            $n = array_sum(array_map(static fn ($x) => array_sum($x['counts']), $p));
+            return ['icon' => 'users', 'tone' => 'red', 'n' => count($p), 'label' => num(count($p)) . ' người đã nghỉ còn giữ ' . num($n) . ' việc / khách / đơn',
+                'detail' => implode(', ', array_slice(array_column($p, 'name'), 0, 3)) . ' · cần bàn giao cho người khác', 'link' => url('nhan-su') . '#ban-giao'];
+        });
         $add('cham-cong', static function () use ($now): ?array {
             if (!Attendance::workday(date('Y-m-d', $now)) || !(int) Records::scalar('SELECT COUNT(*) FROM ka_attendance WHERE att_date >= ?', [date('Y-m-d', $now - 7 * 86400)])) {
                 return null; // công ty chưa dùng chấm công thì không báo

@@ -1583,3 +1583,13 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .hbars .kpi-pace.bad { color: #f08080; }
 @media (max-width: 700px) { .panel-head:has(> :nth-child(3)) { flex-wrap: wrap; } .panel-head:has(> :nth-child(3)) h2 { flex: 1 1 100%; } }
 @media (max-width: 700px) { .brand-row { grid-template-columns: 48px minmax(0, 1fr) auto; } .brand-row > .pill { white-space: normal; max-width: 140px; text-align: center; } }
+
+/* Bàn giao */
+.hv-form { display: flex; flex-direction: column; gap: 10px; }
+.hv-kinds { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.hv-kinds label { display: inline-flex; align-items: center; gap: 6px; }
+.hv-kinds b { color: #f2c351; }
+.hv-to { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hv-to select { min-width: 0; flex: 1 1 180px; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .14); background: #141b2b; color: inherit; font: inherit; font-size: 13px; }
+.hv-row { padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .06); display: flex; flex-direction: column; gap: 8px; }
+.hv-row:first-of-type { border-top: 0; }

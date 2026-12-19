@@ -100,6 +100,14 @@
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+            <?php if (Handover::can() && ($hvList = Handover::pending())): ?>
+                <section class="panel" id="ban-giao">
+                    <?= ph('users', 'Cần bàn giao', '<span class="pill red">' . num(count($hvList)) . ' người</span>', 'nhân sự đã nghỉ / khoá tài khoản vẫn còn giữ việc, khách, đơn') ?>
+                    <?php foreach ($hvList as $hv): $hvFrom = $hv['user']; $hvCounts = $hv['counts']; $hvBack = url('nhan-su') . '#ban-giao'; ?>
+                        <div class="hv-row"><a href="<?= e(url('ql', ['e' => 'employees', 'id' => $hv['emp_id']])) ?>"><b><?= e($hv['name']) ?></b></a><?php require APP_PATH . '/views/records/_handover.php'; ?></div>
+                    <?php endforeach; ?>
+                </section>
+            <?php endif; ?>
             <?php $asSt = Records::query("SELECT status, COUNT(*) n, COALESCE(SUM(value),0) v FROM ka_assets WHERE status <> 'Thanh lý' GROUP BY status"); if ($asSt): $asBy = array_column($asSt, null, 'status');
                 $asWar = Records::query("SELECT id, name, code, warranty_until FROM ka_assets WHERE status <> 'Thanh lý' AND warranty_until BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY ORDER BY warranty_until LIMIT 8");
                 $asFix = Records::query("SELECT a.id, a.name, a.code, a.status, e.name holder FROM ka_assets a LEFT JOIN ka_employees e ON e.id = a.employee_id WHERE a.status IN ('Đang sửa', 'Hỏng') ORDER BY a.status, a.name LIMIT 8");
