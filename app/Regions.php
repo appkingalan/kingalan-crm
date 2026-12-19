@@ -59,6 +59,35 @@ final class Regions
         return self::MERGED[$n] ?? $n;
     }
 
+    /** Tỉnh (theo 34 tỉnh mới) đang có khách => [tên mới => [cách ghi trên hồ sơ...]]. @return array<string,list<string>> */
+    public static function inUse(): array
+    {
+        $out = [];
+        foreach (Records::query("SELECT DISTINCT province FROM ka_customers WHERE province IS NOT NULL AND province <> ''") as $r) {
+            $raw = (string) $r['province'];
+            $n = self::current($raw);
+            if ($n !== '') {
+                $out[$n][] = $raw;
+            }
+        }
+        ksort($out);
+        return $out;
+    }
+
+    /** Lọc khách theo tỉnh mới (?tinh=), gồm cả tỉnh cũ đã gộp và cách viết khác. */
+    public static function where(array $d, array $get): array
+    {
+        $t = trim((string) ($get['tinh'] ?? ''));
+        if (($d['key'] ?? '') !== 'customers' || $t === '') {
+            return [];
+        }
+        $raws = self::inUse()[self::current($t)] ?? [];
+        if (!$raws) {
+            return ['where' => '1 = 0'];
+        }
+        return ['where' => 't.province IN (' . implode(', ', array_map(static fn ($v) => Records::pdo()->quote($v), $raws)) . ')'];
+    }
+
     /** Gộp cách viết khác nhau: "tp hcm", "TP.HCM", "Sài Gòn" => "TP. Hồ Chí Minh"; "tỉnh Bình Dương" => "Bình Dương". */
     public static function norm(string $p): string
     {
