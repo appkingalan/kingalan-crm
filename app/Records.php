@@ -415,6 +415,13 @@ final class Records
         return ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL $n DAY)) AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))"];
     }
 
+    /** Việc quá hạn chưa xong (?qua_han=1 trên danh sách công việc). */
+    public static function overdueWhere(array $d, array $get): array
+    {
+        return ($d['key'] ?? '') === 'tasks' && ($get['qua_han'] ?? '') === '1'
+            ? ['where' => "t.deadline IS NOT NULL AND t.deadline < NOW() AND t.status NOT IN ('Hoàn thành', 'Tạm dừng')"] : [];
+    }
+
     public static function andWhere(array $a, array $b): array
     {
         $w = array_values(array_filter([$a['where'] ?? '', $b['where'] ?? '']));

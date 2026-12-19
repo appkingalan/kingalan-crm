@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -205,6 +205,26 @@ switch ($page) {
             flash('rec', 'ok|Đã khai số dư đầu ' . $qAcc . ': ' . vnd($qAmt) . ' ngày ' . date('d/m/Y', strtotime($qDate)) . '.');
         }
         redirect(url('tai-chinh') . '#so-du-quy');
+
+    case 'viec-nhac-het': // quản lý nhắc 1 lần mọi người đang có việc quá hạn (gộp 1 thông báo / người, bỏ việc vừa nhắc < 2 giờ)
+        if ($method !== 'POST' || !Perm::isManager()) {
+            deny($shared);
+        }
+        $rows = Records::query("SELECT id, title, assignee FROM ka_tasks WHERE assignee IS NOT NULL AND assignee <> '' AND assignee <> ? AND deadline < NOW() AND status NOT IN ('Hoàn thành', 'Tạm dừng')
+            AND id NOT IN (SELECT record_id FROM ka_activity WHERE entity = 'tasks' AND action = 'nhac' AND created_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)) ORDER BY deadline", [$user['username']]);
+        $by = [];
+        foreach ($rows as $r) {
+            $by[$r['assignee']][] = $r;
+        }
+        foreach ($by as $u => $list) {
+            Notify::send((string) $u, 'bell', $user['name'] . ' nhắc: bạn có ' . count($list) . ' việc quá hạn: ' . implode('; ', array_map(static fn ($r) => mb_strimwidth((string) $r['title'], 0, 50, '…'), array_slice($list, 0, 3))) . (count($list) > 3 ? '…' : ''),
+                url('ql', ['e' => 'tasks', 'mine' => 1, 'qua_han' => 1]));
+            foreach ($list as $r) {
+                Contact::log('tasks', (int) $r['id'], 'nhac-viec');
+            }
+        }
+        flash('rec', $by ? 'ok|Đã nhắc ' . count($by) . ' người, ' . count($rows) . ' việc quá hạn.' : 'info|Không có việc quá hạn nào cần nhắc (việc vừa nhắc trong 2 giờ được bỏ qua).');
+        redirect(url('ql', ['e' => 'tasks', 'qua_han' => 1]));
 
     case 'viec-nhac': // nhắc người làm việc / người duyệt đề xuất (thông báo, tối đa 1 lần / 2 giờ)
         $ne = in_array($e, ['tasks', 'approvals'], true) ? $e : 'tasks';
@@ -462,7 +482,7 @@ switch ($page) {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
-        $extra = Records::andWhere($extra, Records::staleWhere($def, $_GET)); // khách lâu chưa liên hệ
+        $extra = Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)); // khách lâu chưa liên hệ / việc quá hạn
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
         $sort = $board ? [] : Records::sortBy($def, $_GET);
@@ -936,7 +956,7 @@ switch ($page) {
         if (($_GET['mine'] ?? '') === '1') {
             $filters[$def['own'][0] ?? 'created_by'] = $user['username'];
         }
-        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)));
+        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)));
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
         $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
         header('Content-Type: text/csv; charset=utf-8');
