@@ -65,6 +65,7 @@ return [
     ],
     'tasks' => [
         'title' => 'Công việc', 'one' => 'công việc', 'icon' => 'tasks', 'module' => 'cong-viec', 'page' => 'cong-viec', 'label' => 'title',
+        'overdue' => ['col' => 'deadline', 'done' => ['Hoàn thành', 'Tạm dừng'], 'who' => 'assignee', 'what' => 'việc'],
         'fields' => [
             'title' => $f('Tên công việc', 'text', ['required' => true]),
             'assignee' => $f('Giao cho', 'user', ['default' => '@me']),
@@ -161,6 +162,7 @@ return [
     ],
     'deals' => [
         'title' => 'Cơ hội bán hàng', 'one' => 'cơ hội', 'icon' => 'target', 'module' => 'kinh-doanh', 'page' => 'kinh-doanh', 'label' => 'name',
+        'overdue' => ['col' => 'expected_date', 'done' => ['Chốt hợp đồng', 'Thất bại'], 'who' => 'owner', 'what' => 'cơ hội', 'status' => 'stage'],
         'fields' => [
             'name' => $f('Tên cơ hội', 'text', ['required' => true]),
             'customer_id' => $f('Khách hàng', 'ref', ['ref' => 'customers']),
@@ -298,6 +300,7 @@ return [
 
     'purchase_orders' => [
         'title' => 'Đơn mua hàng (nhập từ NCC)', 'one' => 'đơn mua hàng', 'icon' => 'download', 'module' => 'kho', 'page' => 'kho', 'label' => 'code',
+        'overdue' => ['col' => 'expected_date', 'done' => ['Đã nhận', 'Đã huỷ'], 'who' => 'owner', 'what' => 'đơn mua'],
         'fields' => [
             'code' => $f('Mã đơn mua', 'text', ['auto' => 'MH', 'readonly' => true]),
             'supplier_id' => $f('Nhà cung cấp', 'ref', ['ref' => 'suppliers', 'required' => true]),
@@ -692,6 +695,7 @@ return [
     // ---------------- Chăm sóc khách hàng ----------------
     'cskh_cases' => [
         'title' => 'Phiếu chăm sóc khách hàng', 'one' => 'phiếu CSKH', 'icon' => 'headset', 'module' => 'kinh-doanh', 'page' => 'cskh', 'label' => 'code',
+        'overdue' => ['col' => 'due_date', 'done' => ['Đã giải quyết', 'Đóng'], 'who' => 'assignee', 'what' => 'phiếu CSKH'],
         'fields' => [
             'code' => $f('Mã phiếu', 'text', ['auto' => 'CS', 'readonly' => true]),
             'title' => $f('Nội dung khách phản ánh / hỏi', 'text', ['required' => true]),

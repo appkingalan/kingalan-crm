@@ -5,7 +5,7 @@ $range ??= [];
 $sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'qua_han' => $def['key'] === 'tasks' && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -24,9 +24,9 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         . (Perm::isManager() ? '<a class="btn-ghost" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">' . icon('activity', 'ico sm') . 'Nhật ký thao tác</a>' : '')
         . '<a class="btn-ghost" href="' . e(url('huong-dan', ['m' => $def['page'] ?? $def['module']])) . '">' . icon('help', 'ico sm') . 'Hướng dẫn</a>' . data_tag(true) . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
-    <?php if ($def['key'] === 'tasks' && ($_GET['qua_han'] ?? '') === '1' && Perm::isManager() && $res['total'] > 0): ?>
-        <form class="nudge-all" method="post" action="<?= e(url('viec-nhac-het')) ?>" data-confirm="Gửi 1 thông báo cho mỗi người đang có việc quá hạn?"><?= csrf_field() ?>
-            <span><?= icon('bell', 'ico sm') ?> <?= num($res['total']) ?> việc quá hạn. Gửi mỗi người 1 thông báo tóm tắt việc trễ của họ (bỏ qua việc vừa nhắc trong 2 giờ).</span>
+    <?php if (!empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' && Perm::isManager() && $res['total'] > 0): ?>
+        <form class="nudge-all" method="post" action="<?= e(url('viec-nhac-het', ['e' => $def['key']])) ?>" data-confirm="Gửi 1 thông báo cho mỗi người đang có mục quá hạn?"><?= csrf_field() ?>
+            <span><?= icon('bell', 'ico sm') ?> <?= num($res['total']) ?> <?= e($def['overdue']['what']) ?> quá hạn. Gửi mỗi người phụ trách 1 thông báo tóm tắt mục trễ của họ (bỏ qua việc vừa nhắc trong 2 giờ).</span>
             <button class="btn-gold sm" type="submit">Nhắc tất cả</button>
         </form>
     <?php endif; ?>
@@ -86,7 +86,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             </select>
         <?php endforeach; ?>
         <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
-        <?php if ($def['key'] === 'tasks'): ?><label class="rec-check" title="Đã qua hạn mà chưa Hoàn thành / Tạm dừng"><input type="checkbox" name="qua_han" value="1" <?= ($_GET['qua_han'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Quá hạn</label><?php endif; ?>
+        <?php if (!empty($def['overdue'])): ?><label class="rec-check" title="<?= e('Đã qua ' . mb_strtolower(Records::colLabel($def, $def['overdue']['col'])) . ' mà chưa ' . implode(' / ', $def['overdue']['done'])) ?>"><input type="checkbox" name="qua_han" value="1" <?= ($_GET['qua_han'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Quá hạn</label><?php endif; ?>
         <?php if ($def['key'] === 'customers'): $lau = (int) ($_GET['lau'] ?? 0); ?>
             <select name="lau" onchange="this.form.submit()" title="Khách chưa có đơn, phiếu CSKH, bình luận hay tin Zalo trong khoảng này">
                 <option value="">Liên hệ: tất cả</option>
