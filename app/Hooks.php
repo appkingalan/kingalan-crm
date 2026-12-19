@@ -19,6 +19,10 @@ final class Hooks
                 }
             }
         }
+        // Số điện thoại nhập ở biểu mẫu thiếu / thừa số => nhắc 1 lần (Lưu thêm lần nữa để vẫn lưu)
+        if (($_POST['e'] ?? '') === $key && ($warn = self::phoneCheck($d, $data, $old)) !== null) {
+            return $warn;
+        }
         switch ($key) {
             case 'customers':
                 if (array_key_exists('province', $data) && $data['province'] !== null) {
@@ -172,6 +176,35 @@ final class Hooks
                 break;
         }
         return $data;
+    }
+
+    /** Số điện thoại (ô kiểu phone) mới nhập phải có 9–11 chữ số sau khi bỏ +84 / dấu cách, như nút Gọi / Zalo yêu cầu. */
+    public static function phoneCheck(array $d, array $data, ?array $old): ?string
+    {
+        foreach ($d['fields'] as $name => $f) {
+            if (($f['type'] ?? '') !== 'phone' || !array_key_exists($name, $data)) {
+                continue;
+            }
+            $raw = trim((string) $data[$name]);
+            if ($raw === '' || $raw === trim((string) ($old[$name] ?? ''))) {
+                continue;
+            }
+            $dg = (string) preg_replace('/\D/', '', $raw);
+            if (str_starts_with($dg, '84') && strlen($dg) >= 11) {
+                $dg = '0' . substr($dg, 2);
+            }
+            if (strlen($dg) >= 9 && strlen($dg) <= 11) {
+                continue;
+            }
+            $key = $d['key'] . '|' . $name . '|' . $raw;
+            if (($_SESSION['ka_phone_ok'] ?? '') === $key) {
+                unset($_SESSION['ka_phone_ok']);
+                continue;
+            }
+            $_SESSION['ka_phone_ok'] = $key;
+            return $f['label'] . ' "' . $raw . '" có ' . strlen($dg) . ' chữ số, có vẻ chưa đúng (số di động Việt Nam có 10 số, VD 0901 234 567; mỗi ô chỉ ghi 1 số). Nút Gọi / Zalo sẽ không chạy với số này. Nếu đúng, bấm Lưu thêm lần nữa.';
+        }
+        return null;
     }
 
     /** Hạn kỳ sau của việc lặp lại (luôn sau thời điểm $now). */
