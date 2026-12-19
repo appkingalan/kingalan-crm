@@ -62,6 +62,49 @@ final class Hooks
                     }
                     unset($_SESSION['ka_dup_ok']);
                 }
+                // Trùng mã số thuế => thường là cùng một công ty tạo 2 hồ sơ
+                $mst = preg_replace('/[^0-9A-Za-z-]/', '', (string) ($data['tax_code'] ?? ''));
+                if (($_POST['e'] ?? '') === $key && $mst !== '' && $mst !== preg_replace('/[^0-9A-Za-z-]/', '', (string) ($old['tax_code'] ?? ''))) {
+                    $dup = Records::query("SELECT name FROM ka_customers WHERE id <> ? AND REPLACE(REPLACE(tax_code, ' ', ''), '.', '') = ? LIMIT 1", [(int) ($old['id'] ?? 0), $mst])[0] ?? null;
+                    if ($dup && ($_SESSION['ka_dup_ok'] ?? '') !== 'mst' . $mst) {
+                        $_SESSION['ka_dup_ok'] = 'mst' . $mst;
+                        return 'Mã số thuế ' . $mst . ' đã có ở khách "' . $dup['name'] . '". Nếu đúng là hồ sơ khác (vd. chi nhánh), bấm Lưu thêm lần nữa.';
+                    }
+                    if ($dup) {
+                        self::skip('trùng mã số thuế với khách khác');
+                    }
+                }
+                break;
+            case 'suppliers': // trùng số điện thoại / trùng tên với nhà cung cấp đã có => nhắc 1 lần, tránh công nợ NCC bị chia 2 hồ sơ
+                if (($_POST['e'] ?? '') !== $key) {
+                    break;
+                }
+                $ph = CustomerView::phone($data['phone'] ?? '');
+                $nm = preg_replace('/\s+/', ' ', trim(Search::fold((string) ($data['name'] ?? ''))));
+                $dup = null;
+                if ($ph !== '' && $ph !== CustomerView::phone($old['phone'] ?? '')) {
+                    $dup = Records::query("SELECT name FROM ka_suppliers WHERE id <> ? AND REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', ''), '+84', '0') IN (?, ?) LIMIT 1",
+                        [(int) ($old['id'] ?? 0), $ph, '84' . substr($ph, 1)])[0] ?? null;
+                    $why = $dup ? 'Số ' . $ph : null;
+                }
+                if (!$dup && $nm !== '' && $nm !== preg_replace('/\s+/', ' ', trim(Search::fold((string) ($old['name'] ?? ''))))) {
+                    foreach (Records::query('SELECT id, name FROM ka_suppliers WHERE id <> ?', [(int) ($old['id'] ?? 0)]) as $x) {
+                        if (preg_replace('/\s+/', ' ', trim(Search::fold((string) $x['name']))) === $nm) {
+                            $dup = $x;
+                            $why = 'Tên này';
+                            break;
+                        }
+                    }
+                }
+                $sig = 'ncc' . $ph . '|' . $nm;
+                if ($dup && ($_SESSION['ka_dup_ok'] ?? '') !== $sig) {
+                    $_SESSION['ka_dup_ok'] = $sig;
+                    return $why . ' đã có ở nhà cung cấp "' . $dup['name'] . '" (công nợ, đơn mua sẽ bị chia 2 hồ sơ). Nếu đúng là NCC khác, bấm Lưu thêm lần nữa.';
+                }
+                if ($dup) {
+                    self::skip('trùng nhà cung cấp đã có');
+                }
+                unset($_SESSION['ka_dup_ok']);
                 break;
             case 'game_redemptions':
                 if (!$old) {
