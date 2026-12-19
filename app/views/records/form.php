@@ -410,6 +410,9 @@ $products = null;
                                 <button class="btn-gold sm" type="button" data-toggle-recv><?= icon('check', 'ico xs') ?> Đã nhận hàng</button>
                             <?php endif; ?>
                             <a class="btn-ghost sm" href="<?= e(url('in-don-mua', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In đơn đặt hàng</a>
+                            <?php if ($row['status'] !== 'Đã huỷ'): $sp = Records::query('SELECT name, contact, phone FROM ka_suppliers WHERE id = ?', [(int) $row['supplier_id']])[0] ?? []; $wh = $row['warehouse_id'] ? (Records::options('warehouses')[(int) $row['warehouse_id']] ?? '') : ''; ?>
+                                <?= zalo_msg_btn(OrderPrint::poText($row, (string) ($sp['name'] ?? ''), (string) ($sp['contact'] ?? ''), (string) $wh), (string) ($sp['phone'] ?? ''), 'Gửi NCC qua Zalo') ?>
+                            <?php endif; ?>
                             <?php $re = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (float) ($i['qty'] ?? 0) > 0)); if ($re && Perm::can($def['module'])): ?>
                                 <a class="btn-ghost sm" title="Cùng NCC, sản phẩm, số lượng và giá mua lần này" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['supplier_id'], 'warehouse_id' => $row['warehouse_id'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'note' => 'Đặt lại theo đơn ' . $row['code']])) ?>"><?= icon('refresh', 'ico xs') ?> Đặt lại đơn này</a>
                             <?php endif; ?>

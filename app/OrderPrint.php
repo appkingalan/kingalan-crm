@@ -165,4 +165,30 @@ final class OrderPrint
         $L[] = 'Trạng thái: ' . $o['status'] . '. Cảm ơn anh/chị đã tin dùng sản phẩm!';
         return implode("\n", $L);
     }
+
+    /** Tin gửi NCC: đặt hàng (sản phẩm, số lượng, giá, ngày hẹn giao, kho nhận). */
+    public static function poText(array $o, string $supplier = '', string $contact = '', string $warehouse = ''): string
+    {
+        $co = self::company();
+        $L = ['Chào ' . ($contact !== '' ? 'anh/chị ' . $contact : ($supplier !== '' ? $supplier : 'anh/chị')) . ',',
+            $co['name'] . ' gửi đơn đặt hàng ' . $o['code'] . ' ngày ' . date('d/m/Y', strtotime((string) $o['order_date'])) . ':'];
+        foreach (json_decode((string) ($o['items'] ?? ''), true) ?: [] as $i) {
+            $q = (float) ($i['qty'] ?? 0);
+            if ($q <= 0) {
+                continue;
+            }
+            $p = (float) ($i['price'] ?? 0);
+            $L[] = '- ' . trim((string) ($i['name'] ?? '')) . ': ' . num($q, fmod($q, 1) ? 2 : 0) . ($p > 0 ? ' × ' . vnd($p) . ' = ' . vnd($q * $p) : '');
+        }
+        if ((float) ($o['total'] ?? 0) > 0) {
+            $L[] = 'Tổng: ' . vnd((float) $o['total']);
+        }
+        if (!empty($o['expected_date'])) {
+            $L[] = 'Mong giao trước ngày ' . date('d/m/Y', strtotime((string) $o['expected_date'])) . ($warehouse !== '' ? ' về ' . $warehouse : '') . '.';
+        } elseif ($warehouse !== '') {
+            $L[] = 'Giao về ' . $warehouse . '.';
+        }
+        $L[] = 'Anh/chị xác nhận giúp đơn và ngày giao. Cảm ơn anh/chị!';
+        return implode("\n", $L);
+    }
 }
