@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['ops', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -168,6 +168,26 @@ final class AiOffline
     }
 
     // ------------------------------------------------------------------ Từng loại câu hỏi
+
+    private static function ops(string $n): ?string
+    {
+        if (!preg_match('/can xu ly|tinh hinh van hanh|van hanh hom nay|co gi gap|viec gi gap|diem nghen|co van de gi|co gi can lam|can lam gi hom nay|hom nay co gi (can|gap|moi)|hom nay co gi$/', $n) || !Perm::isManager()) {
+            return null;
+        }
+        $r = AiTools::ops();
+        self::$used[] = 'ops';
+        $out = $r['viec_can_xu_ly'] ? 'Hôm nay cần xử lý (' . $r['so_viec'] . "):\n" . implode("\n", array_map(static fn ($t) => '• ' . ($t['muc_do'] === 'gấp' ? '[Gấp] ' : '') . $t['viec'] . ($t['chi_tiet'] !== '' ? ' · ' . $t['chi_tiet'] : ''), $r['viec_can_xu_ly']))
+            : 'Hôm nay CRM không thấy việc nào tồn đọng.';
+        if ($d = $r['dong_tien_14_ngay'] ?? null) {
+            if ($d['ton_quy'] != 0 || $d['khach_den_han_tra'] > 0 || $d['phai_tra_ncc'] > 0) {
+                $out .= "\nDòng tiền 14 ngày: quỹ " . money_short($d['ton_quy']) . ' + khách trả ' . money_short($d['khach_den_han_tra']) . ' - trả NCC ' . money_short($d['phai_tra_ncc']) . ' = ' . money_short($d['du_kien_cuoi_ky']) . ($d['thieu_tien'] ? ' (THIẾU TIỀN)' : '');
+            }
+        }
+        foreach ($r['ngan_sach_chi'] ?? [] as $b) {
+            $out .= "\nNgân sách " . $b['danh_muc'] . ': ' . $b['trang_thai'] . ' (' . $b['phan_tram'] . '%)';
+        }
+        return $out;
+    }
 
     private static function approvals(string $n): ?string
     {
