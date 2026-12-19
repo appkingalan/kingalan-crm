@@ -17,5 +17,14 @@ $ok(Profit::checkProduct($old + ['name' => 'x'], $old) === null, 'unchanged pric
 $ok(is_string(Profit::checkProduct(['price' => 19000] + $old, $old)), 'edit lowering price warns');
 $_SESSION['ka_price_low_ok'] = true;
 $ok(Profit::checkProduct(['price' => 18000] + $old, $old) === null, 'bypass flag');
+// Việc mới hạn đã qua => nhắc 1 lần
+$_POST['e'] = 'tasks';
+$t = ['title' => 'PLT việc', 'deadline' => date('Y-m-d 17:00:00', time() - 3 * 86400), 'status' => 'Cần làm'];
+$w = Hooks::before('tasks', $t, null);
+$ok(is_string($w) && str_contains($w, 'đã qua'), 'past deadline warns: ' . (is_string($w) ? $w : 'none'));
+$ok(is_array(Hooks::before('tasks', $t, null)), 'second save passes');
+$ok(is_array(Hooks::before('tasks', ['deadline' => date('Y-m-d 17:00:00', time() + 86400)] + $t, null)), 'future deadline OK');
+$ok(is_array(Hooks::before('tasks', ['deadline' => date('Y-m-d 08:00:00')] + $t, null)), 'today earlier hour OK');
+$ok(is_array(Hooks::before('tasks', $t, ['id' => 1] + $t)), 'edit not checked');
 echo $fails ? "PRICE LOW FAIL\n" : "PRICE LOW OK\n";
 exit($fails ? 1 : 0);

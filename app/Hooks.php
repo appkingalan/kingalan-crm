@@ -173,6 +173,16 @@ final class Hooks
                 if (($data['status'] ?? '') === 'Hoàn thành') {
                     $data['progress'] = 100;
                 }
+                // Giao việc mới ở biểu mẫu mà hạn đã qua (thường gõ nhầm ngày / năm) => nhắc 1 lần
+                $dl = (string) ($data['deadline'] ?? '');
+                if (!$old && ($_POST['e'] ?? '') === 'tasks' && $dl !== '' && ($data['status'] ?? '') !== 'Hoàn thành' && strtotime($dl) < strtotime(date('Y-m-d 00:00:00'))) {
+                    $k = 'tasks|' . $dl . '|' . ($data['title'] ?? '');
+                    if (($_SESSION['ka_past_dl_ok'] ?? '') !== $k) {
+                        $_SESSION['ka_past_dl_ok'] = $k;
+                        return 'Hạn hoàn thành ' . date('H:i d/m/Y', strtotime($dl)) . ' đã qua, việc sẽ bị tính trễ hạn ngay khi tạo. Kiểm tra lại ngày / năm; nếu đúng (ghi lại việc cũ), bấm Lưu thêm lần nữa.';
+                    }
+                    unset($_SESSION['ka_past_dl_ok']);
+                }
                 break;
         }
         return $data;
