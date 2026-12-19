@@ -73,6 +73,42 @@ final class Reminders
         return $out;
     }
 
+    /**
+     * Việc của riêng 1 người hôm nay (khung "Việc của tôi hôm nay" trên Tổng quan), cùng nguồn với tin nhắc buổi sáng.
+     * @return list<array{icon:string,tone:string,label:string,detail:string,link:string}>
+     */
+    public static function mine(string $u, ?int $now = null): array
+    {
+        $now ??= time();
+        $x = self::digest($now)[$u] ?? null;
+        $kd = url('kinh-doanh');
+        $out = [];
+        try {
+            $day = date('Y-m-d', $now);
+            if (Attendance::since() !== null && Attendance::workday($day) && !Attendance::row($u, $day) && (int) date('G', $now) >= 7) {
+                $out[] = ['icon' => 'clock', 'tone' => 'gold', 'label' => 'Chưa vào ca hôm nay', 'detail' => 'Bấm "Vào ca" trên thanh trên cùng để chấm công', 'link' => url('cham-cong')];
+            }
+        } catch (Throwable) {
+        }
+        if (!$x) {
+            return $out;
+        }
+        $add = static function (int $n, string $icon, string $tone, string $label, string $detail, string $link) use (&$out): void {
+            if ($n > 0) {
+                $out[] = ['icon' => $icon, 'tone' => $tone, 'label' => num($n) . ' ' . $label, 'detail' => $detail, 'link' => $link];
+            }
+        };
+        $add($x['late'], 'tasks', 'red', 'việc quá hạn', $x['first'] ? 'VD: ' . mb_substr($x['first'], 0, 60) : 'Làm xong hoặc báo người giao dời hạn', url('ql', ['e' => 'tasks', 'mine' => 1]));
+        $add($x['today'], 'tasks', 'gold', 'việc đến hạn hôm nay', 'Trong danh sách việc của bạn', url('ql', ['e' => 'tasks', 'mine' => 1]));
+        $add($x['appr'], 'shield', 'red', 'đề xuất chờ bạn duyệt quá 1 ngày', 'Người đề xuất đang chờ', url('phe-duyet'));
+        $add($x['cs'], 'headset', 'red', 'phiếu CSKH quá hạn', 'Khách đang chờ phản hồi', url('ql', ['e' => 'cskh_cases', 'mine' => 1]));
+        $add($x['treo'], 'cart', 'gold', 'đơn hàng bị treo', 'Chuyển bước hoặc huỷ để khách không chờ', $kd . '#don-treo');
+        $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
+        $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
+        $add($x['bday'], 'gift', 'gold', 'khách sắp sinh nhật (3 ngày tới)', 'Chúc mừng / tặng ưu đãi', $kd . '#sinh-nhat-khach');
+        return $out;
+    }
+
     /** @return list<string> */
     public static function cron(?int $now = null): array
     {

@@ -71,6 +71,17 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
     </section>
     <?php endif; endif; ?>
 
+    <?php try { $mine = Reminders::mine((string) $user['username']); } catch (Throwable) { $mine = []; } if ($mine): ?>
+    <section class="panel today-list" id="viec-cua-toi">
+        <?= ph('user', 'Việc của tôi hôm nay', '<span class="pill gold">' . num(count($mine)) . ' mục</span>', '(của riêng bạn, mục nào xong tự ẩn)') ?>
+        <ul class="su-items">
+            <?php foreach ($mine as $i): ?>
+                <li><span class="su-ic td-<?= e($i['tone']) ?>"><?= icon($i['icon']) ?></span><div><b><?= e($i['label']) ?></b><small><?= e($i['detail']) ?></small></div><a class="btn-ghost sm" href="<?= e($i['link']) ?>">Mở <?= icon('chevron-right', 'ico sm') ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+    <?php endif; ?>
+
     <?php if (Perm::isManager()): $today = Today::items(); if ($today): ?>
     <section class="panel today-list" id="viec-hom-nay">
         <?= ph('flag', 'Việc cần xử lý hôm nay', '<span class="pill red">' . num(count($today)) . ' điểm nghẽn</span>', '(cả công ty, tự cập nhật, mục nào xong tự ẩn)') ?>
