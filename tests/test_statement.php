@@ -28,6 +28,10 @@ $html = view('records/statement', ['c' => $c, 'co' => OrderPrint::company(), 'fr
 $ok(str_contains($html, 'BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ') && str_contains($html, 'STT1') && !str_contains($html, 'STT2') && str_contains($html, '6.000.000'), 'statement renders period and closing debt');
 $ok(str_contains($html, 'Sáu triệu đồng'), 'amount in words');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/routes.php'), "case 'cong-no-kh'"), 'route present');
+$ok(str_contains($html, 'Đại diện khách hàng'), 'customer wording');
+$nh = view('records/statement', ['c' => ['id' => 1, 'name' => 'NCC STT'], 'co' => OrderPrint::company(), 'from' => '2026-11-01', 'to' => '2026-11-30', 'open' => 0.0, 'orders' => [], 'receipts' => [], 'close' => 0.0, 'ncc' => true]);
+$ok(str_contains($nh, 'Nhà cung cấp:') && str_contains($nh, 'Đơn mua hàng trong kỳ') && str_contains($nh, 'cong-no-ncc') && !str_contains($nh, 'Đại diện khách hàng'), 'supplier statement wording');
+$ok(str_contains((string) file_get_contents(__DIR__ . '/../app/routes.php'), "case 'cong-no-ncc'"), 'supplier route present');
 $clean();
 echo $fails ? "STATEMENT FAIL\n" : "STATEMENT OK\n";
 exit($fails ? 1 : 0);

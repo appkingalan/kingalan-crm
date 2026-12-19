@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -231,6 +231,24 @@ switch ($page) {
         $sClose = $sOpen + array_sum(array_map(static fn ($o) => (float) $o['total'] - (float) $o['paid'], $sOrders));
         Records::log('xem', 'customers', $id, 'Xem / in đối chiếu công nợ ' . date('d/m/Y', strtotime($sFrom)) . ' – ' . date('d/m/Y', strtotime($sTo)));
         echo view('records/statement', ['c' => $sc, 'co' => OrderPrint::company(), 'from' => $sFrom, 'to' => $sTo, 'open' => $sOpen, 'orders' => $sOrders, 'receipts' => $sRec, 'close' => $sClose]);
+        exit;
+
+    case 'cong-no-ncc': // biên bản đối chiếu công nợ với 1 nhà cung cấp (in / PDF)
+        $sc = $id ? Records::find('suppliers', $id) : null;
+        if (!$sc || !(Perm::can('kho') || Perm::can('tai-chinh')) || !(Perm::isManager() || Perm::can('tai-chinh'))) {
+            deny($shared, 'Bạn không xem được công nợ nhà cung cấp.');
+        }
+        $sTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
+        $sFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['tu'] ?? '')) ? (string) $_GET['tu'] : date('Y-m-01', strtotime($sTo));
+        if ($sFrom > $sTo) {
+            [$sFrom, $sTo] = [$sTo, $sFrom];
+        }
+        $sOrders = Records::query("SELECT code, order_date, total, COALESCE(paid, 0) paid FROM ka_purchase_orders WHERE supplier_id = ? AND status IN ('Đã đặt', 'Đã nhận') AND order_date BETWEEN ? AND ? ORDER BY order_date, id", [$id, $sFrom, $sTo]);
+        $sOpen = (float) (Records::query("SELECT COALESCE(SUM(total - COALESCE(paid, 0)), 0) v FROM ka_purchase_orders WHERE supplier_id = ? AND status IN ('Đã đặt', 'Đã nhận') AND order_date < ?", [$id, $sFrom])[0]['v'] ?? 0);
+        $sRec = Records::query("SELECT code, tx_date, amount, note FROM ka_transactions WHERE partner = ? AND kind = 'Chi' AND category = 'Nhập hàng / nguyên liệu' AND status <> 'Đã huỷ' AND tx_date BETWEEN ? AND ? ORDER BY tx_date, id", [(string) $sc['name'], $sFrom, $sTo]);
+        $sClose = $sOpen + array_sum(array_map(static fn ($o) => (float) $o['total'] - (float) $o['paid'], $sOrders));
+        Records::log('xem', 'suppliers', $id, 'Xem / in đối chiếu công nợ NCC ' . date('d/m/Y', strtotime($sFrom)) . ' – ' . date('d/m/Y', strtotime($sTo)));
+        echo view('records/statement', ['c' => $sc, 'co' => OrderPrint::company(), 'from' => $sFrom, 'to' => $sTo, 'open' => $sOpen, 'orders' => $sOrders, 'receipts' => $sRec, 'close' => $sClose, 'ncc' => true]);
         exit;
 
     case 'bang-gia': // bảng giá in / PDF gửi đại lý (không có giá vốn)
