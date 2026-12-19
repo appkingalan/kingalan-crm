@@ -46,6 +46,23 @@ final class Checklist
         return $me !== '' && (($t['assignee'] ?? '') === $me || ($t['created_by'] ?? '') === $me || Perm::isManager());
     }
 
+    /** Nhân bản việc (cùng người, dự án, mô tả, mức ưu tiên, các bước bỏ tick; hạn để trống). Trả [id mới, lỗi]. */
+    public static function duplicate(array $t): array
+    {
+        $in = [];
+        foreach (['title', 'assignee', 'department_id', 'project_id', 'phase', 'priority', 'repeat', 'description'] as $c) {
+            $in[$c] = (string) ($t[$c] ?? '');
+        }
+        [$nid, $err] = Records::save('tasks', $in + ['deadline' => '', 'status' => 'Cần làm', 'progress' => '0']);
+        if ($nid && ($cl = self::reset($t)) !== null) {
+            Records::pdo()->prepare('UPDATE ka_tasks SET checklist = ? WHERE id = ?')->execute([$cl, (int) $nid]);
+        }
+        if ($nid) {
+            Records::log('tao', 'tasks', (int) $nid, 'Nhân bản từ việc "' . $t['title'] . '" (#' . (int) $t['id'] . ')');
+        }
+        return [$nid, $err];
+    }
+
     /** Copy danh sách bước, bỏ hết dấu tick (cho việc lặp kỳ sau). */
     public static function reset(array $t): ?string
     {
