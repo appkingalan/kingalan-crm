@@ -773,7 +773,7 @@ final class Records
     /** Trường đổi được hàng loạt trên danh sách: ô chọn / người, hoặc ô số đánh dấu 'bulk' (hạn thanh toán, tồn tối thiểu); không readonly, không riêng tư. @return array<string,array> */
     public static function bulkFields(array $d): array
     {
-        return array_filter($d['fields'], static fn ($f) => (in_array($f['type'], ['select', 'user'], true) || (!empty($f['bulk']) && $f['type'] === 'number')) && empty($f['readonly']) && empty($f['auto']) && empty($f['private']));
+        return array_filter($d['fields'], static fn ($f) => (in_array($f['type'], ['select', 'user'], true) || (!empty($f['bulk']) && in_array($f['type'], ['number', 'text'], true))) && empty($f['readonly']) && empty($f['auto']) && empty($f['private']));
     }
 
     /** Đổi 1 trường của 1 bản ghi (dùng cho thao tác hàng loạt): kiểm tra giá trị, chạy hook, ghi nhật ký cũ → mới. Trả lỗi hoặc null. */

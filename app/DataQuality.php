@@ -22,6 +22,7 @@ final class DataQuality
             'price' => ['Sản phẩm đang bán chưa có giá bán', "t.status = 'Đang bán'"],
             'cost' => ['Sản phẩm đang bán chưa có giá vốn', "t.status = 'Đang bán'"],
             'image' => ['Sản phẩm đang bán chưa có ảnh', "t.status = 'Đang bán'"],
+            'category' => ['Sản phẩm đang bán chưa có danh mục (báo cáo theo danh mục bị thiếu)', "t.status = 'Đang bán'"],
         ],
         'orders' => [
             'owner' => ['Đơn hàng chưa có nhân viên bán', "t.status <> 'Đã huỷ'"],
@@ -38,6 +39,8 @@ final class DataQuality
             'department_id' => ['Nhân viên chưa xếp phòng ban', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'contract_end' => ['Hợp đồng có thời hạn nhưng chưa ghi ngày hết hạn (CRM không nhắc gia hạn được)', "(t.status IS NULL OR t.status <> 'Nghỉ việc') AND t.contract_type = 'Xác định thời hạn'", 't.contract_end IS NULL'],
             'contract_type' => ['Nhân viên chưa ghi loại hợp đồng', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
+            'birthday' => ['Nhân viên chưa có ngày sinh (CRM không nhắc sinh nhật được)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
+            'code' => ['Nhân viên chưa có mã nhân viên', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
         ],
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
