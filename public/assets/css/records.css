@@ -324,3 +324,5 @@
 .ph-a:hover { border-color: var(--gold, #c9a34e); color: var(--gold, #c9a34e); }
 .ph-a.zl { color: #0068ff; }
 label > .ph-links { margin-top: 6px; }
+.nhac-in { flex: 1 1 200px; min-width: 0; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .14); color: inherit; border-radius: 9px; padding: 8px 11px; font: inherit; font-size: 13px; }
+.nhac-in:focus { outline: none; border-color: var(--gold, #c9a34e); }
