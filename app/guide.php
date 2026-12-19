@@ -509,6 +509,7 @@ return [
             'Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.',
             'CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").',
             'Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.',
+            'Trang Phê duyệt: duyệt / từ chối từng đề xuất ngay tại chỗ. Khi có từ 2 đề xuất bạn duyệt được, tích ô bên trái từng mục (hoặc "Chọn tất cả") rồi bấm "Duyệt N mục đã chọn" để duyệt một lượt; khoản vượt hạn mức của bạn không hiện ô chọn.',
             'Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.',
         ],
         'auto' => [

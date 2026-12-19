@@ -788,7 +788,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 5. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
 6. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
 7. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
-8. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
+8. Trang Phê duyệt: duyệt / từ chối từng đề xuất ngay tại chỗ. Khi có từ 2 đề xuất bạn duyệt được, tích ô bên trái từng mục (hoặc "Chọn tất cả") rồi bấm "Duyệt N mục đã chọn" để duyệt một lượt; khoản vượt hạn mức của bạn không hiện ô chọn.
+9. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
 
 ### Hệ thống tự làm
 

@@ -8,6 +8,32 @@ declare(strict_types=1);
  */
 
 /** Chỉ cho quay về đường dẫn nội bộ. */
+/** Duyệt / từ chối 1 đề xuất (đã kiểm quyền). Trả lý do không duyệt được hoặc null. */
+function approval_decide(array $row, string $decision, ?string $note, array $user): ?string
+{
+    $id = (int) $row['id'];
+    if ($decision === 'Đã duyệt' && ($why = Finance::blocks($row, $user['username']))) {
+        return $why;
+    }
+    Records::pdo()->prepare('UPDATE ka_approvals SET status = ?, decision_note = ?, approver = COALESCE(approver, ?) WHERE id = ?')
+        ->execute([$decision, $note, $user['username'], $id]);
+    Records::log('sua', 'approvals', $id, $decision . ' đề xuất "' . $row['title'] . '"');
+    Ideas::decided($id, $decision, $note);
+    if ($decision === 'Đã duyệt' && $row['kind'] === Payroll::ADVANCE) {
+        Payroll::advancePaid(Records::find('approvals', $id) ?? $row);
+    }
+    if ($row['created_by'] && $row['created_by'] !== $user['username']) {
+        Notify::send($row['created_by'], 'shield', $user['name'] . ' ' . mb_strtolower($decision) . ' đề xuất "' . $row['title'] . '"', url('ql', ['e' => 'approvals', 'id' => $id]));
+    }
+    return null;
+}
+
+/** Người này có quyền duyệt đề xuất? */
+function approval_can(array $row, array $user): bool
+{
+    return Perm::isAdmin() || $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager());
+}
+
 function safe_back(?string $to, string $fallback): string
 {
     return is_string($to) && preg_match('#^/(\?[^\s]*)?$#', $to) ? $to : $fallback;
@@ -40,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -959,27 +985,34 @@ switch ($page) {
         }
         redirect(safe_back($_POST['back'] ?? null, url('du-an', ['id' => (int) $row['project_id']])));
 
+    case 'ql-duyet-nhieu': // duyệt nhiều đề xuất đã chọn trên trang Phê duyệt
+        if ($method !== 'POST') {
+            deny($shared);
+        }
+        $okN = 0;
+        $bad = [];
+        foreach (array_slice(array_unique(array_map('intval', (array) ($_POST['ids'] ?? []))), 0, 100) as $aid) {
+            $ar = $aid > 0 ? Records::find('approvals', $aid) : null;
+            if (!$ar || $ar['status'] !== 'Chờ duyệt' || !approval_can($ar, $user)) {
+                continue;
+            }
+            $why = approval_decide($ar, 'Đã duyệt', null, $user);
+            $why === null ? $okN++ : $bad[] = '"' . mb_strimwidth((string) $ar['title'], 0, 40, '…') . '": ' . $why;
+        }
+        flash('rec', ($bad ? 'warn|' : 'ok|') . 'Đã duyệt ' . $okN . ' đề xuất.' . ($bad ? ' Chưa duyệt được: ' . implode('; ', $bad) : ''));
+        redirect(url('phe-duyet'));
+
     case 'ql-duyet':
         $def = Records::def('approvals');
         $row = $id ? Records::find('approvals', $id) : null;
         $decision = (string) ($_POST['decision'] ?? '');
         if (!$row || $method !== 'POST' || !in_array($decision, ['Đã duyệt', 'Từ chối', 'Chờ duyệt'], true)
-            || !(Perm::isAdmin() || $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager()))) {
+            || !approval_can($row, $user)) {
             deny($shared, 'Chỉ người được chỉ định duyệt (hoặc quản trị) mới duyệt được đề xuất này.');
         }
-        if ($decision === 'Đã duyệt' && ($why = Finance::blocks($row, $user['username']))) {
+        if (($why = approval_decide($row, $decision, trim((string) ($_POST['note'] ?? '')) ?: null, $user)) !== null) {
             flash('rec', 'bad|' . $why);
             redirect(safe_back($_POST['back'] ?? null, url('ql', ['e' => 'approvals', 'id' => $id])));
-        }
-        Records::pdo()->prepare('UPDATE ka_approvals SET status = ?, decision_note = ?, approver = COALESCE(approver, ?) WHERE id = ?')
-            ->execute([$decision, trim((string) ($_POST['note'] ?? '')) ?: null, $user['username'], $id]);
-        Records::log('sua', 'approvals', $id, $decision . ' đề xuất "' . $row['title'] . '"');
-        Ideas::decided($id, $decision, trim((string) ($_POST['note'] ?? '')) ?: null);
-        if ($decision === 'Đã duyệt' && $row['kind'] === Payroll::ADVANCE) {
-            Payroll::advancePaid(Records::find('approvals', $id) ?? $row);
-        }
-        if ($row['created_by'] && $row['created_by'] !== $user['username']) {
-            Notify::send($row['created_by'], 'shield', $user['name'] . ' ' . mb_strtolower($decision) . ' đề xuất "' . $row['title'] . '"', url('ql', ['e' => 'approvals', 'id' => $id]));
         }
         flash('rec', 'ok|Đã cập nhật: ' . $decision . '.');
         redirect(safe_back($_POST['back'] ?? null, url('ql', ['e' => 'approvals', 'id' => $id])));

@@ -193,9 +193,16 @@ $cell = static function (string $cell): string {
                     <section class="panel">
                         <?= ph('shield', 'Đề xuất chờ duyệt', '<span class="pill">' . count($pend) . '</span> ' . more_link_url(url('ql', ['e' => 'approvals']), 'Xem tất cả')) ?>
                         <?php if (!$pend): ?><p class="muted">Không còn đề xuất nào chờ duyệt.</p><?php endif; ?>
+                        <?php $bulkN = count(array_filter($pend, static fn ($ap) => approval_can($ap, $user) && !Finance::blocks($ap, $meU))); if ($bulkN > 1): ?>
+                            <form id="apBulk" class="ap-bulk" method="post" action="<?= e(url('ql-duyet-nhieu')) ?>" data-confirm="Duyệt tất cả đề xuất đã chọn?"><?= csrf_field() ?>
+                                <label class="rec-check"><input type="checkbox" data-ap-all> Chọn tất cả (<?= $bulkN ?> mục bạn duyệt được)</label>
+                                <button class="btn-gold sm" type="submit" disabled data-ap-go><?= icon('check', 'ico xs') ?> Duyệt <b data-ap-n>0</b> mục đã chọn</button>
+                            </form>
+                        <?php endif; ?>
                         <div class="ap-list">
                         <?php foreach ($pend as $ap): $can = Perm::isAdmin() || $ap['approver'] === $meU || (!$ap['approver'] && Perm::isManager()); $back = url('phe-duyet'); ?>
                             <div class="ap-item lv-<?= e(mb_strtolower(str_replace(' ', '-', (string) $ap['level']))) ?>">
+                                <?php if ($bulkN > 1 && $can && !Finance::blocks($ap, $meU)): ?><input class="ap-pick" type="checkbox" name="ids[]" value="<?= (int) $ap['id'] ?>" form="apBulk" aria-label="Chọn đề xuất này"><?php endif; ?>
                                 <div class="ap-main">
                                     <a href="<?= e(url('ql', ['e' => 'approvals', 'id' => $ap['id']])) ?>"><strong><?= e($ap['title']) ?></strong></a>
                                     <small class="muted"><?= e($ap['kind'] ?: 'Đề xuất') ?> · <?= e($unames[$ap['created_by']] ?? (string) $ap['created_by']) ?> · <?= e(date('H:i d/m', strtotime($ap['created_at']))) ?><?= $ap['approver'] ? ' · người duyệt: ' . e($unames[$ap['approver']] ?? $ap['approver']) : '' ?></small>
@@ -216,6 +223,14 @@ $cell = static function (string $cell): string {
                         <?php endforeach; ?>
                         </div>
                     </section>
+                    <?php if ($bulkN > 1): ?><script>
+                    (function () {
+                        var all = document.querySelector('[data-ap-all]'), go = document.querySelector('[data-ap-go]'), n = document.querySelector('[data-ap-n]'), picks = document.querySelectorAll('.ap-pick');
+                        function sync() { var c = document.querySelectorAll('.ap-pick:checked').length; n.textContent = c; go.disabled = c === 0; all.checked = c === picks.length; }
+                        all.addEventListener('change', function () { picks.forEach(function (p) { p.checked = all.checked; }); sync(); });
+                        picks.forEach(function (p) { p.addEventListener('change', sync); });
+                    })();
+                    </script><?php endif; ?>
                 <?php elseif ($slug === 'danh-ba' && Records::ready()):
                     $ppl = Users::all(true);
                     $dps = Records::options('departments');

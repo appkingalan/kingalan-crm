@@ -42,6 +42,11 @@ r,u=post('?p=ql-comment',{'e':'tasks','id':tid,'body':'Em làm gấp nhé'}); ok
 r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':'Ngân sách quảng cáo Tết','kind':'Ngân sách','amount':'350tr','level':'Khẩn cấp'})
 aid=re.search(r'id=(\d+)',u).group(1); ok('Chờ duyệt' in r,'approval pending')
 r,u=post('?p=ql-duyet',{'id':aid,'decision':'Đã duyệt','note':'OK'}); ok('Đã duyệt' in r,'approved')
+bids=[]
+for t in ['Mua băng keo','Mua thùng carton']:
+    r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':t,'kind':'Khác','amount':'200000','level':'Bình thường'}); bids.append(re.search(r'id=(\d+)',u).group(1))
+h=get('?p=phe-duyet'); ok('ql-duyet-nhieu' in h and 'ap-pick' in h,'bulk approve bar')
+r,u=post('?p=ql-duyet-nhieu',{'ids[]':bids}); ok('Đã duyệt 2 đề xuất' in r,'bulk approved')
 r,u=post('?p=ql-save',{'e':'transactions','id':'0','tx_date':'2026-12-10','kind':'Chi','category':'Quảng cáo','amount':'2.000.000','account':'Ngân hàng','status':'Đã ghi sổ'})
 ok('PC' in r,'transaction PC code')
 for e,d in [('contents',{'title':'Video review serum','channel':'TikTok','stage':'Ý tưởng'}),('goals',{'name':'Doanh thu 2027 50 tỷ','target':'50','current':'10','status':'Đúng tiến độ'}),('events',{'title':'Họp BGĐ','start_at':'2026-12-10T15:00','kind':'Họp'}),('kols',{'name':'Thu Hà Review','platform':'TikTok','status':'Đang hợp tác'}),('campaigns',{'name':'Tết Q.P','channel':'TikTok Ads','budget':'50tr','spend':'10tr','revenue':'45tr','status':'Đang chạy'}),('docs',{'title':'SOP chốt đơn','category':'Quy trình (SOP)','content':'B1...'}),('kpis',{'metric':'Doanh số','target':'100','actual':'80','period':'2026-12'}),('projects',{'name':'Ra mắt serum Tết','status':'Đúng tiến độ','brand':'Q.P Cosmétique'})]:
