@@ -381,16 +381,17 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Nhắc lịch: người tạo lịch làm việc được nhắc trước 30 phút; booking KOL / livestream được nhắc trước 2 giờ (kiểm tra mẫu, link, mã giảm giá) và 1 ngày sau buổi lên sóng nếu chưa nhập số đơn / doanh thu.
 2. Việc lặp lại (báo cáo ngày, kiểm kho tuần, chốt công nợ tháng...): khi tạo việc chọn "Lặp lại" Hằng ngày / Ngày làm việc (T2–T6) / Hằng tuần / Hằng tháng. Bấm Hoàn thành là CRM tự tạo việc kỳ sau cho cùng người, hạn dời đúng chu kỳ (bỏ qua thứ 7, CN nếu chọn ngày làm việc), người được giao nhận thông báo.
-3. Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách. Dự án ra mắt / bán một sản phẩm: chọn "Sản phẩm của dự án", giá combo, đối tác / KOL.
-4. Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.
-5. Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.
-6. Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.
-7. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
-8. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
-9. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
-10. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
-11. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).
-12. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
+3. Nhắc người làm: người giao việc hoặc quản lý mở 1 việc chưa xong sẽ thấy khung "Nhắc người làm": gõ thêm lời nhắn (tuỳ chọn) rồi bấm Nhắc, người làm nhận thông báo kèm hạn (ghi rõ nếu đã quá hạn). Mỗi việc nhắc tối đa 1 lần / 2 giờ; lần nhắc gần nhất hiện ngay dưới nút và trong Lịch sử thay đổi.
+4. Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách. Dự án ra mắt / bán một sản phẩm: chọn "Sản phẩm của dự án", giá combo, đối tác / KOL.
+5. Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.
+6. Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.
+7. Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.
+8. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
+9. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
+10. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tuần/tháng.
+11. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
+12. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).
+13. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
 
 ### Hệ thống tự làm
 

@@ -69,6 +69,9 @@ $ok(str_contains(zalo_msg_btn('x', '0987 000 111', 'Nhắc nợ qua Zalo'), 'zal
 $ok(str_contains(zalo_msg_btn('x', '', 'A', 'pill', 'customers:' . $cid . ':nhac-no'), 'data-log="customers:'), 'zalo btn log attr');
 Contact::log('customers', $cid, 'nhac-no');
 $ok(str_starts_with(Contact::note('customers', $cid, 'nhac-no'), 'đã nhắc ') && Contact::note('customers', $cid, 'sinh-nhat') === '', 'contact note');
+Contact::log('tasks', 987654, 'nhac-viec');
+$ok(str_starts_with(Contact::note('tasks', 987654, 'nhac-viec'), 'đã nhắc ') && (Records::query("SELECT action FROM ka_activity WHERE entity = 'tasks' AND record_id = 987654")[0]['action'] ?? '') === 'nhac', 'task reminder log');
+$pdo->exec("DELETE FROM ka_activity WHERE entity = 'tasks' AND record_id = 987654");
 $pdo->prepare("DELETE FROM ka_activity WHERE action = 'zalo' AND entity = 'customers' AND record_id = ?")->execute([$cid]);
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";

@@ -228,6 +228,7 @@ return [
         'steps' => [
             'Nhắc lịch: người tạo lịch làm việc được nhắc trước 30 phút; booking KOL / livestream được nhắc trước 2 giờ (kiểm tra mẫu, link, mã giảm giá) và 1 ngày sau buổi lên sóng nếu chưa nhập số đơn / doanh thu.',
             'Việc lặp lại (báo cáo ngày, kiểm kho tuần, chốt công nợ tháng...): khi tạo việc chọn "Lặp lại" Hằng ngày / Ngày làm việc (T2–T6) / Hằng tuần / Hằng tháng. Bấm Hoàn thành là CRM tự tạo việc kỳ sau cho cùng người, hạn dời đúng chu kỳ (bỏ qua thứ 7, CN nếu chọn ngày làm việc), người được giao nhận thông báo.',
+            'Nhắc người làm: người giao việc hoặc quản lý mở 1 việc chưa xong sẽ thấy khung "Nhắc người làm": gõ thêm lời nhắn (tuỳ chọn) rồi bấm Nhắc, người làm nhận thông báo kèm hạn (ghi rõ nếu đã quá hạn). Mỗi việc nhắc tối đa 1 lần / 2 giờ; lần nhắc gần nhất hiện ngay dưới nút và trong Lịch sử thay đổi.',
             'Dự án: bấm "Tạo dự án", ghi tên, thương hiệu, hạn, người phụ trách. Dự án ra mắt / bán một sản phẩm: chọn "Sản phẩm của dự án", giá combo, đối tác / KOL.',
             'Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.',
             'Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.',

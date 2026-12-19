@@ -472,6 +472,18 @@ $products = null;
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Khổ A5, có số tiền bằng chữ. Bấm "In / Lưu PDF" để in hoặc gửi khách qua Zalo. Báo giá ghi hạn hiệu lực 15 ngày.</p>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'tasks' && !in_array($row['status'], ['Hoàn thành'], true) && !empty($row['assignee']) && $row['assignee'] !== Perm::me()['username'] && (Perm::isManager() || ($row['created_by'] ?? '') === Perm::me()['username'])):
+                    $late = !empty($row['deadline']) && strtotime((string) $row['deadline']) < time(); $ln = Contact::note('tasks', (int) $row['id'], 'nhac-viec', 'đã nhắc'); ?>
+                    <section class="panel">
+                        <?= ph('bell', 'Nhắc người làm') ?>
+                        <form method="post" action="<?= e(url('viec-nhac', ['id' => $row['id']])) ?>" class="c360-btns">
+                            <?= csrf_field() ?>
+                            <input class="nhac-in" name="loi" maxlength="200" placeholder="Lời nhắn thêm (tuỳ chọn)">
+                            <button class="btn-<?= $late ? 'gold' : 'ghost' ?> sm" type="submit"><?= icon('bell', 'ico xs') ?> Nhắc <?= e(Users::names()[$row['assignee']] ?? $row['assignee']) ?></button>
+                        </form>
+                        <p class="muted" style="margin:6px 0 0;font-size:12px"><?= e($ln !== '' ? 'Lần trước: ' . $ln . '. ' : '') ?>Gửi thông báo cho người làm<?= $late ? ' (việc đã quá hạn)' : '' ?>; mỗi việc nhắc tối đa 1 lần / 2 giờ.</p>
+                    </section>
+                <?php endif; ?>
                 <?= view('records/_comments', ['e' => $def['key'], 'id' => (int) $row['id']]) ?>
 
                 <?php if (Perm::isManager()): $hist = Records::query('SELECT username, action, summary, created_at FROM ka_activity WHERE entity = ? AND record_id = ? ORDER BY id DESC LIMIT 8', [$def['key'], (int) $row['id']]); if ($hist): $hn = Users::names(); ?>
@@ -479,7 +491,7 @@ $products = null;
                         <?= ph('activity', 'Lịch sử thay đổi', '<a class="more" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">Nhật ký</a>') ?>
                         <ul class="list">
                             <?php foreach ($hist as $h): $sum = (string) $h['summary']; $pos = mb_strpos($sum, ': '); ?>
-                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
+                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat', 'nhac' => 'bell'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
                             <?php endforeach; ?>
                         </ul>
                     </section>

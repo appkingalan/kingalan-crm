@@ -13,17 +13,18 @@ final class Contact
         'mua-lai' => 'Hỏi khách nhập thêm qua Zalo',
         'sinh-nhat' => 'Chúc sinh nhật qua Zalo',
         'ncc' => 'Gửi đơn đặt hàng cho NCC qua Zalo',
+        'nhac-viec' => 'Nhắc người làm',
     ];
 
     public static function log(string $entity, int $id, string $kind): void
     {
-        Records::log('zalo', $entity, $id, self::KINDS[$kind] ?? $kind);
+        Records::log($kind === 'nhac-viec' ? 'nhac' : 'zalo', $entity, $id, self::KINDS[$kind] ?? $kind);
     }
 
     /** Lần liên hệ gần nhất (loại tuỳ chọn). @return array{summary:string,username:string,created_at:string}|null */
     public static function last(string $entity, int $id, ?string $kind = null): ?array
     {
-        $sql = "SELECT summary, username, created_at FROM ka_activity WHERE action = 'zalo' AND entity = ? AND record_id = ?";
+        $sql = "SELECT summary, username, created_at FROM ka_activity WHERE action IN ('zalo', 'nhac') AND entity = ? AND record_id = ?";
         $args = [$entity, $id];
         if ($kind !== null) {
             $sql .= ' AND summary = ?';
