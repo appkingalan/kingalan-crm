@@ -27,6 +27,9 @@ $ok(Expiry::advice(-3)[1] === 'Đã hết hạn' && Expiry::advice(10)[0] === 'r
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/kho.php'), 'id="sap-het-han"'), 'panel present');
 $r = (string) file_get_contents(__DIR__ . '/../app/routes.php');
 $ok(str_contains($r, "SET lot = ?, expiry = ? WHERE ref_doc = ?") && str_contains((string) file_get_contents(__DIR__ . '/../app/views/records/form.php'), 'name="hsd['), 'PO receive form saves lot / expiry');
+// KA AI: tồn kho theo mã sản phẩm, kèm lô sắp / đã hết hạn
+$ans = (string) AiOffline::answer('tồn kho EXT-SKU');
+$ok(str_contains($ans, 'Serum test hạn') && str_contains($ans, 'còn 120') && str_contains($ans, 'lô L2') && str_contains($ans, 'đã hết hạn từ 01/12/2026'), 'AI stock per product: ' . $ans);
 $clean();
 echo $fails ? "EXPIRY FAIL\n" : "EXPIRY OK\n";
 exit($fails ? 1 : 0);

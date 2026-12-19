@@ -143,6 +143,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']]],
             ],
             [
+                'name' => 'ton_kho',
+                'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
+            ],
+            [
                 'name' => 'khach_hang',
                 'description' => 'Hồ sơ nhanh 1 khách hàng / đại lý (tìm theo tên hoặc số điện thoại): loại khách, hạng (VIP / Thân thiết / Mua 1 lần / Ngủ đông), nhịp mua và ngày dự kiến mua lại, số đơn, tổng mua, đơn gần nhất, công nợ và nợ quá hạn, hạn mức, cơ hội đang mở, ca CSKH đang mở, sinh nhật, người phụ trách và việc nên làm. Nhân viên chỉ xem khách mình phụ trách. Dùng cho câu hỏi "thông tin khách X", "khách 09xx mua gì gần đây", "khách X còn nợ không".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['tim' => ['type' => 'string', 'description' => 'Tên hoặc số điện thoại khách']], 'required' => ['tim']],
@@ -201,6 +206,7 @@ final class AiTools
             'cham_cong' => self::attendance(),
             'khuyen_mai' => self::promos(),
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
+            'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
@@ -586,19 +592,20 @@ final class AiTools
         return ['dang_chay' => $out];
     }
 
-    /** Giá theo loại khách cho sản phẩm khớp tên / SKU (tối đa 5). */
-    public static function prices(string $q): array
+    /**
+     * Sản phẩm được nhắc trong câu (mã SKU, tên đầy đủ, hoặc ≥ 2 từ khoá trong tên), không tính SKU ngừng bán.
+     * @return list<array<string,mixed>>
+     */
+    public static function matchProducts(string $q, bool $priced = false): array
     {
-        self::need(Perm::can('kinh-doanh'), 'giá bán (cần quyền Kinh doanh)');
-        $conf = PriceTier::conf();
         $n = AiOffline::plain($q);
         $found = [];
         if ($n !== '') {
-            $stop = ['gia', 'si', 'le', 'dai', 'ly', 'npp', 'nha', 'phan', 'phoi', 'ban', 'cho', 'spa', 'bao', 'chinh', 'sach', 'san', 'pham', 'cua', 'bao', 'nhieu', 'la', 'the', 'nao', 'khach', 'hang', 'loai', 'mot', 'hop', 'goi'];
+            $stop = ['gia', 'si', 'le', 'dai', 'ly', 'npp', 'nha', 'phan', 'phoi', 'ban', 'cho', 'spa', 'bao', 'chinh', 'sach', 'san', 'pham', 'cua', 'bao', 'nhieu', 'la', 'the', 'nao', 'khach', 'hang', 'loai', 'mot', 'hop', 'goi', 'ton', 'kho', 'con', 'het', 'sap', 'nhap', 'xuat', 'du', 'bay', 'gio', 'hien', 'tai', 'trong'];
             $words = array_values(array_diff(preg_split('/[^\p{L}\p{N}]+/u', $n, -1, PREG_SPLIT_NO_EMPTY) ?: [], $stop));
             $best = 0;
             $scored = [];
-            foreach (Records::query("SELECT name, sku, price, wholesale_price FROM ka_products WHERE (status IS NULL OR status <> 'Ngừng') AND (COALESCE(price,0) > 0 OR COALESCE(wholesale_price,0) > 0)") as $p) {
+            foreach (Records::query("SELECT id, name, sku, price, wholesale_price FROM ka_products WHERE (status IS NULL OR status <> 'Ngừng') " . ($priced ? ' AND (COALESCE(price,0) > 0 OR COALESCE(wholesale_price,0) > 0)' : '')) as $p) {
                 $sku = AiOffline::plain((string) $p['sku']);
                 $nm = AiOffline::plain((string) $p['name']);
                 if (($sku !== '' && str_contains($n, $sku)) || ($nm !== '' && str_contains($n, $nm))) {
@@ -619,6 +626,61 @@ final class AiTools
                 }
             }
         }
+        return $found;
+    }
+
+    /** Tồn kho từng sản phẩm khớp tên / SKU: tồn, bán 30 ngày (TikTok + đơn tay), đủ bán bao nhiêu ngày, hàng đang về, lô sắp hết hạn, nên nhập. */
+    public static function stockOf(string $q): array
+    {
+        self::need(Perm::can('kho'), 'Kho');
+        $inc = Live::incoming();
+        $lots = [];
+        try {
+            foreach (Expiry::lots(90) as $l) {
+                $lots[$l['product_id']][] = ($l['lot'] !== '' ? 'lô ' . $l['lot'] . ' ' : '') . num($l['qty']) . ($l['days'] < 0 ? ' đã hết hạn từ ' : ' hết hạn ') . date('d/m/Y', strtotime($l['expiry'])) . ($l['days'] >= 0 ? ' (còn ' . $l['days'] . ' ngày)' : '');
+            }
+        } catch (Throwable) {
+        }
+        $out = [];
+        foreach (array_slice(self::matchProducts($q), 0, 5) as $m) {
+            $p = Records::find('products', (int) $m['id']);
+            if (!$p) {
+                continue;
+            }
+            $id = (int) $p['id'];
+            $stock = (float) $p['stock'];
+            $tt = (float) ($p['sold30'] ?? 0);
+            $manual = 0.0;
+            foreach (Records::query("SELECT items FROM ka_orders WHERE status <> 'Đã huỷ' AND order_date >= ? AND items LIKE ?", [date('Y-m-d', strtotime('-30 days')), '%"product_id":' . $id . '%']) as $o) {
+                foreach (json_decode((string) $o['items'], true) ?: [] as $it) {
+                    $manual += (int) ($it['product_id'] ?? 0) === $id ? (float) ($it['qty'] ?? 0) : 0;
+                }
+            }
+            $sold = $tt + $manual;
+            $perDay = $sold / 30;
+            $days = $perDay > 0 ? (int) floor(max(0, $stock) / $perDay) : null;
+            $min = (float) ($p['min_stock'] ?? 0);
+            $need = $perDay > 0 ? (int) max(0, ceil($perDay * 45 - $stock - ($inc[$id] ?? 0))) : (int) max(0, ceil($min * 2 - $stock - ($inc[$id] ?? 0)));
+            $unit = (string) ($p['unit'] ?? '');
+            $out[] = array_filter([
+                'san_pham' => $p['name'] . ($p['sku'] ? ' (' . $p['sku'] . ')' : ''), 'ton' => num($stock) . ($unit !== '' ? ' ' . $unit : ''), 'toi_thieu' => $min > 0 ? num($min) : null,
+                'ban_30_ngay' => num($sold) . ($tt > 0 && $manual > 0 ? ' (TikTok ' . num($tt) . ', đơn tay ' . num($manual) . ')' : ''),
+                'du_ban' => $stock <= 0 ? 'đã hết hàng' : ($days === null ? 'chưa có bán 30 ngày qua' : ($days > 365 ? 'đủ bán hơn 1 năm' : 'đủ bán ' . $days . ' ngày')),
+                'dang_ve' => ($inc[$id] ?? 0) > 0 ? num($inc[$id]) . ' (đơn mua NCC đã đặt)' : null,
+                'sap_het_han' => $lots[$id] ?? null,
+                'nen_nhap' => $need > 0 && ($days === null ? $stock < $min : $days < 21) ? 'khoảng ' . num($need) . ($unit !== '' ? ' ' . $unit : '') . ' để đủ bán ~45 ngày' : null,
+                'link' => url('ql', ['e' => 'products', 'id' => $id]),
+            ], static fn ($v) => $v !== null && $v !== '');
+        }
+        return ['san_pham' => $out];
+    }
+
+    /** Giá theo loại khách cho sản phẩm khớp tên / SKU (tối đa 5). */
+    public static function prices(string $q): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'giá bán (cần quyền Kinh doanh)');
+        $conf = PriceTier::conf();
+        $found = self::matchProducts($q, true);
         return [
             'chinh_sach' => array_map(static fn ($t) => PriceTier::label($t), $conf),
             'san_pham' => array_map(static fn ($p) => ['san_pham' => $p['name'] . ($p['sku'] ? ' (' . $p['sku'] . ')' : ''), 'gia_le' => vnd((float) $p['price']), 'gia_si' => vnd((float) ($p['wholesale_price'] ?: $p['price'])),
