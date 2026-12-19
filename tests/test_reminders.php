@@ -33,6 +33,12 @@ $ok(Reminders::cron($now + 600) === [], 'once per day');
 $mine = array_column(Reminders::mine($admin, $now), 'label');
 $ok((bool) array_filter($mine, static fn ($l) => str_contains($l, 'việc quá hạn')) && (bool) array_filter($mine, static fn ($l) => str_contains($l, 'phiếu CSKH quá hạn')), 'mine panel items: ' . implode('; ', $mine));
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/tong-quan.php'), 'id="viec-cua-toi"'), 'overview panel present');
+// Khách lâu chưa liên hệ trong "Việc của tôi"
+$pdo->exec("INSERT INTO ka_customers (name, status, owner) VALUES ('RM test khách cũ', 'Đang hoạt động', 'rm_stale_user')");
+$sid = (int) $pdo->lastInsertId();
+$m = Reminders::mine('rm_stale_user');
+$ok((bool) array_filter($m, static fn ($i) => str_contains($i['label'], 'chưa liên hệ ≥ 60 ngày') && str_contains($i['link'], 'lau=60')), 'stale customers item: ' . json_encode($m, JSON_UNESCAPED_UNICODE));
+$pdo->prepare('DELETE FROM ka_customers WHERE id = ?')->execute([$sid]);
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_approvals WHERE title LIKE 'RM test%'");

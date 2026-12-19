@@ -404,6 +404,17 @@ final class Records
     }
 
     /** Ghép 2 điều kiện where thô (where + params). */
+    /** Khách lâu chưa liên hệ (?lau=30|60|90, cột ảo last_touch; tính cả khách chưa từng liên hệ, bỏ khách Ngừng). */
+    public static function staleWhere(array $d, array $get): array
+    {
+        $n = (int) ($get['lau'] ?? 0);
+        if (($d['key'] ?? '') !== 'customers' || !in_array($n, [30, 60, 90], true) || empty($d['virtual']['last_touch'])) {
+            return [];
+        }
+        $lt = $d['virtual']['last_touch']['sql'];
+        return ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL $n DAY)) AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))"];
+    }
+
     public static function andWhere(array $a, array $b): array
     {
         $w = array_values(array_filter([$a['where'] ?? '', $b['where'] ?? '']));

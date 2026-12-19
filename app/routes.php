@@ -436,11 +436,7 @@ switch ($page) {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
-        if ($e === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true)) {
-            // Khách lâu chưa liên hệ (cột ảo Liên hệ gần nhất), khách chưa từng liên hệ cũng tính
-            $lt = $def['virtual']['last_touch']['sql'];
-            $extra = Records::andWhere($extra, ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL " . (int) $_GET['lau'] . " DAY)) AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))"]);
-        }
+        $extra = Records::andWhere($extra, Records::staleWhere($def, $_GET)); // khách lâu chưa liên hệ
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
         $sort = $board ? [] : Records::sortBy($def, $_GET);
@@ -914,7 +910,7 @@ switch ($page) {
         if (($_GET['mine'] ?? '') === '1') {
             $filters[$def['own'][0] ?? 'created_by'] = $user['username'];
         }
-        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::dateRange($def, $_GET));
+        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)));
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
         $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
         header('Content-Type: text/csv; charset=utf-8');

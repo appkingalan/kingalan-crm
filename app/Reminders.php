@@ -90,8 +90,15 @@ final class Reminders
             }
         } catch (Throwable) {
         }
+        $stale = 0;
+        try { // khách mình phụ trách lâu chưa ai liên hệ (≥ 60 ngày)
+            $sw = Records::staleWhere(Records::def('customers'), ['lau' => 60]);
+            $stale = (int) Records::scalar('SELECT COUNT(*) FROM ka_customers t WHERE t.owner = ? AND ' . $sw['where'], [$u]);
+        } catch (Throwable) {
+        }
+        $staleItem = $stale > 0 ? ['icon' => 'users', 'tone' => 'gold', 'label' => num($stale) . ' khách của bạn chưa liên hệ ≥ 60 ngày', 'detail' => 'Gọi / nhắn hỏi thăm để giữ khách', 'link' => url('ql', ['e' => 'customers', 'lau' => 60, 'mine' => 1])] : null;
         if (!$x) {
-            return $out;
+            return $staleItem ? [...$out, $staleItem] : $out;
         }
         $add = static function (int $n, string $icon, string $tone, string $label, string $detail, string $link) use (&$out): void {
             if ($n > 0) {
@@ -106,7 +113,7 @@ final class Reminders
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
         $add($x['bday'], 'gift', 'gold', 'khách sắp sinh nhật (3 ngày tới)', 'Chúc mừng / tặng ưu đãi', $kd . '#sinh-nhat-khach');
-        return $out;
+        return $staleItem ? [...$out, $staleItem] : $out;
     }
 
     /** @return list<string> */
