@@ -302,7 +302,7 @@
   form.addEventListener('submit', (e) => {
     const n = rows.filter((r) => r.checked).length;
     const v = form.querySelector('[data-bulk-value]:not([disabled])');
-    if (!n || !confirm('Đổi "' + field.options[field.selectedIndex].text + '" thành "' + (v ? v.options[v.selectedIndex].text : '') + '" cho ' + n + ' dòng?')) e.preventDefault();
+    if (!n || !confirm('Đổi "' + field.options[field.selectedIndex].text + '" thành "' + (v ? (v.options ? v.options[v.selectedIndex].text : (v.value || '(bỏ trống)')) : '') + '" cho ' + n + ' dòng?')) e.preventDefault();
   });
   showValue();
   sync();
