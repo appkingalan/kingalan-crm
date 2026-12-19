@@ -46,6 +46,21 @@ final class Setup
         $add('live', 'video', 'Đội live trong Phòng Live', $hosts > 0,
             $hosts > 0 ? num($hosts) . ' người live đang hoạt động.' : 'Chưa thêm người live: chưa tính được giờ live, thu nhập và nhắc ca.', url('phong-live', ['tab' => 'nguoi-live']));
 
+        $co = OrderPrint::company();
+        $coOk = $co['address'] !== '' && $co['phone'] !== '';
+        $lastOrder = (int) $n('SELECT COALESCE(MAX(id),0) FROM ka_orders');
+        $add('company', 'file', 'Thông tin công ty trên phiếu in', $coOk,
+            $coOk ? 'Địa chỉ, điện thoại đã có trên đơn / báo giá / phiếu in.' : 'Phiếu in đơn, báo giá còn thiếu địa chỉ, điện thoại (MST, tài khoản ngân hàng nếu có): mở 1 đơn > In đơn > Sửa thông tin công ty.',
+            $lastOrder ? url('in-don', ['id' => $lastOrder]) : url('ql', ['e' => 'orders']));
+
+        $open = CashBook::openings();
+        $add('cash', 'wallet', 'Số dư đầu kỳ của quỹ', $open !== [],
+            $open ? num(count($open)) . ' tài khoản đã có số dư đầu kỳ, sổ quỹ và dự báo dòng tiền tính đúng.' : 'Chưa nhập số dư đầu kỳ: tồn quỹ và dự báo dòng tiền 14 ngày đang tính từ 0.', url('tai-chinh') . '#so-du-quy');
+
+        $bud = Budget::plan();
+        $add('budget', 'target', 'Ngân sách chi tháng', $bud !== [],
+            $bud ? num(count($bud)) . ' khoản mục có ngân sách, CRM tự cảnh báo khi chạm 80% / vượt.' : 'Chưa đặt ngân sách chi theo khoản mục: CRM chưa cảnh báo được chi vượt.', url('tai-chinh') . '#ngan-sach');
+
         $tt = $n('SELECT COUNT(*) FROM tiktok_shops');
         $add('tiktok', 'cart', 'Kết nối TikTok Shop', $tt > 0, $tt > 0 ? num($tt) . ' shop đã uỷ quyền, đơn tự đồng bộ 10 phút/lần.' : 'Chưa uỷ quyền shop TikTok.', url('tiktok'));
 
