@@ -36,6 +36,8 @@ final class DataQuality
             'sdt_sai' => ['Nhân viên có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')", self::BAD_PHONE],
             'salary' => ['Nhân viên chưa có lương cơ bản (Bảng lương tính 0đ)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'department_id' => ['Nhân viên chưa xếp phòng ban', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
+            'contract_end' => ['Hợp đồng có thời hạn nhưng chưa ghi ngày hết hạn (CRM không nhắc gia hạn được)', "(t.status IS NULL OR t.status <> 'Nghỉ việc') AND t.contract_type = 'Xác định thời hạn'", 't.contract_end IS NULL'],
+            'contract_type' => ['Nhân viên chưa ghi loại hợp đồng', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
         ],
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
