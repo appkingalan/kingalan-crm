@@ -172,6 +172,14 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
+                    <?php if (!empty($res['sums'])): ?>
+                        <tfoot><tr class="rec-sum">
+                            <?php if ($bulk): ?><td></td><?php endif; ?>
+                            <?php foreach ($cols as $i => $c): ?>
+                                <td class="<?= isset($res['sums'][$c]) ? 'num' : '' ?>"><?= $i === 0 ? '<b>Tổng ' . num($res['total']) . ' dòng' . e($res['sums_note'] ?? '') . '</b>' : (isset($res['sums'][$c]) ? '<b>' . e(vnd($res['sums'][$c])) . '</b>' : '') ?></td>
+                            <?php endforeach; ?>
+                        </tr></tfoot>
+                    <?php endif; ?>
                 </table>
             </div>
             <?php if ($pages > 1): ?>
