@@ -68,6 +68,7 @@ return [
                 ['label' => 'Khách hàng trùng', 'page' => 'khach-trung'],
                 ['label' => 'Cơ hội bán hàng', 'page' => 'ql', 'q' => ['e' => 'deals']],
                 ['label' => 'Đơn hàng sỉ', 'page' => 'ql', 'q' => ['e' => 'orders']],
+                ['label' => 'Khuyến mãi', 'page' => 'ql', 'q' => ['e' => 'promotions']],
             ]],
             ['page' => 'tmdt', 'label' => 'Thương mại điện tử', 'icon' => 'cart', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'tmdt'],

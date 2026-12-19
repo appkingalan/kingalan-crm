@@ -211,6 +211,19 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                 </section>
             <?php endif; endif; ?>
             <?php if ($real) { $flash = flash('rec'); if ($flash) { require APP_PATH . '/views/records/_flash.php'; } } ?>
+            <?php if ($real): try { $kmRun = Promotions::running(); } catch (Throwable) { $kmRun = []; } ?>
+                <section class="panel" id="khuyen-mai">
+                    <?= ph('star', 'Khuyến mãi đang chạy', '<a class="more" href="' . e(url('ql', ['e' => 'promotions', 'new' => 1, 'back' => url('kinh-doanh') . '#khuyen-mai'])) . '">' . icon('plus', 'ico xs') . ' Tạo khuyến mãi</a>', 'Chọn ở ô "Khuyến mãi" khi lên đơn: CRM tự kiểm điều kiện và tự trừ / tặng') ?>
+                    <?php if (!$kmRun): ?><p class="muted" style="margin:0">Chưa có chương trình nào đang chạy hôm nay.</p><?php else: ?>
+                    <ul class="list">
+                        <?php foreach ($kmRun as $km): ?>
+                            <li><?= icon('star') ?><a class="t" href="<?= e(url('ql', ['e' => 'promotions', 'id' => $km['id']])) ?>"><?= e($km['name']) ?><br><small class="muted"><?= e($km['kind'] . ($km['end_date'] ? ' · đến ' . date('d/m', strtotime((string) $km['end_date'])) : '') . ' · ' . num((int) $km['used']) . ((int) $km['max_uses'] > 0 ? '/' . num((int) $km['max_uses']) : '') . ' đơn · doanh số ' . money_short((float) $km['rev']) . ((float) $km['off'] > 0 ? ' · đã giảm ' . money_short((float) $km['off']) : '')) ?></small></a>
+                                <?php $kmLeft = $km['end_date'] ? (int) floor((strtotime((string) $km['end_date']) - strtotime(date('Y-m-d'))) / 86400) : null; ?><span class="pill <?= $kmLeft !== null && $kmLeft <= 3 ? 'red' : 'green' ?>"><?= $kmLeft === null ? 'Đang chạy' : ($kmLeft === 0 ? 'Hết hôm nay' : 'Còn ' . $kmLeft . ' ngày') ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php if ($real): $ptc = PriceTier::conf(); $ptMgr = Perm::isManager(); ?>
                 <section class="panel" id="chinh-sach-gia">
                     <?= ph('coins', 'Chính sách giá theo loại khách', '<a class="more" href="' . e(url('bang-gia')) . '" target="_blank" rel="noopener">Bảng giá</a>', 'Lên đơn: tự điền giá lần trước của khách, chưa mua thì theo loại khách') ?>

@@ -57,6 +57,7 @@ require APP_PATH . '/Attendance.php';
 require APP_PATH . '/Payroll.php';
 require APP_PATH . '/Handover.php';
 require APP_PATH . '/PriceTier.php';
+require APP_PATH . '/Promotions.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
