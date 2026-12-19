@@ -29,6 +29,17 @@ final class Checklist
         return $it ? count(array_filter($it, static fn ($x) => $x['d'])) . '/' . count($it) : '';
     }
 
+    /** Nhãn nhỏ "2/5 bước" cho danh sách / thẻ / dự án ('' khi việc không có bước). */
+    public static function chip(array $t): string
+    {
+        $c = self::count($t);
+        if ($c === '') {
+            return '';
+        }
+        [$d, $n] = array_map('intval', explode('/', $c));
+        return ' <span class="cl-chip' . ($d === $n ? ' all' : '') . '" title="Các bước đã xong">' . icon('check', 'ico xs') . ' ' . e($c) . '</span>';
+    }
+
     public static function canEdit(array $t): bool
     {
         $me = (string) Perm::me()['username'];

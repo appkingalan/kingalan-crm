@@ -130,7 +130,7 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
                                         <span class="pj-check off" title="Chỉ người được giao, người tạo hoặc quản lý tick được"><?= $done ? icon('check', 'ico xs') : '' ?></span>
                                     <?php endif; ?>
                                     <a class="pj-task" href="<?= e(url('ql', ['e' => 'tasks', 'id' => $t['id'], 'back' => $back])) ?>">
-                                        <b><?= e($t['title']) ?></b>
+                                        <b><?= e($t['title']) ?><?= Checklist::chip($t) ?></b>
                                         <?php if ($t['description']): ?><small class="muted"><?= e(mb_strimwidth((string) $t['description'], 0, 160, '…')) ?></small><?php endif; ?>
                                     </a>
                                     <span class="pj-who"><?= icon('user', 'ico xs') ?> <?= e($names[$t['assignee']] ?? 'Chưa giao') ?></span>

@@ -153,7 +153,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                     <div class="kb-list">
                         <?php foreach ($col['rows'] as $r): ?>
                             <a class="kb-card" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
-                                <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b>
+                                <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?>
                                 <?php if ($bc['sum'] && (float) ($r[$bc['sum']] ?? 0) > 0): ?><span class="kb-val"><?= e(vnd((float) $r[$bc['sum']])) ?></span><?php endif; ?>
                                 <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = Records::colType($def, $sf) === 'phone' ? (string) $r[$sf] : trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', $bits)); ?></small>
                             </a>
@@ -206,7 +206,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                                 <?php if ($bulk): ?><td class="rec-cb"><input type="checkbox" name="ids[]" value="<?= (int) $r['id'] ?>" form="recBulk" data-bulk-row aria-label="Chọn dòng"></td><?php endif; ?>
                                 <?php foreach ($cols as $i => $c): $t = Records::colType($def, $c); ?>
                                     <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>">
-                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php elseif (($c === ($def['overdue']['col'] ?? null) && Records::isOverdue($def, $r)) || ($c === 'stock' && $def['key'] === 'products' && (float) ($r['min_stock'] ?? 0) > 0 && (float) $r['stock'] <= (float) $r['min_stock'] && in_array($r['status'] ?? 'Đang bán', [null, 'Đang bán'], true))): ?><span class="late-cell" title="<?= $c === 'stock' ? e('Tồn ≤ mức tối thiểu ' . num((float) $r['min_stock'])) : 'Quá hạn' ?>"><?= Records::display($def, $c, $r) ?></span><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
+                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?><?php elseif (($c === ($def['overdue']['col'] ?? null) && Records::isOverdue($def, $r)) || ($c === 'stock' && $def['key'] === 'products' && (float) ($r['min_stock'] ?? 0) > 0 && (float) $r['stock'] <= (float) $r['min_stock'] && in_array($r['status'] ?? 'Đang bán', [null, 'Đang bán'], true))): ?><span class="late-cell" title="<?= $c === 'stock' ? e('Tồn ≤ mức tối thiểu ' . num((float) $r['min_stock'])) : 'Quá hạn' ?>"><?= Records::display($def, $c, $r) ?></span><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
                                     </td>
                                 <?php endforeach; ?>
                             </tr>
