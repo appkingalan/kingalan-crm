@@ -10,6 +10,7 @@ $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE FROM ka_employees WHERE name = 'PAY Nhân viên'");
     $pdo->exec("DELETE FROM ka_transactions WHERE partner = 'PAY Nhân viên'");
     $pdo->exec("DELETE FROM ka_notifications WHERE username = 'pay_a'");
+    $pdo->exec("DELETE FROM ka_approvals WHERE created_by = 'pay_a'");
 };
 $clean();
 $oldConf = Settings::get('att_conf');
@@ -43,6 +44,21 @@ foreach (Payroll::month($ym, $now) as $r) {
     if ($r['user'] === 'pay_a') { $row = $r; }
 }
 $ok($row['allowance'] == 1000000 && $row['deduction'] == 200000 && $row['net'] == $row['base'] + 1000000 - 50000 - 200000, 'net = base + allowance − fine − deduction');
+// tạm ứng: vượt lương bị chặn, khoản duyệt bị trừ vào lương + ghi phiếu chi 1 lần
+$d = ['kind' => Payroll::ADVANCE, 'amount' => '20000000'];
+$ok(Payroll::checkAdvance($d, ['created_by' => 'pay_a', 'created_at' => '2026-11-20 09:00:00', 'id' => 0]) !== null, 'advance over salary refused');
+[$aid, $e] = Records::save('approvals', ['kind' => Payroll::ADVANCE, 'amount' => '2000000', 'title' => 'Tạm ứng lương']);
+$ok(!$e && $aid, 'advance request saved ' . ($e ?? ''));
+$pdo->prepare("UPDATE ka_approvals SET created_by = 'pay_a', created_at = '2026-11-20 09:00:00', status = 'Đã duyệt' WHERE id = ?")->execute([$aid]);
+Payroll::advancePaid(Records::find('approvals', $aid));
+Payroll::advancePaid(Records::find('approvals', $aid));
+$ok((int) Records::scalar('SELECT COUNT(*) FROM ka_transactions WHERE note LIKE ?', ['Tạm ứng lương (đề xuất #' . $aid . ')%']) === 1, 'advance tx written once');
+$prevNet = $row['net'];
+foreach (Payroll::month($ym, $now) as $r) {
+    if ($r['user'] === 'pay_a') { $row = $r; }
+}
+$ok($row['advance'] == 2000000 && $row['net'] == $prevNet - 2000000, 'approved advance deducted from net');
+$pdo->exec("DELETE FROM ka_transactions WHERE note LIKE 'Tạm ứng lương (đề xuất #" . (int) $aid . ")%'");
 $res = Payroll::lock($ym, $now);
 $ok($res['n'] >= 1, 'lock creates slips');
 $s = Payroll::saved($ym)['pay_a'] ?? null;

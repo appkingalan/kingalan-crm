@@ -99,7 +99,7 @@ return [
         'title' => 'Phê duyệt', 'one' => 'đề xuất', 'icon' => 'shield', 'module' => 'cong-viec', 'page' => 'phe-duyet', 'label' => 'title',
         'fields' => [
             'title' => $f('Nội dung đề xuất', 'text', ['required' => true]),
-            'kind' => $f('Loại đề xuất', 'select', ['options' => ['Ngân sách', 'Thanh toán', 'Mua hàng', 'Nhân sự', 'Nghỉ phép', 'Hợp đồng', 'Kế hoạch dự án', 'Khác'], 'default' => 'Ngân sách']),
+            'kind' => $f('Loại đề xuất', 'select', ['options' => ['Ngân sách', 'Thanh toán', 'Mua hàng', 'Tạm ứng lương', 'Nhân sự', 'Nghỉ phép', 'Hợp đồng', 'Kế hoạch dự án', 'Khác'], 'default' => 'Ngân sách']),
             'amount' => $f('Số tiền', 'money'),
             'leave_from' => $f('Nghỉ từ ngày', 'date', ['hint' => 'Chỉ điền khi đề xuất Nghỉ phép']),
             'leave_to' => $f('Nghỉ đến ngày', 'date', ['hint' => 'Nghỉ 1 ngày thì để trống. CRM tự đếm số ngày, không tính Chủ nhật']),

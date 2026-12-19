@@ -51,7 +51,7 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
         <?= ph('wallet', 'Lương tháng ' . date('m/Y', strtotime($ym . '-01')), data_tag(true), $isNow ? '(tạm tính đến hôm nay, ngày chưa tới chưa bị trừ)' : '') ?>
         <form method="post" action="<?= e(url('bang-luong-luu')) ?>" id="bl-form"><?= csrf_field() ?><input type="hidden" name="thang" value="<?= e($ym) ?>"></form>
         <div class="tbl-wrap"><table class="tbl bl-tbl">
-            <thead><tr><th>Nhân viên</th><th class="num">Lương cơ bản</th><th class="num">Ngày trả</th><th class="num">Lương ngày công</th><th class="num">Hoa hồng</th><th class="num">Phụ cấp</th><th class="num">Thưởng</th><th class="num">Phạt trễ</th><th class="num">Khấu trừ</th><th class="num">Thực nhận</th><th>Ghi chú</th><th></th></tr></thead>
+            <thead><tr><th>Nhân viên</th><th class="num">Lương cơ bản</th><th class="num">Ngày trả</th><th class="num">Lương ngày công</th><th class="num">Hoa hồng</th><th class="num">Phụ cấp</th><th class="num">Thưởng</th><th class="num">Phạt trễ</th><th class="num">Khấu trừ</th><th class="num">Đã tạm ứng</th><th class="num">Thực nhận</th><th>Ghi chú</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($rows as $r): $u = e($r['user']); $lk = $r['locked']; ?>
                 <tr>
@@ -65,6 +65,7 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
                     <?php endforeach; ?>
                     <td class="num"><?= $r['late_fine'] ? '<span class="bad">−' . e(vnd($r['late_fine'])) . '</span><br><small class="muted">' . num($r['late']) . ' lần</small>' : '—' ?></td>
                     <td class="num"><?php if ($lk): ?><?= $r['deduction'] ? '−' . e(vnd($r['deduction'])) : '—' ?><?php else: ?><input form="bl-form" class="bl-in" name="r[<?= $u ?>][deduction]" value="<?= e($mv($r['deduction'])) ?>" inputmode="numeric" placeholder="0"><?php endif; ?></td>
+                    <td class="num"><?= ($r['advance'] ?? 0) ? '<span class="bad">−' . e(vnd($r['advance'])) . '</span>' : '—' ?></td>
                     <td class="num"><b class="gold"><?= e(vnd($r['net'])) ?></b></td>
                     <td><?php if ($lk): ?><small><?= e($r['note']) ?></small><?php else: ?><input form="bl-form" class="bl-note" name="r[<?= $u ?>][note]" value="<?= e($r['note']) ?>" maxlength="255" placeholder="VD: phụ cấp xăng xe"><?php endif; ?></td>
                     <td><?php if ($lk): ?>
@@ -74,9 +75,9 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
                     <?php else: ?><span class="muted">Chưa chốt</span><?php endif; ?></td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$rows): ?><tr><td colspan="12" class="muted" style="text-align:center;padding:18px">Chưa có nhân sự gắn tài khoản đăng nhập. Mở Hồ sơ nhân sự, chọn "Tài khoản đăng nhập" và điền "Lương cơ bản".</td></tr><?php endif; ?>
+            <?php if (!$rows): ?><tr><td colspan="13" class="muted" style="text-align:center;padding:18px">Chưa có nhân sự gắn tài khoản đăng nhập. Mở Hồ sơ nhân sự, chọn "Tài khoản đăng nhập" và điền "Lương cơ bản".</td></tr><?php endif; ?>
             </tbody>
-            <?php if ($rows): ?><tfoot><tr><th>Tổng</th><th></th><th></th><th class="num"><?= e(vnd($sum('base'))) ?></th><th class="num"><?= e(vnd($sum('commission'))) ?></th><th class="num"><?= e(vnd($sum('allowance'))) ?></th><th class="num"><?= e(vnd($sum('bonus'))) ?></th><th class="num"><?= e(vnd($sum('late_fine'))) ?></th><th class="num"><?= e(vnd($sum('deduction'))) ?></th><th class="num"><b class="gold"><?= e(vnd($sum('net'))) ?></b></th><th colspan="2"></th></tr></tfoot><?php endif; ?>
+            <?php if ($rows): ?><tfoot><tr><th>Tổng</th><th></th><th></th><th class="num"><?= e(vnd($sum('base'))) ?></th><th class="num"><?= e(vnd($sum('commission'))) ?></th><th class="num"><?= e(vnd($sum('allowance'))) ?></th><th class="num"><?= e(vnd($sum('bonus'))) ?></th><th class="num"><?= e(vnd($sum('late_fine'))) ?></th><th class="num"><?= e(vnd($sum('deduction'))) ?></th><th class="num"><?= e(vnd($sum('advance'))) ?></th><th class="num"><b class="gold"><?= e(vnd($sum('net'))) ?></b></th><th colspan="2"></th></tr></tfoot><?php endif; ?>
         </table></div>
         <?php if ($open): ?>
         <div class="bl-actions">
@@ -92,7 +93,10 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
     <?php endif; ?>
 
     <section class="panel" id="phieu-luong">
-        <?= ph('idcard', 'Phiếu lương của tôi', '', '(các tháng đã chốt)') ?>
+        <?= ph('idcard', 'Phiếu lương của tôi', '<a class="more" href="' . e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => Payroll::ADVANCE, 'title' => 'Tạm ứng lương tháng ' . date('m/Y'), 'back' => url('bang-luong') . '#phieu-luong'])) . '">' . icon('plus', 'ico xs') . ' Xin tạm ứng lương</a>', '(các tháng đã chốt)') ?>
+        <?php try { $myAdv = Records::query("SELECT title, amount, status, created_at FROM ka_approvals WHERE kind = ? AND created_by = ? AND created_at >= ? ORDER BY id DESC", [Payroll::ADVANCE, (string) $user['username'], date('Y-m-01')]); } catch (Throwable) { $myAdv = []; } if ($myAdv): ?>
+            <p class="muted" style="margin:0 0 10px;font-size:13px">Tạm ứng tháng này: <?php foreach ($myAdv as $i => $a): ?><?= $i ? ' · ' : '' ?><?= e(vnd((float) $a['amount'])) ?> (<?= e($a['status']) ?>, <?= e(date('d/m', strtotime((string) $a['created_at']))) ?>)<?php endforeach; ?>. Khoản đã duyệt được trừ vào lương tháng.</p>
+        <?php endif; ?>
         <?php if (!$slips): ?><p class="muted" style="margin:0">Chưa có phiếu lương nào được chốt.</p><?php endif; ?>
         <div class="bl-slips">
         <?php foreach ($slips as $s): ?>
@@ -107,6 +111,7 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
                     <?php if ($s['bonus']): ?><dt>Thưởng</dt><dd>+<?= e(vnd($s['bonus'])) ?></dd><?php endif; ?>
                     <?php if ($s['late_fine']): ?><dt>Phạt đi trễ (<?= num($s['late']) ?> lần)</dt><dd>−<?= e(vnd($s['late_fine'])) ?></dd><?php endif; ?>
                     <?php if ($s['deduction']): ?><dt>Khấu trừ</dt><dd>−<?= e(vnd($s['deduction'])) ?></dd><?php endif; ?>
+                    <?php if (!empty($s['advance'])): ?><dt>Đã tạm ứng</dt><dd>−<?= e(vnd($s['advance'])) ?></dd><?php endif; ?>
                     <?php if ($s['note']): ?><dt>Ghi chú</dt><dd><?= e($s['note']) ?></dd><?php endif; ?>
                     <dt><b>Thực nhận</b></dt><dd><b class="gold"><?= e(vnd($s['net'])) ?></b></dd>
                 </dl>

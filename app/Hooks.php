@@ -101,6 +101,9 @@ final class Hooks
                 if ($err = Leave::prepare($data)) {
                     return $err;
                 }
+                if ($err = Payroll::checkAdvance($data, $old)) {
+                    return $err;
+                }
                 // Khoản chi chưa chọn người duyệt: trong hạn mức => CFO, vượt => CEO
                 if (!$old && empty($data['approver']) && Finance::isPayment($data) && (int) ($data['amount'] ?? 0) > 0) {
                     $data['approver'] = Finance::route((int) $data['amount']);

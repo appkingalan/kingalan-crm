@@ -24,7 +24,7 @@ final class Settings
 /** Phân cấp duyệt chi: CFO duyệt trong hạn mức CEO đặt, vượt hạn mức => CEO duyệt. */
 final class Finance
 {
-    public const PAY_KINDS = ['Thanh toán', 'Mua hàng', 'Ngân sách'];
+    public const PAY_KINDS = ['Thanh toán', 'Mua hàng', 'Ngân sách', 'Tạm ứng lương'];
 
     /** Hạn mức (đồng) mỗi khoản CFO được tự duyệt. 0 = chưa đặt (mọi khoản lên CEO). */
     public static function limit(): int
