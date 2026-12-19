@@ -283,7 +283,7 @@ return [
         ],
         'list' => ['code', 'supplier_id', 'order_date', 'expected_date', 'total', 'paid', 'status'], 'order' => 'order_date DESC, id DESC',
         'filters' => ['status', 'supplier_id', 'warehouse_id', 'owner'], 'search' => ['code', 'note'],
-        'hidden' => ['stock_done' => 'TINYINT(1) NOT NULL DEFAULT 0'],
+        'hidden' => ['stock_done' => 'TINYINT(1) NOT NULL DEFAULT 0', 'returned' => 'DECIMAL(15,0) NOT NULL DEFAULT 0'],
     ],
 
     // ---------------- Tài chính ----------------

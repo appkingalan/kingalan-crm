@@ -288,29 +288,29 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'orders' && $row['code']): $rh = OrderReturn::history((string) $row['code']); $canRet = OrderReturn::allowed($row) && Perm::canEdit($def, $row); if ($rh || $canRet): $ritems = json_decode((string) ($row['items'] ?? ''), true) ?: []; ?>
+                <?php if (in_array($def['key'], ['orders', 'purchase_orders'], true) && $row['code']): $isPo = $def['key'] === 'purchase_orders'; $rh = $isPo ? OrderReturn::poHistory((string) $row['code']) : OrderReturn::history((string) $row['code']); $canRet = ($isPo ? OrderReturn::poAllowed($row) : OrderReturn::allowed($row)) && Perm::canEdit($def, $row); if ($rh || $canRet): $ritems = json_decode((string) ($row['items'] ?? ''), true) ?: []; ?>
                     <section class="panel" id="tra-hang">
-                        <?= ph('download', 'Khách trả hàng', (float) $row['returned'] > 0 ? '<span class="pill gold">Đã trả ' . e(money_short((float) $row['returned'])) . '</span>' : '') ?>
+                        <?= ph($isPo ? 'upload' : 'download', $isPo ? 'Trả hàng cho NCC' : 'Khách trả hàng', (float) $row['returned'] > 0 ? '<span class="pill gold">Đã trả ' . e(money_short((float) $row['returned'])) . '</span>' : '') ?>
                         <?php if ($rh): ?>
                             <ul class="list">
                                 <?php foreach ($rh as $h): ?>
-                                    <li><?= icon('download') ?><span class="t"><?= e(num((float) $h['qty'])) ?> × <?= e($h['name'] ?? '') ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($h['move_date']))) ?> · <?= e(preg_replace('/^Khách trả hàng:\s*/u', '', (string) $h['note'])) ?></small></span><b><?= e(vnd((float) $h['qty'] * (float) $h['unit_cost'])) ?></b></li>
+                                    <li><?= icon('download') ?><span class="t"><?= e(num((float) $h['qty'])) ?> × <?= e($h['name'] ?? '') ?><br><small class="muted"><?= e(date('d/m/Y', strtotime($h['move_date']))) ?> · <?= e(preg_replace('/^(Khách trả hàng|Trả hàng NCC):\s*/u', '', (string) $h['note'])) ?></small></span><b><?= e(vnd((float) $h['qty'] * (float) $h['unit_cost'])) ?></b></li>
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
                         <?php if ($canRet): ?>
-                            <button class="btn-ghost sm" type="button" data-toggle-recv><?= icon('download', 'ico xs') ?> Ghi khách trả hàng</button>
-                            <form class="recv-form" method="post" action="<?= e(url('don-tra-hang', ['id' => $row['id']])) ?>" data-confirm="Ghi khách trả hàng? Đơn sẽ giảm số lượng và tiền, hàng nhập lại kho." hidden>
+                            <button class="btn-ghost sm" type="button" data-toggle-recv><?= icon($isPo ? 'upload' : 'download', 'ico xs') ?> <?= $isPo ? 'Ghi trả hàng NCC' : 'Ghi khách trả hàng' ?></button>
+                            <form class="recv-form" method="post" action="<?= e(url($isPo ? 'don-mua-tra-hang' : 'don-tra-hang', ['id' => $row['id']])) ?>" data-confirm="<?= $isPo ? 'Ghi trả hàng cho NCC? Đơn mua sẽ giảm, hàng xuất khỏi kho.' : 'Ghi khách trả hàng? Đơn sẽ giảm số lượng và tiền, hàng nhập lại kho.' ?>" hidden>
                                 <?= csrf_field() ?>
-                                <p class="muted" style="margin:10px 0 6px;font-size:12.5px">Nhập số lượng khách trả. CRM giảm đơn (tổng tiền, công nợ, lãi tự tính lại) và nhập hàng về kho. Trả toàn bộ thì chuyển đơn sang "Đã huỷ".</p>
+                                <p class="muted" style="margin:10px 0 6px;font-size:12.5px"><?= $isPo ? 'Nhập số lượng trả lại NCC. CRM giảm đơn mua (tổng tiền, phải trả NCC) và xuất hàng khỏi kho. Trả toàn bộ thì chuyển đơn mua sang "Đã huỷ".' : 'Nhập số lượng khách trả. CRM giảm đơn (tổng tiền, công nợ, lãi tự tính lại) và nhập hàng về kho. Trả toàn bộ thì chuyển đơn sang "Đã huỷ".' ?></p>
                                 <div class="recv-rows">
                                     <?php foreach ($ritems as $k => $it): ?>
                                         <label class="recv-row"><span><?= e($it['name'] ?? '') ?> · trên đơn <?= e(num((float) $it['qty'])) ?></span><input name="tra[<?= (int) $k ?>]" type="number" min="0" max="<?= e((string) (float) $it['qty']) ?>" step="any" placeholder="SL trả" aria-label="Số lượng trả"></label>
                                     <?php endforeach; ?>
                                 </div>
-                                <input name="ly_do" required maxlength="200" placeholder="Lý do (VD: hàng lỗi, cận date)" aria-label="Lý do trả hàng" style="width:100%;margin-bottom:8px">
+                                <input name="ly_do" required maxlength="200" placeholder="<?= $isPo ? 'Lý do (VD: hàng lỗi, sai quy cách)' : 'Lý do (VD: hàng lỗi, cận date)' ?>" aria-label="Lý do trả hàng" style="width:100%;margin-bottom:8px">
                                 <?php if ((float) $row['paid'] > 0): ?>
-                                    <label class="muted" style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-bottom:8px"><input type="checkbox" name="hoan" value="1"> Hoàn lại cho khách phần đã thu thừa (nếu có), chi từ
+                                    <label class="muted" style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-bottom:8px"><input type="checkbox" name="hoan" value="1"> <?= $isPo ? 'NCC hoàn lại phần đã trả thừa (nếu có), nhận vào' : 'Hoàn lại cho khách phần đã thu thừa (nếu có), chi từ' ?>
                                         <select name="account" aria-label="Chi từ"><option>Ngân hàng</option><option>Tiền mặt</option><option>Ví sàn TMĐT</option></select></label>
                                 <?php endif; ?>
                                 <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Xác nhận trả hàng</button>

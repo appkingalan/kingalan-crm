@@ -306,7 +306,7 @@ final class Hooks
             Records::pdo()->prepare("DELETE FROM ka_stock_moves WHERE ref_doc = ? AND (kind = 'Xuất' OR (kind = 'Nhập' AND code LIKE 'TH-%'))")->execute([$row['code']]);
         }
         if ($key === 'purchase_orders' && $row && $row['code']) {
-            Records::pdo()->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$row['code'], 'Nhập']);
+            Records::pdo()->prepare("DELETE FROM ka_stock_moves WHERE ref_doc = ? AND (kind = 'Nhập' OR (kind = 'Xuất' AND code LIKE 'TN-%'))")->execute([$row['code']]);
         }
         if ($key === 'tasks' && $row && $row['project_id']) {
             self::projectProgress((int) $row['project_id']);
@@ -366,7 +366,7 @@ final class Hooks
             }
             $pdo->prepare('UPDATE ka_purchase_orders SET stock_done = 1 WHERE id = ?')->execute([$o['id']]);
         } elseif ($o['status'] !== 'Đã nhận' && (int) $o['stock_done']) {
-            $pdo->prepare('DELETE FROM ka_stock_moves WHERE ref_doc = ? AND kind = ?')->execute([$o['code'], 'Nhập']);
+            $pdo->prepare("DELETE FROM ka_stock_moves WHERE ref_doc = ? AND (kind = 'Nhập' OR (kind = 'Xuất' AND code LIKE 'TN-%'))")->execute([$o['code']]);
             $pdo->prepare('UPDATE ka_purchase_orders SET stock_done = 0 WHERE id = ?')->execute([$o['id']]);
         }
     }
