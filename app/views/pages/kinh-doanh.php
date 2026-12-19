@@ -177,7 +177,8 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <ul class="list">
                         <?php foreach ($due as $c): $rh = $c['rhythm']; $late = $rh['since'] - $rh['cycle']; ?>
                             <li><?= icon('user') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . 'mua ' . $rh['cycle'] . ' ngày/lần · lần cuối ' . date('d/m', strtotime($rh['last'])) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
-                                <span class="pill <?= $rh['state'] === 'late' ? 'red' : 'gold' ?>"><?= $late > 0 ? 'Trễ ' . $late . ' ngày' : 'Đến hạn' ?></span></li>
+                                <span class="pill <?= $rh['state'] === 'late' ? 'red' : 'gold' ?>"><?= $late > 0 ? 'Trễ ' . $late . ' ngày' : 'Đến hạn' ?></span>
+                                <?= zalo_msg_btn(CustomerView::rebuyText((int) $c['id']), (string) $c['phone'], 'Hỏi qua Zalo', 'pill') ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </section>
@@ -330,7 +331,8 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <ul class="list">
                         <?php foreach (array_slice($bd, 0, 12) as $c): ?>
                             <li><?= icon('gift') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . ($c['age'] ? 'tròn ' . $c['age'] . ' tuổi · ' : '') . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
-                                <span class="pill <?= $c['in'] === 0 ? 'red' : ($c['in'] <= 2 ? 'gold' : '') ?>"><?= e(Birthdays::when($c)) ?></span></li>
+                                <span class="pill <?= $c['in'] === 0 ? 'red' : ($c['in'] <= 2 ? 'gold' : '') ?>"><?= e(Birthdays::when($c)) ?></span>
+                                <?= zalo_msg_btn(CustomerView::birthdayText((string) $c['name']), (string) $c['phone'], 'Chúc qua Zalo', 'pill') ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </section>
