@@ -55,6 +55,13 @@ $ok(is_string($w) && str_contains($w, 'giá vốn'), 'PO price 10x cost warns: '
 $ok(Hooks::poPriceCheck($po, null) === null, 'PO second save passes');
 $ok(Hooks::poPriceCheck(['items' => json_encode([['product_id' => (int) $pp, 'qty' => 10, 'price' => 22000]])], null) === null, 'PO normal price OK');
 $ok(is_string(Hooks::poPriceCheck(['items' => json_encode([['product_id' => (int) $pp, 'qty' => 10, 'price' => 2000]])], null)), 'PO price 1/10 warns');
+$pdo->exec("UPDATE ka_products SET price = 30000 WHERE id = " . (int) $pp);
+$_POST['e'] = 'orders';
+$od = ['items' => json_encode([['product_id' => (int) $pp, 'qty' => 1, 'price' => 300000]])];
+$w = Hooks::orderPriceCheck($od, null);
+$ok(is_string($w) && str_contains($w, 'giá lẻ'), 'order price 10x retail warns: ' . (is_string($w) ? $w : 'none'));
+$ok(Hooks::orderPriceCheck($od, null) === null, 'order second save passes');
+$ok(Hooks::orderPriceCheck(['items' => json_encode([['product_id' => (int) $pp, 'qty' => 1, 'price' => 30000]])], null) === null, 'order retail price OK');
 $pdo->exec("DELETE FROM ka_products WHERE id = " . (int) $pp);
 echo $fails ? "PRICE LOW FAIL\n" : "PRICE LOW OK\n";
 exit($fails ? 1 : 0);

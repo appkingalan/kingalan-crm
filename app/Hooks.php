@@ -87,6 +87,10 @@ final class Hooks
                 if (($warn = OrderDup::check($data, $old)) !== null) {
                     return $warn;
                 }
+                // Đơn giá bán gấp ≥ 3 lần giá bán lẻ => nghi gõ thừa số 0
+                if (($warn = self::orderPriceCheck($data, $old)) !== null) {
+                    return $warn;
+                }
                 // Bán dưới giá vốn => nhắc trước (Lưu lần nữa để vẫn bán)
                 if (($warn = Profit::check($data, $old)) !== null) {
                     return $warn;
@@ -261,6 +265,33 @@ final class Hooks
         }
         $_SESSION['ka_amt_ok'] = $k;
         return 'Số tiền ' . vnd($amt) . ' lớn gấp ' . num($amt / max(1, (float) $r['mx']), 0) . ' lần phiếu ' . mb_strtolower((string) ($data['kind'] ?? '')) . ' "' . $data['category'] . '" lớn nhất 6 tháng qua (' . vnd((float) $r['mx']) . '). Có thể gõ thừa số 0; nếu đúng, bấm Lưu thêm lần nữa.';
+    }
+
+    /** Đơn bán ở biểu mẫu: đơn giá ≥ 3 lần giá bán lẻ của sản phẩm => nghi gõ thừa số 0, nhắc 1 lần. */
+    public static function orderPriceCheck(array $data, ?array $old): ?string
+    {
+        if (($_POST['e'] ?? '') !== 'orders' || ($old && (string) ($old['items'] ?? '') === (string) ($data['items'] ?? ''))) {
+            return null;
+        }
+        $bad = [];
+        foreach (json_decode((string) ($data['items'] ?? ''), true) ?: [] as $i) {
+            $pid = (int) ($i['product_id'] ?? 0);
+            $price = (float) ($i['price'] ?? 0);
+            $retail = $pid > 0 ? (float) Records::scalar('SELECT COALESCE(price, 0) FROM ka_products WHERE id = ?', [$pid]) : 0.0;
+            if ($retail > 0 && $price >= 3 * $retail) {
+                $bad[] = (Records::options('products')[$pid] ?? ('#' . $pid)) . ': ' . vnd($price) . ' (giá lẻ ' . vnd($retail) . ')';
+            }
+        }
+        if (!$bad) {
+            return null;
+        }
+        $k = md5((string) ($data['items'] ?? ''));
+        if (($_SESSION['ka_order_price_ok'] ?? '') === $k) {
+            unset($_SESSION['ka_order_price_ok']);
+            return null;
+        }
+        $_SESSION['ka_order_price_ok'] = $k;
+        return 'Đơn giá cao gấp từ 3 lần giá bán lẻ: ' . implode('; ', array_slice($bad, 0, 3)) . '. Có thể gõ thừa số 0; nếu đúng (giá combo / thùng), bấm Lưu thêm lần nữa.';
     }
 
     /** Đơn mua NCC: đơn giá lệch ≥ 3 lần giá mua lần trước (hoặc giá vốn) => nghi gõ thừa / thiếu số 0, nhắc 1 lần. */
