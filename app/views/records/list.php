@@ -196,6 +196,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                     <?php continue; endif; ?>
                         <select name="value" data-bulk-value="<?= e($fn) ?>" aria-label="Giá trị mới" disabled hidden>
                             <?php if ($f['type'] === 'user'): ?><option value="">(bỏ trống)</option><?php foreach ($un as $u => $nm): ?><option value="<?= e($u) ?>"><?= e($nm) ?></option><?php endforeach; ?>
+                            <?php elseif ($f['type'] === 'ref'): ?><option value="">(bỏ trống)</option><?php foreach (Records::options($f['ref']) as $oid => $ol): ?><option value="<?= (int) $oid ?>"><?= e($ol) ?></option><?php endforeach; ?>
                             <?php else: foreach ($f['options'] as $op): ?><option value="<?= e($op) ?>"><?= e($op) ?></option><?php endforeach; endif; ?>
                         </select>
                     <?php endforeach; ?>
