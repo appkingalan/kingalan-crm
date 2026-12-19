@@ -209,3 +209,21 @@
     .att-me-row form { margin-left: 0; flex: 1 1 100%; }
     .att-me-row form button { width: 100%; justify-content: center; }
 }
+
+/* Bảng lương */
+.bl-tbl td, .bl-tbl th { white-space: nowrap; }
+.bl-tbl .num { text-align: right; }
+.bl-in { width: 110px; text-align: right; }
+.bl-note { width: 170px; }
+.bl-tbl input { padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; font-size: 13px; }
+.bl-tbl tfoot th { border-top: 1px solid rgba(242, 195, 81, .35); }
+.bl-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; justify-content: flex-end; margin-top: 14px; }
+.bl-actions form { margin: 0; }
+.bl-actions label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted, #9aa4b2); }
+.bl-actions input { padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; }
+.bl-slips { display: grid; gap: 8px; }
+.bl-slip { border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; padding: 10px 14px; background: rgba(255, 255, 255, .03); }
+.bl-slip summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
+.bl-slip dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 12px 0 0; font-size: 13.5px; }
+.bl-slip dt { color: var(--muted, #9aa4b2); }
+.bl-slip dd { margin: 0; text-align: right; }

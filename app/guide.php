@@ -139,6 +139,22 @@ return [
         'note' => ['Mặc định giờ làm 08:00 – 17:30, cho trễ 10 phút, làm thứ 2 – thứ 7. Người cần chấm công là nhân sự đã gắn tài khoản đăng nhập và chưa nghỉ việc.'],
         'links' => [['Chấm công', 'cham-cong', []]],
     ],
+    'bang-luong' => [
+        'title' => 'Bảng lương tháng (tự tính từ chấm công + hoa hồng)',
+        'for' => 'CEO, CFO, quản lý tài chính làm bảng lương; mọi nhân viên xem phiếu lương của mình',
+        'what' => 'CRM tự tính lương mỗi người: lương cơ bản (hồ sơ nhân sự) × ngày được trả / ngày công chuẩn + hoa hồng bán hàng + phụ cấp + thưởng − phạt đi trễ − khấu trừ. Ngày được trả = ngày công chuẩn của tháng trừ ngày vắng không phép; nghỉ phép đã duyệt vẫn được trả.',
+        'steps' => [
+            'Chuẩn bị: trong Hồ sơ nhân sự điền "Lương cơ bản" và gắn "Tài khoản đăng nhập" cho từng người. Trang Bảng lương liệt kê ai chưa có lương cơ bản để bấm vào điền.',
+            'Mở Nhân sự & KPI › Bảng lương, chọn tháng. Tháng đang chạy là tạm tính (ngày chưa tới chưa bị trừ).',
+            'Nhập Phụ cấp, Thưởng, Khấu trừ, Ghi chú cho từng người và mức "Phạt đi trễ (đ/lần)" (để 0 nếu không phạt), bấm "Lưu & tính lại".',
+            'Sau ngày cuối tháng bấm "Chốt lương": mỗi người có 1 phiếu chi "Lương & thưởng" trạng thái Chờ duyệt ở Tài chính › Thu – Chi, số liệu dòng đó được giữ nguyên, người nhận được thông báo phiếu lương.',
+            'Cần sửa sau khi chốt: bấm "Mở lại" ở dòng đó (chỉ khi phiếu chi chưa ghi sổ), phiếu chi cũ chuyển Đã huỷ, sửa rồi chốt lại.',
+            'Nhân viên xem "Phiếu lương của tôi" ở trang Bảng lương (hoặc nút Phiếu lương trên trang Chấm công): lương cơ bản, ngày được trả, hoa hồng, phụ cấp, thưởng, phạt, khấu trừ, thực nhận.',
+        ],
+        'auto' => ['Ngày công lấy từ trang Chấm công; hoa hồng lấy theo cách tính ở Kinh doanh › Thành tích bán hàng.'],
+        'note' => ['Lương cơ bản chỉ CEO / CFO / quản lý tài chính thấy. Chưa tính bảo hiểm, thuế TNCN: nhập vào cột Khấu trừ nếu cần.'],
+        'links' => [['Bảng lương', 'bang-luong', []], ['Chấm công', 'cham-cong', []]],
+    ],
     'phong-live' => [
         'title' => 'Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)',
         'for' => 'Đội livestream, phòng TMĐT, Kinh doanh; quản lý cài lương, quy định, ghi vi phạm',

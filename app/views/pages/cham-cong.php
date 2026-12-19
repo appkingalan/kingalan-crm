@@ -47,6 +47,7 @@ $dow = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
             <b>Tháng <?= e(date('m/Y', strtotime($ym . '-01'))) ?></b>
             <?php if (!$isNow): ?><a class="btn-ghost sm" href="<?= e(url('cham-cong', array_filter(['thang' => $next, 'nguoi' => $mgr ? $who : null]))) ?>">Tháng sau <?= icon('arrow-right', 'ico sm') ?></a><?php endif; ?>
             <?php if ($mgr): ?><a class="btn-ghost sm" href="<?= e(url('cham-cong-csv', ['thang' => $ym])) ?>"><?= icon('download', 'ico sm') ?> Xuất bảng công</a><?php endif; ?>
+            <a class="btn-ghost sm" href="<?= e(url('bang-luong', ['thang' => $ym]) . (Payroll::canSee() ? '' : '#phieu-luong')) ?>"><?= icon('wallet', 'ico sm') ?> <?= Payroll::canSee() ? 'Bảng lương' : 'Phiếu lương' ?></a>
         </form>
     </section>
     <?php require APP_PATH . '/views/records/_flash.php'; ?>

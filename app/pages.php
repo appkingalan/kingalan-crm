@@ -47,6 +47,10 @@ return [
         'title' => 'Chấm công', 'icon' => 'clock',
         'desc'  => 'Bấm vào ca / ra ca trên CRM, tự tính đi trễ, về sớm, ngày công, giờ làm theo tháng; quản lý sửa giờ có lý do.',
     ],
+    'bang-luong' => [
+        'title' => 'Bảng lương', 'icon' => 'wallet',
+        'desc'  => 'Lương tháng tự tính từ lương cơ bản, ngày công chấm công, hoa hồng bán hàng, phụ cấp, thưởng, phạt trễ; chốt lương tạo phiếu chi.',
+    ],
     'bang-diem' => [
         'title' => 'Bảng điểm tuần', 'icon' => 'trophy',
         'desc'  => 'Điểm nhân viên theo tuần tự tính từ công việc, điểm danh, giờ live và thao tác CRM.',

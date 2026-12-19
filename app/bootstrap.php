@@ -54,6 +54,7 @@ require APP_PATH . '/Budget.php';
 require APP_PATH . '/Leave.php';
 require APP_PATH . '/StaffDates.php';
 require APP_PATH . '/Attendance.php';
+require APP_PATH . '/Payroll.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
