@@ -429,6 +429,17 @@ final class Records
         return ['where' => "t.`$c` IS NOT NULL AND t.`$c` < " . ($type === 'datetime' ? 'NOW()' : 'CURDATE()') . " AND (t.`$st` IS NULL OR t.`$st` NOT IN ($done))"];
     }
 
+    /** Đơn chưa thu / trả đủ tiền (?con_no=1; entities 'unpaid' => skip = trạng thái bỏ qua). */
+    public static function unpaidWhere(array $d, array $get): array
+    {
+        $u = $d['unpaid'] ?? null;
+        if (!$u || ($get['con_no'] ?? '') !== '1') {
+            return [];
+        }
+        $skip = implode(', ', array_map(static fn ($v) => self::pdo()->quote($v), $u['skip']));
+        return ['where' => "t.total - COALESCE(t.paid, 0) > 0" . ($skip !== '' ? " AND t.status NOT IN ($skip)" : '')];
+    }
+
     /** 1 dòng đã quá hạn chưa xong (theo entities 'overdue'). */
     public static function isOverdue(array $d, array $row): bool
     {

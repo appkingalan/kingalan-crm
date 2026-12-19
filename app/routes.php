@@ -496,7 +496,7 @@ switch ($page) {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
-        $extra = Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)); // khách lâu chưa liên hệ / việc quá hạn
+        $extra = Records::andWhere(Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)); // khách lâu chưa liên hệ / việc quá hạn / đơn còn nợ
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
         $sort = $board ? [] : Records::sortBy($def, $_GET);
@@ -505,6 +505,9 @@ switch ($page) {
         $data['sums'] = !$board && $data['total'] > 1 && !empty($def['sums']) && (empty($def['sums_by']) || ($filters[$def['sums_by']] ?? '') !== '')
             ? Records::sums($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters] + Records::andWhere($extra, ['where' => ($filters['status'] ?? '') === '' ? ($def['sums_where'] ?? '') : '']), $def['sums']) : [];
         $data['sums_note'] = $data['sums'] && !empty($def['sums_where']) && ($filters['status'] ?? '') === '' ? ' (trừ đơn huỷ)' : '';
+        if (!empty($def['unpaid']) && isset($data['sums']['total'], $data['sums']['paid']) && $data['sums']['total'] > $data['sums']['paid']) {
+            $data['sums_note'] .= ' · còn nợ ' . vnd($data['sums']['total'] - $data['sums']['paid']);
+        }
         $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'range' => $range, 'sort' => $sort, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
         render_page($shared, $def['title'], $active, $content);
 
@@ -970,7 +973,7 @@ switch ($page) {
         if (($_GET['mine'] ?? '') === '1') {
             $filters[$def['own'][0] ?? 'created_by'] = $user['username'];
         }
-        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)));
+        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)));
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
         $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
         header('Content-Type: text/csv; charset=utf-8');

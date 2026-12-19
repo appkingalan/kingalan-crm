@@ -10,6 +10,9 @@ $ins = $pdo->prepare("INSERT INTO ka_orders (code, order_date, items, total, pai
 $ins->execute(['LST-1', 1000000, 400000, 'Mới']);
 $ins->execute(['LST-2', 2000000, 2000000, 'Đã giao']);
 $ins->execute(['LST-3', 9000000, 0, 'Đã huỷ']);
+$codes = array_column(Records::list('orders', Records::andWhere(Records::unpaidWhere(Records::def('orders'), ['con_no' => '1']), ['where' => "t.note = 'LST'"]) + ['limit' => 50])['rows'], 'code');
+$ok($codes === ['LST-1'], 'unpaid filter: only owing, not cancelled: ' . implode(',', $codes));
+$ok(Records::unpaidWhere(Records::def('orders'), []) === [] && Records::unpaidWhere(Records::def('tasks'), ['con_no' => '1']) === [], 'unpaid filter off / not configured');
 $def = Records::def('orders');
 $s = Records::sums('orders', ['q' => 'LST-', 'where' => $def['sums_where']], $def['sums']);
 $ok($s === ['total' => 3000000.0, 'paid' => 2400000.0], 'search + skip cancelled: ' . json_encode($s));
