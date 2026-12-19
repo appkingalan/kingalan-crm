@@ -146,6 +146,16 @@ final class Hooks
                     return 'Số lượng phải khác 0.';
                 }
                 $data['qty'] = match ($data['kind'] ?? 'Nhập') { 'Xuất' => -$q, 'Nhập' => $q, default => (float) $data['qty'] };
+                // Phiếu nhập lô đã hết hạn / sắp hết hạn (< 30 ngày) => nhắc 1 lần (thường gõ nhầm năm, hoặc nhận nhầm lô cũ)
+                $exp = (string) ($data['expiry'] ?? '');
+                if (!$old && ($_POST['e'] ?? '') === 'stock_moves' && $data['qty'] > 0 && $exp !== '' && ($days = (int) floor((strtotime($exp) - strtotime(date('Y-m-d'))) / 86400)) < 30) {
+                    $k = 'exp|' . ($data['product_id'] ?? '') . '|' . $exp;
+                    if (($_SESSION['ka_exp_ok'] ?? '') !== $k) {
+                        $_SESSION['ka_exp_ok'] = $k;
+                        return 'Hạn sử dụng ' . date('d/m/Y', strtotime($exp)) . ($days < 0 ? ' đã qua ' . num(-$days) . ' ngày' : ' chỉ còn ' . num($days) . ' ngày') . '. Kiểm tra lại ngày / năm trên bao bì; nếu đúng là lô cận date, bấm Lưu thêm lần nữa.';
+                    }
+                    unset($_SESSION['ka_exp_ok']);
+                }
                 // Phiếu xuất tay vượt tồn của kho => nhắc 1 lần (tồn âm làm sai giá trị kho, đề xuất nhập hàng)
                 if (!$old && ($_POST['e'] ?? '') === 'stock_moves' && $data['qty'] < 0 && (int) ($data['product_id'] ?? 0) > 0) {
                     $wh = (int) ($data['warehouse_id'] ?? 0);
