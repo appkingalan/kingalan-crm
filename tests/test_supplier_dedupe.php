@@ -16,6 +16,10 @@ $g = array_values(array_filter(SupplierDedupe::groups(200), static fn ($g) => in
 $ok($g !== null && count($g['rows']) === 2, 'group found: ' . ($g['why'] ?? ''));
 $pdo->prepare("INSERT INTO ka_purchase_orders (code, supplier_id, order_date, status, total) VALUES ('SDT-PO1', ?, CURDATE(), 'Nháp', 100000)")->execute([$dup]);
 $po = (int) $pdo->lastInsertId();
+$td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'ncc-trung'))[0] ?? null;
+$ok($td !== null && str_contains($td['link'], 'ncc-trung'), 'Today item: ' . ($td['label'] ?? 'none'));
+$ans = (string) AiOffline::answer('nhà cung cấp nào bị trùng');
+$ok(str_contains($ans, 'SDT bong viet') && str_contains($ans, 'ncc-trung'), 'AI supplier dupes: ' . mb_substr($ans, 0, 90));
 $ok(SupplierDedupe::merge($keep, $dup) === null, 'merge ok');
 $ok((int) Records::query('SELECT supplier_id FROM ka_purchase_orders WHERE id = ?', [$po])[0]['supplier_id'] === $keep, 'PO moved');
 $k = Records::find('suppliers', $keep);

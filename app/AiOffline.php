@@ -365,6 +365,19 @@ final class AiOffline
             $l[] = 'Gộp tại: ' . url('sp-trung');
             return implode("\n", $l);
         }
+        if (preg_match('/(nha cung cap|ncc)\b.{0,25}\btrung\b|gop (nha cung cap|ncc)/', $n) && Perm::isManager() && Perm::can('kho')) {
+            self::$used[] = 'dupes';
+            $g = SupplierDedupe::groups(10);
+            if (!$g) {
+                return 'Không có nhà cung cấp trùng (cùng số điện thoại hoặc cùng tên).';
+            }
+            $l = ['Nhà cung cấp nghi trùng (' . count($g) . (count($g) === 10 ? '+' : '') . ' nhóm):'];
+            foreach ($g as $x) {
+                $l[] = '• ' . $x['why'] . ': ' . implode(', ', array_map(static fn ($r) => $r['name'] . ' (' . num((int) $r['pos']) . ' đơn mua)', $x['rows']));
+            }
+            $l[] = 'Gộp tại: ' . url('ncc-trung');
+            return implode("\n", $l);
+        }
         if (!preg_match('/khach\b.{0,25}\btrung\b(?! thanh| tam| binh| bay)|trung khach|gop khach|ho so trung/', $n) || !Perm::isManager() || !Perm::can('kinh-doanh')) {
             return null;
         }
