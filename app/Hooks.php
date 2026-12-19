@@ -232,6 +232,12 @@ final class Hooks
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
             case 'employees': // nghỉ việc mà còn giữ tài sản công ty => nhắc quản lý thu hồi
+                if (!$old) { // nhân viên mới => việc "Nhận việc" kèm các bước chuẩn
+                    try {
+                        Onboarding::start($id, $new);
+                    } catch (Throwable) {
+                    }
+                }
                 if (($new['status'] ?? '') === 'Nghỉ việc' && ($old['status'] ?? '') !== 'Nghỉ việc') {
                     $held = Records::query("SELECT name, code FROM ka_assets WHERE employee_id = ? AND status IN ('Đang dùng', 'Đang sửa')", [$id]);
                     if (!empty($new['username']) && ($cnt = Handover::counts((string) $new['username']))) {

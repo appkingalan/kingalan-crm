@@ -74,6 +74,7 @@ require APP_PATH . '/Regions.php';
 require APP_PATH . '/SupplierScore.php';
 require APP_PATH . '/Sources.php';
 require APP_PATH . '/OrderDup.php';
+require APP_PATH . '/Onboarding.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
