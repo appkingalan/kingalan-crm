@@ -36,7 +36,9 @@ ok('9.050.000' in r,'order total 9.050.000')
 h=get('?p=ql&e=products&id='+pid); ok('Tồn kho: 70' in h,'stock auto-out to 70')
 h=get('?p=ql&e=customers&id='+cid); ok('4.050.000' in h,'debt 4.050.000')
 # task assign -> notification to thuy
-r,u=post('?p=ql-save',{'e':'tasks','id':'0','title':'Chuẩn bị flash sale 12.12','assignee':'thuy','priority':'Cao','status':'Cần làm','deadline':'2026-12-12T17:00'})
+_tk={'e':'tasks','id':'0','title':'Chuẩn bị flash sale 12.12','assignee':'thuy','priority':'Cao','status':'Cần làm','deadline':'2026-12-12T17:00'}
+r,u=post('?p=ql-save',_tk)
+if 'đã qua' in r: r,u=post('?p=ql-save',_tk) # hạn đã qua => CRM nhắc 1 lần, lưu lần 2
 tid=re.search(r'id=(\d+)',u).group(1); ok('Đã lưu' in r,'task')
 r,u=post('?p=ql-comment',{'e':'tasks','id':tid,'body':'Em làm gấp nhé'}); ok('Em làm gấp nhé' in r,'comment')
 r,u=post('?p=ql-save',{'e':'approvals','id':'0','title':'Ngân sách quảng cáo Tết','kind':'Ngân sách','amount':'350tr','level':'Khẩn cấp'})
