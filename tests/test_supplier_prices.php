@@ -30,6 +30,8 @@ $ok(count($f) === 2 && $f[0]['sid'] === (int) $s2 && $f[0]['price'] === 12000.0 
 $c1 = OrderPrint::cheaperElsewhere((int) $s1);
 $c2 = OrderPrint::cheaperElsewhere((int) $s2);
 $ok(($c1[(int) $p]['name'] ?? '') === 'SPT NCC Hai' && !isset($c2[(int) $p]), 'cheaper elsewhere only for the pricier supplier');
+$ans = (string) AiOffline::answer('giá nhập SPT-1 ncc nào rẻ');
+$ok(str_contains($ans, 'Giá nhập gần nhất: SPT NCC Hai'), 'AI offline supplier prices: ' . $ans);
 $clean();
 echo $fails ? "SUPPLIER PRICES FAIL\n" : "SUPPLIER PRICES OK\n";
 exit($fails ? 1 : 0);

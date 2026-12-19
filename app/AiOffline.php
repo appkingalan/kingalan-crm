@@ -362,7 +362,7 @@ final class AiOffline
 
     private static function debts(string $n): ?string
     {
-        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|ai dang no/', $n)) {
+        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|ai dang no|hoa don|xuat hd/', $n)) {
             return null;
         }
         $r = AiTools::debts();
@@ -387,6 +387,10 @@ final class AiOffline
             $l[] = 'Không còn khoản phải trả nhà cung cấp.';
         }
         $d = $r['dong_tien_14_ngay'];
+        if ($r['hoa_don_vat_cho_xuat']['so_don'] > 0) {
+            $h = $r['hoa_don_vat_cho_xuat'];
+            $l[] = 'Hoá đơn VAT chờ xuất: ' . $h['so_don'] . ' đơn (' . implode(', ', array_map(static fn ($x) => $x['don'] . ' ' . $x['khach'] . ' chờ ' . $x['cho_ngay'] . ' ngày', array_slice($h['cu_nhat'], 0, 3))) . ').';
+        }
         $l[] = 'Dòng tiền 14 ngày: quỹ ' . money_short($d['ton_quy']) . ' + khách trả ' . money_short($d['khach_den_han_tra']) . ' - trả NCC ' . money_short($d['phai_tra_ncc']) . ' = ' . money_short($d['du_kien']) . ($d['du_kien'] < 0 ? ' (THIẾU TIỀN)' : '') . '.';
         return implode("\n", $l);
     }
@@ -598,7 +602,7 @@ final class AiOffline
 
     private static function stock(string $n): ?string
     {
-        if (!preg_match('/ton kho|het hang|sap het|\bton\b|nhap kho|xuat kho|con bao nhieu|du ban/', $n)) {
+        if (!preg_match('/ton kho|het hang|sap het|\bton\b|nhap kho|xuat kho|con bao nhieu|du ban|gia nhap|ncc nao|nha cung cap nao|mua kem/', $n)) {
             return null;
         }
         if (!Perm::can('kho')) {
@@ -618,6 +622,12 @@ final class AiOffline
                 }
                 if (isset($p['nen_nhap'])) {
                     $l[] = '  Nên nhập ' . $p['nen_nhap'] . '.';
+                }
+                if (isset($p['gia_nhap_ncc'])) {
+                    $l[] = '  Giá nhập gần nhất: ' . implode('; ', $p['gia_nhap_ncc']) . '.';
+                }
+                if (isset($p['hay_mua_kem'])) {
+                    $l[] = '  Khách hay mua kèm: ' . implode(', ', $p['hay_mua_kem']) . '.';
                 }
             }
             return implode("\n", $l);
