@@ -119,7 +119,9 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
     <table class="tot" style="margin-top:6px">
         <?php if (!$ship): ?>
             <tr><td class="n" style="width:70%">Cộng tiền hàng</td><td class="n"><?= num($sub) ?></td></tr>
-            <?php if ((float) ($o['discount'] ?? 0) > 0): ?><tr><td class="n">Chiết khấu</td><td class="n">- <?= num((float) $o['discount']) ?></td></tr><?php endif; ?>
+            <?php $kmName = !empty($o['promo_id']) ? (Records::options('promotions')[(int) $o['promo_id']] ?? '') : ''; ?>
+            <?php if ((float) ($o['discount'] ?? 0) > 0): ?><tr><td class="n">Chiết khấu<?= $kmName !== '' && (float) ($o['promo_amount'] ?? 0) > 0 ? ' (gồm khuyến mãi "' . e($kmName) . '" ' . num((float) $o['promo_amount']) . ')' : '' ?></td><td class="n">- <?= num((float) $o['discount']) ?></td></tr><?php endif; ?>
+            <?php if ($kmName !== '' && (float) ($o['promo_amount'] ?? 0) <= 0): ?><tr><td class="n">Khuyến mãi</td><td class="n"><?= e($kmName) ?></td></tr><?php endif; ?>
             <?php if ((float) $o['shipping'] > 0): ?><tr><td class="n">Phí vận chuyển</td><td class="n"><?= num((float) $o['shipping']) ?></td></tr><?php endif; ?>
             <tr class="big"><td class="n">TỔNG CỘNG</td><td class="n"><?= num($total) ?> đ</td></tr>
             <?php if ($paid > 0 && !$quote && !$po): ?><tr><td class="n">Đã thanh toán</td><td class="n"><?= num($paid) ?></td></tr><?php endif; ?>

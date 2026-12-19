@@ -90,6 +90,11 @@ final class Today
             $r = StaffDates::contracts(14, $now);
             return $r ? ['icon' => 'file', 'tone' => min(array_column($r, 'in')) <= 7 ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' hợp đồng lao động sắp / đã hết hạn', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · gia hạn hoặc ký mới', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
+        $add('km-het', static function () use ($now): ?array {
+            $r = Records::query("SELECT COUNT(*) n, MIN(end_date) d, MIN(name) nm FROM ka_promotions WHERE status = 'Đang chạy' AND end_date BETWEEN ? AND ?", [date('Y-m-d', $now), date('Y-m-d', $now + 2 * 86400)])[0] ?? null;
+            return $r && (int) $r['n'] ? ['icon' => 'star', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' khuyến mãi sắp hết hạn',
+                'detail' => $r['nm'] . ' · hết ' . date('d/m', strtotime((string) $r['d'])) . ': gia hạn hoặc báo khách chốt đơn', 'link' => url('kinh-doanh') . '#khuyen-mai'] : null;
+        });
         $add('ban-giao', static function (): ?array {
             $p = Handover::pending();
             if (!$p) {
