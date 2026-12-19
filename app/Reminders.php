@@ -105,10 +105,10 @@ final class Reminders
                 $out[] = ['icon' => $icon, 'tone' => $tone, 'label' => num($n) . ' ' . $label, 'detail' => $detail, 'link' => $link];
             }
         };
-        $add($x['late'], 'tasks', 'red', 'việc quá hạn', $x['first'] ? 'VD: ' . mb_substr($x['first'], 0, 60) : 'Làm xong hoặc báo người giao dời hạn', url('ql', ['e' => 'tasks', 'mine' => 1]));
+        $add($x['late'], 'tasks', 'red', 'việc quá hạn', $x['first'] ? 'VD: ' . mb_substr($x['first'], 0, 60) : 'Làm xong hoặc báo người giao dời hạn', url('ql', ['e' => 'tasks', 'mine' => 1, 'qua_han' => 1]));
         $add($x['today'], 'tasks', 'gold', 'việc đến hạn hôm nay', 'Trong danh sách việc của bạn', url('ql', ['e' => 'tasks', 'mine' => 1]));
         $add($x['appr'], 'shield', 'red', 'đề xuất chờ bạn duyệt quá 1 ngày', 'Người đề xuất đang chờ', url('phe-duyet'));
-        $add($x['cs'], 'headset', 'red', 'phiếu CSKH quá hạn', 'Khách đang chờ phản hồi', url('ql', ['e' => 'cskh_cases', 'mine' => 1]));
+        $add($x['cs'], 'headset', 'red', 'phiếu CSKH quá hạn', 'Khách đang chờ phản hồi', url('ql', ['e' => 'cskh_cases', 'mine' => 1, 'qua_han' => 1]));
         $add($x['treo'], 'cart', 'gold', 'đơn hàng bị treo', 'Chuyển bước hoặc huỷ để khách không chờ', $kd . '#don-treo');
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');

@@ -38,11 +38,11 @@ final class Today
         });
         $add('cskh', static function () use ($now): ?array {
             $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND due_date IS NOT NULL AND due_date < ?", [date('Y-m-d', $now)]);
-            return $n ? ['icon' => 'headset', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' phiếu CSKH quá hạn', 'detail' => 'Khiếu nại / đổi trả để lâu dễ thành đánh giá xấu', 'link' => url('cskh')] : null;
+            return $n ? ['icon' => 'headset', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' phiếu CSKH quá hạn', 'detail' => 'Khiếu nại / đổi trả để lâu dễ thành đánh giá xấu · mở danh sách để nhắc người phụ trách', 'link' => url('ql', ['e' => 'cskh_cases', 'qua_han' => 1])] : null;
         });
         $add('viec', static function () use ($now): ?array {
             $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT assignee) p FROM ka_tasks WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND deadline < ?", [date('Y-m-d 00:00:00', $now)])[0] ?? null;
-            return $r && (int) $r['n'] ? ['icon' => 'tasks', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' việc quá hạn', 'detail' => 'Của ' . num((int) $r['p']) . ' người', 'link' => url('giao-viec')] : null;
+            return $r && (int) $r['n'] ? ['icon' => 'tasks', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' việc quá hạn', 'detail' => 'Của ' . num((int) $r['p']) . ' người · bấm "Nhắc tất cả" trong danh sách', 'link' => url('ql', ['e' => 'tasks', 'qua_han' => 1])] : null;
         });
         $add('mua-lai', static function () use ($now): ?array {
             $l = CustomerView::dueList(null, 500, $now);
