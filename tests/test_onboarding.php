@@ -26,6 +26,11 @@ $off = Records::query("SELECT * FROM ka_tasks WHERE title = 'Nghỉ việc: OBT 
 $ok(count($off) === 1 && Checklist::count($off[0]) === '0/' . count(Onboarding::OFF_STEPS), 'leaving => offboarding task with steps');
 Records::save('employees', ['name' => 'OBT Lan', 'position' => 'Sale', 'start_date' => $start, 'status' => 'Nghỉ việc'], $eid);
 $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_tasks WHERE title = 'Nghỉ việc: OBT Lan'") === 1, 'edit while left => no second task');
+$pdo0 = Records::pdo();
+$pdo0->exec("UPDATE ka_employees SET username = " . $pdo0->quote($u) . " WHERE name = 'OBT Lan'");
+$t = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'tk-nghi'))[0] ?? null;
+$ok($t !== null && str_contains($t['detail'], 'OBT Lan'), 'Today: left employee with active CRM account: ' . ($t['label'] ?? 'none'));
+$pdo0->exec("UPDATE ka_employees SET username = NULL WHERE name = 'OBT Lan'");
 Settings::set('onboarding_off', '1');
 Records::save('employees', ['name' => 'OBT Minh', 'status' => 'Thử việc']);
 $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_tasks WHERE title = 'Nhận việc: OBT Minh'") === 0, 'switched off');
