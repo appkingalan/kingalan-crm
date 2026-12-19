@@ -92,6 +92,11 @@ final class Hooks
                     return $warn;
                 }
                 break;
+            case 'transactions':
+                if (($warn = OrderDup::checkTx($data, $old)) !== null) {
+                    return $warn;
+                }
+                break;
             case 'promotions':
                 if (!empty($data['end_date']) && $data['end_date'] < ($data['start_date'] ?? '')) {
                     return '"Đến ngày" phải từ "Từ ngày" trở đi.';
