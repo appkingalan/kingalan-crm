@@ -190,6 +190,9 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                     thành
                     <?php foreach ($bulk as $fn => $f): if ($f['type'] === 'number'): ?>
                         <input type="number" name="value" min="0" step="1" data-bulk-value="<?= e($fn) ?>" aria-label="Giá trị mới" placeholder="VD 30" style="width:90px" disabled hidden>
+                    <?php continue; endif; if ($f['type'] === 'text'): ?>
+                        <input type="text" name="value" maxlength="190" data-bulk-value="<?= e($fn) ?>" aria-label="Giá trị mới" placeholder="Gõ hoặc chọn" style="width:170px"<?= !empty($f['suggest']) ? ' list="bdl-' . e($fn) . '" autocomplete="off"' : '' ?> disabled hidden>
+                        <?php if (!empty($f['suggest'])): ?><datalist id="bdl-<?= e($fn) ?>"><?php foreach ($f['suggest'] === 'db' ? Records::used($def, $fn) : $f['suggest'] as $sg): ?><option value="<?= e((string) $sg) ?>"><?php endforeach; ?></datalist><?php endif; ?>
                     <?php continue; endif; ?>
                         <select name="value" data-bulk-value="<?= e($fn) ?>" aria-label="Giá trị mới" disabled hidden>
                             <?php if ($f['type'] === 'user'): ?><option value="">(bỏ trống)</option><?php foreach ($un as $u => $nm): ?><option value="<?= e($u) ?>"><?= e($nm) ?></option><?php endforeach; ?>

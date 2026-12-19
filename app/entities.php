@@ -243,7 +243,7 @@ return [
             'name' => $f('Tên sản phẩm', 'text', ['required' => true]),
             'image' => $f('Ảnh sản phẩm', 'file', ['image' => true, 'hint' => 'Tự lấy ảnh gốc từ TikTok Shop; anh tải ảnh khác lên thì app giữ ảnh của anh']),
             'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
-            'category' => $f('Danh mục', 'text', ['suggest' => 'db']),
+            'category' => $f('Danh mục', 'text', ['suggest' => 'db', 'bulk' => true]),
             'unit' => $f('Đơn vị tính', 'text', ['default' => 'Hộp', 'suggest' => 'db']),
             'price' => $f('Giá bán lẻ', 'money'),
             'wholesale_price' => $f('Giá sỉ / đại lý', 'money'),
