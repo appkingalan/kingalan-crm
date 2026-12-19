@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -309,6 +309,24 @@ final class AiOffline
             $l[] = 'Lý do thất bại: ' . implode('; ', array_slice($r['ly_do_that_bai'], 0, 5)) . '.';
         }
         $l[] = 'Xem: ' . $r['link'];
+        return implode("\n", $l);
+    }
+
+    private static function dataGaps(string $n): ?string
+    {
+        if (!preg_match('/du lieu (nao )?(con )?thieu|thieu (du lieu|thong tin)|ho so (nao )?(con )?thieu|chua dien (du|day du)/', $n) || !Perm::isManager()) {
+            return null;
+        }
+        self::$used[] = 'dataGaps';
+        $r = DataQuality::report();
+        if (!$r) {
+            return 'Dữ liệu chính đã đủ: khách có số điện thoại / tỉnh / nguồn / người phụ trách, sản phẩm đang bán có giá và ảnh, nhân viên có tài khoản.';
+        }
+        $l = ['Dữ liệu còn thiếu:'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['label'] . ': ' . $x['n'] . ' / ' . $x['total'] . ' — ' . url('ql', ['e' => $x['e'], 'thieu' => $x['col']]);
+        }
+        $l[] = 'Xem tất cả: ' . url('du-lieu') . '#du-lieu-thieu';
         return implode("\n", $l);
     }
 

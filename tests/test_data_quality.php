@@ -18,6 +18,8 @@ $ok($got === ['DQT1'], 'selling products missing cost (0 counts as missing): ' .
 $ok(DataQuality::where(Records::def('customers'), ['thieu' => 'name']) === [] && DataQuality::where(Records::def('customers'), ['thieu' => 'x`; DROP']) === [] && DataQuality::label('customers', 'phone') !== null, 'unknown column ignored');
 $rep = array_column(DataQuality::report(), 'n', 'label');
 $ok(($rep['Khách hàng chưa có số điện thoại'] ?? 0) >= 2, 'report counts (CLI = admin)');
+$ans = (string) AiOffline::answer('dữ liệu nào còn thiếu');
+$ok(str_contains($ans, 'Dữ liệu còn thiếu:') && str_contains($ans, 'Khách hàng chưa có số điện thoại'), 'AI data gaps intent: ' . mb_substr($ans, 0, 120));
 $pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'DQT %'");
 $pdo->exec("DELETE FROM ka_products WHERE sku LIKE 'DQT%'");
 echo $fails ? "DATA QUALITY FAIL\n" : "DATA QUALITY OK\n";
