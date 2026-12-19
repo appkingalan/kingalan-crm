@@ -32,6 +32,8 @@ $ok(Reminders::cron($now + 600) === [], 'once per day');
 // Khung "Việc của tôi hôm nay" dùng cùng nguồn
 $mine = array_column(Reminders::mine($admin, $now), 'label');
 $ok((bool) array_filter($mine, static fn ($l) => str_contains($l, 'việc quá hạn')) && (bool) array_filter($mine, static fn ($l) => str_contains($l, 'phiếu CSKH quá hạn')), 'mine panel items: ' . implode('; ', $mine));
+$lateLinks = array_column(array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'quá hạn') && str_contains($i['link'], 'e=')), 'link');
+$ok($lateLinks && !array_filter($lateLinks, static fn ($l) => !str_contains($l, 'qua_han=1')), 'overdue items open the overdue-filtered list');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/tong-quan.php'), 'id="viec-cua-toi"'), 'overview panel present');
 // Khách lâu chưa liên hệ trong "Việc của tôi"
 $pdo->exec("INSERT INTO ka_customers (name, status, owner) VALUES ('RM test khách cũ', 'Đang hoạt động', 'rm_stale_user')");
