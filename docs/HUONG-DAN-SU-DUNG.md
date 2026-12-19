@@ -62,6 +62,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).
+- Khi ai đó bấm "Lưu thêm lần nữa" để vượt một cảnh báo (bán dưới giá vốn, vượt hạn mức nợ, nghi trùng đơn, kho không đủ, đơn giá / số tiền bất thường, ngày gõ nhầm, số điện thoại sai...), Nhật ký ghi thêm dòng "Vượt cảnh báo" nêu rõ cảnh báo nào. Quản lý tích "Chỉ lần vượt cảnh báo" ở Nhật ký để xem riêng.
 
 ### Lưu ý
 

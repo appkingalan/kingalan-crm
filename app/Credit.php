@@ -114,6 +114,7 @@ final class Credit
             return 'Khách này ' . implode('; ', $why) . '. Nên thu bớt nợ trước. Nếu vẫn bán, bấm Lưu thêm lần nữa (quản lý sẽ được báo).';
         }
         unset($_SESSION['ka_credit_ok']);
+        Hooks::skip('khách vượt hạn mức / nợ quá hạn');
         $me = Perm::me()['username'] ?? '';
         if (!Perm::isManager()) {
             $name = (string) (Records::query('SELECT name FROM ka_customers WHERE id = ?', [$cid])[0]['name'] ?? '');

@@ -25,7 +25,7 @@ final class OrderDup
         }
         $key = $d['id'] . '|' . (int) ($data['customer_id'] ?? 0) . '|' . (float) ($data['total'] ?? 0);
         if (($_SESSION['ka_dup_order_ok'] ?? '') === $key) {
-            unset($_SESSION['ka_dup_order_ok']);
+            unset($_SESSION['ka_dup_order_ok']); Hooks::skip('nghi trùng đơn vừa tạo');
             return null;
         }
         $_SESSION['ka_dup_order_ok'] = $key;
@@ -56,7 +56,7 @@ final class OrderDup
         }
         $key = $d['id'] . '|' . (float) $data['amount'];
         if (($_SESSION['ka_dup_tx_ok'] ?? '') === $key) {
-            unset($_SESSION['ka_dup_tx_ok']);
+            unset($_SESSION['ka_dup_tx_ok']); Hooks::skip('nghi trùng phiếu thu chi');
             return null;
         }
         $_SESSION['ka_dup_tx_ok'] = $key;
@@ -77,7 +77,7 @@ final class OrderDup
         }
         $key = $d['id'] . '|' . (float) ($data['total'] ?? 0);
         if (($_SESSION['ka_dup_po_ok'] ?? '') === $key) {
-            unset($_SESSION['ka_dup_po_ok']);
+            unset($_SESSION['ka_dup_po_ok']); Hooks::skip('nghi trùng đơn mua');
             return null;
         }
         $_SESSION['ka_dup_po_ok'] = $key;

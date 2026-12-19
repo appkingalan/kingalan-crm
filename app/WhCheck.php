@@ -65,6 +65,7 @@ final class WhCheck
         $key = md5((string) $data['items'] . '|' . (string) ($data['warehouse_id'] ?? ''));
         if (($_SESSION['ka_wh_ok'] ?? '') === $key) {
             unset($_SESSION['ka_wh_ok']);
+            Hooks::skip('kho xuất không đủ hàng');
             return null;
         }
         $_SESSION['ka_wh_ok'] = $key;

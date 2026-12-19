@@ -735,6 +735,7 @@ final class Records
 
         $data = Hooks::before($key, $data, $old);
         if (is_string($data)) {
+            Hooks::takeSkipped(); // chưa lưu => bỏ danh sách cảnh báo đã vượt
             return [$id, $data];
         }
 
@@ -763,6 +764,9 @@ final class Records
         $changed = $old ? array_keys(array_filter($data, static fn ($v, $k) => (string) ($old[$k] ?? '') !== (string) $v, ARRAY_FILTER_USE_BOTH)) : [];
         self::log($old ? 'sua' : 'tao', $key, $id, ($old ? 'Sửa ' : 'Tạo ') . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '"'
             . ($changed ? ': ' . implode(', ', array_map(static fn ($c) => self::changeText($d, $c, $old, $new), $changed)) : ''));
+        if ($sk = Hooks::takeSkipped()) { // người dùng bấm "Lưu thêm lần nữa" vượt cảnh báo => quản lý xem lại ở Nhật ký
+            self::log('bo-qua', $key, $id, 'Vẫn lưu ' . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '" dù cảnh báo: ' . implode(', ', $sk));
+        }
         return [$id, null];
     }
 

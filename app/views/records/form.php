@@ -599,7 +599,7 @@ $products = null;
                         <?= ph('activity', 'Lịch sử thay đổi', '<a class="more" href="' . e(url('nhat-ky', ['e' => $def['key']])) . '">Nhật ký</a>') ?>
                         <ul class="list">
                             <?php foreach ($hist as $h): $sum = (string) $h['summary']; $pos = mb_strpos($sum, ': '); ?>
-                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat', 'nhac' => 'bell', 'doi-han' => 'clock', 'goi' => 'phone'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
+                                <li><?= icon(['tao' => 'plus', 'xoa' => 'trash', 'khoi-phuc' => 'refresh', 'zalo' => 'chat', 'nhac' => 'bell', 'doi-han' => 'clock', 'goi' => 'phone', 'bo-qua' => 'flag'][$h['action']] ?? 'edit') ?><span class="t"><?= e($pos !== false && $h['action'] === 'sua' ? mb_substr($sum, $pos + 2) : $sum) ?><br><small class="muted"><?= e(($hn[$h['username']] ?? $h['username']) . ' · ' . date('d/m/Y H:i', strtotime((string) $h['created_at']))) ?></small></span></li>
                             <?php endforeach; ?>
                         </ul>
                     </section>
