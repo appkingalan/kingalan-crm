@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -327,6 +327,26 @@ final class AiOffline
             $l[] = '• ' . $x['label'] . ': ' . $x['n'] . ' / ' . $x['total'] . ' — ' . url('ql', ['e' => $x['e'], 'thieu' => $x['col']]);
         }
         $l[] = 'Xem tất cả: ' . url('du-lieu') . '#du-lieu-thieu';
+        return implode("\n", $l);
+    }
+
+    /** "ai vượt cảnh báo" / "ai bán dưới giá vốn" (quản lý): các lần bấm Lưu thêm lần nữa trong 7 ngày. */
+    private static function skipped(string $n): ?string
+    {
+        if (!preg_match('/vuot (qua )?canh bao|bo qua canh bao|luu (them|lai) lan nua|ai ban duoi gia von/', $n) || !Perm::isManager()) {
+            return null;
+        }
+        self::$used[] = 'skipped';
+        $r = Records::query("SELECT username, entity, record_id, summary, created_at FROM ka_activity WHERE action = 'bo-qua' AND created_at >= ? ORDER BY id DESC LIMIT 15", [date('Y-m-d H:i:s', time() - 7 * 86400)]);
+        if (!$r) {
+            return '7 ngày qua không ai bấm "Lưu thêm lần nữa" để vượt cảnh báo.';
+        }
+        $names = Users::names();
+        $l = ['Vượt cảnh báo 7 ngày qua (' . count($r) . (count($r) === 15 ? '+' : '') . ' lần):'];
+        foreach ($r as $x) {
+            $l[] = '• ' . date('H:i d/m', strtotime((string) $x['created_at'])) . ' ' . ($names[$x['username']] ?? $x['username']) . ': ' . preg_replace('/^Vẫn lưu /u', '', (string) $x['summary']);
+        }
+        $l[] = 'Xem đủ: ' . url('nhat-ky', ['hd' => 'bo-qua']);
         return implode("\n", $l);
     }
 

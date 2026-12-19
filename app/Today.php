@@ -193,6 +193,14 @@ final class Today
             return ['icon' => 'package', 'tone' => 'gold', 'n' => max($p, $c), 'label' => 'Sản phẩm đang bán chưa đủ giá: ' . implode(', ', $parts),
                 'detail' => 'Thiếu giá vốn thì lãi gộp, cảnh báo bán dưới giá vốn bị sai · thiếu giá bán thì lên đơn phải gõ tay', 'link' => url('ql', ['e' => 'products', 'thieu' => $c ? 'cost' : 'price'])];
         });
+        $add('vuot-canh-bao', static function () use ($now): ?array {
+            if (!Perm::isManager()) {
+                return null;
+            }
+            $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT username) p FROM ka_activity WHERE action = 'bo-qua' AND created_at >= ?", [date('Y-m-d H:i:s', $now - 86400)])[0] ?? null;
+            return $r && (int) $r['n'] ? ['icon' => 'flag', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' lần vượt cảnh báo trong 24 giờ qua',
+                'detail' => 'Của ' . num((int) $r['p']) . ' người (bán dưới giá vốn, vượt hạn mức, nghi trùng...) · xem lại có đúng không', 'link' => url('nhat-ky', ['hd' => 'bo-qua'])] : null;
+        });
         $add('tk-nghi', static function (): ?array {
             if (!Perm::isAdmin()) {
                 return null;
