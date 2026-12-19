@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['board', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'board', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -216,6 +216,33 @@ final class AiOffline
         }
         if (!$r['san_pham']) {
             $l[] = 'Nói kèm tên hoặc mã sản phẩm (VD: "giá đại lý bông tẩy trang QPBSM120") để em tính giá từng loại khách.';
+        }
+        return implode("\n", $l);
+    }
+
+    private static function order(string $n): ?string
+    {
+        $q = null;
+        if (preg_match('/\b(dh\d{4}-\d{2,})\b/', $n, $m)) {
+            $q = $m[1];
+        } elseif (preg_match('/^(?:cac |nhung )?don (?:hang )?(?:cua |gan day cua )?(?:khach (?:hang )?|dai ly |npp )(.{2,60}?)\s*(?:the nao|ra sao|toi dau|sao roi|chua giao|\?)*$/', $n, $m)) {
+            $q = trim($m[1]);
+        }
+        if ($q === null || $q === '' || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $r = AiTools::orderLookup($q);
+        self::$used[] = 'order';
+        if (!$r['don']) {
+            return 'Không tìm thấy đơn "' . strtoupper($q) . '"' . (Perm::isManager() ? '' : ' trong các đơn anh/chị phụ trách') . '.';
+        }
+        $l = [];
+        foreach ($r['don'] as $o) {
+            $l[] = '• ' . $o['ma'] . ' · ' . ($o['khach'] ?? '') . ' · ' . $o['ngay'] . ' · ' . $o['trang_thai'] . (isset($o['treo']) ? ' (⚠ ' . $o['treo'] . ')' : '');
+            $l[] = '  ' . ($o['san_pham'] ?? '') . '. Tổng ' . $o['tong'] . ', đã thu ' . $o['da_thu'] . (isset($o['con_no']) ? ', còn nợ ' . $o['con_no'] : '') . (isset($o['khuyen_mai']) ? ', khuyến mãi ' . $o['khuyen_mai'] : '') . '.';
+            if (isset($o['van_chuyen']) || isset($o['nguoi_ban'])) {
+                $l[] = '  ' . implode(' · ', array_filter([isset($o['van_chuyen']) ? 'Vận chuyển: ' . $o['van_chuyen'] : null, isset($o['nguoi_ban']) ? 'Người bán: ' . $o['nguoi_ban'] : null])) . '.';
+            }
         }
         return implode("\n", $l);
     }
