@@ -4,6 +4,22 @@ declare(strict_types=1);
 /** Nghiệp vụ riêng khi lưu từng loại dữ liệu (tính tổng đơn, xuất kho, thông báo...). */
 final class Hooks
 {
+    /** Cảnh báo người dùng đã bấm "Lưu thêm lần nữa" để vượt qua trong lần lưu này (ghi Nhật ký sau khi lưu). */
+    private static array $skipped = [];
+
+    public static function skip(string $what): void
+    {
+        self::$skipped[] = $what;
+    }
+
+    /** @return list<string> */
+    public static function takeSkipped(): array
+    {
+        $s = array_values(array_unique(self::$skipped));
+        self::$skipped = [];
+        return $s;
+    }
+
     /** Chỉnh dữ liệu trước khi lưu. Trả về chuỗi = lỗi. */
     public static function before(string $key, array $data, ?array $old): array|string
     {
@@ -40,6 +56,9 @@ final class Hooks
                     if ($dup && ($_SESSION['ka_dup_ok'] ?? '') !== $ph) {
                         $_SESSION['ka_dup_ok'] = $ph;
                         return 'Số ' . $ph . ' đã có ở khách "' . $dup['name'] . '" (mở: Kinh doanh › Khách hàng, tìm ' . $ph . '). Nếu đúng là khách khác, bấm Lưu thêm lần nữa.';
+                    }
+                    if ($dup) {
+                        self::skip('trùng số điện thoại với khách khác');
                     }
                     unset($_SESSION['ka_dup_ok']);
                 }
@@ -164,7 +183,7 @@ final class Hooks
                         $_SESSION['ka_exp_ok'] = $k;
                         return 'Hạn sử dụng ' . date('d/m/Y', strtotime($exp)) . ($days < 0 ? ' đã qua ' . num(-$days) . ' ngày' : ' chỉ còn ' . num($days) . ' ngày') . '. Kiểm tra lại ngày / năm trên bao bì; nếu đúng là lô cận date, bấm Lưu thêm lần nữa.';
                     }
-                    unset($_SESSION['ka_exp_ok']);
+                    unset($_SESSION['ka_exp_ok']); self::skip('nhập lô hết hạn / cận date');
                 }
                 // Phiếu xuất tay vượt tồn của kho => nhắc 1 lần (tồn âm làm sai giá trị kho, đề xuất nhập hàng)
                 if (!$old && ($_POST['e'] ?? '') === 'stock_moves' && $data['qty'] < 0 && (int) ($data['product_id'] ?? 0) > 0) {
@@ -177,7 +196,7 @@ final class Hooks
                             $whName = $wh ? (Records::options('warehouses')[$wh] ?? 'Kho') : 'Tất cả kho';
                             return $whName . ' chỉ còn ' . num($have) . ', xuất ' . num(-$data['qty']) . ' sẽ làm tồn âm ' . num($have + $data['qty']) . '. Kiểm tra lại số lượng / kho; nếu đúng (hàng thực tế có nhưng chưa nhập phiếu), bấm Lưu thêm lần nữa.';
                         }
-                        unset($_SESSION['ka_neg_stock_ok']);
+                        unset($_SESSION['ka_neg_stock_ok']); self::skip('xuất kho vượt tồn');
                     }
                 }
                 break;
@@ -219,7 +238,7 @@ final class Hooks
                         $_SESSION['ka_past_dl_ok'] = $k;
                         return 'Hạn hoàn thành ' . date('H:i d/m/Y', strtotime($dl)) . ' đã qua, việc sẽ bị tính trễ hạn ngay khi tạo. Kiểm tra lại ngày / năm; nếu đúng (ghi lại việc cũ), bấm Lưu thêm lần nữa.';
                     }
-                    unset($_SESSION['ka_past_dl_ok']);
+                    unset($_SESSION['ka_past_dl_ok']); self::skip('hạn hoàn thành đã qua');
                 }
                 break;
         }
@@ -239,7 +258,7 @@ final class Hooks
         }
         $k = $d['key'] . '|' . $col . '|' . $v;
         if (($_SESSION['ka_future_ok'] ?? '') === $k) {
-            unset($_SESSION['ka_future_ok']);
+            unset($_SESSION['ka_future_ok']); self::skip('ngày chứng từ ở tương lai');
             return null;
         }
         $_SESSION['ka_future_ok'] = $k;
@@ -260,7 +279,7 @@ final class Hooks
         }
         $k = 'amt|' . $data['category'] . '|' . $amt;
         if (($_SESSION['ka_amt_ok'] ?? '') === $k) {
-            unset($_SESSION['ka_amt_ok']);
+            unset($_SESSION['ka_amt_ok']); self::skip('số tiền lớn bất thường');
             return null;
         }
         $_SESSION['ka_amt_ok'] = $k;
@@ -287,7 +306,7 @@ final class Hooks
         }
         $k = md5((string) ($data['items'] ?? ''));
         if (($_SESSION['ka_order_price_ok'] ?? '') === $k) {
-            unset($_SESSION['ka_order_price_ok']);
+            unset($_SESSION['ka_order_price_ok']); self::skip('đơn giá gấp 3 lần giá bán lẻ');
             return null;
         }
         $_SESSION['ka_order_price_ok'] = $k;
@@ -330,7 +349,7 @@ final class Hooks
         }
         $k = md5((string) ($data['items'] ?? ''));
         if (($_SESSION['ka_po_price_ok'] ?? '') === $k) {
-            unset($_SESSION['ka_po_price_ok']);
+            unset($_SESSION['ka_po_price_ok']); self::skip('đơn giá mua lệch nhiều so với lần trước');
             return null;
         }
         $_SESSION['ka_po_price_ok'] = $k;
@@ -357,7 +376,7 @@ final class Hooks
             }
             $key = $d['key'] . '|' . $name . '|' . $raw;
             if (($_SESSION['ka_phone_ok'] ?? '') === $key) {
-                unset($_SESSION['ka_phone_ok']);
+                unset($_SESSION['ka_phone_ok']); self::skip('số điện thoại sai');
                 continue;
             }
             $_SESSION['ka_phone_ok'] = $key;

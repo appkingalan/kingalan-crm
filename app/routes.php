@@ -473,6 +473,8 @@ switch ($page) {
         $where = []; $args = [];
         if ($who !== '') { $where[] = 'username = ?'; $args[] = $who; }
         if ($ent !== '') { $where[] = 'entity = ?'; $args[] = $ent; }
+        $onlySkip = ($_GET['hd'] ?? '') === 'bo-qua';
+        if ($onlySkip) { $where[] = "action = 'bo-qua'"; }
         $wsql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $per = 50;
         $total = (int) Records::scalar('SELECT COUNT(*) FROM ka_activity' . $wsql, $args);
@@ -481,7 +483,7 @@ switch ($page) {
         $names = Users::names();
         $t = ['title' => 'Nhật ký hoạt động' . ($ent !== '' ? ': ' . Records::def($ent)['title'] : '') . ' (' . num($total) . ' thao tác, trang ' . $pg . ')', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
             'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
-                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục', 'zalo' => 'info|Zalo', 'nhac' => 'warn|Nhắc', 'doi-han' => 'warn|Dời hạn', 'goi' => 'info|Gọi'][$l['action']] ?? $l['action']), $l['summary']], $logs),
+                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục', 'zalo' => 'info|Zalo', 'nhac' => 'warn|Nhắc', 'doi-han' => 'warn|Dời hạn', 'goi' => 'info|Gọi', 'bo-qua' => 'warn|Vượt cảnh báo'][$l['action']] ?? $l['action']), $l['summary']], $logs),
             'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
             'empty' => 'Chưa có thao tác nào.'];
         $ents = Records::query('SELECT DISTINCT entity FROM ka_activity ORDER BY entity');
@@ -496,10 +498,10 @@ switch ($page) {
         foreach ($names as $un => $nm) {
             $filter .= '<option value="' . e($un) . '"' . ($un === $who ? ' selected' : '') . '>' . e($nm) . '</option>';
         }
-        $filter .= '</select><button class="btn-gold" type="submit">' . icon('filter', 'ico sm') . 'Lọc</button></form>';
+        $filter .= '</select><label class="rec-check"><input type="checkbox" name="hd" value="bo-qua"' . ($onlySkip ? ' checked' : '') . '> Chỉ lần vượt cảnh báo</label><button class="btn-gold" type="submit">' . icon('filter', 'ico sm') . 'Lọc</button></form>';
         $pager = '';
         if ($total > $per) {
-            $q = array_filter(['e' => $ent, 'u' => $who]);
+            $q = array_filter(['e' => $ent, 'u' => $who, 'hd' => $onlySkip ? 'bo-qua' : '']);
             $pager = '<div class="pager" style="display:flex;gap:10px;justify-content:center">'
                 . ($pg > 1 ? '<a class="btn-ghost" href="' . e(url('nhat-ky', $q + ['pg' => $pg - 1])) . '">‹ Trang trước</a>' : '')
                 . ($pg * $per < $total ? '<a class="btn-ghost" href="' . e(url('nhat-ky', $q + ['pg' => $pg + 1])) . '">Trang sau ›</a>' : '') . '</div>';

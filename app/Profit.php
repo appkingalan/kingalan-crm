@@ -78,6 +78,7 @@ final class Profit
                 . '. Kiểm tra lại đơn giá; nếu đúng là bán xả / khuyến mãi, bấm Lưu thêm lần nữa' . ($mgr ? '.' : ' (quản lý sẽ được báo).');
         }
         unset($_SESSION['ka_cost_ok']);
+        Hooks::skip('bán dưới giá vốn');
         if (!Perm::isManager()) {
             $me = Perm::me()['username'] ?? '';
             foreach (Records::query("SELECT username FROM users WHERE level IN ('admin', 'manager') AND active = 1") as $u) {
@@ -158,7 +159,7 @@ final class Profit
         }
         $key = md5(json_encode([$data['sku'] ?? '', $data['price'] ?? '', $data['wholesale_price'] ?? '', $cost]));
         if (($_SESSION['ka_price_low_ok'] ?? '') === $key) {
-            unset($_SESSION['ka_price_low_ok']);
+            unset($_SESSION['ka_price_low_ok']); Hooks::skip('giá bán thấp hơn giá vốn');
             return null;
         }
         $_SESSION['ka_price_low_ok'] = $key;

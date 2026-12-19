@@ -26,7 +26,7 @@ return [
             'Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).',
             'Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.',
         ],
-        'auto' => ['Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).'],
+        'auto' => ['Mọi thao tác tạo, sửa, xoá đều ghi vào Nhật ký hoạt động (ai làm, lúc nào, làm gì).', 'Khi ai đó bấm "Lưu thêm lần nữa" để vượt một cảnh báo (bán dưới giá vốn, vượt hạn mức nợ, nghi trùng đơn, kho không đủ, đơn giá / số tiền bất thường, ngày gõ nhầm, số điện thoại sai...), Nhật ký ghi thêm dòng "Vượt cảnh báo" nêu rõ cảnh báo nào. Quản lý tích "Chỉ lần vượt cảnh báo" ở Nhật ký để xem riêng.'],
         'note' => [
             'Nhân viên chỉ thấy các phân hệ được cấp quyền. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.',
             'Xoá không làm mất dữ liệu: mục bị xoá vào Thùng rác (Cài đặt hệ thống > Thùng rác) cùng bình luận và tệp, bấm "Khôi phục" để đưa về. Chỉ người tạo hoặc quản lý mới xoá được; nhân viên khôi phục được mục mình xoá, quản lý khôi phục được tất cả.',
