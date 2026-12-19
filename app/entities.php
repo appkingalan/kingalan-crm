@@ -145,6 +145,7 @@ return [
             'brand' => $f('Thương hiệu chính', 'select', ['options' => $brands]),
             'credit_limit' => $f('Hạn mức công nợ', 'money', ['hint' => 'Tổng nợ tối đa cho phép. Bỏ trống = không giới hạn. Đơn làm nợ vượt mức sẽ được nhắc trước khi lưu']),
             'pay_days' => $f('Hạn thanh toán (ngày)', 'number', ['hint' => 'Số ngày được nợ kể từ ngày đặt, VD 30. Quá hạn => CRM nhắc khi lên đơn mới']),
+            'alert_note' => $f('Lưu ý khi bán / giao', 'text', ['hint' => 'VD: chỉ nhận hàng trước 10h, gọi trước khi giao, không nhận hàng cận date. Hiện nổi bật khi lên đơn, trên đơn và phiếu giao hàng']),
             'tax_code' => $f('Mã số thuế', 'text', ['hint' => 'Khách cần hoá đơn VAT: có MST thì đơn mới tự đánh dấu "Cần xuất" hoá đơn']),
             'invoice_name' => $f('Tên xuất hoá đơn', 'text', ['hint' => 'Tên công ty / hộ kinh doanh ghi trên hoá đơn, trống = tên khách']),
             'invoice_email' => $f('Email nhận hoá đơn', 'email'),

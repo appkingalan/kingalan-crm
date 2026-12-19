@@ -134,6 +134,7 @@ $sales = Users::names()[$o['owner'] ?? ''] ?? '';
     <?php if ($quote): ?><p class="note"><?= (float) $o['discount'] > 0 ? 'Giá đã gồm chiết khấu nêu trên. ' : '' ?>Báo giá có hiệu lực đến hết ngày <b><?= e($valid) ?></b>. Vui lòng xác nhận để chúng tôi giao hàng.</p><?php endif; ?>
     <?php if (!$ship && !$po && $co['bank'] !== '' && $due > 0): ?><p class="note">Chuyển khoản: <?= e($co['bank']) ?> · Nội dung: <?= e($o['code']) ?></p><?php endif; ?>
     <?php if (!empty($o['note'])): ?><p class="note">Ghi chú: <?= e((string) $o['note']) ?></p><?php endif; ?>
+    <?php if ($ship && trim((string) ($c['alert_note'] ?? '')) !== ''): ?><p class="note"><b>Lưu ý giao hàng:</b> <?= e((string) $c['alert_note']) ?></p><?php endif; ?>
     <?php if ($po): ?>
     <div class="sign">
         <div><b>Nhà cung cấp xác nhận</b><small>(Ký, ghi rõ họ tên)</small></div>

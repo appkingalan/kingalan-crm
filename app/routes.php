@@ -331,7 +331,7 @@ switch ($page) {
             json_out(['items' => []]);
         }
         $gOut = OrderPrint::lastPrices($gNcc ? 'ncc' : 'kh', $id);
-        json_out(['items' => (object) $gOut] + ($gNcc ? [] : ['tier' => PriceTier::forCustomer($id)]));
+        json_out(['items' => (object) $gOut] + ($gNcc ? [] : ['tier' => PriceTier::forCustomer($id), 'note' => trim((string) (Records::query('SELECT alert_note FROM ka_customers WHERE id = ?', [$id])[0]['alert_note'] ?? ''))]));
 
     case 'cong-no-kh': // biên bản đối chiếu công nợ 1 khách (in / PDF)
         $sc = $id ? Records::find('customers', $id) : null;
