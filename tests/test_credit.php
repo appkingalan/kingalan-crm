@@ -66,6 +66,10 @@ $ok(str_contains((string) AiOffline::answer('đơn DH9999-999 tới đâu'), 'Kh
 $t = Credit::reminderText($cid);
 $ok(str_contains($t, 'CRT đại lý') && str_contains($t, 'Tổng còn nợ') && str_contains($t, 'quá hạn'), 'debt reminder text: ' . $t);
 $ok(str_contains(zalo_msg_btn('x', '0987 000 111', 'Nhắc nợ qua Zalo'), 'zalo.me/0987000111') && str_contains(zalo_msg_btn('x', '', 'Nhắc nợ qua Zalo'), 'Nhắc nợ (chép tin)'), 'zalo msg button');
+$ok(str_contains(zalo_msg_btn('x', '', 'A', 'pill', 'customers:' . $cid . ':nhac-no'), 'data-log="customers:'), 'zalo btn log attr');
+Contact::log('customers', $cid, 'nhac-no');
+$ok(str_starts_with(Contact::note('customers', $cid, 'nhac-no'), 'đã nhắc ') && Contact::note('customers', $cid, 'sinh-nhat') === '', 'contact note');
+$pdo->prepare("DELETE FROM ka_activity WHERE action = 'zalo' AND entity = 'customers' AND record_id = ?")->execute([$cid]);
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
 exit($fails ? 1 : 0);
