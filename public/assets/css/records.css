@@ -360,3 +360,4 @@ label > .ph-links { margin-top: 6px; }
 .c360-call .c360-call-row select, .c360-call .c360-call-row input { height: 34px; border-radius: 8px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.04); color: var(--text); padding: 0 10px; }
 .c360-call .list .t { white-space: normal; overflow: visible; text-overflow: clip; }
 .c360-call > small { display: block; margin-bottom: 6px; }
+input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px rgba(255,107,94,.18); }
