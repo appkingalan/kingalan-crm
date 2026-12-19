@@ -92,6 +92,7 @@ php "${PHPTZ[@]}" tests/test_order_return.php 2>&1 | tee /tmp/ka_test.out; [ "${
 php "${PHPTZ[@]}" tests/test_commission.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_order_tracking.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_assets.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_attendance.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_ops_text.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_deals.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_reminders.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }

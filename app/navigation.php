@@ -144,6 +144,7 @@ return [
                 ['label' => 'Tài khoản đăng nhập', 'page' => 'tai-khoan'],
                 ['label' => 'Danh bạ nhân sự', 'page' => 'danh-ba'],
                 ['label' => 'KPI', 'page' => 'ql', 'q' => ['e' => 'kpis']],
+                ['label' => 'Chấm công', 'page' => 'cham-cong'],
                 ['label' => 'Bảng điểm tuần', 'page' => 'bang-diem'],
                 ['label' => 'Tuyển dụng', 'page' => 'ql', 'q' => ['e' => 'recruitments']],
                 ['label' => 'Ứng viên', 'page' => 'ql', 'q' => ['e' => 'candidates']],

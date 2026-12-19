@@ -40,7 +40,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -519,6 +519,52 @@ switch ($page) {
         }
         render_page($shared, 'Nhập ' . $def['title'], $def['page'] ?? '', view('records/import', $shared + ['def' => $def, 'res' => $res, 'step' => $step,
             'rows' => $res ? array_slice(Import::parse((string) ($_SESSION['ka_import'][$e] ?? ($text ?? ''))), 0, 6) : [], 'flash' => flash('rec')]));
+
+    case 'cham-cong-bam': // vào ca / ra ca cho chính mình
+        if ($method !== 'POST' || !Perm::canPage('cham-cong') || empty($user['username'])) {
+            deny($shared, 'Bạn chưa đăng nhập hoặc không có quyền chấm công.');
+        }
+        $r = Attendance::punch((string) $user['username']);
+        flash('rec', $r['kind'] === 'in' ? ($r['late'] ? 'warn|Đã vào ca lúc ' . $r['time'] . ', trễ ' . $r['late'] . ' phút.' : 'ok|Đã vào ca lúc ' . $r['time'] . '. Chúc một ngày làm việc tốt!')
+            : ($r['kind'] === 'out' ? ($r['early'] ? 'warn|Đã ra ca lúc ' . $r['time'] . ', về sớm ' . $r['early'] . ' phút' : 'ok|Đã ra ca lúc ' . $r['time']) . ' · làm ' . num($r['hours'], 1) . ' giờ hôm nay.'
+            : 'warn|Bạn vừa vào ca lúc ' . $r['time'] . ', đợi ít nhất 1 phút mới ra ca được.'));
+        redirect(url('cham-cong'));
+
+    case 'cham-cong-sua': // quản lý sửa / bù giờ chấm công (bắt buộc lý do)
+        $back = url('cham-cong', array_filter(['thang' => substr((string) ($_POST['ngay'] ?? ''), 0, 7) ?: null, 'nguoi' => $_POST['nguoi'] ?? null]));
+        if ($method !== 'POST' || !Attendance::canManage()) {
+            deny($shared, 'Chỉ quản lý sửa được chấm công.');
+        }
+        $err = Attendance::fix((string) ($_POST['nguoi'] ?? ''), (string) ($_POST['ngay'] ?? ''), trim((string) ($_POST['vao'] ?? '')), trim((string) ($_POST['ra'] ?? '')), (string) ($_POST['ly_do'] ?? ''));
+        flash('rec', $err ? 'bad|' . $err : 'ok|Đã lưu giờ chấm công (có ghi nhật ký).');
+        redirect($back);
+
+    case 'cham-cong-cai': // giờ làm, phút cho phép trễ, làm thứ 7
+        if ($method !== 'POST' || !Attendance::canManage()) {
+            deny($shared, 'Chỉ quản lý cài được giờ làm.');
+        }
+        $c = Attendance::setConf($_POST);
+        Records::log('sua', 'cham-cong', 0, 'Cài giờ làm ' . $c['start'] . '–' . $c['end'] . ', cho trễ ' . $c['grace'] . ' phút' . ($c['sat'] ? ', làm thứ 7' : ', nghỉ thứ 7'));
+        flash('rec', 'ok|Đã lưu giờ làm: ' . $c['start'] . ' – ' . $c['end'] . ', cho trễ ' . $c['grace'] . ' phút.');
+        redirect(url('cham-cong') . '#cai-dat');
+
+    case 'cham-cong-csv': // xuất bảng công tháng (quản lý)
+        if (!Attendance::canManage()) {
+            deny($shared, 'Chỉ quản lý xuất được bảng công.');
+        }
+        $ym = preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['thang'] ?? '')) ? (string) $_GET['thang'] : date('Y-m');
+        $rows = Attendance::month($ym);
+        Records::log('xuat', 'cham-cong', 0, 'Xuất bảng công tháng ' . $ym);
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="bang-cong-' . $ym . '.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        $days = $rows ? array_keys($rows[0]['days']) : [];
+        fputcsv($out, array_merge(['Tài khoản', 'Họ tên', 'Ngày làm việc', 'Ngày có mặt', 'Lần trễ', 'Phút trễ', 'Lần về sớm', 'Quên ra ca', 'Vắng không phép', 'Nghỉ phép', 'Giờ làm'], array_map(static fn ($d) => substr($d, 8, 2), $days)));
+        foreach ($rows as $r) {
+            fputcsv($out, array_merge([$r['user'], $r['name'], $r['work'], $r['present'], $r['late'], $r['late_min'], $r['early'], $r['no_out'], $r['absent'], $r['leave'], $r['hours']], array_values($r['days'])));
+        }
+        exit;
 
     case 'kiem-ke-luu': // ghi kết quả kiểm kê => phiếu điều chỉnh cho phần chênh lệch
         $wh = (int) ($_POST['kho'] ?? 0);

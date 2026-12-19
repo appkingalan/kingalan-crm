@@ -9,6 +9,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Tổng quan (Dashboard CEO, CFO, Báo cáo nhanh)](#tong-quan)
 - [AI AGENT KA (18 AI Agent tự chạy theo chuỗi, chat điều hành, Thư viện Prompt, Tự động hoá)](#ka-ai)
 - [Bảng điểm tuần (xếp hạng nhân viên tự động)](#bang-diem)
+- [Chấm công (vào ca / ra ca, bảng công tháng)](#cham-cong)
 - [Phòng Live (bắt đầu / kết thúc phiên, lịch ca, báo cáo thu nhập, quy định & vi phạm)](#phong-live)
 - [Studio Live KA (team live, lịch ca, KPI, nhật ký phiên live)](#studio-live)
 - [Quản trị chiến lược (Ý tưởng CEO → Bộ nhớ dự án + KA AI → Dự án)](#quan-tri-chien-luoc)
@@ -199,6 +200,35 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Việc xong tính theo thời điểm chuyển trạng thái sang Hoàn thành. Giờ live chỉ tính cho người live đã gắn tài khoản đăng nhập trong Phòng Live.
 
 **Mở nhanh:** `/?p=bang-diem` (Bảng điểm tuần)
+
+<a id="cham-cong"></a>
+
+## Chấm công (vào ca / ra ca, bảng công tháng)
+
+**Ai dùng:** Mọi nhân viên có tài khoản; quản lý xem cả công ty, sửa giờ, cài giờ làm, xuất bảng công
+
+**Dùng để:** Mỗi người bấm "Vào ca" khi bắt đầu làm và "Ra ca" khi về. CRM ghi giờ thật, tự tính đi trễ, về sớm, quên ra ca, vắng không phép (trừ ngày nghỉ phép đã duyệt), số ngày công và số giờ làm theo tháng.
+
+### Các bước
+
+1. Vào ca: bấm nút vàng "Vào ca" trên thanh trên cùng (hiện ở mọi trang vào ngày làm việc khi bạn chưa vào ca). Sau khi vào ca, nút đổi thành giờ vào (màu xanh); bấm vào để mở trang Chấm công.
+2. Ra ca: ở trang Chấm công (Nhân sự & KPI › Chấm công) bấm "Ra ca". Bấm lại sau đó thì cập nhật giờ ra mới nhất.
+3. Khung "Công của tôi" hiện lịch tháng: X đủ công, T đi trễ, S về sớm, P nghỉ phép, V vắng không phép; dấu ✎ là ngày quản lý đã chỉnh giờ (rê chuột để xem lý do).
+4. Quản lý: khung "Hôm nay cả công ty" (ai chưa vào ca, ai đi trễ, ai nghỉ phép) và "Bảng công tháng" (ngày công, lần trễ, phút trễ, về sớm, quên ra ca, vắng, nghỉ phép, giờ làm). Bấm tên để xem lịch tháng của người đó.
+5. Sửa / bù giờ (quản lý): mở chi tiết một người, chọn ngày, nhập giờ vào / ra và lý do (bắt buộc), bấm Lưu. Mọi lần sửa được ghi nhật ký hoạt động kèm giờ cũ → giờ mới.
+6. Cài giờ làm (quản lý): khung "Giờ làm việc" chọn giờ bắt đầu, kết thúc, số phút cho phép trễ và có làm thứ 7 không. Chủ nhật luôn nghỉ.
+7. Xuất bảng công: bấm "Xuất bảng công" để tải file CSV (mở bằng Excel) của tháng đang xem, có tổng hợp và ký hiệu từng ngày để tính lương.
+
+### Hệ thống tự làm
+
+- Quản lý thấy "N người chưa vào ca hôm nay" trong Việc cần xử lý hôm nay (sau giờ bắt đầu + phút cho phép trễ, không tính người nghỉ phép). Mục này chỉ bật khi công ty đã bắt đầu dùng chấm công.
+- Ngày trước lần chấm công đầu tiên của công ty không bị tính vắng.
+
+### Lưu ý
+
+- Mặc định giờ làm 08:00 – 17:30, cho trễ 10 phút, làm thứ 2 – thứ 7. Người cần chấm công là nhân sự đã gắn tài khoản đăng nhập và chưa nghỉ việc.
+
+**Mở nhanh:** `/?p=cham-cong` (Chấm công)
 
 <a id="phong-live"></a>
 

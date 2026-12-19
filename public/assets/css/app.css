@@ -863,3 +863,8 @@ a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
 .top-live span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 @keyframes topLivePulse { 50% { opacity: .35; } }
 @media (max-width: 1600px) { .top-live span { display: none; } .top-live { padding: 0 10px; } }
+.top-att { margin: 0; display: inline-flex; }
+.top-att button, a.top-att { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; text-decoration: none;
+    background: rgba(242, 195, 81, .16); border: 1px solid rgba(242, 195, 81, .6); color: #ffe3a1; }
+.top-att button:hover { background: rgba(242, 195, 81, .28); }
+a.top-att.on { background: rgba(46, 204, 113, .12); border-color: rgba(46, 204, 113, .45); color: #bff0d2; }

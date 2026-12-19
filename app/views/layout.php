@@ -75,6 +75,16 @@ unset($navItem);
             if ($onAir): $h0 = LiveRoom::host((int) $onAir[0]['host_id']); ?>
                 <a class="top-live" href="<?= e(url('phong-live')) ?>" title="Đang live: <?= e(implode(', ', array_map(static fn ($r) => (LiveRoom::host((int) $r['host_id'])['name'] ?? '?') . ' · ' . LiveRoom::channelName((string) $r['channel']), $onAir))) ?>"><i></i><b>LIVE</b><span><?= e($h0['name'] ?? '') ?><?= count($onAir) > 1 ? ' +' . (count($onAir) - 1) : '' ?></span></a>
             <?php endif; ?>
+            <?php // Chấm công: chưa vào ca => nút "Vào ca" 1 chạm; đã vào => giờ vào, bấm mở trang Chấm công để ra ca
+            $att = null;
+            if (!empty($user['username']) && Records::ready() && Perm::canPage('cham-cong')) {
+                try { $att = Attendance::row((string) $user['username'], date('Y-m-d')) ?: (Attendance::workday(date('Y-m-d')) ? [] : null); } catch (Throwable) { $att = null; }
+            }
+            if ($att === []): ?>
+                <form class="top-att" method="post" action="<?= e(url('cham-cong-bam')) ?>"><?= csrf_field() ?><button type="submit" title="Chấm công vào ca"><?= icon('clock', 'ico sm') ?> Vào ca</button></form>
+            <?php elseif ($att && $att['in_at']): ?>
+                <a class="top-att on" href="<?= e(url('cham-cong')) ?>" title="Đã vào ca <?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? ', ra ca ' . e(date('H:i', strtotime((string) $att['out_at']))) : '. Bấm để ra ca' ?>"><?= icon('clock', 'ico sm') ?> <?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? '–' . e(date('H:i', strtotime((string) $att['out_at']))) : '' ?></a>
+            <?php endif; ?>
             <a class="icon-btn" href="<?= e(url('tim')) ?>" data-ks-open aria-label="Tìm nhanh (Ctrl + K)" title="Tìm nhanh (Ctrl + K)"><?= icon('search') ?></a>
             <div class="dropdown">
                 <button class="icon-btn" type="button" data-dropdown aria-label="Thông báo">
