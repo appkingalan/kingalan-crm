@@ -193,6 +193,17 @@ final class Today
             return ['icon' => 'package', 'tone' => 'gold', 'n' => max($p, $c), 'label' => 'Sản phẩm đang bán chưa đủ giá: ' . implode(', ', $parts),
                 'detail' => 'Thiếu giá vốn thì lãi gộp, cảnh báo bán dưới giá vốn bị sai · thiếu giá bán thì lên đơn phải gõ tay', 'link' => url('ql', ['e' => 'products', 'thieu' => $c ? 'cost' : 'price'])];
         });
+        $add('tk-nghi', static function (): ?array {
+            if (!Perm::isAdmin()) {
+                return null;
+            }
+            $emp = Records::query("SELECT username, name FROM ka_employees WHERE status = 'Nghỉ việc' AND username IS NOT NULL AND username <> ''");
+            $act = array_column(Users::all(true), 'id', 'username');
+            $r = array_values(array_filter($emp, static fn ($e) => isset($act[$e['username']])));
+            return $r ? ['icon' => 'shield', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' người đã nghỉ việc vẫn còn đăng nhập CRM được',
+                'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . (count($r) > 3 ? '…' : '') . ' · mở tài khoản, bỏ tích "Đang hoạt động" để khoá',
+                'link' => count($r) === 1 ? url('tai-khoan', ['id' => $act[$r[0]['username']]]) : url('tai-khoan')] : null;
+        });
         return $out;
     }
 }
