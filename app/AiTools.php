@@ -168,6 +168,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'nguon_khach',
+                'description' => 'Khách mới tạo trong N ngày (mặc định 90) theo "Nguồn khách" (TikTok, Shopee, Fanpage, Zalo, live, giới thiệu...): số khách mới, số đã mua, tỷ lệ chuyển đổi, doanh số mang về. Quản lý xem cả công ty, nhân viên khách của mình. Dùng cho "khách mới từ đâu", "kênh nào mang khách nhiều nhất", "nguồn khách nào hiệu quả".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['so_ngay' => ['type' => 'integer', 'description' => 'Số ngày gần nhất, 7-365']]],
+            ],
+            [
                 'name' => 'ton_kho',
                 'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
@@ -233,6 +238,7 @@ final class AiTools
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
             'tra_don_hang' => self::orderLookup((string) ($in['tim'] ?? '')),
             'thanh_tich_ban_hang' => self::salesBoard(),
+            'nguon_khach' => self::sources((int) ($in['so_ngay'] ?? 90)),
             'danh_gia_nha_cung_cap' => self::suppliers(),
             'doanh_so_theo_tinh' => self::regions((int) ($in['so_ngay'] ?? 90)),
             'khach_lau_chua_lien_he' => self::staleCustomers((int) ($in['so_ngay'] ?? 60)),
@@ -748,6 +754,16 @@ final class AiTools
         return ['link' => url('kho') . '#danh-gia-ncc', 'nha_cung_cap' => array_map(static fn ($x) => array_filter([
             'ten' => $x['name'], 'xep_loai' => $x['grade'], 'tom_tat' => SupplierScore::line($x), 'dang_tre' => $x['late_open'] ?: null,
         ], static fn ($v) => $v !== null), array_values(array_slice(SupplierScore::all(), 0, 15)))];
+    }
+
+    /** Khách mới theo nguồn (Sources::report). */
+    public static function sources(int $days = 90): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'nguồn khách (cần quyền Kinh doanh)');
+        $days = max(7, min(365, $days ?: 90));
+        $r = Sources::report($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
+        return ['so_ngay' => $days, 'khach_moi' => $r['total'], 'chua_ghi_nguon' => $r['blank'], 'link' => url('kinh-doanh') . '#nguon-khach',
+            'nguon' => array_map(static fn ($x) => ['nguon' => $x['source'], 'khach_moi' => $x['new'], 'da_mua' => $x['buyers'], 'ty_le_mua' => $x['conv'] . '%', 'doanh_so' => vnd($x['rev'])], $r['rows'])];
     }
 
     public static function salesBoard(): array

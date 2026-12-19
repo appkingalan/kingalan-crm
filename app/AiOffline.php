@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -263,6 +263,28 @@ final class AiOffline
             $l[] = '• ' . $x['ten'] . ($x['sdt'] ? ' · ' . $x['sdt'] : '') . ' · ' . $x['phu_trach'] . ' · liên hệ cuối: ' . $x['lien_he_cuoi'];
         }
         $l[] = 'Xem đủ danh sách: ' . $r['link'];
+        return implode("\n", $l);
+    }
+
+    private static function source(string $n): ?string
+    {
+        if (!preg_match('/nguon khach|khach (moi )?(den |toi )?tu (dau|kenh nao|nguon nao)|kenh nao (mang|ra|co) (nhieu )?khach|nguon nao (hieu qua|nhieu khach|tot)/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $days = preg_match('/(\d{1,3}) ngay/', $n, $m) ? (int) $m[1] : (str_contains($n, 'thang nay') ? 30 : 90);
+        $r = AiTools::sources($days);
+        self::$used[] = 'source';
+        if (!$r['khach_moi']) {
+            return $r['so_ngay'] . ' ngày qua chưa có khách mới' . (Perm::isManager() ? '' : ' của anh/chị') . '.';
+        }
+        $l = ['Khách mới ' . $r['so_ngay'] . ' ngày qua theo nguồn (' . $r['khach_moi'] . ' khách):'];
+        foreach ($r['nguon'] as $x) {
+            $l[] = '• ' . $x['nguon'] . ': ' . $x['khach_moi'] . ' khách, ' . $x['da_mua'] . ' đã mua (' . $x['ty_le_mua'] . '), doanh số ' . $x['doanh_so'];
+        }
+        if ($r['chua_ghi_nguon']) {
+            $l[] = $r['chua_ghi_nguon'] . ' khách chưa ghi nguồn: điền "Nguồn khách" trên hồ sơ để số đủ.';
+        }
+        $l[] = 'Xem: ' . $r['link'];
         return implode("\n", $l);
     }
 
