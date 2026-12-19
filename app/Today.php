@@ -227,6 +227,26 @@ final class Today
             return $n ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' nhóm khách hàng trùng số điện thoại',
                 'detail' => 'Đơn hàng, công nợ, lịch sử chăm sóc đang bị chia ra nhiều hồ sơ · gộp lại để số liệu khách đúng', 'link' => url('khach-trung')] : null;
         });
+        $add('tk-khoa-viec', static function (): ?array {
+            if (!Perm::isManager()) {
+                return null;
+            }
+            $parts = [];
+            $link = null;
+            foreach (['tasks' => 'việc chưa xong', 'customers' => 'khách', 'deals' => 'cơ hội'] as $e => $lb) {
+                $d = Records::def($e);
+                if (!$d || !Perm::can($d['module']) || !($w = DataQuality::where($d, ['thieu' => 'tk_khoa']))) {
+                    continue;
+                }
+                $n = (int) Records::scalar("SELECT COUNT(*) FROM {$d['table']} t WHERE " . $w['where']);
+                if ($n) {
+                    $parts[] = num($n) . ' ' . $lb;
+                    $link ??= url('ql', ['e' => $e, 'thieu' => 'tk_khoa']);
+                }
+            }
+            return $parts ? ['icon' => 'user', 'tone' => 'gold', 'n' => count($parts), 'label' => 'Người đã khoá tài khoản vẫn đang giữ ' . implode(', ', $parts),
+                'detail' => 'Không ai làm / chăm sóc · tick chọn cả trang rồi Đổi hàng loạt "Giao cho" / "Phụ trách" sang người khác', 'link' => $link] : null;
+        });
         $add('tk-nghi', static function (): ?array {
             if (!Perm::isAdmin()) {
                 return null;
