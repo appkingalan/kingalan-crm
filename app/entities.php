@@ -183,10 +183,12 @@ return [
     ],
     'orders' => [
         'title' => 'Đơn hàng', 'one' => 'đơn hàng', 'icon' => 'cart', 'module' => 'kinh-doanh', 'page' => 'kinh-doanh', 'label' => 'code',
+        'overdue' => ['col' => 'delivery_date', 'done' => ['Đã giao', 'Đã huỷ'], 'who' => 'owner', 'what' => 'đơn'],
         'fields' => [
             'code' => $f('Mã đơn', 'text', ['auto' => 'DH', 'readonly' => true]),
             'customer_id' => $f('Khách hàng', 'ref', ['ref' => 'customers', 'required' => true]),
             'order_date' => $f('Ngày đặt', 'date', ['default' => 'today', 'required' => true]),
+            'delivery_date' => $f('Ngày hẹn giao', 'date', ['hint' => 'Hẹn khách ngày nào thì ghi: CRM nhắc người bán sáng hôm đó, quá ngày chưa giao bị tô đỏ']),
             'channel' => $f('Kênh bán', 'select', ['options' => ['Đại lý / NPP', 'Bán lẻ', 'Website', 'Facebook / Zalo', 'Sự kiện', 'Khác'], 'default' => 'Đại lý / NPP']),
             'items' => $f('Sản phẩm', 'lines'),
             'discount' => $f('Chiết khấu', 'money'),
@@ -204,7 +206,7 @@ return [
             'owner' => $f('Nhân viên bán', 'user', ['default' => '@me']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'date_col' => 'order_date', 'sums' => ['total', 'paid'], 'sums_where' => "t.status <> 'Đã huỷ'", 'unpaid' => ['label' => 'Còn nợ', 'skip' => ['Đã huỷ']], 'list' => ['code', 'customer_id', 'order_date', 'total', 'paid', 'status'], 'order' => 'order_date DESC, id DESC',
+        'date_col' => 'order_date', 'sums' => ['total', 'paid'], 'sums_where' => "t.status <> 'Đã huỷ'", 'unpaid' => ['label' => 'Còn nợ', 'skip' => ['Đã huỷ']], 'list' => ['code', 'customer_id', 'order_date', 'delivery_date', 'total', 'paid', 'status'], 'order' => 'order_date DESC, id DESC',
         'filters' => ['status', 'channel', 'carrier', 'vat_invoice', 'owner'], 'search' => ['code', 'tracking_no', 'invoice_no', 'note'], 'own' => ['owner'],
         'hidden' => ['stock_done' => 'TINYINT(1) NOT NULL DEFAULT 0', 'returned' => 'DECIMAL(15,0) NOT NULL DEFAULT 0', 'promo_amount' => 'DECIMAL(15,0) NOT NULL DEFAULT 0'],
     ],

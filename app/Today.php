@@ -61,6 +61,11 @@ final class Today
             $r = OrderFlow::stuck(null, $now);
             return $r ? ['icon' => 'cart', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' đơn hàng bị treo', 'detail' => 'Tổng ' . money_short(array_sum(array_column($r, 'total'))) . ' · ' . $r[0]['code'] . ' ' . $r[0]['status'] . ' ' . $r[0]['days'] . ' ngày', 'link' => url('kinh-doanh') . '#don-treo'] : null;
         });
+        $add('giao-hen', static function () use ($now): ?array {
+            $r = array_filter(Deliveries::upcoming(Perm::isManager() ? null : (string) Perm::me()['username'], 0, $now), static fn ($d) => $d['days'] <= 0);
+            $late = count(array_filter($r, static fn ($d) => $d['days'] < 0));
+            return $r ? ['icon' => 'send', 'tone' => $late ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' đơn hẹn giao hôm nay' . ($late ? ' (' . num($late) . ' trễ hẹn)' : ''), 'detail' => implode(', ', array_map(static fn ($d) => $d['code'] . ' ' . $d['customer'], array_slice(array_values($r), 0, 3))), 'link' => url('kinh-doanh') . '#lich-giao'] : null;
+        });
         $add('ho-tro', static function () use ($now): ?array {
             $r = TicketSla::late($now);
             $na = count(array_filter($r, static fn ($t) => $t['assignee'] === ''));

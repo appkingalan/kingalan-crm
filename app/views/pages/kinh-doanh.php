@@ -301,6 +301,17 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     <?php endif; ?>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $dl = Deliveries::upcoming(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $dl = []; } $nm ??= Users::names(); if ($dl): $dLate = count(array_filter($dl, static fn ($d) => $d['days'] < 0)); ?>
+                <section class="panel" id="lich-giao">
+                    <?= ph('send', 'Lịch giao hàng 7 ngày', '<span class="pill ' . ($dLate ? 'red' : 'gold') . '">' . ($dLate ? $dLate . ' trễ hẹn · ' : '') . count($dl) . ' đơn</span>', 'Đơn có "Ngày hẹn giao" chưa giao xong. Trễ hẹn lên đầu; người bán được nhắc sáng ngày giao.') ?>
+                    <ul class="list">
+                        <?php foreach (array_slice($dl, 0, 15) as $d): ?>
+                            <li><?= icon('send') ?><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $d['id']])) ?>"><?= e($d['code'] . ' · ' . ($d['customer'] ?: 'Khách')) ?><br><small class="muted"><?= e(date('d/m', strtotime($d['date'])) . ' · ' . $d['status'] . ' · ' . money_short($d['total']) . ($d['carrier'] ? ' · ' . $d['carrier'] : '') . ' · ' . ($nm[$d['owner']] ?? '—')) ?></small></a>
+                                <span class="pill <?= $d['days'] < 0 ? 'red' : ($d['days'] === 0 ? 'gold' : 'gray') ?>"><?= e(Deliveries::when($d['days'])) ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $st = OrderFlow::stuck(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $st = []; } $nm ??= Users::names(); if ($st): ?>
                 <section class="panel" id="don-treo">
                     <?= ph('cart', 'Đơn hàng bị treo', '<span class="pill red">' . count($st) . ' đơn · ' . e(money_short(array_sum(array_column($st, 'total')))) . '</span>', 'Mới quá 1 ngày chưa xác nhận, Đã xác nhận quá 2 ngày chưa giao, Đang giao quá 5 ngày. Bấm nút để chuyển bước ngay.') ?>
