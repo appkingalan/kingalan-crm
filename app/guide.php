@@ -323,6 +323,7 @@ return [
         'auto' => [
             'Tổng tiền đơn tự tính từ các dòng sản phẩm.',
             'Đơn chuyển "Đã giao" → tự tạo phiếu xuất kho và trừ tồn; đơn huỷ → gỡ phiếu xuất.',
+            'Tạo phiếu Xuất kho bằng tay mà số lượng lớn hơn tồn của kho đó: CRM báo kho còn bao nhiêu và tồn sẽ âm bao nhiêu trước khi lưu; đúng (hàng có thật nhưng chưa nhập phiếu) thì bấm Lưu thêm lần nữa.',
             'Nhập thêm tiền "Đã thanh toán" → tự ghi phiếu thu vào sổ Tài chính.',
         ],
         'note' => ['Đơn TikTok Shop và Shopee không nhập ở đây; chúng tự đồng bộ ở phân hệ Thương mại điện tử.'],
