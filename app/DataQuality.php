@@ -5,6 +5,9 @@ declare(strict_types=1);
 final class DataQuality
 {
     /** Số điện thoại không thành 9–11 chữ số (84xxxxxxxxx 12 số = +84 vẫn đúng): nút Gọi / Zalo không chạy. */
+    /** Người phụ trách là tài khoản đã khoá (nghỉ việc) => việc / khách bị bỏ rơi. */
+    private const LOCKED = " IN (SELECT username FROM users WHERE active = 0)";
+
     private const BAD_PHONE = "t.phone IS NOT NULL AND t.phone <> '' AND NOT (CHAR_LENGTH(REGEXP_REPLACE(t.phone, '[^0-9]', '')) BETWEEN 9 AND 11 OR (REGEXP_REPLACE(t.phone, '[^0-9]', '') LIKE '84%' AND CHAR_LENGTH(REGEXP_REPLACE(t.phone, '[^0-9]', '')) = 12))";
 
     /** entity => cột (hoặc mã kiểm tra) => [nhãn, điều kiện thêm, điều kiện lỗi riêng (tuỳ chọn, mặc định = ô trống)] */
@@ -16,6 +19,7 @@ final class DataQuality
             'source' => ['Khách hàng chưa ghi nguồn', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'pay_days' => ['Khách đang nợ nhưng chưa ghi hạn thanh toán (đang tính là phải trả ngay)', "EXISTS (SELECT 1 FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ' AND o.total > COALESCE(o.paid, 0))", 't.pay_days IS NULL'],
             'sdt_sai' => ['Khách hàng có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Ngừng')", self::BAD_PHONE],
+            'tk_khoa' => ['Khách hàng do người đã khoá tài khoản phụ trách (không ai chăm)', "(t.status IS NULL OR t.status <> 'Ngừng')", 't.owner' . self::LOCKED],
             'mst_sai' => ['Khách hàng có mã số thuế sai dạng (hoá đơn VAT bị trả lại)', "(t.status IS NULL OR t.status <> 'Ngừng')", "t.tax_code IS NOT NULL AND TRIM(t.tax_code) <> '' AND REGEXP_REPLACE(t.tax_code, '[ .]', '') NOT REGEXP '^[0-9]{10}(-[0-9]{3})?$|^[0-9]{12}$'"],
         ],
         'products' => [
@@ -30,6 +34,10 @@ final class DataQuality
         ],
         'deals' => [
             'lost_reason' => ['Cơ hội thất bại chưa ghi lý do', "t.stage = 'Thất bại'"],
+            'tk_khoa' => ['Cơ hội đang mở do người đã khoá tài khoản phụ trách', "t.stage NOT IN ('Chốt hợp đồng', 'Thất bại')", 't.owner' . self::LOCKED],
+        ],
+        'tasks' => [
+            'tk_khoa' => ['Việc chưa xong giao cho người đã khoá tài khoản (không ai làm)', "t.status <> 'Hoàn thành'", 't.assignee' . self::LOCKED],
         ],
         'employees' => [
             'username' => ['Nhân viên chưa gắn tài khoản CRM', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
