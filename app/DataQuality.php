@@ -14,6 +14,7 @@ final class DataQuality
             'owner' => ['Khách hàng chưa có người phụ trách', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'province' => ['Khách hàng chưa ghi tỉnh / thành', "(t.status IS NULL OR t.status <> 'Ngừng')"],
             'source' => ['Khách hàng chưa ghi nguồn', "(t.status IS NULL OR t.status <> 'Ngừng')"],
+            'pay_days' => ['Khách đang nợ nhưng chưa ghi hạn thanh toán (đang tính là phải trả ngay)', "EXISTS (SELECT 1 FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ' AND o.total > COALESCE(o.paid, 0))", 't.pay_days IS NULL'],
             'sdt_sai' => ['Khách hàng có số điện thoại sai (thiếu / thừa số)', "(t.status IS NULL OR t.status <> 'Ngừng')", self::BAD_PHONE],
         ],
         'products' => [
@@ -38,7 +39,7 @@ final class DataQuality
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
             'sdt_sai' => ['Nhà cung cấp có số điện thoại sai (thiếu / thừa số)', '1 = 1', self::BAD_PHONE],
-            'pay_days' => ['Nhà cung cấp đã mua hàng nhưng chưa ghi hạn thanh toán (không biết nợ nào quá hạn)', 'EXISTS (SELECT 1 FROM ka_purchase_orders p WHERE p.supplier_id = t.id)', 't.pay_days IS NULL'],
+            'pay_days' => ['Nhà cung cấp đã mua hàng nhưng chưa ghi hạn thanh toán (đang tính là trả ngay)', 'EXISTS (SELECT 1 FROM ka_purchase_orders p WHERE p.supplier_id = t.id)', 't.pay_days IS NULL'],
         ],
     ];
 
