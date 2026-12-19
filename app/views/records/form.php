@@ -297,13 +297,27 @@ $products = null;
                         </div>
                         <div class="c360-btns">
                             <?php if ($pEdit && in_array($row['status'], ['Nháp', 'Đã đặt'], true)): ?>
-                                <form method="post" action="<?= e(url('don-mua-nhan', ['id' => $row['id']])) ?>" onsubmit="return confirm('Xác nhận đã nhận đủ hàng? CRM sẽ tạo phiếu nhập kho.')"><?= csrf_field() ?><button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Đã nhận hàng</button></form>
+                                <button class="btn-gold sm" type="button" data-toggle-recv><?= icon('check', 'ico xs') ?> Đã nhận hàng</button>
                             <?php endif; ?>
                             <a class="btn-ghost sm" href="<?= e(url('in-don-mua', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In đơn đặt hàng</a>
                             <?php $re = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (float) ($i['qty'] ?? 0) > 0)); if ($re && Perm::can($def['module'])): ?>
                                 <a class="btn-ghost sm" title="Cùng NCC, sản phẩm, số lượng và giá mua lần này" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['supplier_id'], 'warehouse_id' => $row['warehouse_id'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'note' => 'Đặt lại theo đơn ' . $row['code']])) ?>"><?= icon('refresh', 'ico xs') ?> Đặt lại đơn này</a>
                             <?php endif; ?>
                         </div>
+                        <?php if ($pEdit && in_array($row['status'], ['Nháp', 'Đã đặt'], true)): $rNames = Records::options('products'); $rItems = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (int) ($i['product_id'] ?? 0) > 0)); ?>
+                            <form class="recv-form" method="post" action="<?= e(url('don-mua-nhan', ['id' => $row['id']])) ?>" data-confirm="Xác nhận đã nhận đủ hàng? CRM sẽ tạo phiếu nhập kho." hidden>
+                                <?= csrf_field() ?>
+                                <p class="muted" style="margin:10px 0 6px;font-size:12.5px">Ghi số lô và hạn sử dụng in trên bao bì (không bắt buộc) để CRM nhắc trước khi hàng hết hạn.</p>
+                                <div class="recv-rows">
+                                    <?php foreach ($rItems as $ri): $rp = (int) $ri['product_id']; ?>
+                                        <div class="recv-row"><span><b><?= e($rNames[$rp] ?? ('#' . $rp)) ?></b><small class="muted"> × <?= num((float) $ri['qty']) ?></small></span>
+                                            <input name="lo[<?= $rp ?>]" placeholder="Số lô" aria-label="Số lô">
+                                            <input type="date" name="hsd[<?= $rp ?>]" aria-label="Hạn sử dụng" title="Hạn sử dụng"></div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Xác nhận nhận hàng & nhập kho</button>
+                            </form>
+                        <?php endif; ?>
                         <?php if ($pleft > 0 && $pEdit): ?>
                             <form class="pay-form" method="post" action="<?= e(url('don-mua-tra', ['id' => $row['id']])) ?>" style="margin-top:10px">
                                 <?= csrf_field() ?>
