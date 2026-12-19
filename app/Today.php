@@ -179,6 +179,20 @@ final class Today
             $all = array_sum(array_column($t['tiers'], 'n'));
             return $n && $all >= 5 && $n / $all >= 0.2 ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' khách ngủ đông (> 180 ngày chưa mua)', 'detail' => round(100 * $n / $all) . '% khách từng mua · nên chạy chương trình kích hoạt lại', 'link' => url('kinh-doanh') . '#hang-khach'] : null;
         });
+        $add('thieu-gia', static function (): ?array {
+            if (!Perm::isManager()) {
+                return null;
+            }
+            $r = Records::query("SELECT SUM(price IS NULL OR price = 0) p, SUM(cost IS NULL OR cost = 0) c FROM ka_products WHERE status = 'Đang bán'")[0] ?? null;
+            $p = (int) ($r['p'] ?? 0);
+            $c = (int) ($r['c'] ?? 0);
+            if (!$p && !$c) {
+                return null;
+            }
+            $parts = array_filter([$c ? num($c) . ' thiếu giá vốn' : '', $p ? num($p) . ' thiếu giá bán' : '']);
+            return ['icon' => 'package', 'tone' => 'gold', 'n' => max($p, $c), 'label' => 'Sản phẩm đang bán chưa đủ giá: ' . implode(', ', $parts),
+                'detail' => 'Thiếu giá vốn thì lãi gộp, cảnh báo bán dưới giá vốn bị sai · thiếu giá bán thì lên đơn phải gõ tay', 'link' => url('ql', ['e' => 'products', 'thieu' => $c ? 'cost' : 'price'])];
+        });
         return $out;
     }
 }
