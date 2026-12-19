@@ -14,11 +14,12 @@ final class Contact
         'sinh-nhat' => 'Chúc sinh nhật qua Zalo',
         'ncc' => 'Gửi đơn đặt hàng cho NCC qua Zalo',
         'nhac-viec' => 'Nhắc người làm',
+        'nhac-duyet' => 'Nhắc người duyệt',
     ];
 
     public static function log(string $entity, int $id, string $kind): void
     {
-        Records::log($kind === 'nhac-viec' ? 'nhac' : 'zalo', $entity, $id, self::KINDS[$kind] ?? $kind);
+        Records::log(str_starts_with($kind, 'nhac-') ? 'nhac' : 'zalo', $entity, $id, self::KINDS[$kind] ?? $kind);
     }
 
     /** Lần liên hệ gần nhất (loại tuỳ chọn). @return array{summary:string,username:string,created_at:string}|null */
@@ -42,5 +43,18 @@ final class Contact
         }
         $t = strtotime((string) $l['created_at']);
         return $verb . ' ' . date(date('Y', $t) === date('Y') ? 'd/m H:i' : 'd/m/Y', $t) . ' (' . (Users::names()[$l['username']] ?? $l['username']) . ')';
+    }
+
+    /** Người nhận lời nhắc (người làm việc / người duyệt) nếu người đang xem được nhắc, null nếu không. */
+    public static function nudgeTarget(string $entity, array $row): ?string
+    {
+        $me = (string) Perm::me()['username'];
+        $mine = Perm::isManager() || ($row['created_by'] ?? '') === $me;
+        $to = match ($entity) {
+            'tasks' => ($row['status'] ?? '') !== 'Hoàn thành' ? (string) ($row['assignee'] ?? '') : '',
+            'approvals' => ($row['status'] ?? '') === 'Chờ duyệt' ? (string) ($row['approver'] ?? '') : '',
+            default => '',
+        };
+        return $mine && $to !== '' && $to !== $me ? $to : null;
     }
 }
