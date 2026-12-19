@@ -346,6 +346,24 @@ final class Records
         return ['rows' => $rows, 'total' => $total];
     }
 
+    /**
+     * Tổng các cột tiền (trường thật, không phải ô ẩn với người không phải quản lý) trên toàn bộ kết quả lọc — dòng "Tổng" cuối bảng danh sách.
+     * @param list<string> $cols @return array<string, float>
+     */
+    public static function sums(string $key, array $o, array $cols): array
+    {
+        $d = self::def($key);
+        $pdo = self::pdo();
+        $cols = array_values(array_filter($cols, static fn ($c) => ($d['fields'][$c]['type'] ?? '') === 'money' && (empty($d['fields'][$c]['private']) || Perm::isManager())));
+        if (!$d || !$pdo || !$cols) {
+            return [];
+        }
+        [$where, $params] = self::whereSql($d, $o);
+        $st = $pdo->prepare('SELECT ' . implode(', ', array_map(static fn ($c) => 'COALESCE(SUM(t.`' . $c . '`), 0) AS `' . $c . '`', $cols)) . ' FROM ' . $d['table'] . ' t' . $where);
+        $st->execute($params);
+        return array_map('floatval', $st->fetch() ?: []);
+    }
+
     public static function rows(string $key, array $o = []): array
     {
         return self::list($key, $o)['rows'];

@@ -1606,3 +1606,4 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 .lines input.over-stock{border-color:#ff6b5e!important;box-shadow:0 0 0 2px rgba(255,107,94,.18)}
 .rec-form .sel-find{display:block;text-align:left;width:100%;margin:0 0 6px;padding:7px 12px;font-size:13px;border-radius:10px}
 .lines .sel-find{margin-bottom:4px;padding:5px 10px;font-size:12.5px;text-align:left!important}
+.rec-tbl tfoot .rec-sum td{border-top:1px solid rgba(242,195,81,.35);background:rgba(242,195,81,.05);color:var(--gold-2,#f2c351);white-space:nowrap}
