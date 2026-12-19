@@ -103,6 +103,14 @@ final class Reminders
             }
         } catch (Throwable) {
         }
+        try { // đơn mình bán hẹn giao hôm nay / đã trễ hẹn
+            $dv = array_values(array_filter(Deliveries::upcoming($u, 0, $now), static fn ($d) => $d['days'] <= 0));
+            if ($dv) {
+                $lt = count(array_filter($dv, static fn ($d) => $d['days'] < 0));
+                $out[] = ['icon' => 'send', 'tone' => $lt ? 'red' : 'gold', 'label' => num(count($dv)) . ' đơn hẹn giao hôm nay' . ($lt ? ' (' . num($lt) . ' trễ hẹn)' : ''), 'detail' => implode(', ', array_map(static fn ($d) => $d['code'] . ' ' . $d['customer'], array_slice($dv, 0, 3))), 'link' => $kd . '#lich-giao'];
+            }
+        } catch (Throwable) {
+        }
         $staleItem = $stale > 0 ? ['icon' => 'users', 'tone' => 'gold', 'label' => num($stale) . ' khách của bạn chưa liên hệ ≥ 60 ngày', 'detail' => 'Gọi / nhắn hỏi thăm để giữ khách', 'link' => url('ql', ['e' => 'customers', 'lau' => 60, 'mine' => 1])] : null;
         if (!$x) {
             return $staleItem ? [...$out, $staleItem] : $out;

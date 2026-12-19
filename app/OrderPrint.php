@@ -205,6 +205,9 @@ final class OrderPrint
                 $L[] = 'Chuyển khoản: ' . $co['bank'] . ' (nội dung: ' . $o['code'] . ')';
             }
         }
+        if (!empty($o['delivery_date']) && !in_array($o['status'] ?? '', ['Đã giao', 'Đã huỷ'], true)) {
+            $L[] = 'Hẹn giao: ' . date('d/m/Y', strtotime((string) $o['delivery_date']));
+        }
         if (trim((string) ($o['tracking_no'] ?? '')) !== '') {
             $L[] = 'Vận chuyển: ' . trim(($o['carrier'] ?? '') . ' mã ' . $o['tracking_no']);
         }
