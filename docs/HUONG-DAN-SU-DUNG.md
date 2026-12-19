@@ -68,7 +68,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Nhân viên chỉ thấy các phân hệ được cấp quyền. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.
 - Xoá không làm mất dữ liệu: mục bị xoá vào Thùng rác (Cài đặt hệ thống > Thùng rác) cùng bình luận và tệp, bấm "Khôi phục" để đưa về. Chỉ người tạo hoặc quản lý mới xoá được; nhân viên khôi phục được mục mình xoá, quản lý khôi phục được tất cả.
 - Dữ liệu lưu trên máy chủ (MySQL), tải lại trang hay đăng nhập lại vẫn còn.
-- Dữ liệu còn thiếu (quản lý): đầu trang Dữ liệu các phân hệ có khung "Dữ liệu còn thiếu" đếm khách chưa có số điện thoại / người phụ trách / tỉnh / nguồn, sản phẩm đang bán chưa có giá bán / giá vốn / ảnh, đơn chưa có nhân viên bán, cơ hội thất bại chưa ghi lý do, nhân viên chưa có tài khoản / ngày vào làm / số điện thoại, nhà cung cấp chưa có số điện thoại. Bấm từng dòng để mở đúng danh sách cần điền (bấm × trên nhãn để bỏ lọc).
+- Dữ liệu còn thiếu (quản lý): đầu trang Dữ liệu các phân hệ có khung "Dữ liệu còn thiếu" đếm khách chưa có số điện thoại / người phụ trách / tỉnh / nguồn, sản phẩm đang bán chưa có giá bán / giá vốn / ảnh, đơn chưa có nhân viên bán, cơ hội thất bại chưa ghi lý do, nhân viên chưa có tài khoản / ngày vào làm / số điện thoại, nhà cung cấp chưa có số điện thoại. Bấm từng dòng để mở đúng danh sách cần điền (bấm × trên nhãn để bỏ lọc). Quản lý hỏi KA AI "dữ liệu nào còn thiếu" để xem nhanh.
 
 **Mở nhanh:** `/?p=du-lieu` (Dữ liệu các phân hệ)
 
