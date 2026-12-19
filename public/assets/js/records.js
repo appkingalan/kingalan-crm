@@ -46,9 +46,43 @@
         const t = q * p;
         total += t;
         tr.querySelector('[data-line-total]').textContent = t ? fmt(t) : '';
+        // Đơn bán: số lượng vượt tồn kho => tô đỏ ô SL + gợi ý (vẫn cho lưu: có thể hàng sắp về)
+        const sel = tr.querySelector('[name="items[product_id][]"]'), qi = tr.querySelector('[name="items[qty][]"]');
+        const o = sel && sel.selectedOptions[0];
+        const st = form && fi('status') ? fi('status').value : '';
+        const over = !!(form && fi('discount') && st !== 'Đã giao' && st !== 'Đã huỷ' && o && o.value && o.dataset.stock !== undefined && q > Number(o.dataset.stock));
+        qi.classList.toggle('over-stock', over);
+        qi.title = over ? 'Vượt tồn kho: còn ' + fmt(Number(o.dataset.stock)) : '';
       });
       if (sum) sum.textContent = fmt(total) + ' đ';
+      summary(total);
     };
+    // Đơn hàng: tóm tắt tiền ngay khi gõ (tạm tính − chiết khấu + phí ship = tổng; đã trả; còn phải thu)
+    const form = box.closest('form');
+    const fi = (n) => form && form.querySelector('[name="' + n + '"]');
+    let sumBox = null;
+    const summary = (sub) => {
+      const disc = fi('discount'), ship = fi('shipping');
+      if (!disc || !ship) return;
+      if (!sumBox) {
+        sumBox = document.createElement('div');
+        sumBox.className = 'order-sum';
+        sumBox.setAttribute('aria-live', 'polite');
+        box.after(sumBox);
+      }
+      const d = parse(disc.value), sh = parse(ship.value), paid = fi('paid') ? parse(fi('paid').value) : 0;
+      const tot = Math.max(0, sub - d + sh), owe = tot - paid;
+      const promo = fi('promo_id');
+      const cell = (k, v, c) => '<span' + (c ? ' class="' + c + '"' : '') + '><small>' + k + '</small><b>' + v + '</b></span>';
+      sumBox.innerHTML = cell('Tạm tính', fmt(sub) + ' đ')
+        + (d ? cell('Chiết khấu', '− ' + fmt(d) + ' đ') : '')
+        + (sh ? cell('Phí vận chuyển', '+ ' + fmt(sh) + ' đ') : '')
+        + cell('Tổng cộng', fmt(tot) + ' đ', 'tot')
+        + (paid ? cell('Đã thanh toán', fmt(paid) + ' đ') : '')
+        + cell(owe > 0 ? 'Còn phải thu' : (owe < 0 ? 'Trả thừa' : 'Còn phải thu'), fmt(Math.abs(owe)) + ' đ', owe > 0 ? 'owe' : 'ok')
+        + (promo && promo.value ? '<em>Khuyến mãi đã chọn sẽ được CRM tự trừ / thêm quà khi lưu.</em>' : '');
+    };
+    if (form) ['discount', 'shipping', 'paid', 'promo_id', 'status'].forEach((n) => { const el = fi(n); if (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); } });
     // Giá lần trước của khách / NCC đang chọn: tự điền khi chọn sản phẩm + ghi chú nhỏ dưới ô sản phẩm
     let hist = {};
     let tier = null; // chính sách giá theo loại khách: {kind, base: 'le'|'si', pct}
