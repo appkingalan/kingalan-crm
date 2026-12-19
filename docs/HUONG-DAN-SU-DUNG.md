@@ -488,7 +488,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - Tổng tiền đơn tự tính từ các dòng sản phẩm.
 - Đơn chuyển "Đã giao" → tự tạo phiếu xuất kho và trừ tồn; đơn huỷ → gỡ phiếu xuất.
-- Tạo phiếu Xuất kho bằng tay mà số lượng lớn hơn tồn của kho đó: CRM báo kho còn bao nhiêu và tồn sẽ âm bao nhiêu trước khi lưu; đúng (hàng có thật nhưng chưa nhập phiếu) thì bấm Lưu thêm lần nữa.
+- Tạo phiếu Xuất kho bằng tay mà số lượng lớn hơn tồn của kho đó: CRM báo kho còn bao nhiêu và tồn sẽ âm bao nhiêu trước khi lưu; đúng (hàng có thật nhưng chưa nhập phiếu) thì bấm Lưu thêm lần nữa. Phiếu Nhập có Hạn sử dụng đã qua hoặc còn dưới 30 ngày cũng được nhắc (hay gõ nhầm năm, hoặc nhận nhầm lô cận date).
 - Nhập thêm tiền "Đã thanh toán" → tự ghi phiếu thu vào sổ Tài chính.
 
 ### Lưu ý
