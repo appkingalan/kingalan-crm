@@ -31,6 +31,20 @@ $ok(OrderDup::check(['customer_id' => $cid, 'order_date' => date('Y-m-d'), 'tota
 unset($_SESSION['ka_dup_order_ok']);
 $pdo->exec("UPDATE ka_orders SET status = 'Đã huỷ' WHERE note = 'ODT'");
 $ok(OrderDup::find(['customer_id' => $cid, 'order_date' => date('Y-m-d'), 'total' => 1800000]) === null, 'cancelled orders ignored');
+// Phiếu thu chi nhập tay ở biểu mẫu
+$pdo->exec("DELETE FROM ka_transactions WHERE note = 'ODT'");
+$_POST['e'] = 'transactions';
+$tx = ['tx_date' => date('Y-m-d'), 'kind' => 'Chi', 'category' => 'Khác', 'amount' => '2500000', 'account' => 'Tiền mặt', 'partner' => 'ODT NCC', 'status' => 'Đã ghi sổ', 'note' => 'ODT'];
+[$t1, $f1] = Records::save('transactions', $tx);
+[$t2, $f2] = Records::save('transactions', $tx);
+[$t3, $f3] = Records::save('transactions', $tx);
+$ok($f1 === null && $t1 > 0 && str_contains((string) $f2, 'ghi trùng') && $f3 === null && $t3 > 0, 'tx dup warned once then allowed: ' . var_export($f2, true));
+[$t4, $f4] = Records::save('transactions', ['partner' => 'ODT Khác'] + $tx);
+$ok($f4 === null && $t4 > 0, 'other partner => no warning');
+unset($_POST['e']);
+[$t5, $f5] = Records::save('transactions', $tx);
+$ok($f5 === null && $t5 > 0, 'system-created tx (not form) never blocked');
+$pdo->exec("DELETE FROM ka_transactions WHERE note = 'ODT'");
 $clean();
 echo $fails ? "ORDER DUP FAIL\n" : "ORDER DUP OK\n";
 exit($fails ? 1 : 0);

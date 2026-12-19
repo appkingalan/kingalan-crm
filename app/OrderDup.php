@@ -32,4 +32,35 @@ final class OrderDup
         $by = Users::names()[$d['created_by']] ?? ($d['created_by'] ?: '');
         return 'Khách này đã có đơn ' . $d['code'] . ' cùng ngày, cùng tổng ' . vnd((float) $d['total']) . ' (tạo lúc ' . date('H:i d/m', strtotime((string) $d['created_at'])) . ($by !== '' ? ' bởi ' . $by : '') . '). Có thể đang nhập trùng. Nếu đúng là đơn mới, bấm Lưu thêm lần nữa.';
     }
+
+    /** Phiếu thu / chi nhập tay ở biểu mẫu: cùng loại, ngày, số tiền, đối tượng (hoặc khoản mục khi trống) với phiếu (không huỷ) tạo trong 24h. */
+    public static function findTx(array $data): ?array
+    {
+        if (empty($data['tx_date']) || (float) ($data['amount'] ?? 0) <= 0 || empty($data['kind'])) {
+            return null;
+        }
+        $partner = trim((string) ($data['partner'] ?? ''));
+        return Records::query("SELECT id, code, amount, created_at, created_by FROM ka_transactions WHERE kind = ? AND tx_date = ? AND ABS(amount - ?) < 1
+            AND (status IS NULL OR status <> 'Đã huỷ') AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY) AND " . ($partner !== '' ? 'partner = ?' : "(partner IS NULL OR partner = '') AND category <=> ?") . ' ORDER BY id DESC LIMIT 1',
+            [(string) $data['kind'], (string) $data['tx_date'], (float) $data['amount'], $partner !== '' ? $partner : ($data['category'] ?? null)])[0] ?? null;
+    }
+
+    public static function checkTx(array $data, ?array $old): ?string
+    {
+        if ($old || ($_POST['e'] ?? '') !== 'transactions' || ($_SESSION['ka_dup_tx_ok'] ?? null) === true) {
+            return null; // chỉ phiếu nhập tay ở biểu mẫu; phiếu tự động (lương, lặp hằng tháng, thu tiền đơn) không chặn
+        }
+        $d = self::findTx($data);
+        if (!$d) {
+            return null;
+        }
+        $key = $d['id'] . '|' . (float) $data['amount'];
+        if (($_SESSION['ka_dup_tx_ok'] ?? '') === $key) {
+            unset($_SESSION['ka_dup_tx_ok']);
+            return null;
+        }
+        $_SESSION['ka_dup_tx_ok'] = $key;
+        $by = Users::names()[$d['created_by']] ?? ($d['created_by'] ?: '');
+        return 'Đã có phiếu ' . ($d['code'] ?: '#' . $d['id']) . ' cùng loại, cùng ngày, cùng số tiền ' . vnd((float) $d['amount']) . ' (ghi lúc ' . date('H:i d/m', strtotime((string) $d['created_at'])) . ($by !== '' ? ' bởi ' . $by : '') . '). Có thể đang ghi trùng. Nếu đúng là phiếu mới, bấm Lưu thêm lần nữa.';
+    }
 }
