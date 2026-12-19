@@ -92,6 +92,11 @@ final class Hooks
                     return $warn;
                 }
                 break;
+            case 'products': // giá bán thấp hơn giá vốn => nhắc trước
+                if (($warn = Profit::checkProduct($data, $old)) !== null) {
+                    return $warn;
+                }
+                break;
             case 'transactions':
                 if (($warn = OrderDup::checkTx($data, $old)) !== null) {
                     return $warn;

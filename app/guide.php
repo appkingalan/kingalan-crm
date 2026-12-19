@@ -378,7 +378,7 @@ return [
         'for' => 'Quản lý, Design, Ecommerce, Kho',
         'what' => 'Danh mục sản phẩm (SKU) của từng thương hiệu, sản phẩm đang phát triển, vòng đời sản phẩm, doanh thu theo sản phẩm.',
         'steps' => [
-            'Bấm "Thêm sản phẩm": mã SKU (không trùng), tên, thương hiệu, giá bán lẻ, giá sỉ, giá vốn, tồn tối thiểu, mã SKU trên TikTok/Shopee.',
+            'Bấm "Thêm sản phẩm": mã SKU (không trùng), tên, thương hiệu, giá bán lẻ, giá sỉ, giá vốn, tồn tối thiểu, mã SKU trên TikTok/Shopee. Nếu giá bán lẻ hoặc giá sỉ thấp hơn giá vốn, CRM báo mỗi đơn vị lỗ bao nhiêu trước khi lưu; đúng ý (xả hàng, quà tặng) thì bấm Lưu thêm lần nữa.',
             'Sản phẩm mới chưa bán: chọn trạng thái "Đang phát triển" hoặc "Chuẩn bị ra mắt" và ghi ngày ra mắt dự kiến.',
             'Sản phẩm không bán nữa: đổi trạng thái sang "Ngừng" (không cần xoá).',
             'Bấm "Lấy SKU từ TikTok Shop" ở danh sách sản phẩm: mọi SKU trên TikTok Shop (trừ SKU đã xoá) được thêm vào, giá vốn để trống để anh nhập dần; sản phẩm đã có chỉ được điền thêm Mã SKU TikTok / Giá bán lẻ nếu đang trống, không ghi đè. Mỗi lần đồng bộ TikTok Shop cũng tự thêm SKU mới.',
