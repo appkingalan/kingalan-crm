@@ -142,6 +142,9 @@ final class Hooks
                 if (($warn = OrderDup::checkPo($data, $old)) !== null) {
                     return $warn;
                 }
+                if (($warn = self::poPriceCheck($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'stock_moves':
                 $q = abs((float) ($data['qty'] ?? 0));
@@ -258,6 +261,49 @@ final class Hooks
         }
         $_SESSION['ka_amt_ok'] = $k;
         return 'Số tiền ' . vnd($amt) . ' lớn gấp ' . num($amt / max(1, (float) $r['mx']), 0) . ' lần phiếu ' . mb_strtolower((string) ($data['kind'] ?? '')) . ' "' . $data['category'] . '" lớn nhất 6 tháng qua (' . vnd((float) $r['mx']) . '). Có thể gõ thừa số 0; nếu đúng, bấm Lưu thêm lần nữa.';
+    }
+
+    /** Đơn mua NCC: đơn giá lệch ≥ 3 lần giá mua lần trước (hoặc giá vốn) => nghi gõ thừa / thiếu số 0, nhắc 1 lần. */
+    public static function poPriceCheck(array $data, ?array $old): ?string
+    {
+        if (($_POST['e'] ?? '') !== 'purchase_orders' || ($old && (string) ($old['items'] ?? '') === (string) ($data['items'] ?? ''))) {
+            return null;
+        }
+        $bad = [];
+        foreach (json_decode((string) ($data['items'] ?? ''), true) ?: [] as $i) {
+            $pid = (int) ($i['product_id'] ?? 0);
+            $price = (float) ($i['price'] ?? 0);
+            if ($pid <= 0 || $price <= 0) {
+                continue;
+            }
+            $ref = 0.0;
+            $src = 'giá mua lần trước';
+            foreach (Records::query("SELECT items FROM ka_purchase_orders WHERE status <> 'Đã huỷ' AND id <> ? AND items LIKE ? ORDER BY order_date DESC, id DESC LIMIT 5", [(int) ($old['id'] ?? 0), '%' . $pid . '%']) as $po) {
+                foreach (json_decode((string) $po['items'], true) ?: [] as $x) {
+                    if ((int) ($x['product_id'] ?? 0) === $pid && (float) ($x['price'] ?? 0) > 0) {
+                        $ref = (float) $x['price'];
+                        break 2;
+                    }
+                }
+            }
+            if ($ref <= 0) {
+                $ref = (float) Records::scalar('SELECT COALESCE(cost, 0) FROM ka_products WHERE id = ?', [$pid]);
+                $src = 'giá vốn';
+            }
+            if ($ref > 0 && ($price >= 3 * $ref || $price * 3 <= $ref)) {
+                $bad[] = (Records::options('products')[$pid] ?? ('#' . $pid)) . ': ' . vnd($price) . ' (' . $src . ' ' . vnd($ref) . ')';
+            }
+        }
+        if (!$bad) {
+            return null;
+        }
+        $k = md5((string) ($data['items'] ?? ''));
+        if (($_SESSION['ka_po_price_ok'] ?? '') === $k) {
+            unset($_SESSION['ka_po_price_ok']);
+            return null;
+        }
+        $_SESSION['ka_po_price_ok'] = $k;
+        return 'Đơn giá lệch nhiều so với trước: ' . implode('; ', array_slice($bad, 0, 3)) . '. Có thể gõ thừa / thiếu số 0; nếu đúng (NCC đổi giá), bấm Lưu thêm lần nữa.';
     }
 
     /** Số điện thoại (ô kiểu phone) mới nhập phải có 9–11 chữ số sau khi bỏ +84 / dấu cách, như nút Gọi / Zalo yêu cầu. */
