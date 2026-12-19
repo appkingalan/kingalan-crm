@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'board', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -244,6 +244,25 @@ final class AiOffline
                 $l[] = '  ' . implode(' · ', array_filter([isset($o['van_chuyen']) ? 'Vận chuyển: ' . $o['van_chuyen'] : null, isset($o['nguoi_ban']) ? 'Người bán: ' . $o['nguoi_ban'] : null])) . '.';
             }
         }
+        return implode("\n", $l);
+    }
+
+    private static function stale(string $n): ?string
+    {
+        if (!preg_match('/(lau|chua) (chua |khong )?(ai )?(lien he|cham soc|goi|nhan tin|hoi tham)|bo quen|bi quen|lau khong (lien he|goi)/', $n) || !preg_match('/khach|dai ly|npp/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        $days = preg_match('/\b(30|60|90)\b/', $n, $m) ? (int) $m[1] : 60;
+        $r = AiTools::staleCustomers($days);
+        self::$used[] = 'stale';
+        if (!$r['tong']) {
+            return 'Không có khách nào ' . (Perm::isManager() ? '' : 'của anh/chị ') . 'bị bỏ quên quá ' . $r['so_ngay'] . ' ngày. Tốt lắm!';
+        }
+        $l = [$r['tong'] . ' khách ' . (Perm::isManager() ? '' : 'của anh/chị ') . 'chưa ai liên hệ ≥ ' . $r['so_ngay'] . ' ngày (lâu nhất trước):'];
+        foreach ($r['khach'] as $x) {
+            $l[] = '• ' . $x['ten'] . ($x['sdt'] ? ' · ' . $x['sdt'] : '') . ' · ' . $x['phu_trach'] . ' · liên hệ cuối: ' . $x['lien_he_cuoi'];
+        }
+        $l[] = 'Xem đủ danh sách: ' . $r['link'];
         return implode("\n", $l);
     }
 
