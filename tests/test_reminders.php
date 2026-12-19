@@ -29,6 +29,10 @@ $out = Reminders::cron($now);
 $ok((bool) array_filter($out, static fn ($m) => str_starts_with($m, $admin . ': Chào buổi sáng!')), 'user gets one morning digest');
 $ok((bool) array_filter($out, static fn ($m) => str_contains($m, 'phiếu khách hàng đang quá hạn')), 'admins get company CSKH overdue count');
 $ok(Reminders::cron($now + 600) === [], 'once per day');
+// Khung "Việc của tôi hôm nay" dùng cùng nguồn
+$mine = array_column(Reminders::mine($admin, $now), 'label');
+$ok((bool) array_filter($mine, static fn ($l) => str_contains($l, 'việc quá hạn')) && (bool) array_filter($mine, static fn ($l) => str_contains($l, 'phiếu CSKH quá hạn')), 'mine panel items: ' . implode('; ', $mine));
+$ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/tong-quan.php'), 'id="viec-cua-toi"'), 'overview panel present');
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_approvals WHERE title LIKE 'RM test%'");
