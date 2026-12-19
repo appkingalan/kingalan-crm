@@ -867,4 +867,5 @@ a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
 .top-att button, a.top-att { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; text-decoration: none;
     background: rgba(242, 195, 81, .16); border: 1px solid rgba(242, 195, 81, .6); color: #ffe3a1; }
 .top-att button:hover { background: rgba(242, 195, 81, .28); }
+@media (max-width: 760px) { .top-att span { display: none; } .top-att button, a.top-att { width: 32px; padding: 0; justify-content: center; } .top-live { padding: 0 8px; } .top-live b { display: none; } }
 a.top-att.on { background: rgba(46, 204, 113, .12); border-color: rgba(46, 204, 113, .45); color: #bff0d2; }

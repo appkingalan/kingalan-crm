@@ -81,9 +81,9 @@ unset($navItem);
                 try { $att = Attendance::row((string) $user['username'], date('Y-m-d')) ?: (Attendance::workday(date('Y-m-d')) ? [] : null); } catch (Throwable) { $att = null; }
             }
             if ($att === []): ?>
-                <form class="top-att" method="post" action="<?= e(url('cham-cong-bam')) ?>"><?= csrf_field() ?><button type="submit" title="Chấm công vào ca"><?= icon('clock', 'ico sm') ?> Vào ca</button></form>
+                <form class="top-att" method="post" action="<?= e(url('cham-cong-bam')) ?>"><?= csrf_field() ?><button type="submit" title="Chấm công vào ca"><?= icon('clock', 'ico sm') ?> <span>Vào ca</span></button></form>
             <?php elseif ($att && $att['in_at']): ?>
-                <a class="top-att on" href="<?= e(url('cham-cong')) ?>" title="Đã vào ca <?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? ', ra ca ' . e(date('H:i', strtotime((string) $att['out_at']))) : '. Bấm để ra ca' ?>"><?= icon('clock', 'ico sm') ?> <?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? '–' . e(date('H:i', strtotime((string) $att['out_at']))) : '' ?></a>
+                <a class="top-att on" href="<?= e(url('cham-cong')) ?>" title="Đã vào ca <?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? ', ra ca ' . e(date('H:i', strtotime((string) $att['out_at']))) : '. Bấm để ra ca' ?>"><?= icon('clock', 'ico sm') ?> <span><?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? '–' . e(date('H:i', strtotime((string) $att['out_at']))) : '' ?></span></a>
             <?php endif; ?>
             <a class="icon-btn" href="<?= e(url('tim')) ?>" data-ks-open aria-label="Tìm nhanh (Ctrl + K)" title="Tìm nhanh (Ctrl + K)"><?= icon('search') ?></a>
             <div class="dropdown">
