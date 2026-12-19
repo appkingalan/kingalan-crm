@@ -62,6 +62,9 @@ final class Hooks
                 if (!$data['items']) {
                     return 'Đơn hàng cần ít nhất 1 sản phẩm.';
                 }
+                if (($err = Promotions::apply($data, $old)) !== null) {
+                    return $err;
+                }
                 $data['total'] = (int) round($sum - (int) ($data['discount'] ?? 0) + (int) ($data['shipping'] ?? 0));
                 // Vừa nhập mã vận đơn cho đơn chưa giao => tự chuyển "Đang giao"
                 $trk = trim((string) ($data['tracking_no'] ?? ''));
@@ -75,6 +78,20 @@ final class Hooks
                 // Vượt hạn mức công nợ / khách đang nợ quá hạn => nhắc trước (Lưu lần nữa để vẫn bán)
                 if (($warn = Credit::check($data, $old)) !== null) {
                     return $warn;
+                }
+                break;
+            case 'promotions':
+                if (!empty($data['end_date']) && $data['end_date'] < ($data['start_date'] ?? '')) {
+                    return '"Đến ngày" phải từ "Từ ngày" trở đi.';
+                }
+                if ($data['kind'] === 'Tặng sản phẩm' && empty($data['gift_product_id'])) {
+                    return 'Chọn "Sản phẩm tặng" cho khuyến mãi tặng sản phẩm.';
+                }
+                if ($data['kind'] !== 'Tặng sản phẩm' && (float) ($data['value'] ?? 0) <= 0) {
+                    return 'Nhập "Mức giảm" (% hoặc số tiền).';
+                }
+                if ($data['kind'] === 'Giảm % trên đơn' && (float) $data['value'] > 100) {
+                    return 'Giảm % không quá 100.';
                 }
                 break;
             case 'purchase_orders':
