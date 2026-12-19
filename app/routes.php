@@ -436,6 +436,11 @@ switch ($page) {
             // SKU bán được trong 30 ngày nhưng chưa có giá vốn (lãi trên dashboard / trang QC đang thiếu phần này).
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
+        if ($e === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true)) {
+            // Khách lâu chưa liên hệ (cột ảo Liên hệ gần nhất), khách chưa từng liên hệ cũng tính
+            $lt = $def['virtual']['last_touch']['sql'];
+            $extra = Records::andWhere($extra, ['where' => "($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL " . (int) $_GET['lau'] . " DAY)) AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))"]);
+        }
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
         $sort = $board ? [] : Records::sortBy($def, $_GET);

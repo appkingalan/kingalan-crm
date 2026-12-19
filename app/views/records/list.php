@@ -5,7 +5,7 @@ $range ??= [];
 $sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -80,6 +80,12 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             </select>
         <?php endforeach; ?>
         <?php if ($def['key'] === 'products'): ?><label class="rec-check" title="SKU bán được trong 30 ngày nhưng giá vốn còn trống"><input type="checkbox" name="thieu_gia_von" value="1" <?= ($_GET['thieu_gia_von'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đang bán, thiếu giá vốn</label><?php endif; ?>
+        <?php if ($def['key'] === 'customers'): $lau = (int) ($_GET['lau'] ?? 0); ?>
+            <select name="lau" onchange="this.form.submit()" title="Khách chưa có đơn, phiếu CSKH, bình luận hay tin Zalo trong khoảng này">
+                <option value="">Liên hệ: tất cả</option>
+                <?php foreach ([30, 60, 90] as $n): ?><option value="<?= $n ?>" <?= $lau === $n ? 'selected' : '' ?>>Chưa liên hệ ≥ <?= $n ?> ngày</option><?php endforeach; ?>
+            </select>
+        <?php endif; ?>
         <?php if (!empty($def['date_col'])):
             $dq = $query; unset($dq['tu'], $dq['den']);
             $presets = ['Hôm nay' => [date('Y-m-d'), date('Y-m-d')], '7 ngày' => [date('Y-m-d', strtotime('-6 day')), date('Y-m-d')],
