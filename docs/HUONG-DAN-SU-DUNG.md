@@ -47,7 +47,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Đăng nhập bằng tên đăng nhập và mật khẩu. Nhân viên mới nhận link kích hoạt từ quản trị, mở link để tự đặt mật khẩu.
 2. Mở phân hệ ở menu bên trái. Mỗi phân hệ có trang tổng quan (số liệu thật) và các danh sách con.
-3. Đổi hàng loạt (quản lý / quản trị): ở danh sách, tick ô đầu các dòng (hoặc ô trên cùng để chọn cả trang), chọn trường (trạng thái, người phụ trách, mức ưu tiên, giai đoạn...) và giá trị mới rồi bấm Áp dụng. Mỗi thay đổi vẫn ghi nhật ký và gửi thông báo như sửa tay.
+3. Đổi hàng loạt (quản lý / quản trị): ở danh sách, tick ô đầu các dòng (hoặc ô trên cùng để chọn cả trang), chọn trường (trạng thái, người phụ trách, mức ưu tiên, giai đoạn, hạn thanh toán của khách / NCC, tồn tối thiểu của sản phẩm...) và giá trị mới rồi bấm Áp dụng. Mẹo: mở mục ở Dữ liệu còn thiếu (VD khách đang nợ chưa ghi hạn thanh toán), chọn cả trang rồi điền 1 lần. Mỗi thay đổi vẫn ghi nhật ký và gửi thông báo như sửa tay.
 4. Lịch sử thay đổi: quản lý / quản trị mở 1 bản ghi bất kỳ sẽ thấy khung "Lịch sử thay đổi" (ai sửa, lúc nào, đổi gì: VD Trạng thái: Mới → Đã giao, Số tiền cũ → mới). Toàn bộ nằm trong Nhật ký hoạt động.
 5. Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.
 6. Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.
