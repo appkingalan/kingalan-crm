@@ -201,6 +201,16 @@ final class Today
             return $r && (int) $r['n'] ? ['icon' => 'flag', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' lần vượt cảnh báo trong 24 giờ qua',
                 'detail' => 'Của ' . num((int) $r['p']) . ' người (bán dưới giá vốn, vượt hạn mức, nghi trùng...) · xem lại có đúng không', 'link' => url('nhat-ky', ['hd' => 'bo-qua'])] : null;
         });
+        $add('khach-trung', static function (): ?array {
+            if (!Perm::isManager() || !Perm::can('kinh-doanh')) {
+                return null;
+            }
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM (SELECT p FROM (SELECT IF(d LIKE '84%' AND CHAR_LENGTH(d) >= 11, CONCAT('0', SUBSTRING(d, 3)), d) p
+                FROM (SELECT REGEXP_REPLACE(phone, '[^0-9]', '') d FROM ka_customers WHERE phone IS NOT NULL AND phone <> '') a) b
+                WHERE CHAR_LENGTH(p) >= 9 GROUP BY p HAVING COUNT(*) > 1) c");
+            return $n ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' nhóm khách hàng trùng số điện thoại',
+                'detail' => 'Đơn hàng, công nợ, lịch sử chăm sóc đang bị chia ra nhiều hồ sơ · gộp lại để số liệu khách đúng', 'link' => url('khach-trung')] : null;
+        });
         $add('tk-nghi', static function (): ?array {
             if (!Perm::isAdmin()) {
                 return null;
