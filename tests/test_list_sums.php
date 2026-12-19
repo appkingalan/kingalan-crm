@@ -74,5 +74,15 @@ $td = Records::def('tasks');
 $ok(Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Cần làm']) && !Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Hoàn thành'])
     && !Records::isOverdue($td, ['deadline' => '2099-01-01 10:00:00', 'status' => 'Cần làm']), 'isOverdue');
 $pdo->exec("DELETE FROM ka_tasks WHERE title IN ('QH trễ', 'QH xong')");
+// Bộ lọc đã lưu (riêng từng người)
+$_SESSION['user'] = ['username' => 'sv_test', 'name' => 'SV', 'role' => '', 'initials' => 'S'];
+(new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+$ok(SavedViews::clean('orders', ['p' => 'ql', 'con_no' => '1', 'pg' => '2', 'x' => ['a'], 'Bad-Key' => '1', 'status' => 'Mới']) === ['e' => 'orders', 'con_no' => '1', 'status' => 'Mới'], 'saved view params cleaned');
+$ok(SavedViews::add('orders', '', ['con_no' => '1']) !== null && SavedViews::add('orders', 'Nợ', []) !== null, 'name + filter required');
+$ok(SavedViews::add('orders', 'Nợ', ['con_no' => '1']) === null && SavedViews::add('orders', 'Nợ', ['con_no' => '1', 'status' => 'Mới']) === null && count(SavedViews::get('orders')) === 1, 'same name overwrites');
+$ok(SavedViews::same(SavedViews::get('orders')[0]['q'], ['status' => 'Mới', 'e' => 'orders', 'con_no' => '1']), 'same() ignores order');
+SavedViews::remove('orders', 0);
+$ok(SavedViews::get('orders') === [], 'removed');
+$pdo->exec("DELETE FROM ka_settings WHERE k = 'loc_sv_test'");
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);

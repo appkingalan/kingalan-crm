@@ -113,6 +113,18 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         <?php endif; ?>
         <?php if (count($query) > 1): ?><a class="more" href="<?= e(url('ql', ['e' => $def['key']])) ?>">Xoá lọc</a><?php endif; ?>
     </form>
+    <?php $sv = SavedViews::get($def['key']); $svQs = http_build_query(array_diff_key($query, ['e' => 1])); $svOn = false;
+    if ($sv || count($query) > 1): ?>
+        <div class="saved-views">
+            <span class="muted"><?= icon('filter', 'ico xs') ?> Bộ lọc của tôi:</span>
+            <?php foreach ($sv as $i => $v): $on = SavedViews::same($v['q'], $query); $svOn = $svOn || $on; ?>
+                <span class="sv-chip<?= $on ? ' on' : '' ?>"><a href="<?= e(url('ql', $v['q'])) ?>"><?= e($v['n']) ?></a><form method="post" action="<?= e(url('ql-loc', ['e' => $def['key']])) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="xoa"><input type="hidden" name="i" value="<?= $i ?>"><input type="hidden" name="qs" value="<?= e($svQs) ?>"><button type="submit" title="Xoá bộ lọc này" aria-label="Xoá">×</button></form></span>
+            <?php endforeach; ?>
+            <?php if (count($query) > 1 && !$svOn): ?>
+                <form class="sv-new" method="post" action="<?= e(url('ql-loc', ['e' => $def['key']])) ?>"><?= csrf_field() ?><input type="hidden" name="qs" value="<?= e($svQs) ?>"><input name="ten" maxlength="40" required placeholder="Đặt tên bộ lọc đang xem"><button class="btn-ghost sm" type="submit">Lưu bộ lọc</button></form>
+            <?php elseif (!$sv): ?><small class="muted">Chọn điều kiện lọc rồi lưu lại để lần sau bấm 1 lần.</small><?php endif; ?>
+        </div>
+    <?php endif; ?>
 
     <?php if ($def['key'] === 'prompts' && mb_strlen(trim($q)) >= 4):
         $aiAns = AiOffline::answer($q, true);
