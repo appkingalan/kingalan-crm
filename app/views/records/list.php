@@ -180,7 +180,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                 <a class="btn-gold" href="<?= e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) ?>"><?= icon('plus', 'ico sm') ?> Thêm <?= e($def['one']) ?></a>
             </div>
         <?php else: ?>
-            <?php if ($bulk): $un = Users::names(); ?>
+            <?php if ($bulk): $un = array_column(Users::all(true), "name", "username"); ?>
                 <form class="rec-bulk" id="recBulk" method="post" action="<?= e(url('ql-hang-loat')) ?>" hidden>
                     <?= csrf_field() ?><input type="hidden" name="e" value="<?= e($def['key']) ?>"><input type="hidden" name="back" value="<?= e($here) ?>">
                     <b data-bulk-count>0</b> dòng đã chọn · Đổi
