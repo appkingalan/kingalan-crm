@@ -32,6 +32,10 @@ $ok(count($b) === 2 && $b[0]['user'] === 'sbt1', 'two sellers, sorted by revenue
 $ok($b[0]['rev'] === 5000000.0 && $b[0]['orders'] === 2 && $b[0]['paid'] === 1000000.0, 'cancelled excluded: ' . json_encode($b[0]));
 $ok($b[0]['prev'] === 4000000.0 && $b[0]['trend'] === 25.0, 'same-period previous month only (+25%)');
 $ok($b[0]['newc'] >= 1 && $b[1]['open'] === 1 && $b[1]['name'] === 'SBT Hai', 'new customers + open deals');
+// KA AI (quản lý, CLI = admin): ai bán nhiều nhất tháng này
+$ins->execute([$cid, date('Y-m-d'), 900000000, 0, 'Mới', 'sbt2']);
+$ans = (string) AiOffline::answer('ai bán nhiều nhất tháng này');
+$ok(str_contains($ans, 'Thành tích bán hàng tháng') && str_contains($ans, '1. SBT Hai') && str_contains($ans, 'SBT Một'), 'AI sales board: ' . mb_substr($ans, 0, 160));
 $clean();
 echo $fails ? "SALESBOARD FAIL\n" : "SALESBOARD OK\n";
 exit($fails ? 1 : 0);

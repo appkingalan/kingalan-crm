@@ -143,6 +143,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']]],
             ],
             [
+                'name' => 'thanh_tich_ban_hang',
+                'description' => 'Thành tích bán hàng tháng này theo từng nhân viên (đơn bán tay / sỉ, trừ đơn huỷ): doanh số, số đơn, đã thu, khách mới, cơ hội đang mở, so với cùng kỳ tháng trước, hoa hồng tạm tính (nếu đã bật). Quản lý xem cả đội; nhân viên chỉ xem của mình. Dùng cho câu hỏi "ai bán nhiều nhất tháng này", "thành tích bán hàng", "doanh số của tôi tháng này", "hoa hồng tháng này".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'ton_kho',
                 'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
@@ -206,6 +211,7 @@ final class AiTools
             'cham_cong' => self::attendance(),
             'khuyen_mai' => self::promos(),
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
+            'thanh_tich_ban_hang' => self::salesBoard(),
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
             'tim_tai_lieu' => self::docs($in),
@@ -627,6 +633,27 @@ final class AiTools
             }
         }
         return $found;
+    }
+
+    /** Thành tích bán tháng này: quản lý xem cả đội, nhân viên chỉ dòng của mình. */
+    public static function salesBoard(): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'thành tích bán hàng (cần quyền Kinh doanh)');
+        $me = (string) (Perm::me()['username'] ?? '');
+        $all = SalesBoard::month();
+        $rows = Perm::isManager() ? $all : array_values(array_filter($all, static fn ($r) => $r['user'] === $me));
+        $comm = Commission::active();
+        $rank = array_flip(array_column($all, 'user'));
+        return [
+            'thang' => date('m/Y'), 'den_ngay' => date('d/m'),
+            'tong_doanh_so' => Perm::isManager() ? vnd(array_sum(array_column($all, 'rev'))) : null,
+            'nhan_vien' => array_map(static fn ($r) => array_filter([
+                'hang' => $rank[$r['user']] + 1, 'nhan_vien' => $r['name'], 'doanh_so' => vnd($r['rev']), 'so_don' => $r['orders'], 'da_thu' => vnd($r['paid']),
+                'khach_moi' => $r['newc'], 'co_hoi_dang_mo' => $r['open'],
+                'so_cung_ky_thang_truoc' => $r['trend'] !== null ? ($r['trend'] >= 0 ? '+' : '') . $r['trend'] . '%' : null,
+                'hoa_hong_tam_tinh' => $comm && ($c = Commission::of($r)) !== null ? vnd($c) : null,
+            ], static fn ($v) => $v !== null), $rows),
+        ];
     }
 
     /** Tồn kho từng sản phẩm khớp tên / SKU: tồn, bán 30 ngày (TikTok + đơn tay), đủ bán bao nhiêu ngày, hàng đang về, lô sắp hết hạn, nên nhập. */
