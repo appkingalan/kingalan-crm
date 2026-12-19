@@ -74,6 +74,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'AfterSale: ' . $e->getMessage() . "\n");
 }
+// Thu – chi cố định hằng tháng: tới ngày thì tạo phiếu chờ duyệt
+try {
+    foreach (RecurringTx::cron() as $m) {
+        printf("[%s] Thu chi cố định: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'RecurringTx: ' . $e->getMessage() . "\n");
+}
 // Yêu cầu hỗ trợ quá hạn xử lý: báo người xử lý một lần
 try {
     foreach (TicketSla::cron() as $m) {

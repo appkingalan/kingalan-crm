@@ -333,10 +333,11 @@ return [
             'partner' => $f('Đối tượng (người nộp / nhận)', 'text'),
             'customer_id' => $f('Khách hàng (nếu thu công nợ)', 'ref', ['ref' => 'customers']),
             'status' => $f('Trạng thái', 'select', ['options' => ['Chờ duyệt', 'Đã ghi sổ', 'Đã huỷ'], 'default' => 'Đã ghi sổ']),
+            'repeat' => $f('Lặp lại', 'select', ['options' => ['Không lặp', 'Hằng tháng'], 'default' => 'Không lặp', 'hint' => 'Khoản cố định (tiền nhà, điện, internet...): mỗi tháng tới ngày này CRM tự tạo phiếu chờ duyệt']),
             'note' => $f('Diễn giải', 'textarea'),
         ],
         'date_col' => 'tx_date', 'sums' => ['amount'], 'sums_by' => 'kind', 'list' => ['code', 'tx_date', 'kind', 'category', 'amount', 'partner', 'status'], 'order' => 'tx_date DESC, id DESC',
-        'filters' => ['kind', 'category', 'account', 'status'], 'search' => ['code', 'partner', 'note'],
+        'filters' => ['kind', 'category', 'account', 'status', 'repeat'], 'search' => ['code', 'partner', 'note'],
     ],
 
     // ---------------- Nhân sự ----------------

@@ -64,6 +64,7 @@ require APP_PATH . '/Extend.php';
 require APP_PATH . '/SavedViews.php';
 require APP_PATH . '/CallLog.php';
 require APP_PATH . '/StockTransfer.php';
+require APP_PATH . '/RecurringTx.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
