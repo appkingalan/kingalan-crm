@@ -4,8 +4,10 @@ $groups = [];
 foreach ($rows as $r) {
     $groups[$r['brand'] ?: 'Khác'][] = $r;
 }
-$showSi = $loai !== 'le';
-$showLe = $loai !== 'si';
+$cap ??= '';
+$tier ??= null;
+$showSi = !$tier && $loai !== 'le';
+$showLe = !$tier && $loai !== 'si';
 $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $v;
 ?><!DOCTYPE html>
 <html lang="vi">
@@ -46,6 +48,7 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
     <a href="<?= e(url('ql', ['e' => 'products'])) ?>">‹ Sản phẩm</a>
     <select name="brand" aria-label="Thương hiệu"><option value="">Tất cả thương hiệu</option><?php foreach ($brands as $b): ?><option <?= $b === $brand ? 'selected' : '' ?>><?= e($b) ?></option><?php endforeach; ?></select>
     <select name="loai" aria-label="Loại giá"><option value="ca-hai" <?= $loai === 'ca-hai' ? 'selected' : '' ?>>Giá sỉ + giá lẻ</option><option value="si" <?= $loai === 'si' ? 'selected' : '' ?>>Chỉ giá sỉ / đại lý</option><option value="le" <?= $loai === 'le' ? 'selected' : '' ?>>Chỉ giá bán lẻ</option></select>
+    <select name="cap" aria-label="Bảng giá cho loại khách"><option value="">Theo loại giá</option><?php foreach (PriceTier::kinds() as $k): ?><option <?= $k === $cap ? 'selected' : '' ?>><?= e($k) ?></option><?php endforeach; ?></select>
     <label>Chiết khấu thêm % <input name="ck" inputmode="decimal" value="<?= $ck > 0 ? e((string) $ck) : '' ?>" placeholder="0"></label>
     <label><input type="checkbox" name="anh" value="1" <?= $anh ? 'checked' : '' ?> style="width:auto"> Ảnh</label>
     <button type="submit">Áp dụng</button>
@@ -61,18 +64,19 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
         </div>
     </div>
     <h1>BẢNG GIÁ <?= e(mb_strtoupper($brand ?: 'SẢN PHẨM')) ?></h1>
-    <div class="sub">Áp dụng từ ngày <?= date('d/m/Y') ?><?= $ck > 0 ? ' · đã trừ chiết khấu ' . e((string) $ck) . '%' : '' ?></div>
+    <div class="sub"><?= $tier ? 'Dành cho ' . e(mb_strtolower($cap)) . ' · ' : '' ?>Áp dụng từ ngày <?= date('d/m/Y') ?><?= $ck > 0 ? ' · đã trừ chiết khấu ' . e((string) $ck) . '%' : '' ?></div>
     <?php foreach ($groups as $g => $list): ?>
         <?php if (!$brand): ?><h2><?= e($g) ?></h2><?php endif; ?>
         <table>
-            <thead><tr><th class="c">#</th><?php if ($anh): ?><th class="c">Ảnh</th><?php endif; ?><th>Mã</th><th>Sản phẩm</th><th class="c">ĐVT</th><?php if ($showSi): ?><th class="n">Giá sỉ / đại lý</th><?php endif; ?><?php if ($showLe): ?><th class="n">Giá bán lẻ</th><?php endif; ?></tr></thead>
+            <thead><tr><th class="c">#</th><?php if ($anh): ?><th class="c">Ảnh</th><?php endif; ?><th>Mã</th><th>Sản phẩm</th><th class="c">ĐVT</th><?php if ($showSi): ?><th class="n">Giá sỉ / đại lý</th><?php endif; ?><?php if ($showLe): ?><th class="n">Giá bán lẻ</th><?php endif; ?><?php if ($tier): ?><th class="n">Đơn giá</th><?php endif; ?></tr></thead>
             <tbody>
             <?php foreach ($list as $i => $r): $si = (float) ($r['wholesale_price'] ?: $r['price']); ?>
                 <tr><td class="c"><?= $i + 1 ?></td>
                     <?php if ($anh): ?><td class="c"><?php if ($r['image']): ?><img loading="lazy" alt="" src="<?= e(url('tep', ['e' => 'products', 'id' => $r['id'], 'f' => 'image', 'xem' => 1, 'nho' => 1, 'v' => substr(md5((string) $r['image']), 0, 6)])) ?>"><?php endif; ?></td><?php endif; ?>
                     <td><?= e((string) $r['sku']) ?></td><td><?= e((string) $r['name']) ?><?= $r['barcode'] ? '<br><small style="color:#666">Mã vạch ' . e((string) $r['barcode']) . '</small>' : '' ?></td><td class="c"><?= e((string) ($r['unit'] ?: '')) ?></td>
                     <?php if ($showSi): ?><td class="n"><b><?= $si > 0 ? num($price($si)) : '—' ?></b></td><?php endif; ?>
-                    <?php if ($showLe): ?><td class="n"><?= (float) $r['price'] > 0 ? num((float) $r['price']) : '—' ?></td><?php endif; ?></tr>
+                    <?php if ($showLe): ?><td class="n"><?= (float) $r['price'] > 0 ? num((float) $r['price']) : '—' ?></td><?php endif; ?>
+                    <?php if ($tier): $tp = PriceTier::price((float) $r['price'], (float) $r['wholesale_price'], $tier); ?><td class="n"><b><?= $tp > 0 ? num($price($tp)) : '—' ?></b></td><?php endif; ?></tr>
             <?php endforeach; ?>
             </tbody>
         </table>
