@@ -17,6 +17,10 @@ $log = Records::query("SELECT summary FROM ka_activity WHERE action = 'bo-qua' A
 $ok(str_contains($log, 'số điện thoại sai'), 'bypass logged: ' . $log);
 [$id2, $e3] = Records::save('customers', ['name' => 'SKL B', 'phone' => '0901234567']);
 $ok($e3 === null && !(int) Records::scalar("SELECT COUNT(*) FROM ka_activity WHERE action = 'bo-qua' AND record_id = ? AND entity = 'customers'", [$id2]), 'normal save not logged as bypass');
+$td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'vuot-canh-bao'))[0] ?? null;
+$ok($td !== null && str_contains($td['link'], 'hd=bo-qua'), 'Today item: ' . ($td['label'] ?? 'none'));
+$ans = (string) AiOffline::answer('ai vượt cảnh báo tuần này');
+$ok(str_contains($ans, 'SKL A'), 'AI skipped intent: ' . mb_substr($ans, 0, 120));
 $pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'SKL %'");
 unset($_POST['e']);
 echo $fails ? "SKIP LOG FAIL\n" : "SKIP LOG OK\n";
