@@ -375,7 +375,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 21. Thu tiền đơn: mở 1 đơn hàng, khung "Thanh toán" hiện Đã thu / Còn phải thu. Nhập số tiền khách trả (gõ 3tr, 500k hoặc 1.500.000 đều được), chọn Ngân hàng / Tiền mặt / Ví sàn rồi bấm "Ghi nhận thu": CRM cộng vào "Đã thanh toán" và tự tạo phiếu thu trong Tài chính, ghi vào lịch sử thay đổi.
 22. Khách trả hàng: mở đơn đã giao, khung "Khách trả hàng" bấm "Ghi khách trả hàng", nhập số lượng trả từng sản phẩm và lý do rồi xác nhận. CRM giảm đơn (tổng tiền, công nợ, lãi tự tính lại), tạo phiếu nhập kho TH-mã đơn để hàng về kho; tick "Hoàn lại cho khách" thì tự tạo phiếu chi hoàn phần đã thu thừa. Trả toàn bộ đơn thì chuyển đơn sang "Đã huỷ".
 23. Trả hàng cho NCC: mở đơn mua đã nhận (Kho > Đơn mua hàng), khung "Trả hàng cho NCC" bấm "Ghi trả hàng NCC", nhập số lượng trả và lý do. CRM giảm đơn mua (tổng tiền, phải trả NCC), xuất hàng khỏi kho (phiếu TN-mã đơn mua; không cho trả quá tồn kho); tick "NCC hoàn lại" thì tự tạo phiếu thu phần đã trả thừa.
-24. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
+24. Khung "Hàng trả lại 90 ngày" trên trang Kho: tỷ lệ khách trả theo sản phẩm (so với số đã giao theo đơn) và tỷ lệ trả nhà cung cấp (so với số đã nhận); từ 5% trở lên tô đỏ để kiểm tra chất lượng. Trang chi tiết sản phẩm cũng hiện số khách trả 90 ngày.
+25. Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.
 
 ### Hệ thống tự làm
 

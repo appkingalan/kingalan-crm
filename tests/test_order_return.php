@@ -32,6 +32,9 @@ $ok((float) $o['total'] === 700000.0 && (float) $o['paid'] === 700000.0 && (floa
 $ok($stock() === $s0 - 7, 'stock back +3');
 $ok((float) Records::scalar("SELECT amount FROM ka_transactions WHERE kind = 'Chi' AND note = ?", ['Hoàn tiền khách trả hàng đơn ' . $o['code']]) === 300000.0, 'refund payment voucher');
 $ok(count(OrderReturn::history((string) $o['code'])) === 1, 'history row');
+$rp = array_values(array_filter(Returns::byProduct(), static fn ($r) => $r['id'] === $pid))[0] ?? null;
+$ok($rp && $rp['back'] >= 3 && $rp['value'] >= 300000, 'Returns::byProduct lists product');
+$ok(Returns::product($pid)['back'] >= 3, 'Returns::product');
 Records::delete('orders', $id);
 $ok($stock() === $s0, 'delete removes issue + return moves');
 $tid = (int) Records::scalar("SELECT id FROM ka_trash WHERE entity = 'orders' AND record_id = ? ORDER BY id DESC LIMIT 1", [$id]);
@@ -55,6 +58,8 @@ $pc = (string) Records::find('purchase_orders', $po)['code'];
 $p2 = Records::find('purchase_orders', $po);
 $ok($e === null && $val == 200000 && $ref == 200000 && (float) $p2['total'] === 300000.0 && (float) $p2['paid'] === 300000.0, 'supplier return 2, refund 200k ' . ($e ?? ''));
 $ok($stock() === $s1 + 3 && count(OrderReturn::poHistory($pc)) === 1, 'stock -2 + history');
+$rs = array_values(array_filter(Returns::bySupplier(), static fn ($r) => $r['id'] === $sid))[0] ?? null;
+$ok($rs && $rs['back'] == 2 && $rs['sold'] == 5 && $rs['pct'] == 40.0, 'Returns::bySupplier 2/5 = 40%');
 $ok(OrderReturn::toSupplier($po, [0 => '1'], '')[0] !== null, 'supplier reason required');
 Records::setField('purchase_orders', $po, 'status', 'Đã huỷ', 'test');
 $ok($stock() === $s1, 'cancel PO removes receipt + return');
