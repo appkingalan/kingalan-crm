@@ -193,7 +193,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                                 <?php if ($bulk): ?><td class="rec-cb"><input type="checkbox" name="ids[]" value="<?= (int) $r['id'] ?>" form="recBulk" data-bulk-row aria-label="Chọn dòng"></td><?php endif; ?>
                                 <?php foreach ($cols as $i => $c): $t = Records::colType($def, $c); ?>
                                     <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>">
-                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
+                                        <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?php elseif ($c === ($def['overdue']['col'] ?? null) && Records::isOverdue($def, $r)): ?><span class="late-cell" title="Quá hạn"><?= Records::display($def, $c, $r) ?></span><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
                                     </td>
                                 <?php endforeach; ?>
                             </tr>

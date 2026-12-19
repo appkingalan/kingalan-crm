@@ -61,6 +61,9 @@ $pdo->exec("INSERT INTO ka_deals (name, stage, expected_date) VALUES ('QH deal t
 $names = array_column(Records::list('deals', Records::overdueWhere(Records::def('deals'), ['qua_han' => '1']) + ['limit' => 500])['rows'], 'name');
 $ok(in_array('QH deal trễ', $names, true) && !in_array('QH deal chốt', $names, true), 'overdue deals use stage');
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'QH deal%'");
+$td = Records::def('tasks');
+$ok(Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Cần làm']) && !Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Hoàn thành'])
+    && !Records::isOverdue($td, ['deadline' => '2099-01-01 10:00:00', 'status' => 'Cần làm']), 'isOverdue');
 $pdo->exec("DELETE FROM ka_tasks WHERE title IN ('QH trễ', 'QH xong')");
 echo $fails ? "LISTSUMS FAIL\n" : "LISTSUMS OK\n";
 exit($fails ? 1 : 0);
