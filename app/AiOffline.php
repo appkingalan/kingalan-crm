@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -187,6 +187,36 @@ final class AiOffline
             $out .= "\nNgân sách " . $b['danh_muc'] . ': ' . $b['trang_thai'] . ' (' . $b['phan_tram'] . '%)';
         }
         return $out;
+    }
+
+    private static function attendance(string $n): ?string
+    {
+        if (!preg_match('/cham cong|di tre|di muon|vao ca|chua (den|toi) (cong ty|lam)|ai (nghi|vang) hom nay|ve som|ngay cong/', $n) || !Attendance::canManage()) {
+            return null;
+        }
+        $r = AiTools::attendance();
+        self::$used[] = 'attendance';
+        if (!$r['da_dung_cham_cong']) {
+            return 'Công ty chưa bắt đầu chấm công trên CRM. Mỗi người bấm nút "Vào ca" trên thanh trên cùng khi bắt đầu làm (giờ làm ' . $r['gio_lam'] . ').';
+        }
+        $g = [];
+        foreach ($r['hom_nay'] as $x) {
+            $g[$x['trang_thai']][] = $x['nhan_vien'] . ($x['tre_phut'] ? ' (' . $x['tre_phut'] . "')" : '') . ($x['vao_ca'] ? ' ' . $x['vao_ca'] : '');
+        }
+        $l = ['Chấm công hôm nay (' . $r['gio_lam'] . '):'];
+        foreach (['chưa vào ca', 'đi trễ', 'nghỉ phép', 'đúng giờ'] as $k) {
+            if (!empty($g[$k])) {
+                $l[] = '• ' . mb_strtoupper(mb_substr($k, 0, 1)) . mb_substr($k, 1) . ' (' . count($g[$k]) . '): ' . implode(', ', array_slice($g[$k], 0, 12)) . (count($g[$k]) > 12 ? '…' : '');
+            }
+        }
+        $late = array_filter($r['thang_nay'], static fn ($x) => $x['lan_tre'] > 0 || $x['vang_khong_phep'] > 0);
+        if ($late) {
+            $l[] = 'Tháng này hay đi trễ / vắng:';
+            foreach (array_slice($late, 0, 5) as $x) {
+                $l[] = '• ' . $x['nhan_vien'] . ': trễ ' . $x['lan_tre'] . ' lần (' . $x['phut_tre'] . " phút), vắng " . $x['vang_khong_phep'] . ', công ' . $x['ngay_cong'];
+            }
+        }
+        return implode("\n", $l);
     }
 
     private static function debts(string $n): ?string

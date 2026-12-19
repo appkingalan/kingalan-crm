@@ -224,6 +224,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - Quản lý thấy "N người chưa vào ca hôm nay" trong Việc cần xử lý hôm nay (sau giờ bắt đầu + phút cho phép trễ, không tính người nghỉ phép). Mục này chỉ bật khi công ty đã bắt đầu dùng chấm công.
 - Ngày trước lần chấm công đầu tiên của công ty không bị tính vắng.
+- Hồ sơ cá nhân hiện khung "Chấm công tháng" (hôm nay, ngày công, đi trễ, vắng, nghỉ phép, giờ làm). Quản lý hỏi KA AI "hôm nay ai đi trễ", "ai chưa chấm công" để có danh sách ngay.
 
 ### Lưu ý
 

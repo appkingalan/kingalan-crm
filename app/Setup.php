@@ -23,6 +23,11 @@ final class Setup
             $staff === 0 ? 'Chưa có nhân sự nào trong danh sách.' : ($noAcc > 0 ? num($noAcc) . '/' . num($staff) . ' nhân sự chưa gắn tài khoản: chưa nhận việc, chấm công, điểm tuần.' : 'Tất cả ' . num($staff) . ' nhân sự đã có tài khoản.'),
             Perm::isAdmin() ? url('tai-khoan') : url('nhan-su'));
 
+        $noSal = $n("SELECT COUNT(*) FROM ka_employees WHERE (status IS NULL OR status <> 'Nghỉ việc') AND username IS NOT NULL AND username <> '' AND COALESCE(salary, 0) <= 0");
+        $add('salary', 'wallet', 'Lương cơ bản để tính bảng lương', $staff > 0 && $noSal === 0,
+            $staff === 0 ? 'Chưa có nhân sự.' : ($noSal > 0 ? num($noSal) . ' nhân sự có tài khoản chưa điền "Lương cơ bản": Bảng lương tính ra 0đ.' : 'Đủ lương cơ bản, Bảng lương tự tính theo chấm công.'),
+            url('bang-luong'));
+
         $prod = $n("SELECT COUNT(*) FROM ka_products WHERE $active");
         // Cùng điều kiện với bộ lọc "Đang bán, thiếu giá vốn" ở danh sách Sản phẩm (bán được trong 30 ngày).
         $sold = Records::def('products')['virtual']['sold30']['sql'] ?? null;

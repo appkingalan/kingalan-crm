@@ -37,7 +37,7 @@ $pdo->exec("INSERT INTO ka_products (sku, name, status, cost) VALUES ('SU-TEST',
 TikTokShop::ensureStatsTable($pdo);
 $pdo->exec("REPLACE INTO tiktok_sku_stats (sku, qty30, rev30, orders30) VALUES ('SU-TEST', 5, 500000, 5)");
 $su = array_column(Setup::items(), null, 'key');
-$ok(count($su) === 13 && isset($su['company'], $su['cash'], $su['budget']) && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
+$ok(count($su) === 14 && isset($su['salary'], $su['company'], $su['cash'], $su['budget']) && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
 $pdo->exec("DELETE FROM ka_products WHERE sku = 'SU-TEST'");
 $pdo->exec("DELETE FROM tiktok_sku_stats WHERE sku = 'SU-TEST'");
 // Tuổi nợ phải thu: đơn 70 ngày chưa thu đủ rơi vào nhóm 61–90, đơn huỷ không tính.
