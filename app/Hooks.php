@@ -109,6 +109,9 @@ final class Hooks
                 if (($warn = OrderDup::checkTx($data, $old)) !== null) {
                     return $warn;
                 }
+                if (($warn = self::amountCheck($data, $old)) !== null) {
+                    return $warn;
+                }
                 break;
             case 'promotions':
                 if (!empty($data['end_date']) && $data['end_date'] < ($data['start_date'] ?? '')) {
@@ -234,6 +237,27 @@ final class Hooks
         }
         $_SESSION['ka_future_ok'] = $k;
         return ($d['fields'][$col]['label'] ?? 'Ngày') . ' ' . date('d/m/Y', strtotime($v)) . ' còn ở tương lai, có thể gõ nhầm ngày / năm (báo cáo doanh thu, sổ quỹ theo ngày sẽ lệch). Kiểm tra lại; nếu đúng, bấm Lưu thêm lần nữa.';
+    }
+
+    /** Phiếu thu / chi nhập tay lớn gấp 10 lần phiếu lớn nhất cùng loại + khoản mục trong 180 ngày (≥ 5 phiếu) => nghi gõ thừa số 0, nhắc 1 lần. */
+    public static function amountCheck(array $data, ?array $old): ?string
+    {
+        $amt = (float) ($data['amount'] ?? 0);
+        if (($_POST['e'] ?? '') !== 'transactions' || $amt <= 0 || ($old && (float) ($old['amount'] ?? 0) === $amt) || empty($data['category'])) {
+            return null;
+        }
+        $r = Records::query("SELECT COUNT(*) n, MAX(amount) mx FROM ka_transactions WHERE kind = ? AND category = ? AND status <> 'Đã huỷ' AND tx_date >= ? AND id <> ?",
+            [(string) ($data['kind'] ?? ''), (string) $data['category'], date('Y-m-d', time() - 180 * 86400), (int) ($old['id'] ?? 0)])[0] ?? null;
+        if (!$r || (int) $r['n'] < 5 || $amt < 10 * (float) $r['mx']) {
+            return null;
+        }
+        $k = 'amt|' . $data['category'] . '|' . $amt;
+        if (($_SESSION['ka_amt_ok'] ?? '') === $k) {
+            unset($_SESSION['ka_amt_ok']);
+            return null;
+        }
+        $_SESSION['ka_amt_ok'] = $k;
+        return 'Số tiền ' . vnd($amt) . ' lớn gấp ' . num($amt / max(1, (float) $r['mx']), 0) . ' lần phiếu ' . mb_strtolower((string) ($data['kind'] ?? '')) . ' "' . $data['category'] . '" lớn nhất 6 tháng qua (' . vnd((float) $r['mx']) . '). Có thể gõ thừa số 0; nếu đúng, bấm Lưu thêm lần nữa.';
     }
 
     /** Số điện thoại (ô kiểu phone) mới nhập phải có 9–11 chữ số sau khi bỏ +84 / dấu cách, như nút Gọi / Zalo yêu cầu. */
