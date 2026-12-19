@@ -173,6 +173,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['so_ngay' => ['type' => 'integer', 'description' => 'Số ngày gần nhất, 7-365']]],
             ],
             [
+                'name' => 'ket_qua_co_hoi',
+                'description' => 'Kết quả cơ hội bán hàng đã đóng trong N ngày (mặc định 90): số chốt / thất bại, giá trị, tỷ lệ chốt chung và theo từng người phụ trách, lý do thất bại phổ biến. Quản lý xem cả công ty, nhân viên của mình. Dùng cho "tỷ lệ chốt", "vì sao mất khách", "lý do thất bại", "ai chốt cơ hội giỏi nhất".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['so_ngay' => ['type' => 'integer', 'description' => 'Số ngày gần nhất, 7-365']]],
+            ],
+            [
                 'name' => 'ton_kho',
                 'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
@@ -238,6 +243,7 @@ final class AiTools
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
             'tra_don_hang' => self::orderLookup((string) ($in['tim'] ?? '')),
             'thanh_tich_ban_hang' => self::salesBoard(),
+            'ket_qua_co_hoi' => self::dealOutcome((int) ($in['so_ngay'] ?? 90)),
             'nguon_khach' => self::sources((int) ($in['so_ngay'] ?? 90)),
             'danh_gia_nha_cung_cap' => self::suppliers(),
             'doanh_so_theo_tinh' => self::regions((int) ($in['so_ngay'] ?? 90)),
@@ -764,6 +770,19 @@ final class AiTools
         $r = Sources::report($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
         return ['so_ngay' => $days, 'khach_moi' => $r['total'], 'chua_ghi_nguon' => $r['blank'], 'link' => url('kinh-doanh') . '#nguon-khach',
             'nguon' => array_map(static fn ($x) => ['nguon' => $x['source'], 'khach_moi' => $x['new'], 'da_mua' => $x['buyers'], 'ty_le_mua' => $x['conv'] . '%', 'doanh_so' => vnd($x['rev'])], $r['rows'])];
+    }
+
+    /** Kết quả cơ hội (Deals::outcome). */
+    public static function dealOutcome(int $days = 90): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'cơ hội bán hàng (cần quyền Kinh doanh)');
+        $days = max(7, min(365, $days ?: 90));
+        $o = Deals::outcome($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
+        $nm = Users::names();
+        return ['so_ngay' => $days, 'chot' => $o['won'], 'gia_tri_chot' => vnd($o['won_value']), 'that_bai' => $o['lost'], 'gia_tri_that_bai' => vnd($o['lost_value']),
+            'ty_le_chot' => $o['rate'] === null ? null : $o['rate'] . '%', 'link' => url('kinh-doanh') . '#ket-qua-co-hoi',
+            'theo_nguoi' => array_map(static fn ($p) => ['nguoi' => $nm[$p['owner']] ?? ($p['owner'] ?: 'Chưa giao'), 'chot' => $p['won'], 'that_bai' => $p['lost'], 'ty_le' => $p['rate'] === null ? '–' : $p['rate'] . '%', 'gia_tri_chot' => vnd($p['won_value'])], $o['people']),
+            'ly_do_that_bai' => array_map(static fn ($r) => $r['reason'] . ': ' . $r['n'] . ' cơ hội (' . vnd($r['value']) . ')', $o['reasons'])];
     }
 
     public static function salesBoard(): array

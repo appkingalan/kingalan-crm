@@ -20,6 +20,9 @@ $ok(count($o['people']) === 1 && $o['people'][0]['rate'] === 50 && $o['people'][
 $rs = array_column($o['reasons'], 'n', 'reason');
 $ok(($rs['Giá cao hơn đối thủ'] ?? 0) === 1 && ($rs['Chưa ghi lý do'] ?? 0) === 1, 'lost reasons incl. blank');
 $ok(Deals::outcome(90, 'nobody')['rate'] === null, 'no closed deals => rate null');
+$pdo->exec("UPDATE ka_deals SET owner = (SELECT username FROM users ORDER BY id LIMIT 1) WHERE name LIKE 'DOT %'");
+$ans = (string) AiOffline::answer('vì sao mất khách');
+$ok(str_contains($ans, 'Kết quả cơ hội 90 ngày qua') && str_contains($ans, 'Giá cao hơn đối thủ: 1 cơ hội'), 'AI deal outcome intent: ' . mb_substr($ans, 0, 200));
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'DOT %'");
 echo $fails ? "DEAL OUTCOME FAIL\n" : "DEAL OUTCOME OK\n";
 exit($fails ? 1 : 0);
