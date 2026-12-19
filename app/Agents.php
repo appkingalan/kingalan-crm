@@ -12,7 +12,7 @@ final class Agents
      * Trường nhập (form) xem fields().
      */
     public const LIST = [
-        'tong-hop' => ['Tổng hợp cho CEO (kết luận cuối)', 'brain', 'Chạy sau cùng mỗi sáng: đọc kết quả của tất cả agent (doanh số, đối thủ, giá, quảng cáo, tồn kho, khách hàng, nội dung) rồi chốt một kết luận: tình hình, 5 việc ưu tiên hôm nay, ai làm, đo bằng gì.', 'Điều hành'],
+        'tong-hop' => ['Tổng hợp cho CEO (kết luận cuối)', 'brain', 'Chạy sau cùng mỗi sáng: đọc kết quả của tất cả agent (doanh số, đối thủ, giá, quảng cáo, tồn kho, khách hàng, nội dung) cùng điểm nghẽn vận hành, dòng tiền 14 ngày, ngân sách chi trong CRM rồi chốt một kết luận: tình hình, 5 việc ưu tiên hôm nay, ai làm, đo bằng gì.', 'Điều hành'],
         'tang-truong' => ['Tăng trưởng Q.P (số 1 bông tẩy trang)', 'trending', 'Trực 24/7: phân tích từng SKU (bán, lãi, giá vốn, tồn), sản phẩm mới, thị trường và đối thủ; mỗi ngày giao CEO 5–7 việc cụ thể để tăng doanh số và lợi nhuận không dựa vào KOL / quảng cáo, rồi đo hiệu quả việc đã làm.', 'Điều hành'],
         'bao-cao' => ['Báo cáo sáng cho CEO', 'chart', 'Mỗi sáng 8:00 tự gửi CEO: doanh số hôm qua, kênh / shop nào tăng giảm, sản phẩm bán chạy, tồn kho, phiên live và 3 việc nên làm hôm nay.', 'Điều hành'],
         'chien-luoc' => ['Chiến lược & phân tích đối thủ', 'crown', 'Tìm thông tin đối thủ trên web, đặt cạnh số liệu thật của mình, tư vấn CEO chiến lược cụ thể có bước làm và KPI.', 'Điều hành'],
@@ -752,17 +752,48 @@ final class Agents
         return $text . "\n\n→ " . ($n > 0 ? "Đã đưa $n kịch bản vào Nội dung & lịch đăng (giai đoạn Chờ duyệt) cho đội media." : 'Chưa tách được kịch bản nào vào lịch đăng (sai mẫu dòng tiêu đề hoặc trùng tên).');
     }
 
+    /**
+     * Số liệu vận hành CRM tự phát hiện (không cần AI): điểm nghẽn hôm nay, quỹ + dòng tiền 14 ngày, khoản mục vượt ngân sách.
+     * Đưa vào kết luận cho CEO để 5 việc ưu tiên dựa trên số thật trong CRM chứ không chỉ số sàn.
+     */
+    public static function opsText(?int $now = null): string
+    {
+        $now ??= time();
+        $l = [];
+        try {
+            foreach (Today::items($now) as $t) {
+                $l[] = '- ' . $t['label'] . ($t['detail'] !== '' ? ' (' . $t['detail'] . ')' : '');
+            }
+        } catch (Throwable) {
+        }
+        try {
+            $f = Payables::forecast(14, $now);
+            if ($f['cash'] != 0 || $f['in'] > 0 || $f['out'] > 0) {
+                $l[] = '- Tồn quỹ ' . money_short($f['cash']) . ', khách đến hạn trả 14 ngày ' . money_short($f['in']) . ', phải trả NCC ' . money_short($f['out']) . ' => dự kiến ' . money_short($f['end']) . ($f['end'] < 0 ? ' (THIẾU TIỀN)' : '');
+            }
+            foreach (Budget::status($now)['rows'] as $b) {
+                if ($b['state'] === 'over' || $b['state'] === 'warn') {
+                    $l[] = '- Ngân sách chi "' . $b['cat'] . '": ' . money_short($b['spent']) . ' / ' . money_short($b['budget']) . ' (' . num((float) $b['pct'], 0) . '%)';
+                }
+            }
+        } catch (Throwable) {
+        }
+        return $l ? "VẬN HÀNH TRONG CRM HÔM NAY (CRM tự phát hiện, số thật):\n" . implode("\n", $l) : '';
+    }
+
     /** Agent tổng hợp: kết luận cuối cho CEO từ kết quả các agent (không có khoá AI thì ghép phần chính). */
     public static function finalText(int $id): string
     {
         $up = self::upstream('tong-hop', $id, 5000);
+        $ops = self::opsText();
         if (!Ai::ready()) {
-            $base = self::dailyText(date('Y-m-d', strtotime('-1 day'))) . "\n\n" . self::stockText();
+            $base = self::dailyText(date('Y-m-d', strtotime('-1 day'))) . "\n\n" . self::stockText() . ($ops !== '' ? "\n\n" . $ops : '');
             return "KẾT LUẬN HÔM NAY (chưa có khoá AI nên chỉ ghép số liệu; có khoá AI sẽ phân tích và chốt việc ưu tiên)\n\n" . $base;
         }
-        if ($up === '') {
+        if ($up === '' && $ops === '') {
             throw new RuntimeException('Chưa có agent nào chạy xong trong 8 ngày qua để tổng hợp.');
         }
+        $up .= $ops !== '' ? "\n\n=== " . $ops : '';
         return self::ask("Bạn là AGENT TỔNG HỢP của AI AGENT KA, báo cáo trực tiếp CEO King Alan. Hôm nay " . date('d/m/Y') . ".\n"
             . "Dưới đây là kết quả các agent chuyên trách vừa làm. Nhiệm vụ: nối chúng lại thành MỘT kết luận cuối cùng, ngắn, quyết đoán, để CEO đọc 2 phút là biết làm gì.\n"
             . "TRẢ VỀ (văn bản thường, không markdown):\n1) TÌNH HÌNH: 3–5 dòng (doanh số, xu hướng, điểm nóng)\n"
