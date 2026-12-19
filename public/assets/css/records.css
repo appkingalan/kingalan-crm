@@ -344,4 +344,11 @@ label > .ph-links { margin-top: 6px; }
 
 /* Duyệt nhiều đề xuất */
 .ap-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border: 1px dashed rgba(212,175,55,.4); border-radius: 10px; }
-.ap-pick { flex: 0 0 auto; width: 18px; height: 18px; margin: 4px 10px 0 0; accent-color: #d4af37; cursor: pointer; }
+.ap-title { display: flex; align-items: center; gap: 8px; }
+.ap-pick { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: #d4af37; cursor: pointer; }
+@media (max-width: 760px) {
+  .ap-side { align-items: stretch; width: 100%; }
+  .ap-act { justify-content: flex-start; }
+  .ap-act input { flex: 1 1 100%; width: auto; }
+  .ap-act button { flex: 1 1 0; justify-content: center; }
+}

@@ -202,9 +202,8 @@ $cell = static function (string $cell): string {
                         <div class="ap-list">
                         <?php foreach ($pend as $ap): $can = Perm::isAdmin() || $ap['approver'] === $meU || (!$ap['approver'] && Perm::isManager()); $back = url('phe-duyet'); ?>
                             <div class="ap-item lv-<?= e(mb_strtolower(str_replace(' ', '-', (string) $ap['level']))) ?>">
-                                <?php if ($bulkN > 1 && $can && !Finance::blocks($ap, $meU)): ?><input class="ap-pick" type="checkbox" name="ids[]" value="<?= (int) $ap['id'] ?>" form="apBulk" aria-label="Chọn đề xuất này"><?php endif; ?>
                                 <div class="ap-main">
-                                    <a href="<?= e(url('ql', ['e' => 'approvals', 'id' => $ap['id']])) ?>"><strong><?= e($ap['title']) ?></strong></a>
+                                    <div class="ap-title"><?php if ($bulkN > 1 && $can && !Finance::blocks($ap, $meU)): ?><input class="ap-pick" type="checkbox" name="ids[]" value="<?= (int) $ap['id'] ?>" form="apBulk" aria-label="Chọn đề xuất này"><?php endif; ?><a href="<?= e(url('ql', ['e' => 'approvals', 'id' => $ap['id']])) ?>"><strong><?= e($ap['title']) ?></strong></a></div>
                                     <small class="muted"><?= e($ap['kind'] ?: 'Đề xuất') ?> · <?= e($unames[$ap['created_by']] ?? (string) $ap['created_by']) ?> · <?= e(date('H:i d/m', strtotime($ap['created_at']))) ?><?= $ap['approver'] ? ' · người duyệt: ' . e($unames[$ap['approver']] ?? $ap['approver']) : '' ?></small>
                                     <?php if (!empty($ap['description'])): ?><p class="ap-desc"><?= e(mb_strimwidth((string) $ap['description'], 0, 220, '…')) ?></p><?php endif; ?>
                                 </div>
