@@ -231,11 +231,7 @@ unset($navItem);
         <div class="msg bot"><?= e(greeting()) ?>, <?= e($user['name']) ?>! Em là KA AI. Anh/chị hỏi em mọi điều về King Alan, Q.P Cosmétique, ALAN Farm, hoặc số liệu trong CRM (doanh thu, đơn hàng, quảng cáo, sản phẩm, KOL, tin nhắn khách, công việc...) theo đúng quyền của tài khoản.</div>
     </div>
     <div class="ai-suggest">
-        <button type="button" data-ai-ask="Doanh thu hôm nay thế nào?">Doanh thu hôm nay</button>
-        <button type="button" data-ai-ask="Tháng này doanh thu, chi phí quảng cáo và lãi các sàn thế nào? So với tháng trước?">Lãi tháng này</button>
-        <button type="button" data-ai-ask="Top 10 sản phẩm bán chạy 7 ngày qua?">SP bán chạy</button>
-        <button type="button" data-ai-ask="Giới thiệu ngắn về King Alan Group và các thương hiệu">Về King Alan</button>
-        <button type="button" data-ai-ask="Có gì cần tôi phê duyệt?">Việc cần duyệt</button>
+        <?php foreach (ai_suggestions(false) as [$sl, $sq]): ?><button type="button" data-ai-ask="<?= e($sq) ?>"><?= e($sl) ?></button><?php endforeach; ?>
     </div>
     <form class="ai-input" data-ai-form>
         <input type="text" name="q" placeholder="Hỏi KA AI bất cứ điều gì..." autocomplete="off">

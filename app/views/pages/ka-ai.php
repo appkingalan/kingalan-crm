@@ -327,12 +327,7 @@ if (!isset($tabs[$tab])) {
                     Anh/chị muốn tổng hợp tình hình kinh doanh, xem lịch, việc cần duyệt hay nhờ em soạn nội dung?</div>
             </div>
             <div class="ai-suggest">
-                <button type="button" data-ai-ask="Doanh thu hôm nay thế nào?">Doanh thu hôm nay</button>
-                <button type="button" data-ai-ask="Lịch làm việc hôm nay của tôi?">Lịch hôm nay</button>
-                <button type="button" data-ai-ask="Có gì cần tôi phê duyệt?">Việc cần duyệt</button>
-                <button type="button" data-ai-ask="Sản phẩm nào sắp hết hàng?">Tồn kho</button>
-                <button type="button" data-ai-ask="Đặt lịch họp giao ban 9h sáng mai ở phòng họp">Đặt lịch họp</button>
-                <button type="button" data-ai-ask="Tạo việc cho tôi: kiểm tra tồn kho bông tẩy trang trước 17h hôm nay">Giao việc</button>
+                <?php foreach (ai_suggestions(true) as [$sl, $sq]): ?><button type="button" data-ai-ask="<?= e($sq) ?>"><?= e($sl) ?></button><?php endforeach; ?>
             </div>
             <form class="ai-input" data-ai-form>
                 <input type="text" name="q" placeholder="Hỏi hoặc giao việc cho AI AGENT KA, VD: giao chị Vy làm báo cáo công nợ trước 17h mai..." autocomplete="off">
