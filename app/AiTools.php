@@ -123,6 +123,11 @@ final class AiTools
                 ], 'required' => ['tieu_de', 'noi_dung']],
             ],
             [
+                'name' => 'tinh_hinh_van_hanh',
+                'description' => 'Việc cần xử lý hôm nay do CRM tự phát hiện (chỉ quản lý): đề xuất chờ duyệt, khách nhắn chưa trả lời, CSKH/hỗ trợ quá hạn, đơn treo, công nợ quá hạn, phải trả NCC, đơn mua trễ, hàng sắp hết hạn, nghỉ phép, thử việc, KPI chậm, sinh nhật..., kèm dự báo dòng tiền 14 ngày (tồn quỹ + khách đến hạn trả - phải trả NCC) và ngân sách chi sắp/đã vượt. Dùng cho câu hỏi "hôm nay có gì cần xử lý", "tình hình vận hành", "có gì gấp", "điểm nghẽn".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'gui_thong_bao',
                 'description' => 'HÀNH ĐỘNG: gửi thông báo nội bộ (chuông thông báo trong CRM) cho một đồng nghiệp.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -166,6 +171,7 @@ final class AiTools
             'thong_ke_du_lieu' => self::stats($in),
             'kol_affiliate' => self::affiliate($in),
             'hop_thu_khach_hang' => self::inbox(),
+            'tinh_hinh_van_hanh' => self::ops(),
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),
@@ -512,6 +518,24 @@ final class AiTools
             'top_creator' => array_map(static fn ($r) => ['creator' => $r['creator'], 'follower' => $r['followers'] !== null ? (int) $r['followers'] : null, 'don' => (int) $r['orders'],
                 'gmv' => self::money((float) $r['gmv']), 'hoa_hong' => self::money((float) $r['comm']), 'video' => (int) $r['videos'], 'live' => (int) $r['lives']], $c['rows'] ?? []),
             'link' => url('kol-koc')];
+    }
+
+    /** Việc cần xử lý + dòng tiền 14 ngày + ngân sách (cùng nguồn với "Việc cần xử lý hôm nay" trên Tổng quan). */
+    public static function ops(?int $now = null): array
+    {
+        self::need(Perm::isManager(), 'tình hình vận hành (chỉ quản lý)');
+        $now ??= time();
+        $items = array_map(static fn ($t) => ['viec' => $t['label'], 'chi_tiet' => $t['detail'], 'muc_do' => ($t['tone'] ?? '') === 'red' ? 'gấp' : 'cần xem', 'link' => $t['link'] ?? null], Today::items($now));
+        $out = ['viec_can_xu_ly' => $items, 'so_viec' => count($items)];
+        try {
+            $f = Payables::forecast(14, $now);
+            $out['dong_tien_14_ngay'] = ['ton_quy' => self::money($f['cash']), 'khach_den_han_tra' => self::money($f['in']), 'phai_tra_ncc' => self::money($f['out']), 'du_kien_cuoi_ky' => self::money($f['end']), 'thieu_tien' => $f['end'] < 0];
+            $out['ngan_sach_chi'] = array_values(array_map(static fn ($b) => ['danh_muc' => $b['cat'], 'da_chi' => self::money($b['spent']), 'ngan_sach' => self::money($b['budget']), 'phan_tram' => round((float) $b['pct']), 'trang_thai' => $b['state'] === 'over' ? 'vượt' : 'sắp vượt'],
+                array_filter(Budget::status($now)['rows'], static fn ($b) => $b['state'] === 'over' || $b['state'] === 'warn')));
+        } catch (Throwable) {
+        }
+        $out['link'] = url('tong-quan');
+        return $out;
     }
 
     private static function inbox(): array
