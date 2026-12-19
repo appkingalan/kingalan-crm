@@ -205,6 +205,20 @@ $products = null;
                         </ul>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'promotions'): $kmOrders = Records::query("SELECT o.id, o.code, o.order_date, o.total, o.promo_amount, o.status, c.name cname FROM ka_orders o LEFT JOIN ka_customers c ON c.id = o.customer_id WHERE o.promo_id = ? ORDER BY o.order_date DESC, o.id DESC LIMIT 30", [(int) $row['id']]);
+                    $kmOk = array_filter($kmOrders, static fn ($o) => $o['status'] !== 'Đã huỷ'); ?>
+                    <section class="panel">
+                        <?= ph('cart', 'Đơn đã dùng', '<span class="pill gold">' . num(count($kmOk)) . ' đơn</span>') ?>
+                        <p class="muted" style="margin:0 0 8px;font-size:12.5px">Doanh số <?= e(money_short(array_sum(array_map(static fn ($o) => (float) $o['total'], $kmOk)))) ?> · đã giảm <?= e(money_short(array_sum(array_map(static fn ($o) => (float) $o['promo_amount'], $kmOk)))) ?></p>
+                        <ul class="list">
+                            <?php foreach ($kmOrders as $ko): ?>
+                                <li><?= icon('cart') ?><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $ko['id']])) ?>"><?= e($ko['code'] . ' · ' . ($ko['cname'] ?? '')) ?><br><small class="muted"><?= e(date('d/m/Y', strtotime((string) $ko['order_date'])) . ' · ' . vnd((float) $ko['total']) . ((float) $ko['promo_amount'] > 0 ? ' · giảm ' . vnd((float) $ko['promo_amount']) : '')) ?></small></a><?= cell_html(Records::tone((string) $ko['status']) ? Records::tone((string) $ko['status']) . '|' . $ko['status'] : (string) $ko['status']) ?></li>
+                            <?php endforeach; ?>
+                            <?php if (!$kmOrders): ?><li class="muted">Chưa có đơn nào dùng chương trình này. Chọn ở ô "Khuyến mãi" khi lên đơn.</li><?php endif; ?>
+                        </ul>
+                        <?php if (Perm::can('kinh-doanh')): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'promo_id' => $row['id']])) ?>"><?= icon('plus', 'ico sm') ?> Lên đơn với khuyến mãi này</a><?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'customers'): $corders = Records::rows('orders', ['filters' => ['customer_id' => $row['id']], 'limit' => 20]); ?>
                     <section class="panel">
                         <?= ph('cart', 'Đơn hàng', '<a class="more" href="' . e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Tạo đơn</a>') ?>
