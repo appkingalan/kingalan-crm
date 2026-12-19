@@ -56,6 +56,13 @@ $ok($r['tim_thay'] === 1 && isset($r['khach'][0]['con_no']) && isset($r['khach']
 $ans = (string) AiOffline::answer('khách 0987000111 còn nợ không');
 $ok(str_contains($ans, 'CRT đại lý') && str_contains($ans, 'Còn nợ'), 'AI customer by phone: ' . $ans);
 $ok(str_contains((string) AiOffline::answer('thông tin khách khongtontai123'), 'Không tìm thấy'), 'AI customer not found');
+// KA AI: tra đơn theo mã + theo khách
+$code = (string) (Records::query('SELECT code FROM ka_orders WHERE id = ?', [$id2])[0]['code'] ?? '');
+$ans = (string) AiOffline::answer('đơn ' . $code . ' tới đâu rồi');
+$ok($code !== '' && str_contains($ans, $code) && str_contains($ans, 'Mới'), 'AI order by code: ' . $ans);
+$r = AiTools::orderLookup('CRT đại lý');
+$ok(($r['tim_thay'] ?? 0) >= 1, 'AI orders by customer ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+$ok(str_contains((string) AiOffline::answer('đơn DH9999-999 tới đâu'), 'Không tìm thấy'), 'AI order not found');
 $clean();
 echo $fails ? "CREDIT FAIL\n" : "CREDIT OK\n";
 exit($fails ? 1 : 0);

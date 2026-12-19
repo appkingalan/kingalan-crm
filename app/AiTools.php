@@ -143,6 +143,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']]],
             ],
             [
+                'name' => 'tra_don_hang',
+                'description' => 'Tra 1 đơn bán theo mã (VD DH2612-0273) hoặc các đơn gần nhất của 1 khách (tên / SĐT): trạng thái, ngày, sản phẩm, tổng tiền, đã thu, còn nợ, khuyến mãi, đơn vị vận chuyển + mã vận đơn, người bán, đơn bị treo bao lâu. Nhân viên chỉ xem đơn của mình / khách mình phụ trách. Dùng cho "đơn DH... tới đâu rồi", "khách X có đơn nào chưa giao".',
+                'inputSchema' => ['type' => 'object', 'properties' => ['tim' => ['type' => 'string', 'description' => 'Mã đơn, hoặc tên / SĐT khách']], 'required' => ['tim']],
+            ],
+            [
                 'name' => 'thanh_tich_ban_hang',
                 'description' => 'Thành tích bán hàng tháng này theo từng nhân viên (đơn bán tay / sỉ, trừ đơn huỷ): doanh số, số đơn, đã thu, khách mới, cơ hội đang mở, so với cùng kỳ tháng trước, hoa hồng tạm tính (nếu đã bật). Quản lý xem cả đội; nhân viên chỉ xem của mình. Dùng cho câu hỏi "ai bán nhiều nhất tháng này", "thành tích bán hàng", "doanh số của tôi tháng này", "hoa hồng tháng này".',
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
@@ -211,6 +216,7 @@ final class AiTools
             'cham_cong' => self::attendance(),
             'khuyen_mai' => self::promos(),
             'gia_ban' => self::prices((string) ($in['san_pham'] ?? '')),
+            'tra_don_hang' => self::orderLookup((string) ($in['tim'] ?? '')),
             'thanh_tich_ban_hang' => self::salesBoard(),
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
@@ -633,6 +639,52 @@ final class AiTools
             }
         }
         return $found;
+    }
+
+    /** Tra đơn bán theo mã hoặc theo khách (5 đơn gần nhất). Nhân viên: chỉ đơn mình bán / khách mình phụ trách. */
+    public static function orderLookup(string $q): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'đơn hàng (cần quyền Kinh doanh)');
+        $mgr = Perm::isManager();
+        $me = (string) (Perm::me()['username'] ?? '');
+        $scope = $mgr ? '' : ' AND (o.owner = ? OR c.owner = ?)';
+        $sargs = $mgr ? [] : [$me, $me];
+        $base = 'SELECT o.*, c.name customer, c.phone FROM ka_orders o LEFT JOIN ka_customers c ON c.id = o.customer_id WHERE ';
+        $rows = [];
+        if (preg_match('/\b([a-z]{2}\d{4}-\d{2,})\b/i', $q, $m)) {
+            $rows = Records::query($base . 'o.code = ?' . $scope, [strtoupper($m[1]), ...$sargs]);
+        } else {
+            $c = self::customer($q)['khach'] ?? [];
+            if ($c) {
+                $ids = array_map(static fn ($x) => (int) preg_replace('/\D/', '', (string) strrchr((string) $x['link'], '=')), $c);
+                $ids = array_values(array_filter($ids));
+                if ($ids) {
+                    $rows = Records::query($base . 'o.customer_id IN (' . implode(',', $ids) . ')' . $scope . ' ORDER BY o.order_date DESC, o.id DESC LIMIT 5', $sargs);
+                }
+            }
+        }
+        $names = Users::names();
+        $stuck = [];
+        try {
+            foreach (OrderFlow::stuck() as $s) {
+                $stuck[(int) $s['id']] = $s['days'];
+            }
+        } catch (Throwable) {
+        }
+        return ['tim_thay' => count($rows), 'don' => array_map(static function ($o) use ($names, $stuck) {
+            $items = array_map(static fn ($i) => trim((string) ($i['name'] ?? '')) . ' × ' . num((float) ($i['qty'] ?? 0)) . ((float) ($i['price'] ?? 0) > 0 ? '' : ' (quà)'), json_decode((string) $o['items'], true) ?: []);
+            $owe = (float) $o['total'] - (float) $o['paid'];
+            return array_filter([
+                'ma' => $o['code'], 'khach' => $o['customer'], 'ngay' => date('d/m/Y', strtotime((string) $o['order_date'])), 'trang_thai' => $o['status'],
+                'san_pham' => implode(', ', $items), 'tong' => vnd((float) $o['total']), 'da_thu' => vnd((float) $o['paid']),
+                'con_no' => $o['status'] !== 'Đã huỷ' && $owe > 0 ? vnd($owe) : null,
+                'khuyen_mai' => (float) ($o['promo_amount'] ?? 0) > 0 ? 'giảm ' . vnd((float) $o['promo_amount']) : null,
+                'van_chuyen' => trim((string) ($o['carrier'] ?? '') . ' ' . (string) ($o['tracking_no'] ?? '')) ?: null,
+                'nguoi_ban' => $names[$o['owner'] ?? ''] ?? null,
+                'treo' => isset($stuck[(int) $o['id']]) ? 'đứng ở "' . $o['status'] . '" ' . $stuck[(int) $o['id']] . ' ngày' : null,
+                'link' => url('ql', ['e' => 'orders', 'id' => (int) $o['id']]),
+            ], static fn ($v) => $v !== null && $v !== '');
+        }, $rows)];
     }
 
     /** Thành tích bán tháng này: quản lý xem cả đội, nhân viên chỉ dòng của mình. */
