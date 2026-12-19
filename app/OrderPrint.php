@@ -129,4 +129,40 @@ final class OrderPrint
         }
         return $out;
     }
+
+    /** Tin nhắn xác nhận đơn gửi khách (Zalo / Messenger): sản phẩm, tiền, đã thu, còn lại, vận đơn, tài khoản. */
+    public static function messageText(array $o, string $customer = ''): string
+    {
+        $co = self::company();
+        $hi = 'Chào ' . ($customer !== '' ? 'anh/chị ' . $customer : 'anh/chị') . ',';
+        $L = [$hi, $co['name'] . ' xác nhận đơn ' . $o['code'] . ' ngày ' . date('d/m/Y', strtotime((string) $o['order_date'])) . ':'];
+        foreach (json_decode((string) ($o['items'] ?? ''), true) ?: [] as $i) {
+            $q = (float) ($i['qty'] ?? 0);
+            $p = (float) ($i['price'] ?? 0);
+            $L[] = '- ' . trim((string) ($i['name'] ?? '')) . ' × ' . num($q, fmod($q, 1) ? 2 : 0) . ($p > 0 ? ' = ' . vnd($q * $p) : ' (quà tặng)');
+        }
+        if ((float) ($o['discount'] ?? 0) > 0) {
+            $L[] = 'Chiết khấu / khuyến mãi: -' . vnd((float) $o['discount']);
+        }
+        if ((float) ($o['shipping'] ?? 0) > 0) {
+            $L[] = 'Phí vận chuyển: ' . vnd((float) $o['shipping']);
+        }
+        $total = (float) ($o['total'] ?? 0);
+        $paid = (float) ($o['paid'] ?? 0);
+        $L[] = 'Tổng cộng: ' . vnd($total);
+        if ($paid > 0) {
+            $L[] = 'Đã thanh toán: ' . vnd($paid);
+        }
+        if ($o['status'] !== 'Đã huỷ' && $total - $paid > 0.5) {
+            $L[] = 'Còn lại: ' . vnd($total - $paid);
+            if ($co['bank'] !== '') {
+                $L[] = 'Chuyển khoản: ' . $co['bank'] . ' (nội dung: ' . $o['code'] . ')';
+            }
+        }
+        if (trim((string) ($o['tracking_no'] ?? '')) !== '') {
+            $L[] = 'Vận chuyển: ' . trim(($o['carrier'] ?? '') . ' mã ' . $o['tracking_no']);
+        }
+        $L[] = 'Trạng thái: ' . $o['status'] . '. Cảm ơn anh/chị đã tin dùng sản phẩm!';
+        return implode("\n", $L);
+    }
 }

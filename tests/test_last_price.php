@@ -4,6 +4,9 @@ require __DIR__ . '/../app/bootstrap.php';
 $fails = 0;
 $ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
 $pdo = Records::pdo();
+// Tin nhắn xác nhận đơn
+$msg = OrderPrint::messageText(['code' => 'DH9-1', 'order_date' => '2026-12-01', 'items' => json_encode([['name' => 'SP A', 'qty' => 2, 'price' => 50000], ['name' => 'Quà B', 'qty' => 1, 'price' => 0]]), 'discount' => 10000, 'shipping' => 20000, 'total' => 110000, 'paid' => 30000, 'status' => 'Mới', 'carrier' => 'GHN', 'tracking_no' => 'X1'], 'Lan');
+$ok(str_contains($msg, 'anh/chị Lan') && str_contains($msg, 'SP A × 2 = 100.000') && str_contains($msg, '(quà tặng)') && str_contains($msg, 'Còn lại: 80.000') && str_contains($msg, 'GHN mã X1'), 'order message: ' . $msg);
 $pdo->exec("DELETE FROM ka_orders WHERE note = 'LPT'");
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'LPT khách'");
 $pdo->exec("INSERT INTO ka_customers (name) VALUES ('LPT khách')");
