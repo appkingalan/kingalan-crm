@@ -328,6 +328,29 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (Perm::can('tai-chinh') || Perm::canEdit($def, $row))): $vi = (string) ($row['vat_invoice'] ?? 'Không cần'); ?>
+                    <section class="panel" id="hoa-don">
+                        <?= ph('file', 'Hoá đơn VAT', '<span class="pill ' . (['Cần xuất' => 'gold', 'Đã xuất' => 'green'][$vi] ?? 'gray') . '">' . e($vi) . '</span>') ?>
+                        <?php if ($vi === 'Không cần'): ?>
+                            <form method="post" action="<?= e(url('don-hoa-don', ['id' => $row['id']])) ?>" class="c360-btns"><?= csrf_field() ?><input type="hidden" name="op" value="can">
+                                <button class="btn-ghost sm" type="submit"><?= icon('file', 'ico xs') ?> Khách cần hoá đơn VAT</button></form>
+                            <p class="muted" style="margin:6px 0 0;font-size:12px">Bấm khi khách xin xuất hoá đơn: đơn hiện trong danh sách "Hoá đơn chờ xuất" của Tài chính. Khách có mã số thuế thì đơn mới tự đánh dấu.</p>
+                        <?php else: ?>
+                            <?php if ($vi === 'Đã xuất'): ?><p style="margin:0 0 8px">Số hoá đơn <b class="mono"><?= e((string) $row['invoice_no']) ?></b><?= $row['invoice_date'] ? ' · ngày ' . e(date('d/m/Y', strtotime((string) $row['invoice_date']))) : '' ?></p><?php endif; ?>
+                            <div class="c360-btns" style="margin-bottom:8px">
+                                <button class="btn-ghost sm" type="button" data-copy="<?= e(Invoices::text($row)) ?>"><?= icon('file', 'ico xs') ?> Chép thông tin xuất hoá đơn</button>
+                                <?php if ($vi === 'Cần xuất'): ?><form method="post" action="<?= e(url('don-hoa-don', ['id' => $row['id']])) ?>" style="display:contents"><?= csrf_field() ?><button class="btn-ghost sm" name="op" value="khong" type="submit">Không cần nữa</button></form><?php endif; ?>
+                            </div>
+                            <form class="pay-form" method="post" action="<?= e(url('don-hoa-don', ['id' => $row['id']])) ?>">
+                                <?= csrf_field() ?>
+                                <input name="invoice_no" maxlength="40" value="<?= e((string) ($row['invoice_no'] ?? '')) ?>" placeholder="Số hoá đơn" aria-label="Số hoá đơn" required>
+                                <input type="date" name="invoice_date" value="<?= e((string) ($row['invoice_date'] ?: date('Y-m-d'))) ?>" aria-label="Ngày xuất hoá đơn">
+                                <button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> <?= $vi === 'Đã xuất' ? 'Sửa' : 'Đã xuất' ?></button>
+                            </form>
+                            <?php $cTax = $row['customer_id'] ? trim((string) (Records::query('SELECT tax_code FROM ka_customers WHERE id = ?', [(int) $row['customer_id']])[0]['tax_code'] ?? '')) : ''; if ($cTax === ''): ?><p class="muted" style="margin:6px 0 0;font-size:12px">Khách chưa có mã số thuế: bổ sung trên hồ sơ khách để chép đủ thông tin cho kế toán.</p><?php endif; ?>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (float) $row['total'] > 0): $oleft = round((float) $row['total'] - (float) $row['paid']); ?>
                     <section class="panel">
                         <?= ph('wallet', 'Thanh toán', '<span class="pill ' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'gold' : 'red') : 'green') . '">' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'Thu một phần' : 'Chưa thu') : 'Đã thu đủ') . '</span>') ?>

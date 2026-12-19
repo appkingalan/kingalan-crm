@@ -139,6 +139,14 @@ final class Today
             $s = array_sum(array_column($r, 'overdue'));
             return $r ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($r), 'label' => 'Nợ NCC quá hạn: ' . money_short($s), 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . (count($r) > 3 ? '…' : '') . ' · trả hoặc hẹn lại lịch', 'link' => url('tai-chinh') . '#phai-tra'] : null;
         });
+        $add('hoa-don', static function (): ?array {
+            if (!Perm::can('tai-chinh')) {
+                return null;
+            }
+            $r = array_filter(Invoices::pending(200), static fn ($i) => $i['days'] >= 2);
+            $old = max(array_column($r, 'days') ?: [0]);
+            return $r ? ['icon' => 'file', 'tone' => $old > 7 ? 'red' : 'gold', 'n' => count($r), 'label' => num(count($r)) . ' đơn chờ xuất hoá đơn VAT quá 2 ngày', 'detail' => 'Lâu nhất ' . num($old) . ' ngày · ' . implode(', ', array_slice(array_column($r, 'code'), 0, 3)), 'link' => url('tai-chinh') . '#hoa-don'] : null;
+        });
         $add('cong-no', static function (): ?array {
             $d = array_filter(Live::debtAging(500), static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'] > 0);
             $s = array_sum(array_map(static fn ($r) => $r['b60'] + $r['b90'] + $r['b90p'], $d));
