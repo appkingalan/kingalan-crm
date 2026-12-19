@@ -14,6 +14,38 @@ final class Onboarding
         'Giao việc tuần đầu và KPI thử việc',
     ];
 
+    public const OFF_STEPS = [
+        'Bàn giao việc, khách hàng, cơ hội, đơn đang mở (mục "Cần bàn giao" trên hồ sơ)',
+        'Thu hồi tài sản công ty đang giữ',
+        'Khoá tài khoản CRM và đổi mật khẩu các tài khoản dùng chung',
+        'Chốt chấm công, phép năm còn lại và tạm ứng',
+        'Chốt lương, hoa hồng tháng cuối',
+        'Thanh lý hợp đồng, bảo hiểm, giấy tờ',
+    ];
+
+    /** Nhân viên chuyển "Nghỉ việc" => việc "Nghỉ việc: <tên>" kèm các bước, hạn 3 ngày. */
+    public static function leave(int $empId, array $emp): ?int
+    {
+        if (Settings::get('onboarding_off') === '1') {
+            return null;
+        }
+        $in = ['title' => 'Nghỉ việc: ' . $emp['name'], 'assignee' => (string) (Perm::me()['username'] ?? ''), 'department_id' => (string) ($emp['department_id'] ?? ''), 'priority' => 'Cao',
+            'deadline' => date('Y-m-d', strtotime('+3 day')) . 'T17:00', 'status' => 'Cần làm', 'progress' => '0',
+            'description' => 'Thủ tục nghỉ việc cho ' . $emp['name'] . ($emp['position'] ? ' (' . $emp['position'] . ')' : '') . '. Hồ sơ: ' . url('ql', ['e' => 'employees', 'id' => $empId])];
+        return self::make($in, self::OFF_STEPS);
+    }
+
+    private static function make(array $in, array $steps): ?int
+    {
+        [$tid] = Records::save('tasks', $in);
+        if (!$tid) {
+            return null;
+        }
+        Records::pdo()->prepare('UPDATE ka_tasks SET checklist = ? WHERE id = ?')
+            ->execute([json_encode(array_map(static fn ($s) => ['t' => $s, 'd' => false], $steps), JSON_UNESCAPED_UNICODE), (int) $tid]);
+        return (int) $tid;
+    }
+
     /** Trả id việc đã tạo, null khi tắt / nghỉ việc / lỗi. */
     public static function start(int $empId, array $emp): ?int
     {
@@ -25,12 +57,6 @@ final class Onboarding
         $in = ['title' => 'Nhận việc: ' . $emp['name'], 'assignee' => $me, 'department_id' => (string) ($emp['department_id'] ?? ''), 'priority' => 'Cao',
             'deadline' => date('Y-m-d', strtotime($base . ' +3 day')) . 'T17:00', 'status' => 'Cần làm', 'progress' => '0',
             'description' => 'Chuẩn bị cho nhân viên mới ' . $emp['name'] . ($emp['position'] ? ' (' . $emp['position'] . ')' : '') . (!empty($emp['start_date']) ? ', vào làm ' . date('d/m/Y', strtotime((string) $emp['start_date'])) : '') . '. Hồ sơ: ' . url('ql', ['e' => 'employees', 'id' => $empId])];
-        [$tid] = Records::save('tasks', $in);
-        if (!$tid) {
-            return null;
-        }
-        Records::pdo()->prepare('UPDATE ka_tasks SET checklist = ? WHERE id = ?')
-            ->execute([json_encode(array_map(static fn ($s) => ['t' => $s, 'd' => false], self::STEPS), JSON_UNESCAPED_UNICODE), (int) $tid]);
-        return (int) $tid;
+        return self::make($in, self::STEPS);
     }
 }
