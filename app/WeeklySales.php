@@ -31,6 +31,8 @@ final class WeeklySales
         $topU = array_key_first($by);
         $prev = (float) (Records::query("SELECT COALESCE(SUM(total), 0) s FROM ka_orders WHERE status <> 'Đã huỷ' AND order_date >= ? AND order_date < ?", [$pfrom, $from])[0]['s'] ?? 0);
         $newc = (int) (Records::query('SELECT COUNT(*) n FROM ka_customers WHERE created_at >= ? AND created_at < ?', [$from . ' 00:00:00', $to . ' 00:00:00'])[0]['n'] ?? 0);
+        $src = Records::query("SELECT source s, COUNT(*) n FROM ka_customers WHERE created_at >= ? AND created_at < ? AND source IS NOT NULL AND source <> '' GROUP BY source ORDER BY n DESC LIMIT 1", [$from . ' 00:00:00', $to . ' 00:00:00'])[0] ?? null;
+        $dl = Records::query("SELECT SUM(stage = 'Chốt hợp đồng') w, SUM(stage = 'Thất bại') l FROM ka_deals WHERE stage IN ('Chốt hợp đồng', 'Thất bại') AND updated_at >= ? AND updated_at < ?", [$from . ' 00:00:00', $to . ' 00:00:00'])[0] ?? [];
         $risky = [];
         try {
             $risky = Credit::risky(null, $now);
@@ -38,6 +40,7 @@ final class WeeklySales
         }
         return ['from' => $from, 'to' => date('Y-m-d', strtotime('-1 day', $mon)), 'rev' => $rev, 'prev' => $prev, 'orders' => count($rows), 'gp' => $gp, 'cost' => $cost, 'newc' => $newc,
             'top' => $topU !== null ? ['user' => (string) $topU, 'name' => Users::names()[$topU] ?? (string) $topU, 'rev' => (float) $by[$topU]] : null,
+            'src' => $src ? ['name' => (string) $src['s'], 'n' => (int) $src['n']] : null, 'won' => (int) ($dl['w'] ?? 0), 'lost' => (int) ($dl['l'] ?? 0),
             'debt' => count($risky), 'overdue' => (float) array_sum(array_column($risky, 'overdue'))];
     }
 
@@ -48,7 +51,10 @@ final class WeeklySales
         if ($s['cost'] > 0) {
             $parts[] = 'lãi gộp ' . money_short($s['gp']) . ($s['rev'] > 0 ? ' (' . round($s['gp'] * 100 / max(1, $s['rev'])) . '%)' : '');
         }
-        $parts[] = $s['newc'] . ' khách mới';
+        $parts[] = $s['newc'] . ' khách mới' . (!empty($s['src']) ? ' (nhiều nhất từ ' . $s['src']['name'] . ': ' . $s['src']['n'] . ')' : '');
+        if (($s['won'] ?? 0) + ($s['lost'] ?? 0) > 0) {
+            $parts[] = 'cơ hội chốt ' . $s['won'] . ' / thất bại ' . $s['lost'] . ' (tỷ lệ chốt ' . round($s['won'] * 100 / ($s['won'] + $s['lost'])) . '%)';
+        }
         if ($s['top']) {
             $parts[] = 'dẫn đầu ' . $s['top']['name'] . ' ' . money_short($s['top']['rev']);
         }
