@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -347,6 +347,24 @@ final class AiOffline
             $l[] = '• ' . date('H:i d/m', strtotime((string) $x['created_at'])) . ' ' . ($names[$x['username']] ?? $x['username']) . ': ' . preg_replace('/^Vẫn lưu /u', '', (string) $x['summary']);
         }
         $l[] = 'Xem đủ: ' . url('nhat-ky', ['hd' => 'bo-qua']);
+        return implode("\n", $l);
+    }
+
+    private static function dupes(string $n): ?string
+    {
+        if (!preg_match('/khach\b.{0,25}\btrung\b(?! thanh| tam| binh| bay)|trung khach|gop khach|ho so trung/', $n) || !Perm::isManager() || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        self::$used[] = 'dupes';
+        $g = Dedupe::groups(10);
+        if (!$g) {
+            return 'Không có khách hàng trùng (cùng số điện thoại hoặc cùng tên).';
+        }
+        $l = ['Khách hàng nghi trùng (' . count($g) . (count($g) === 10 ? '+' : '') . ' nhóm):'];
+        foreach ($g as $x) {
+            $l[] = '• ' . $x['why'] . ': ' . implode(', ', array_map(static fn ($r) => $r['name'] . ' (' . num((int) $r['orders']) . ' đơn)', $x['rows']));
+        }
+        $l[] = 'Gộp tại: ' . url('khach-trung');
         return implode("\n", $l);
     }
 
