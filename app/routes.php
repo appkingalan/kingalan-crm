@@ -497,6 +497,12 @@ switch ($page) {
             $extra = ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0'];
         }
         $extra = Records::andWhere(Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)); // khách lâu chưa liên hệ / việc quá hạn / đơn còn nợ
+        $uc = $def['unpaid']['col'] ?? null; // lọc "Còn nợ" theo cột tính => hiện cột đó (VD Công nợ khách)
+        if ($uc && ($_GET['con_no'] ?? '') === '1' && !in_array($uc, $def['list'], true)) {
+            $at = array_search('status', $def['list'], true);
+            array_splice($def['list'], $at === false ? count($def['list']) : $at, 0, [$uc]);
+        }
+        $def['sums'] = array_values(array_intersect($def['sums'] ?? [], $def['list']));
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
         $sort = $board ? [] : Records::sortBy($def, $_GET);

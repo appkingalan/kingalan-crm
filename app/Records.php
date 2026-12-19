@@ -354,12 +354,14 @@ final class Records
     {
         $d = self::def($key);
         $pdo = self::pdo();
-        $cols = array_values(array_filter($cols, static fn ($c) => ($d['fields'][$c]['type'] ?? '') === 'money' && (empty($d['fields'][$c]['private']) || Perm::isManager())));
+        $cols = array_values(array_filter($cols, static fn ($c) => (($d['fields'][$c]['type'] ?? '') === 'money' && (empty($d['fields'][$c]['private']) || Perm::isManager()))
+            || (($d['virtual'][$c]['type'] ?? '') === 'money' && !isset($d['fields'][$c]))));
         if (!$d || !$pdo || !$cols) {
             return [];
         }
         [$where, $params] = self::whereSql($d, $o);
-        $st = $pdo->prepare('SELECT ' . implode(', ', array_map(static fn ($c) => 'COALESCE(SUM(t.`' . $c . '`), 0) AS `' . $c . '`', $cols)) . ' FROM ' . $d['table'] . ' t' . $where);
+        $expr = static fn ($c) => isset($d['fields'][$c]) ? 't.`' . $c . '`' : $d['virtual'][$c]['sql'];
+        $st = $pdo->prepare('SELECT ' . implode(', ', array_map(static fn ($c) => 'COALESCE(SUM(' . $expr($c) . '), 0) AS `' . $c . '`', $cols)) . ' FROM ' . $d['table'] . ' t' . $where);
         $st->execute($params);
         return array_map('floatval', $st->fetch() ?: []);
     }
@@ -436,7 +438,10 @@ final class Records
         if (!$u || ($get['con_no'] ?? '') !== '1') {
             return [];
         }
-        $skip = implode(', ', array_map(static fn ($v) => self::pdo()->quote($v), $u['skip']));
+        if (isset($u['col'], $d['virtual'][$u['col']])) { // cột tính (VD công nợ khách, còn phải trả NCC)
+            return ['where' => $d['virtual'][$u['col']]['sql'] . ' > 0'];
+        }
+        $skip = implode(', ', array_map(static fn ($v) => self::pdo()->quote($v), $u['skip'] ?? []));
         return ['where' => "t.total - COALESCE(t.paid, 0) > 0" . ($skip !== '' ? " AND t.status NOT IN ($skip)" : '')];
     }
 

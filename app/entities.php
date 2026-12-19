@@ -148,7 +148,7 @@ return [
             'status' => $f('Trạng thái', 'select', ['options' => ['Tiếp cận', 'Đang hoạt động', 'Tạm dừng', 'Ngừng'], 'default' => 'Đang hoạt động']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['name', 'kind', 'phone', 'province', 'owner', 'last_touch', 'status'], 'order' => 'name ASC',
+        'list' => ['name', 'kind', 'phone', 'province', 'owner', 'last_touch', 'status'], 'order' => 'name ASC', 'unpaid' => ['label' => 'Còn nợ', 'col' => 'debt'], 'sums' => ['debt'],
         'filters' => ['kind', 'status', 'brand', 'owner'], 'search' => ['name', 'phone', 'email', 'province', 'address'],
         'virtual' => ['revenue' => ['label' => 'Doanh số', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"],
                       'debt' => ['label' => 'Công nợ', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(o.total - o.paid),0) FROM ka_orders o WHERE o.customer_id = t.id AND o.status <> 'Đã huỷ')"],
@@ -294,7 +294,7 @@ return [
             'rating' => $f('Đánh giá', 'select', ['options' => ['Tốt', 'Đạt', 'Cần theo dõi', 'Không đạt'], 'default' => 'Đạt']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
-        'list' => ['name', 'supplies', 'contact', 'phone', 'rating', 'payable'], 'order' => 'name', 'search' => ['name', 'supplies', 'contact', 'phone'], 'filters' => ['rating'],
+        'list' => ['name', 'supplies', 'contact', 'phone', 'rating', 'payable'], 'order' => 'name', 'unpaid' => ['label' => 'Còn phải trả', 'col' => 'payable'], 'sums' => ['payable'], 'search' => ['name', 'supplies', 'contact', 'phone'], 'filters' => ['rating'],
         'virtual' => ['payable' => ['label' => 'Còn phải trả', 'type' => 'money', 'sql' => "(SELECT COALESCE(SUM(po.total - COALESCE(po.paid,0)),0) FROM ka_purchase_orders po WHERE po.supplier_id = t.id AND po.status IN ('Đã đặt', 'Đã nhận'))"]],
     ],
 
