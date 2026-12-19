@@ -352,3 +352,11 @@ label > .ph-links { margin-top: 6px; }
   .ap-act input { flex: 1 1 100%; width: auto; }
   .ap-act button { flex: 1 1 0; justify-content: center; }
 }
+
+/* Ghi lại cuộc gọi (khách 360°) */
+.c360-call .c360-call-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.c360-call .c360-call-row > select, .c360-call .c360-call-row > input:not([type=date]) { flex: 1 1 auto; min-width: 0; }
+.c360-call .c360-call-row > input[type=date] { flex: 0 0 150px; min-width: 0; }
+.c360-call .c360-call-row select, .c360-call .c360-call-row input { height: 34px; border-radius: 8px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.04); color: var(--text); padding: 0 10px; }
+.c360-call .list .t { white-space: normal; overflow: visible; text-overflow: clip; }
+.c360-call > small { display: block; margin-bottom: 6px; }
