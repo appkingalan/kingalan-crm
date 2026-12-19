@@ -211,6 +211,14 @@ final class Today
                 'detail' => implode(', ', array_slice(array_unique(array_column($r, 'sku')), 0, 4)) . ' · đơn TikTok / Shopee, tồn kho, giá vốn có thể khớp nhầm hàng: sửa mã hoặc gộp',
                 'link' => url('sp-trung')] : null;
         });
+        $add('ncc-trung', static function (): ?array {
+            if (!Perm::isManager() || !Perm::can('kho')) {
+                return null;
+            }
+            $g = SupplierDedupe::groups(50);
+            return $g ? ['icon' => 'store', 'tone' => 'gold', 'n' => count($g), 'label' => num(count($g)) . ' nhóm nhà cung cấp trùng',
+                'detail' => implode(', ', array_slice(array_column($g, 'why'), 0, 2)) . ' · công nợ, đơn mua đang chia nhiều hồ sơ: gộp lại', 'link' => url('ncc-trung')] : null;
+        });
         $add('khach-trung', static function (): ?array {
             if (!Perm::isManager() || !Perm::can('kinh-doanh')) {
                 return null;
