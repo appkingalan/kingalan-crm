@@ -547,6 +547,7 @@ return [
             'Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.',
         ],
         'auto' => [
+            'Hỏi KA AI "thu chi tháng này", "tồn quỹ" hoặc "chi nhiều nhất vào đâu" (quản lý có quyền Tài chính / CFO): số dư từng tài khoản, tổng thu chi trong kỳ (tuần này, tháng trước... cũng được), 5 khoản mục chi lớn nhất và số phiếu chi đang chờ duyệt.',
             'Thu tiền đơn hàng → tự ghi phiếu thu.',
             'Đề xuất chi tự chuyển CFO hoặc CEO theo hạn mức; CFO không duyệt được khoản vượt hạn mức.',
             'Đối soát: tự cộng đơn đã đồng bộ của sàn trong kỳ (trừ đơn huỷ), tự xếp "Khớp" (lệch dưới 1.000đ) hoặc "Lệch cần xử lý".',
