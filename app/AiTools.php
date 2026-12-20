@@ -208,6 +208,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'tre_han_theo_nguoi',
+                'description' => 'Quản lý: ai đang trễ hạn nhiều nhất, gom mọi loại có hạn (công việc, cơ hội, phiếu CSKH, dự án, mục tiêu, nội dung, yêu cầu thiết kế, chiến dịch, đơn mua NCC, đơn hẹn giao, tuyển dụng, báo cáo vướng mắc). Trả về từng người: tổng mục trễ, số theo từng loại, link mở danh sách. Dùng cho "ai đang trễ việc nhiều nhất", "nhân viên nào chậm", "tình hình trễ hạn của đội".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'tong_hop_nhanh',
                 'description' => 'Bản tổng hợp có sẵn của CRM cho một câu hỏi (đã lọc theo quyền người hỏi, số liệu thật). Chủ đề có sẵn: phép năm còn lại / ai nghỉ phép tuần này; hợp đồng lao động sắp hết, hết thử việc, thâm niên; KPI của tôi / KPI tháng này (dự báo cuối tháng, cần thêm mỗi ngày); tài sản tôi đang giữ / tài sản hỏng, chưa thu hồi; đang tuyển vị trí nào, lịch phỏng vấn; lịch đăng nội dung, nội dung chờ duyệt; yêu cầu thiết kế; chiến dịch marketing; tiến độ dự án; mục tiêu chiến lược; sinh nhật đồng nghiệp / khách; đơn nào chưa giao / trễ hẹn; hàng nào sắp về (đơn mua NCC chưa nhận); thu chi tháng này, tồn quỹ, chi nhiều nhất vào đâu; việc quá hạn theo công ty / phòng / người; số điện thoại trong danh bạ; phiếu CSKH, yêu cầu hỗ trợ đang mở. Truyền nguyên câu hỏi tiếng Việt của người dùng. Nếu trả về null thì dùng công cụ khác.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -273,6 +278,7 @@ final class AiTools
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
             'viec_cua_toi' => self::myToday(),
+            'tre_han_theo_nguoi' => self::lateByPerson(),
             'tong_hop_nhanh' => ['tra_loi' => AiOffline::answer(mb_substr((string) ($in['cau_hoi'] ?? ''), 0, 300), true)],
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
@@ -655,6 +661,20 @@ final class AiTools
         self::need($me !== '', 'việc của tôi (cần đăng nhập)');
         $items = array_map(static fn ($t) => ['viec' => $t['label'], 'chi_tiet' => $t['detail'], 'muc_do' => $t['tone'] === 'red' ? 'gấp' : 'cần xem', 'link' => $t['link']], Reminders::mine((string) $me, $now));
         return ['viec' => $items, 'so_muc' => count($items), 'ghi_chu' => $items ? null : 'Hôm nay không có việc tồn đọng nào.', 'link' => url('tong-quan') . '#viec-cua-toi'];
+    }
+
+    /** Trễ hạn theo người (quản lý), gom mọi loại có hạn. */
+    public static function lateByPerson(): array
+    {
+        self::need(Perm::isManager(), 'trễ hạn theo người (chỉ quản lý / quản trị)');
+        $nm = Users::names();
+        $out = [];
+        foreach (array_slice(LateBoard::byPerson(), 0, 20, true) as $u => $ks) {
+            arsort($ks);
+            $out[] = ['nguoi' => $nm[$u] ?? $u, 'tong_tre' => array_sum($ks),
+                'theo_loai' => array_map(static fn ($k, $n) => ['loai' => Records::def($k)['title'], 'so' => $n, 'link' => LateBoard::link($k, (string) $u)], array_keys($ks), $ks)];
+        }
+        return ['nguoi' => $out, 'ghi_chu' => $out ? null : 'Không ai đang trễ hạn.', 'link' => url('giao-viec') . '#tre-han-theo-nguoi'];
     }
 
     /** Khuyến mãi đang chạy. */
