@@ -324,6 +324,7 @@ return [
             'Cơ hội bán hàng: theo dõi giai đoạn Tiếp cận → Gửi báo giá → Đàm phán → Chốt hợp đồng / Thất bại.',
         ],
         'auto' => [
+            'Hỏi KA AI "đơn nào chưa giao" hoặc "đơn trễ hẹn": liệt kê đơn Mới / Đã xác nhận / Đang giao, đơn quá Ngày hẹn giao lên đầu (đánh dấu TRỄ HẸN); nhân viên chỉ thấy đơn mình bán.',
             'Tổng tiền đơn tự tính từ các dòng sản phẩm.',
             'Đơn chuyển "Đã giao" → tự tạo phiếu xuất kho và trừ tồn; đơn huỷ → gỡ phiếu xuất.',
             'Tạo phiếu Xuất kho bằng tay mà số lượng lớn hơn tồn của kho đó: CRM báo kho còn bao nhiêu và tồn sẽ âm bao nhiêu trước khi lưu; đúng (hàng có thật nhưng chưa nhập phiếu) thì bấm Lưu thêm lần nữa. Phiếu Nhập có Hạn sử dụng đã qua hoặc còn dưới 30 ngày cũng được nhắc (hay gõ nhầm năm, hoặc nhận nhầm lô cận date).',

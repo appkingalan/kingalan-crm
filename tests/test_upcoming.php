@@ -127,6 +127,10 @@ if ($other) {
     $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     $pdo->exec("DELETE FROM ka_kpis WHERE metric = 'UP test chỉ tiêu'");
+    $pdo->prepare("INSERT INTO ka_orders (code, order_date, delivery_date, status, total, owner) VALUES ('UPTEST-01', ?, ?, 'Đã xác nhận', 500000, ?)")->execute([date('Y-m-d', strtotime('-3 days')), date('Y-m-d', strtotime('-1 day')), $admin]);
+    $a = (string) AiOffline::answer('đơn nào chưa giao', true);
+    $ok(str_contains($a, 'UPTEST-01') && str_contains($a, 'TRỄ HẸN'), 'AI lists undelivered orders, late first');
+    $pdo->exec("DELETE FROM ka_orders WHERE code = 'UPTEST-01'");
     // "KA AI hỏi được gì": mọi câu hỏi mẫu đều phải có câu trả lời từ số liệu thật
     preg_match_all('/"([^"]+)"/', (string) AiOffline::answer('KA AI hỏi được những gì?', true), $mm);
     $miss = array_values(array_filter($mm[1], static fn ($q) => AiOffline::answer($q, true) === null));
