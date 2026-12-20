@@ -689,6 +689,25 @@ final class Hooks
                     self::repeatTask($new);
                 }
                 break;
+            case 'events': // mời người tham dự + báo khi đổi giờ (chỉ lịch chưa diễn ra)
+                if (!$new['start_at'] || strtotime((string) $new['start_at']) < time()) {
+                    break;
+                }
+                $when = date('H:i d/m', strtotime((string) $new['start_at'])) . ($new['location'] ? ' tại ' . $new['location'] : '');
+                $now = Upcoming::attendees((string) $new['attendees']);
+                $before = $old ? Upcoming::attendees((string) $old['attendees']) : [];
+                $moved = $old && substr((string) $old['start_at'], 0, 16) !== substr((string) $new['start_at'], 0, 16);
+                foreach ($now as $u) {
+                    if ($u === $me['username'] || $u === $new['created_by']) {
+                        continue;
+                    }
+                    if (!in_array($u, $before, true)) {
+                        Notify::send($u, 'calendar', $me['name'] . ' mời bạn: "' . $new['title'] . '" lúc ' . $when . '.', $link);
+                    } elseif ($moved) {
+                        Notify::send($u, 'calendar', '"' . $new['title'] . '" đổi sang ' . $when . '.', $link);
+                    }
+                }
+                break;
             case 'work_reports':
                 if (!$old) {
                     $to = $new['receiver'] ? [$new['receiver']] : array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username');
