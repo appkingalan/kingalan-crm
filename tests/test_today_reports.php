@@ -68,6 +68,41 @@ $ci->execute(['TDBC xa', 'Chờ duyệt', date('Y-m-d H:i:s', $now + 5 * 86400),
 $it = $nd();
 $ok($it['n'] === $c0 + 2 && $it['tone'] === 'red', 'late + soon-approval contents listed, posted / far ones ignored');
 $pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'TDBC %'");
+$ti = static function (string $k) use ($now): array {
+    foreach (Today::items($now) as $it) {
+        if ($it['key'] === $k) {
+            return $it;
+        }
+    }
+    return ['n' => 0, 'tone' => ''];
+};
+$pdo->exec("DELETE FROM ka_projects WHERE name LIKE 'TDBC %'");
+$pdo->exec("DELETE FROM ka_design_requests WHERE title LIKE 'TDBC %'");
+$pdo->exec("DELETE FROM ka_campaigns WHERE name LIKE 'TDBC %'");
+$p0 = $ti('du-an')['n'];
+$pi = $pdo->prepare('INSERT INTO ka_projects (name, deadline, progress, status) VALUES (?, ?, ?, ?)');
+$pi->execute(['TDBC quá hạn', date('Y-m-d', $now - 2 * 86400), 50, 'Chậm tiến độ']);
+$pi->execute(['TDBC sắp hạn', date('Y-m-d', $now + 86400), 30, 'Đúng tiến độ']);
+$pi->execute(['TDBC sắp hạn gần xong', date('Y-m-d', $now + 86400), 90, 'Đúng tiến độ']);
+$pi->execute(['TDBC xong', date('Y-m-d', $now - 2 * 86400), 100, 'Hoàn thành']);
+$it = $ti('du-an');
+$ok($it['n'] === $p0 + 2 && $it['tone'] === 'red', 'overdue + at-risk projects listed, done / nearly-done ignored');
+$d0 = $ti('thiet-ke')['n'];
+$di = $pdo->prepare('INSERT INTO ka_design_requests (title, deadline, status, updated_at) VALUES (?, ?, ?, ?)');
+$di->execute(['TDBC tk trễ', date('Y-m-d', $now - 86400), 'Đang làm', date('Y-m-d H:i:s', $now)]);
+$di->execute(['TDBC tk chờ', null, 'Chờ duyệt', date('Y-m-d H:i:s', $now - 2 * 86400)]);
+$di->execute(['TDBC tk xong', date('Y-m-d', $now - 86400), 'Hoàn thành', date('Y-m-d H:i:s', $now)]);
+$ok($ti('thiet-ke')['n'] === $d0 + 2, 'late + waiting design requests listed');
+$k0 = $ti('chien-dich')['n'];
+$ki = $pdo->prepare('INSERT INTO ka_campaigns (name, end_date, budget, spend, status) VALUES (?, ?, ?, ?, ?)');
+$ki->execute(['TDBC cd hết hạn', date('Y-m-d', $now - 86400), 1000000, 500000, 'Đang chạy']);
+$ki->execute(['TDBC cd vượt', null, 1000000, 1500000, 'Đang chạy']);
+$ki->execute(['TDBC cd xong', date('Y-m-d', $now - 86400), 1000000, 1500000, 'Hoàn thành']);
+$it = $ti('chien-dich');
+$ok($it['n'] === $k0 + 2 && $it['tone'] === 'red', 'ended / over-budget running campaigns listed');
+$pdo->exec("DELETE FROM ka_projects WHERE name LIKE 'TDBC %'");
+$pdo->exec("DELETE FROM ka_design_requests WHERE title LIKE 'TDBC %'");
+$pdo->exec("DELETE FROM ka_campaigns WHERE name LIKE 'TDBC %'");
 $a = (string) AiOffline::answer('có vướng mắc nào chưa xử lý không', true);
 $ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && str_contains($a, 'TDBC vướng mới') && !str_contains($a, 'TDBC vướng cũ'), 'AI lists open issues, overdue marked, handled hidden');
 $ok(!in_array('work_reports', (AiOffline::answer('đề xuất chờ duyệt', true) !== null ? AiOffline::$used : []), true), 'approval question not hijacked');

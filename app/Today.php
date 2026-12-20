@@ -115,6 +115,69 @@ final class Today
             return ['icon' => 'video', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $soon, 'label' => implode(' · ', $parts),
                 'detail' => $late ? 'Đăng ngay hoặc dời lịch; đăng rồi thì chuyển "Đã đăng" + dán link' : 'Duyệt trước giờ đăng để kịp lịch', 'link' => url('ql', ['e' => 'contents'])];
         });
+        $add('du-an', static function () use ($now): ?array {
+            // Dự án quá hạn chưa xong + dự án còn ≤ 3 ngày mà tiến độ dưới 80%
+            $d = date('Y-m-d', $now);
+            $r = Records::query("SELECT SUM(deadline < ?) late, SUM(deadline >= ? AND deadline <= ? AND COALESCE(progress,0) < 80) soon, MIN(CASE WHEN deadline < ? THEN name END) first FROM ka_projects
+                WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND deadline IS NOT NULL AND deadline <= ?", [$d, $d, date('Y-m-d', $now + 3 * 86400), $d, date('Y-m-d', $now + 3 * 86400)])[0] ?? [];
+            $late = (int) ($r['late'] ?? 0);
+            $soon = (int) ($r['soon'] ?? 0);
+            if (!$late && !$soon) {
+                return null;
+            }
+            $parts = [];
+            if ($late) {
+                $parts[] = num($late) . ' dự án quá hạn chưa xong';
+            }
+            if ($soon) {
+                $parts[] = num($soon) . ' dự án sắp tới hạn, tiến độ dưới 80%';
+            }
+            return ['icon' => 'layers', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $soon, 'label' => implode(' · ', $parts),
+                'detail' => ($late && !empty($r['first']) ? 'VD: ' . $r['first'] . ' · ' : '') . 'Họp người phụ trách: gia hạn, cập nhật tiến độ hoặc đóng dự án', 'link' => url('du-an')];
+        });
+        $add('thiet-ke', static function () use ($now): ?array {
+            if (!Perm::can('marketing')) {
+                return null;
+            }
+            // Yêu cầu thiết kế quá hạn giao + chờ duyệt quá 1 ngày
+            $r = Records::query("SELECT SUM(deadline IS NOT NULL AND deadline < ?) late, SUM(status = 'Chờ duyệt' AND updated_at < ?) wait FROM ka_design_requests
+                WHERE status NOT IN ('Hoàn thành', 'Huỷ')", [date('Y-m-d', $now), date('Y-m-d H:i:s', $now - 86400)])[0] ?? [];
+            $late = (int) ($r['late'] ?? 0);
+            $wait = (int) ($r['wait'] ?? 0);
+            if (!$late && !$wait) {
+                return null;
+            }
+            $parts = [];
+            if ($late) {
+                $parts[] = num($late) . ' yêu cầu thiết kế quá hạn giao';
+            }
+            if ($wait) {
+                $parts[] = num($wait) . ' thiết kế chờ duyệt quá 1 ngày';
+            }
+            return ['icon' => 'star', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $wait, 'label' => implode(' · ', $parts),
+                'detail' => $wait ? 'Duyệt hoặc chuyển "Cần chỉnh sửa" để designer làm tiếp' : 'Hỏi người thiết kế, dời hạn nếu cần', 'link' => url('ql', ['e' => 'design_requests'])];
+        });
+        $add('chien-dich', static function () use ($now): ?array {
+            if (!Perm::can('marketing')) {
+                return null;
+            }
+            // Chiến dịch "Đang chạy" đã qua ngày kết thúc, hoặc đã chi vượt ngân sách
+            $r = Records::query("SELECT SUM(end_date IS NOT NULL AND end_date < ?) ended, SUM(budget > 0 AND spend > budget) over_b FROM ka_campaigns WHERE status = 'Đang chạy'", [date('Y-m-d', $now)])[0] ?? [];
+            $ended = (int) ($r['ended'] ?? 0);
+            $over = (int) ($r['over_b'] ?? 0);
+            if (!$ended && !$over) {
+                return null;
+            }
+            $parts = [];
+            if ($over) {
+                $parts[] = num($over) . ' chiến dịch chi vượt ngân sách';
+            }
+            if ($ended) {
+                $parts[] = num($ended) . ' chiến dịch hết hạn vẫn "Đang chạy"';
+            }
+            return ['icon' => 'megaphone', 'tone' => $over ? 'red' : 'gold', 'n' => $ended + $over, 'label' => implode(' · ', $parts),
+                'detail' => 'Tắt quảng cáo hoặc tăng ngân sách có duyệt; xong thì chuyển "Hoàn thành" + nhập doanh thu mang về', 'link' => url('ql', ['e' => 'campaigns'])];
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));
