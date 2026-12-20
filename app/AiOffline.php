@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -805,7 +805,7 @@ final class AiOffline
             $g['Kinh doanh'] = ['Doanh số của tôi tháng này?', 'Khách nào đang nợ quá hạn?', 'Khách nào lâu chưa liên hệ?', 'Đang có khuyến mãi gì?', 'Đơn nào chưa giao?'];
         }
         if (Perm::can('kho')) {
-            $g['Kho'] = ['Sản phẩm nào sắp hết hàng?', 'Nhà cung cấp nào hay giao trễ?'];
+            $g['Kho'] = ['Sản phẩm nào sắp hết hàng?', 'Nhà cung cấp nào hay giao trễ?', 'Hàng nào sắp về?'];
         }
         if (Perm::can('marketing')) {
             $g['Marketing'] = ['Lịch đăng tuần này', 'Nội dung nào chờ duyệt?', 'Chiến dịch nào vượt ngân sách?', 'Thiết kế nào trễ?', 'Hiệu quả KOL tháng này'];
@@ -949,6 +949,31 @@ final class AiOffline
             $l[] = 'Trễ nhiều nhất: ' . implode(', ', array_map(static fn ($x) => ($nm[$x['assignee']] ?? $x['assignee']) . ' ' . (int) $x['late'], $rank)) . '.';
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'tasks']);
+        return implode("\n", $l);
+    }
+
+    /** (quyền Kho) "đơn mua nào chưa nhận / hàng nào sắp về / đơn NCC trễ hẹn" => đơn mua Đã đặt chưa nhận, trễ hẹn lên đầu. */
+    private static function incoming(string $n): ?string
+    {
+        if (!preg_match('/don mua (hang |ncc )?(nao )?(chua (nhan|ve|giao)|tre|dang cho|sap ve)|hang (nao )?(sap ve|chua ve|dang ve)|bao gio hang ve|ncc (nao )?(giao tre|tre hen|chua giao)|nhap hang (nao )?(chua ve|dang cho)/', $n) || !Perm::can('kho')) {
+            return null;
+        }
+        self::$used[] = 'purchase_orders';
+        $d = date('Y-m-d');
+        $r = Records::query("SELECT p.code, p.order_date, p.expected_date, p.total, p.owner, p.items, s.name sup
+            FROM ka_purchase_orders p LEFT JOIN ka_suppliers s ON s.id = p.supplier_id WHERE p.status = 'Đã đặt'
+            ORDER BY (p.expected_date IS NOT NULL AND p.expected_date < ?) DESC, p.expected_date IS NULL, p.expected_date LIMIT 15", [$d]);
+        if (!$r) {
+            return 'Không có đơn mua hàng nào đang chờ nhận. Xem tại: ' . url('ql', ['e' => 'purchase_orders']);
+        }
+        $late = count(array_filter($r, static fn ($x) => $x['expected_date'] && $x['expected_date'] < $d));
+        $l = ['Đơn mua đang chờ nhận hàng (' . count($r) . (count($r) === 15 ? '+' : '') . ')' . ($late ? ', ' . $late . ' đơn TRỄ HẸN — gọi NCC hỏi ngày giao' : '') . ':'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['code'] . ($x['sup'] ? ' · ' . $x['sup'] : '') . ' · ' . money_short((float) $x['total'])
+                . (($it = array_filter(array_map(static fn ($i) => is_array($i) && !empty($i['name']) ? (string) $i['name'] . (!empty($i['qty']) ? ' ×' . num((float) $i['qty']) : '') : null, (array) json_decode((string) $x['items'], true)))) ? ' · ' . mb_strimwidth(implode(', ', $it), 0, 70, '…') : '')
+                . ($x['expected_date'] ? ' · hẹn ' . date('d/m', strtotime((string) $x['expected_date'])) . ($x['expected_date'] < $d ? ' — TRỄ HẸN' : ($x['expected_date'] === $d ? ' — HÔM NAY' : '')) : ' · đặt ' . date('d/m', strtotime((string) $x['order_date'])) . ', chưa có ngày hẹn');
+        }
+        $l[] = 'Nhận hàng xong chuyển "Đã nhận" để tự nhập kho. Xem tại: ' . url('ql', ['e' => 'purchase_orders']);
         return implode("\n", $l);
     }
 
@@ -1191,7 +1216,7 @@ final class AiOffline
 
     private static function debts(string $n): ?string
     {
-        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|ai dang no|hoa don|xuat hd/', $n)) {
+        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|no (nha cung cap|ncc)|ai dang no|hoa don|xuat hd/', $n)) {
             return null;
         }
         $r = AiTools::debts();
