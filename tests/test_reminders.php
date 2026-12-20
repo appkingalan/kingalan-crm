@@ -98,6 +98,8 @@ $ok((bool) array_filter(Reminders::mine($admin, $now), static fn ($i) => str_con
 $ok((bool) array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'đơn mua NCC trễ hẹn') && str_contains($i['link'], 'e=purchase_orders')), 'mine panel shows late purchase orders');
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_purchase_orders WHERE code LIKE 'RMPO%'");
+$tones = array_column(Reminders::mine($admin, $now), 'tone');
+$ok($tones === array_merge(array_filter($tones, static fn ($t) => $t === 'red'), array_filter($tones, static fn ($t) => $t !== 'red')), 'urgent (red) items listed first');
 $lateLinks = array_column(array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'quá hạn') && str_contains($i['link'], 'e=')), 'link');
 $ok($lateLinks && !array_filter($lateLinks, static fn ($l) => !str_contains($l, 'qua_han=1')), 'overdue items open the overdue-filtered list');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/tong-quan.php'), 'id="viec-cua-toi"'), 'overview panel present');

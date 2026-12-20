@@ -185,7 +185,9 @@ final class Reminders
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
         $add($x['bday'], 'gift', 'gold', 'khách sắp sinh nhật (3 ngày tới)', 'Chúc mừng / tặng ưu đãi', $kd . '#sinh-nhat-khach');
-        return $staleItem ? [...$out, $staleItem] : $out;
+        $out = $staleItem ? [...$out, $staleItem] : $out;
+        usort($out, static fn ($a, $b) => ($b['tone'] === 'red') <=> ($a['tone'] === 'red')); // mục gấp (đỏ) lên đầu, giữ thứ tự còn lại
+        return $out;
     }
 
     /** Link của tin nhắc buổi sáng: nhiều loại việc => khung "Việc của tôi hôm nay" ở Tổng quan; 1 loại => mở thẳng đúng danh sách. */
