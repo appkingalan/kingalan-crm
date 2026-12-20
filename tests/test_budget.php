@@ -24,6 +24,7 @@ $ins->execute(['BG4', '2026-10-10', 2000000, 'Đã ghi sổ']);
 $ok(Budget::alert('Mặt bằng', $now) === [100], 'alert 100%');
 $row = array_values(array_filter(Budget::status($now)['rows'], static fn ($r) => $r['cat'] === 'Mặt bằng'))[0];
 $ok($row['state'] === 'over' && Budget::status($now)['rows'][0]['cat'] === 'Mặt bằng', 'over budget first');
+$ok($row['avg3'] >= 3000000.0 && $row['spike'] !== null && $row['spike'] > 30, 'avg of 3 previous months + spike vs avg: ' . $row['avg3'] . ' / ' . var_export($row['spike'], true));
 $n = (int) Records::query("SELECT COUNT(*) n FROM ka_notifications WHERE body LIKE '%ngân sách chi \"Mặt bằng\" tháng 10/2026%'")[0]['n'];
 $ok($n >= 2, 'notifications sent');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/routes.php'), "case 'ngan-sach-luu'") && str_contains((string) file_get_contents(__DIR__ . '/../app/Hooks.php'), 'Budget::alert'), 'route + hook present');

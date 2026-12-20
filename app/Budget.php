@@ -61,6 +61,11 @@ final class Budget
                 $pend[$r['c']] = (float) $r['v'];
             }
         }
+        // Trung bình chi 3 tháng trước (đủ tháng) để thấy khoản tăng bất thường kể cả khi chưa đặt ngân sách
+        $avg = [];
+        foreach (Records::query("SELECT COALESCE(category, 'Khác') c, SUM(amount) v FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? AND tx_date < ? GROUP BY c", [date('Y-m-01', strtotime('-3 months', strtotime($m1))), $m1]) as $r) {
+            $avg[$r['c']] = round((float) $r['v'] / 3);
+        }
         $dayPct = round((int) date('j', $now) / (int) date('t', $now) * 100, 1);
         $rows = [];
         foreach (array_unique([...array_keys($plan), ...array_keys($spent)]) as $c) {
@@ -68,7 +73,9 @@ final class Budget
             $s = $spent[$c] ?? 0.0;
             $pct = $b > 0 ? round($s / $b * 100, 1) : null;
             $state = $b <= 0 ? 'none' : ($pct >= 100 ? 'over' : ($pct >= 80 || $pct > $dayPct + 15 ? 'warn' : 'ok'));
-            $rows[] = ['cat' => (string) $c, 'budget' => $b, 'spent' => $s, 'pending' => $pend[$c] ?? 0.0, 'pct' => $pct, 'state' => $state];
+            $a3 = (float) ($avg[$c] ?? 0);
+            $spike = $a3 > 0 && $s > $a3 * 1.3 && $s - $a3 >= 1000000 ? (int) round(($s / $a3 - 1) * 100) : null;
+            $rows[] = ['cat' => (string) $c, 'budget' => $b, 'spent' => $s, 'pending' => $pend[$c] ?? 0.0, 'pct' => $pct, 'state' => $state, 'avg3' => $a3, 'spike' => $spike];
         }
         $rank = ['over' => 0, 'warn' => 1, 'ok' => 2, 'none' => 3];
         usort($rows, static fn ($a, $b) => [$rank[$a['state']], -($a['pct'] ?? 0), -$a['spent']] <=> [$rank[$b['state']], -($b['pct'] ?? 0), -$b['spent']]);

@@ -404,3 +404,5 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .pick-chips .chip.on { background: rgba(231, 182, 74, .18); color: var(--gold, #e7b64a); border-color: var(--gold, #e7b64a); }
 .notif-day { padding: 10px 16px 4px; font-size: 12px; font-weight: 600; color: var(--gold, #e7b64a); text-transform: uppercase; letter-spacing: .04em; }
 .notif-search input { min-width: 220px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; }
+.budget-spike{color:#ff6b6b;font-size:12px;font-weight:600;text-decoration:none}
+.budget-spike:hover{text-decoration:underline}

@@ -88,7 +88,7 @@
                     <div class="budget-rows">
                         <?php foreach ($bud['rows'] as $b): $w = $b['pct'] === null ? 0 : min(100, $b['pct']); ?>
                             <div class="budget-row <?= e($b['state']) ?>">
-                                <span><b><?= e($b['cat']) ?></b><?php if ($b['pending'] > 0): ?><br><small class="muted">+<?= e(money_short($b['pending'])) ?> chờ duyệt</small><?php endif; ?></span>
+                                <span><b><?= e($b['cat']) ?></b><?php if ($b['pending'] > 0): ?><br><small class="muted">+<?= e(money_short($b['pending'])) ?> chờ duyệt</small><?php endif; ?><?php if ($b['spike'] !== null): ?><br><a class="budget-spike" href="<?= e(url('ql', ['e' => 'transactions', 'kind' => 'Chi', 'category' => $b['cat'], 'tu' => date('Y-m-01'), 'den' => date('Y-m-t')])) ?>" title="Trung bình 3 tháng trước: <?= e(money_short($b['avg3'])) ?>/tháng">▲ hơn TB 3 tháng <?= num($b['spike']) ?>%</a><?php elseif ($b['avg3'] > 0): ?><br><small class="muted">TB 3 tháng <?= e(money_short($b['avg3'])) ?></small><?php endif; ?></span>
                                 <?php if ($b['budget'] > 0): ?>
                                     <div class="budget-bar"><i style="width:<?= sprintf('%.1F', $w) ?>%"></i><em style="left:<?= sprintf('%.1F', $bud['day_pct']) ?>%"></em></div>
                                     <small><?= e(money_short($b['spent'])) ?> / <?= e(money_short($b['budget'])) ?> · <b><?= num((float) $b['pct'], 0) ?>%</b></small>
