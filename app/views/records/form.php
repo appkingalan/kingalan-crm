@@ -460,6 +460,9 @@ $products = null;
                         <?php else: ?><p class="muted" style="margin:0">Số điện thoại này đã có trong Hồ sơ nhân sự.</p><?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'purchase_orders' && $row['status'] === 'Đã huỷ' && (float) $row['paid'] > 0): ?>
+                    <p class="cust-alert rec-late-banner"><?= icon('flag', 'ico sm') ?> <b>Đơn mua đã huỷ nhưng vẫn ghi đã trả NCC <?= e(vnd((float) $row['paid'])) ?>.</b> Đòi lại tiền (ghi phiếu thu từ NCC) hoặc sửa số nếu nhập nhầm, để công nợ NCC đúng.</p>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'purchase_orders' && $row['status'] !== 'Đã huỷ'): $pleft = round((float) $row['total'] - (float) $row['paid']); $pEdit = Perm::canEdit($def, $row); ?>
                     <section class="panel">
                         <?= ph('download', 'Nhận hàng & trả NCC', '<span class="pill ' . ($row['status'] === 'Đã nhận' ? 'green' : 'gold') . '">' . e($row['status'] === 'Đã nhận' ? 'Đã nhận hàng' : 'Chờ hàng về') . '</span>') ?>
@@ -467,6 +470,7 @@ $products = null;
                             <div><small>Đã trả NCC</small><b><?= e(vnd((float) $row['paid'])) ?></b></div>
                             <div><small>Còn phải trả</small><b class="<?= $pleft > 0 ? 'red' : '' ?>"><?= e(vnd(max(0, $pleft))) ?></b></div>
                         </div>
+                        <?php if ($pleft < 0 && (float) $row['total'] > 0): ?><p class="c360-note rec-warn"><?= icon('flag', 'ico xs') ?> <b>Đã trả NCC thừa <?= e(vnd(-$pleft)) ?>:</b> kiểm tra lại số "Đã trả NCC" (nhập nhầm?) hoặc ghi khoản NCC còn nợ lại để trừ đơn sau.</p><?php endif; ?>
                         <div class="c360-btns">
                             <?php if ($pEdit && in_array($row['status'], ['Nháp', 'Đã đặt'], true)): ?>
                                 <button class="btn-gold sm" type="button" data-toggle-recv><?= icon('check', 'ico xs') ?> Đã nhận hàng</button>
