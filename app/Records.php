@@ -423,6 +423,9 @@ final class Records
     public static function staleWhere(array $d, array $get): array
     {
         $n = (int) ($get['lau'] ?? 0);
+        if (($d['key'] ?? '') === 'employees' && ($get['hd'] ?? '') === '1' && isset($d['fields']['contract_end'])) { // ?hd=1: hợp đồng đã / sắp hết hạn trong 30 ngày (như khung Mốc nhân sự)
+            return ['where' => "t.contract_end IS NOT NULL AND t.contract_end <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) AND COALESCE(t.status, '') <> 'Nghỉ việc' AND COALESCE(t.contract_type, '') <> 'Không xác định thời hạn'"];
+        }
         if (($d['key'] ?? '') === 'customers' && ($get['hen'] ?? '') === '1' && isset($d['fields']['next_contact'])) { // ?hen=1: khách đã tới ngày hẹn liên hệ lại
             $w = "t.next_contact IS NOT NULL AND t.next_contact <= CURDATE() AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))";
             if (!in_array($n, [30, 60, 90], true) || empty($d['virtual']['last_touch'])) {

@@ -51,7 +51,7 @@
             <?php endif; ?>
             <?php try { $sdP = StaffDates::probation(14); $sdA = StaffDates::anniversaries(30); $sdC = StaffDates::contracts(30); } catch (Throwable) { $sdP = $sdA = $sdC = []; } if ($sdP || $sdA || $sdC): $sdNm = Users::names(); ?>
                 <section class="panel" id="moc-nhan-su">
-                    <?= ph('idcard', 'Mốc nhân sự', ($sdC ? '<span class="pill red">' . count($sdC) . ' hợp đồng sắp hết hạn</span> ' : '') . ($sdP ? '<span class="pill gold">' . count($sdP) . ' sắp hết thử việc</span>' : ''), 'Hợp đồng lao động nhắc trước 30 và 7 ngày. Thử việc ' . StaffDates::probationDays() . ' ngày tính từ ngày vào làm, nhắc trước 7 ngày; kỷ niệm năm làm việc báo đúng ngày.') ?>
+                    <?= ph('idcard', 'Mốc nhân sự', ($sdC ? '<a class="pill red" href="' . e(url('ql', ['e' => 'employees', 'hd' => 1])) . '" title="Mở danh sách để đổi hàng loạt ngày hết hạn sau khi gia hạn">' . count($sdC) . ' hợp đồng sắp hết hạn ›</a> ' : '') . ($sdP ? '<span class="pill gold">' . count($sdP) . ' sắp hết thử việc</span>' : ''), 'Hợp đồng lao động nhắc trước 30 và 7 ngày. Thử việc ' . StaffDates::probationDays() . ' ngày tính từ ngày vào làm, nhắc trước 7 ngày; kỷ niệm năm làm việc báo đúng ngày.') ?>
                     <?php if (!isset($lvMe)) { $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; } ?>
                     <ul class="list">
                         <?php foreach ($sdC as $c): ?>
