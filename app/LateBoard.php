@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class LateBoard
 {
     /** @return array<string, array<string, int>> username => [entity => số mục trễ], người trễ nhiều nhất trước */
-    public static function byPerson(): array
+    public static function byPerson(?string $only = null): array
     {
         $out = [];
         foreach (array_keys(Records::defs()) as $k) {
@@ -16,7 +16,9 @@ final class LateBoard
             $w = Records::overdueWhere($d, ['qua_han' => '1'])['where'] ?? '';
             $who = $d['overdue']['who'];
             try {
-                $rows = Records::query("SELECT t.`$who` u, COUNT(*) n FROM `{$d['table']}` t WHERE $w AND t.`$who` IS NOT NULL AND t.`$who` <> '' GROUP BY t.`$who`");
+                $rows = $only !== null
+                    ? Records::query("SELECT t.`$who` u, COUNT(*) n FROM `{$d['table']}` t WHERE $w AND t.`$who` = ? GROUP BY t.`$who`", [$only])
+                    : Records::query("SELECT t.`$who` u, COUNT(*) n FROM `{$d['table']}` t WHERE $w AND t.`$who` IS NOT NULL AND t.`$who` <> '' GROUP BY t.`$who`");
             } catch (Throwable) {
                 continue;
             }
