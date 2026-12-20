@@ -109,6 +109,9 @@ $ok(str_contains($m, 'tdbc_nv: Hạn giao thiết kế hôm nay: "TDBC tk hôm n
 $ok(str_contains($m, 'tdbc_sep: Dự án "TDBC sắp hạn" còn 1 ngày'), 'project owner reminded before deadline');
 $ok(str_contains($m, 'tdbc_sep: Chiến dịch "TDBC cd hôm nay" kết thúc hôm nay'), 'campaign owner reminded on end day');
 $ok(!str_contains(implode("\n", Upcoming::cron(strtotime('today 09:10'))), 'TDBC'), 'reminders sent once');
+$a = (string) AiOffline::answer('dự án nào đang trễ', true);
+$ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && !str_contains($a, 'TDBC xong'), 'AI lists open projects, overdue marked, done hidden');
+$ok(AiOffline::answer('bao nhiêu dự án', true) === null || !in_array('projects', AiOffline::$used, true), 'count question not hijacked');
 $pdo->exec("DELETE FROM ka_notifications WHERE body LIKE '%TDBC%'");
 Settings::set('up_sent', null);
 $pdo->exec("DELETE FROM ka_projects WHERE name LIKE 'TDBC %'");
