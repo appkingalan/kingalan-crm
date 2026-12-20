@@ -78,6 +78,10 @@ $ok(in_array('RM test hẹn hôm nay', array_column(Records::query("SELECT t.nam
 $th = array_values(array_filter(Today::items($now), static fn ($i) => $i['key'] === 'hen-lien-he'))[0] ?? null;
 $ok($th && $th['n'] >= 1 && str_contains($th['link'], 'hen=1'), 'manager Today panel shows customers due for follow-up');
 $ai = AiTools::customer('RM test hẹn hôm nay');
+$set = AiTools::data('hen_lien_he_khach', ['khach' => 'RM test hẹn mai', 'ngay' => date('Y-m-d', strtotime('+5 day', $now))]);
+$ok(($set['da_luu'] ?? false) && (Records::query("SELECT next_contact FROM ka_customers WHERE name = 'RM test hẹn mai'")[0]['next_contact'] ?? '') === date('Y-m-d', strtotime('+5 day', $now)), 'AI tool sets follow-up date');
+$bad = AiTools::run('hen_lien_he_khach', ['khach' => 'RM test hẹn', 'ngay' => date('Y-m-d', strtotime('+1 day', $now))]);
+$ok($bad[1] === true && str_contains($bad[0], 'khách khớp'), 'AI tool refuses ambiguous customer');
 $ok(str_contains((string) ($ai['khach'][0]['hen_lien_he_lai'] ?? ''), 'đã tới hẹn'), 'AI customer lookup shows follow-up date');
 $pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'RM test hẹn%'");
 $ok($d && $d['ht'] === ($base['ht'] ?? 0) + 1, 'digest counts my overdue support tickets by priority SLA');
