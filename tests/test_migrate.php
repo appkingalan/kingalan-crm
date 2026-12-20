@@ -19,4 +19,7 @@ $bak = $pdo->query("SHOW TABLES LIKE 'bak_ka_docs_%'")->fetchAll();
 $ok(count($bak) > 0, 'table backed up before ALTER');
 $ok((int) $pdo->query('SELECT COUNT(*) FROM ka_docs')->fetchColumn() === $before, 'no rows lost');
 $ok((string) $pdo->query("SELECT v FROM ka_schema WHERE k='entities'")->fetchColumn() !== '', 'schema hash saved');
+$ix = array_column($pdo->query('SHOW INDEX FROM ka_orders WHERE Seq_in_index = 1')->fetchAll(), 'Column_name');
+$ok(in_array('customer_id', $ix, true) && in_array('warehouse_id', $ix, true), 'ref columns indexed (ka_orders customer_id, warehouse_id)');
+$ok(in_array('project_id', array_column($pdo->query('SHOW INDEX FROM ka_docs WHERE Seq_in_index = 1')->fetchAll(), 'Column_name'), true), 're-added ref column indexed');
 exit($fail ? 1 : 0);

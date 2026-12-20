@@ -106,7 +106,7 @@ final class Records
     private static function migrate(PDO $pdo): void
     {
         $pdo->exec('CREATE TABLE IF NOT EXISTS ka_schema (k VARCHAR(40) PRIMARY KEY, v VARCHAR(64) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '4');
+        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '5');
         $st = $pdo->prepare('SELECT v FROM ka_schema WHERE k = ?');
         $st->execute(['entities']);
         if ($st->fetchColumn() === $hash) {
@@ -140,6 +140,17 @@ final class Records
             foreach ($cols as $c => $t) {
                 if (!in_array($c, $have, true)) {
                     $pdo->exec("ALTER TABLE {$d['table']} ADD COLUMN `$c` $t");
+                }
+            }
+            // Chỉ mục cho cột liên kết (khách, kho, sản phẩm...): khi dữ liệu lớn, danh sách / công nợ / tồn kho không phải quét cả bảng.
+            $idx = array_column($pdo->query("SHOW INDEX FROM {$d['table']} WHERE Seq_in_index = 1")->fetchAll(), 'Column_name');
+            foreach ($d['fields'] as $c => $f) {
+                if (($f['type'] ?? '') === 'ref' && !in_array($c, $idx, true)) {
+                    try {
+                        $pdo->exec("ALTER TABLE {$d['table']} ADD INDEX `ix_$c` (`$c`)");
+                    } catch (Throwable $e) {
+                        error_log("KA index {$d['table']}.$c: " . $e->getMessage()); // không chặn app nếu 1 chỉ mục lỗi
+                    }
                 }
             }
         }
