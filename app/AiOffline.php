@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -416,6 +416,36 @@ final class AiOffline
                 . ($x['due_date'] ? ', hạn ' . date('d/m', strtotime((string) $x['due_date'])) . ($x['due_date'] < date('Y-m-d') ? ' — QUÁ HẠN' : '') : ', gửi ' . date('d/m', strtotime((string) $x['created_at']))) . ')';
         }
         $l[] = 'Xử lý tại: ' . url('ql', ['e' => 'work_reports']);
+        return implode("\n", $l);
+    }
+
+    /** "dự án nào trễ / tiến độ dự án / dự án của tôi" => dự án đang mở: tiến độ, hạn, việc trễ. */
+    private static function projects(string $n): ?string
+    {
+        if (!preg_match('/du an (nao |gi )?(dang )?(tre|cham|qua han|sap (toi |den )?han|dang chay|cua (toi|em|minh))|tien do (cac |nhung )?du an|(cac|nhung) du an (dang|chua)|tinh hinh (cac )?du an/', $n)) {
+            return null;
+        }
+        self::$used[] = 'projects';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n);
+        $d = date('Y-m-d');
+        $r = Records::query("SELECT p.id, p.name, p.owner, p.deadline, p.progress, p.status,
+                (SELECT COUNT(*) FROM ka_tasks t WHERE t.project_id = p.id AND t.status <> 'Hoàn thành' AND t.deadline < ?) late_tasks
+            FROM ka_projects p WHERE p.status NOT IN ('Hoàn thành', 'Tạm dừng')" . ($mine ? ' AND p.owner = ?' : '')
+            . ' ORDER BY p.deadline IS NULL, p.deadline LIMIT 15', $mine ? [$d, $me] : [$d]);
+        if (!$r) {
+            return $mine ? 'Anh/chị không phụ trách dự án nào đang mở.' : 'Không có dự án nào đang mở.';
+        }
+        $nm = Users::names();
+        $l = [($mine ? 'Dự án anh/chị phụ trách' : 'Dự án đang mở') . ' (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $late = $x['deadline'] && $x['deadline'] < $d;
+            $l[] = '• ' . $x['name'] . ' · ' . (int) $x['progress'] . '% · ' . $x['status']
+                . ($x['owner'] && !$mine ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '')
+                . ($x['deadline'] ? ' · hạn ' . date('d/m', strtotime((string) $x['deadline'])) . ($late ? ' — QUÁ HẠN' : '') : '')
+                . ((int) $x['late_tasks'] ? ' · ' . (int) $x['late_tasks'] . ' việc trễ' : '');
+        }
+        $l[] = 'Xem tại: ' . url('du-an');
         return implode("\n", $l);
     }
 
