@@ -585,6 +585,9 @@ switch ($page) {
         // Dòng "Tổng" cuối bảng: chỉ các cột tiền cộng được có nghĩa (entities 'sums'); 'sums_by' = chỉ cộng khi đã lọc cột đó (VD Thu – Chi phải lọc Thu hoặc Chi)
         $data['sums'] = !$board && $data['total'] > 1 && !empty($def['sums']) && (empty($def['sums_by']) || ($filters[$def['sums_by']] ?? '') !== '')
             ? Records::sums($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters] + Records::andWhere($extra, ['where' => ($filters['status'] ?? '') === '' ? ($def['sums_where'] ?? '') : '']), $def['sums']) : [];
+        // Số mục quá hạn trong đúng phạm vi đang xem (chưa tick ô Quá hạn) => hiện cạnh ô lọc
+        $data['late_n'] = !empty($def['overdue']) && ($_GET['qua_han'] ?? '') !== '1'
+            ? Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1] + Records::andWhere($extra, Records::overdueWhere($def, ['qua_han' => '1'])))['total'] : 0;
         $data['sums_note'] = $data['sums'] && !empty($def['sums_where']) && ($filters['status'] ?? '') === '' ? ' (trừ đơn huỷ)' : '';
         if (!empty($def['unpaid']) && isset($data['sums']['total'], $data['sums']['paid']) && $data['sums']['total'] > $data['sums']['paid']) {
             $data['sums_note'] .= ' · còn nợ ' . vnd($data['sums']['total'] - $data['sums']['paid']);
