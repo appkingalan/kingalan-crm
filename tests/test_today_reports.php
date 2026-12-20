@@ -50,6 +50,24 @@ $_SESSION = ['user' => ['username' => 'tdbc_admin', 'name' => 'TDBC', 'role' => 
 $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'TDBC %'");
 $pdo->exec("DELETE FROM ka_notifications WHERE body LIKE '%TDBC%'");
 Settings::set('up_sent', null);
+$pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'TDBC %'");
+$nd = static function () use ($now): array {
+    foreach (Today::items($now) as $it) {
+        if ($it['key'] === 'noi-dung') {
+            return $it;
+        }
+    }
+    return ['n' => 0, 'tone' => ''];
+};
+$c0 = $nd()['n'];
+$ci = $pdo->prepare('INSERT INTO ka_contents (title, stage, publish_at, channel) VALUES (?, ?, ?, ?)');
+$ci->execute(['TDBC trễ', 'Đã lên lịch', date('Y-m-d H:i:s', $now - 5 * 3600), 'TikTok']);
+$ci->execute(['TDBC chờ duyệt gấp', 'Chờ duyệt', date('Y-m-d H:i:s', $now + 3 * 3600), 'TikTok']);
+$ci->execute(['TDBC đã đăng', 'Đã đăng', date('Y-m-d H:i:s', $now - 5 * 3600), 'TikTok']);
+$ci->execute(['TDBC xa', 'Chờ duyệt', date('Y-m-d H:i:s', $now + 5 * 86400), 'TikTok']);
+$it = $nd();
+$ok($it['n'] === $c0 + 2 && $it['tone'] === 'red', 'late + soon-approval contents listed, posted / far ones ignored');
+$pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'TDBC %'");
 $a = (string) AiOffline::answer('có vướng mắc nào chưa xử lý không', true);
 $ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && str_contains($a, 'TDBC vướng mới') && !str_contains($a, 'TDBC vướng cũ'), 'AI lists open issues, overdue marked, handled hidden');
 $ok(!in_array('work_reports', (AiOffline::answer('đề xuất chờ duyệt', true) !== null ? AiOffline::$used : []), true), 'approval question not hijacked');
