@@ -37,6 +37,8 @@ $ok($st !== null && str_contains($st['label'], 'SP tồn âm') && str_contains($
 $aa = (string) AiOffline::answer('hàng nào tồn âm');
 $ok(str_contains($aa, 'Cần kiểm tra:') && str_contains($aa, 'thieu=ton_am') && !str_contains($aa, 'thieu=phone'), 'AI: negative stock question answers only that item');
 $ok(!str_contains((string) AiOffline::answer('nhân viên nào sắp hết hợp đồng'), 'tồn tối thiểu'), 'AI: contract question not routed to stock');
+$ok(str_contains((string) AiOffline::answer('hàng nào sắp hết hạn sử dụng'), 'hạn sử dụng') && !str_contains((string) AiOffline::answer('sản phẩm nào sắp hết hàng'), 'hạn sử dụng'), 'AI: expiry vs out-of-stock questions');
+$ok(!str_contains((string) AiOffline::answer('khách nào lâu chưa mua'), 'Theo thông tin trong hệ thống') && str_contains((string) AiOffline::answer('khách ngủ đông'), 'ngủ đông'), 'AI: rebuy / dormant customer intents');
 $pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = $pid");
 $cu = (int) $pdo->query("SELECT id FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, created_at, updated_at) VALUES ('DQTO1', $cu, 'Mới', 100000, 150000, NOW(), NOW()), ('DQTO2', $cu, 'Mới', 0, 0, NOW(), NOW()), ('DQTO3', $cu, 'Đã huỷ', 0, 0, NOW(), NOW())");
