@@ -127,6 +127,11 @@ if ($other) {
     $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     $pdo->exec("DELETE FROM ka_kpis WHERE metric = 'UP test chỉ tiêu'");
+    // "KA AI hỏi được gì": mọi câu hỏi mẫu đều phải có câu trả lời từ số liệu thật
+    preg_match_all('/"([^"]+)"/', (string) AiOffline::answer('KA AI hỏi được những gì?', true), $mm);
+    $miss = array_values(array_filter($mm[1], static fn ($q) => AiOffline::answer($q, true) === null));
+    $ok(count($mm[1]) >= 20 && $miss === [], 'AI help lists sample questions that all answer' . ($miss ? ': ' . implode(' | ', $miss) : ''));
+    $ok(AiOffline::answer('hôm nay khách hỏi gì', true) === null || !str_contains((string) AiOffline::answer('hôm nay khách hỏi gì', true), 'câu hỏi mẫu'), 'help intent not triggered by unrelated "hỏi gì"');
     $pdo->exec("DELETE FROM ka_employees WHERE code = 'UPT03'");
     $pdo->exec("DELETE FROM ka_employees WHERE code = 'UPT02'");
     $pdo->exec("DELETE FROM ka_customers WHERE name = 'UP test khách SN'");
