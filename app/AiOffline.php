@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -244,6 +244,32 @@ final class AiOffline
                 $l[] = '  ' . implode(' · ', array_filter([isset($o['van_chuyen']) ? 'Vận chuyển: ' . $o['van_chuyen'] : null, isset($o['nguoi_ban']) ? 'Người bán: ' . $o['nguoi_ban'] : null])) . '.';
             }
         }
+        return implode("\n", $l);
+    }
+
+    /** "khách nào lâu chưa mua / đến hạn mua lại" => khách sỉ / đại lý trễ chu kỳ mua (của người hỏi, quản lý xem cả công ty). */
+    private static function rebuy(string $n): ?string
+    {
+        if (!preg_match('/(lau|chua) (chua |khong )?(quay lai )?mua|den han mua lai|tre (hen )?mua lai|chua mua lai|can mua lai|lau khong dat (hang|don)|ngu dong/', $n) || !preg_match('/khach|dai ly|npp|ai/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        self::$used[] = 'rebuy';
+        if (str_contains($n, 'ngu dong')) {
+            $t = CustomerView::tiers();
+            $k = (int) $t['tiers']['ngu-dong']['n'];
+            return $k ? 'Có ' . num($k) . ' khách ngủ đông (đã từng mua, hơn 180 ngày chưa mua lại). Danh sách và nút lọc: ' . url('kinh-doanh') . '#hang-khach'
+                : 'Không có khách ngủ đông (từng mua nhưng hơn 180 ngày chưa mua lại).';
+        }
+        $r = CustomerView::dueList(Perm::isManager() ? null : (string) Perm::me()['username'], 10);
+        if (!$r) {
+            return 'Không có khách sỉ / đại lý nào đến hạn hoặc trễ hạn mua lại (tính theo chu kỳ mua riêng của từng khách, từ 2 đơn trở lên). Khách lẻ lâu không mua: xem nhóm Ngủ đông ở ' . url('kinh-doanh') . '#hang-khach';
+        }
+        $nm = Users::names();
+        $l = ['Khách đến hạn / trễ hạn mua lại:'];
+        foreach ($r as $c) {
+            $l[] = '• ' . $c['name'] . ($c['phone'] !== '' ? ' (' . $c['phone'] . ')' : '') . ': ' . (string) ($c['rhythm']['note'] ?? '') . ($c['owner'] !== '' ? ' · ' . ($nm[$c['owner']] ?? $c['owner']) : '') . ' — ' . url('ql', ['e' => 'customers', 'id' => $c['id']]);
+        }
+        $l[] = 'Xem tất cả: ' . url('kinh-doanh') . '#khach-mua-lai';
         return implode("\n", $l);
     }
 
@@ -1522,6 +1548,19 @@ final class AiOffline
                     $l[] = '  Khách hay mua kèm: ' . implode(', ', $p['hay_mua_kem']) . '.';
                 }
             }
+            return implode("\n", $l);
+        }
+        if (preg_match('/het han\b|\bhsd\b|han (su )?dung|\bdate\b|can date/', $n)) {
+            self::$used[] = 'stock';
+            $ex = Expiry::lots(90);
+            if (!$ex) {
+                return 'Không có lô hàng còn tồn nào hết hạn trong 90 ngày tới (chỉ tính phiếu nhập có ghi hạn sử dụng).';
+            }
+            $l = ['Lô hàng sắp / đã hết hạn sử dụng (90 ngày):'];
+            foreach (array_slice($ex, 0, 12) as $x) {
+                $l[] = '• ' . $x['name'] . ($x['lot'] !== '' ? ' · lô ' . $x['lot'] : '') . ': còn ' . num($x['qty']) . ', ' . ($x['days'] < 0 ? 'ĐÃ HẾT HẠN ' . (-$x['days']) . ' ngày' : 'còn ' . $x['days'] . ' ngày') . ' (HSD ' . date('d/m/Y', strtotime($x['expiry'])) . ')';
+            }
+            $l[] = 'Xem tại: ' . url('kho') . '#sap-het-han';
             return implode("\n", $l);
         }
         $low = Records::query("SELECT p.name, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock, p.min_stock FROM ka_products p
