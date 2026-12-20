@@ -449,6 +449,26 @@ final class Today
             return $n ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' nhóm khách hàng trùng số điện thoại',
                 'detail' => 'Đơn hàng, công nợ, lịch sử chăm sóc đang bị chia ra nhiều hồ sơ · gộp lại để số liệu khách đúng', 'link' => url('khach-trung')] : null;
         });
+        $add('so-tien-sai', static function (): ?array {
+            if (!Perm::isManager()) {
+                return null;
+            }
+            $parts = [];
+            $link = null;
+            foreach ([['products', 'gia_lo', 'SP bán dưới giá vốn'], ['products', 'ton_am', 'SP tồn âm'], ['orders', 'tra_thua', 'đơn thu thừa tiền'], ['purchase_orders', 'tra_thua', 'đơn mua trả thừa NCC'], ['purchase_orders', 'huy_da_tra', 'đơn mua huỷ vẫn ghi đã trả']] as [$e, $k, $lb]) {
+                $d = Records::def($e);
+                if (!$d || !Perm::can($d['module']) || !($w = DataQuality::where($d, ['thieu' => $k]))) {
+                    continue;
+                }
+                $n = (int) Records::scalar("SELECT COUNT(*) FROM {$d['table']} t WHERE " . $w['where']);
+                if ($n) {
+                    $parts[] = num($n) . ' ' . $lb;
+                    $link ??= url('ql', ['e' => $e, 'thieu' => $k]);
+                }
+            }
+            return $parts ? ['icon' => 'flag', 'tone' => 'red', 'n' => count($parts), 'label' => 'Số tiền / tồn kho có thể nhập sai: ' . implode(', ', $parts),
+                'detail' => 'Làm sai lãi gộp, công nợ, giá trị kho · mở từng mục ở Dữ liệu còn thiếu để sửa', 'link' => $link] : null;
+        });
         $add('tk-khoa-viec', static function (): ?array {
             if (!Perm::isManager()) {
                 return null;

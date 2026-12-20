@@ -32,6 +32,8 @@ $pid = (int) $pdo->query("SELECT id FROM ka_products WHERE sku = 'DQT4'")->fetch
 $wh = (int) $pdo->query("SELECT id FROM ka_warehouses LIMIT 1")->fetchColumn();
 $pdo->exec("INSERT INTO ka_stock_moves (product_id, warehouse_id, qty, kind, created_at, updated_at) VALUES ($pid, " . ($wh ?: 'NULL') . ", -3, 'Xuất', NOW(), NOW())");
 $ok($c('ton_am') === 1, 'negative stock check: ' . $c('ton_am'));
+$st = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'so-tien-sai'))[0] ?? null;
+$ok($st !== null && str_contains($st['label'], 'SP tồn âm') && str_contains($st['label'], 'SP bán dưới giá vốn'), 'Today money-error item: ' . ($st['label'] ?? 'none'));
 $pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = $pid");
 $cu = (int) $pdo->query("SELECT id FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, created_at, updated_at) VALUES ('DQTO1', $cu, 'Mới', 100000, 150000, NOW(), NOW()), ('DQTO2', $cu, 'Mới', 0, 0, NOW(), NOW()), ('DQTO3', $cu, 'Đã huỷ', 0, 0, NOW(), NOW())");
