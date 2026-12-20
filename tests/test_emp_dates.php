@@ -22,6 +22,17 @@ $ok(is_string($e4) && str_contains($e4, 'chính nhân viên'), 'self manager blo
 $dep = (int) Records::scalar('SELECT id FROM ka_departments ORDER BY id LIMIT 1');
 $ok(isset(Records::bulkFields(Records::def('employees'))['department_id']), 'department is bulk-editable');
 $ok(!$dep || (Records::setField('employees', $a, 'department_id', (string) $dep) === null && (int) Records::find('employees', $a)['department_id'] === $dep), 'bulk set department');
+$qn = static fn (): int => array_sum(array_map(static fn ($r) => $r['col'] === 'qly_nghi' ? $r['n'] : 0, DataQuality::report()));
+[$boss] = Records::save('employees', ['name' => 'EDT Sếp', 'status' => 'Chính thức']);
+$pdo->prepare('UPDATE ka_employees SET manager_id = ? WHERE id = ?')->execute([$boss, $a]);
+$q0 = $qn();
+$oldBoss = Records::find('employees', $boss);
+$pdo->prepare("UPDATE ka_employees SET status = 'Nghỉ việc' WHERE id = ?")->execute([$boss]);
+Hooks::after('employees', $boss, $oldBoss, Records::find('employees', $boss));
+$ok($qn() === $q0 + 1, 'report lists staff whose manager left');
+$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'EDT Sếp nghỉ việc, đang là quản lý trực tiếp của 1 %'") >= 1 || !(int) Records::scalar("SELECT COUNT(*) FROM users WHERE active = 1 AND level IN ('admin', 'manager')"), 'managers told to pick new manager');
+$pdo->exec("DELETE FROM ka_notifications WHERE body LIKE 'EDT Sếp%'");
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'Nhận việc: EDT %' OR title LIKE 'Nghỉ việc: EDT %'");
 $pdo->exec("DELETE FROM ka_employees WHERE name LIKE 'EDT %'");
 unset($_POST['e'], $_SESSION['ka_emp_ok']);
 exit($fails ? 1 : 0);

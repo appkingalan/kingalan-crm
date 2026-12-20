@@ -50,6 +50,7 @@ final class DataQuality
             'contract_type' => ['Nhân viên chưa ghi loại hợp đồng', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'birthday' => ['Nhân viên chưa có ngày sinh (CRM không nhắc sinh nhật được)', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'code' => ['Nhân viên chưa có mã nhân viên', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
+            'qly_nghi' => ['Nhân viên báo cáo cho quản lý đã nghỉ việc (đổi "Quản lý trực tiếp")', "(t.status IS NULL OR t.status <> 'Nghỉ việc')", "t.manager_id IN (SELECT id FROM ka_employees WHERE status = 'Nghỉ việc')"],
         ],
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],

@@ -623,6 +623,13 @@ final class Hooks
                             Notify::send((string) $u['username'], 'package', $msg, url('ql', ['e' => 'assets', 'employee_id' => $id]));
                         }
                     }
+                    $reports = (int) Records::scalar("SELECT COUNT(*) FROM ka_employees WHERE manager_id = ? AND (status IS NULL OR status <> 'Nghỉ việc')", [$id]);
+                    if ($reports) {
+                        $msg = $new['name'] . ' nghỉ việc, đang là quản lý trực tiếp của ' . $reports . ' nhân viên. Chọn quản lý mới cho họ.';
+                        foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')") as $u) {
+                            Notify::send((string) $u['username'], 'users', $msg, url('ql', ['e' => 'employees', 'thieu' => 'qly_nghi']));
+                        }
+                    }
                 }
                 break;
             case 'candidates':
