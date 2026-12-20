@@ -34,6 +34,8 @@ final class DataQuality
         ],
         'orders' => [
             'owner' => ['Đơn hàng chưa có nhân viên bán', "t.status <> 'Đã huỷ'"],
+            'tra_thua' => ['Đơn hàng ghi đã thu nhiều hơn tổng tiền (nhập sai hoặc phải trả lại tiền thừa cho khách)', "t.status <> 'Đã huỷ'", 't.paid > t.total AND t.total > 0'],
+            'tong_0' => ['Đơn hàng chưa huỷ nhưng tổng tiền bằng 0 (thiếu dòng hàng / giá)', "t.status <> 'Đã huỷ'", 'COALESCE(t.total, 0) = 0'],
         ],
         'deals' => [
             'lost_reason' => ['Cơ hội thất bại chưa ghi lý do', "t.stage = 'Thất bại'"],
