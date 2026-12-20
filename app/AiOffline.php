@@ -623,8 +623,17 @@ final class AiOffline
             ? Records::query("SELECT title, amount FROM ka_approvals WHERE status = 'Chờ duyệt' ORDER BY id DESC LIMIT 10")
             : Records::query("SELECT title, amount FROM ka_approvals WHERE status = 'Chờ duyệt' AND approver = ? ORDER BY id DESC LIMIT 10", [$me['username']]);
         self::$used[] = 'approvals';
-        return $ap ? 'Đang chờ duyệt (' . count($ap) . "):\n" . implode("\n", array_map(static fn ($a) => '• ' . $a['title'] . ($a['amount'] ? ' · ' . vnd((float) $a['amount']) : ''), $ap))
+        $out = $ap ? 'Đề xuất đang chờ duyệt (' . count($ap) . "):\n" . implode("\n", array_map(static fn ($a) => '• ' . $a['title'] . ($a['amount'] ? ' · ' . vnd((float) $a['amount']) : ''), $ap))
             : 'Không có đề xuất nào đang chờ anh/chị duyệt.';
+        // Việc nhân viên báo xong, chờ người giao duyệt
+        $tk = Records::query("SELECT title, assignee, updated_at FROM ka_tasks WHERE status = 'Chờ duyệt' AND created_by = ? ORDER BY updated_at LIMIT 10", [$me['username']]);
+        if ($tk) {
+            $nm = Users::names();
+            self::$used[] = 'tasks';
+            $out .= "\n\nViệc báo xong chờ anh/chị duyệt (" . count($tk) . "):\n" . implode("\n", array_map(static fn ($t) => '• ' . $t['title'] . ' · ' . ($nm[$t['assignee']] ?? $t['assignee']) . ' báo xong ' . date('d/m', strtotime((string) $t['updated_at'])), $tk))
+                . "\nDuyệt tại: " . url('ql', ['e' => 'tasks', 'status' => 'Chờ duyệt']);
+        }
+        return $out;
     }
 
     private static function calendar(string $n): ?string
