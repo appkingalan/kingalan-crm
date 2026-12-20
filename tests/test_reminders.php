@@ -61,7 +61,14 @@ $wr->execute([date('Y-m-d', $now), 'Vướng mắc cần hỗ trợ', 'RM test v
 $wr->execute([date('Y-m-d', $now), 'Vướng mắc cần hỗ trợ', 'RM test vướng mới', $admin, 'Mới', 'rm_nv', date('Y-m-d H:i:s', $now - 600)]);
 $wr->execute([date('Y-m-d', $now), 'Đề xuất', 'RM test đã xử lý', $admin, 'Đã xử lý', 'rm_nv', $old]);
 $wr->execute([date('Y-m-d', $now), 'Báo cáo cuối ngày', 'RM test cuối ngày', $admin, 'Mới', 'rm_nv', $old]);
+$pdo->exec("DELETE FROM ka_tickets WHERE title LIKE 'RM test%'");
+$hk = $pdo->prepare('INSERT INTO ka_tickets (title, assignee, priority, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NOW())');
+$hk->execute(['RM test hỗ trợ trễ', $admin, 'Cao', 'Mới', date('Y-m-d H:i:s', $now - 10 * 3600)]);
+$hk->execute(['RM test hỗ trợ thấp', $admin, 'Thấp', 'Mới', date('Y-m-d H:i:s', $now - 10 * 3600)]);
+$hk->execute(['RM test hỗ trợ xong', $admin, 'Cao', 'Đã xử lý', date('Y-m-d H:i:s', $now - 10 * 3600)]);
 $d = Reminders::digest($now)[$admin] ?? null;
+$ok($d && $d['ht'] === ($base['ht'] ?? 0) + 1, 'digest counts my overdue support tickets by priority SLA');
+$pdo->exec("DELETE FROM ka_tickets WHERE title LIKE 'RM test%'");
 $ok($d && $d['bc'] === ($base['bc'] ?? 0) + 1, 'digest counts issues / proposals sent to me unhandled > 1 day (skips daily reports, fresh, handled)');
 $pdo->exec("DELETE FROM ka_work_reports WHERE title LIKE 'RM test%'");
 $ok($d && $d['cd'] === ($base['cd'] ?? 0) + 1 && $d['mt'] === ($base['mt'] ?? 0) + 1, 'digest counts ended running campaigns and overdue goals of owner');
