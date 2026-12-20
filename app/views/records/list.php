@@ -157,11 +157,12 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         <?php if ($res['total'] > count($res['rows'])): ?><p class="muted" style="margin:0">Đang hiện <?= count($res['rows']) ?>/<?= num($res['total']) ?> <?= e($def['one']) ?> đầu tiên, lọc thêm để xem phần còn lại.</p><?php endif; ?>
         <div class="kb" data-kb="<?= e($def['key']) ?>" data-kb-url="<?= e(url('ql-keo')) ?>" data-csrf="<?= e(csrf_token()) ?>">
             <?php foreach ($cols3 as $name => $col): ?>
+                <?php $kbLateN = 0; if (!empty($def['overdue'])) { $col['rows'] = array_map(static fn ($r) => $r + ['_late' => Records::isOverdue($def, $r)], $col['rows']); $kbLateN = count(array_filter(array_column($col['rows'], '_late'))); usort($col['rows'], static fn ($a, $b) => $b['_late'] <=> $a['_late']); } // thẻ trễ hạn lên đầu cột ?>
                 <section class="kb-col" data-kb-col="<?= e($name) ?>">
-                    <header><b><?= e($name) ?></b> <span class="pill"><?= count($col['rows']) ?></span><?php if ($bc['sum']): ?><small data-kb-sum><?= $col['sum'] > 0 ? e(money_short($col['sum'])) : '' ?></small><?php endif; ?></header>
+                    <header><b><?= e($name) ?></b> <span class="pill"><?= count($col['rows']) ?></span><?php if ($kbLateN): ?><span class="late-n" title="Thẻ quá hạn trong cột">⚠ <?= $kbLateN ?></span><?php endif; ?><?php if ($bc['sum']): ?><small data-kb-sum><?= $col['sum'] > 0 ? e(money_short($col['sum'])) : '' ?></small><?php endif; ?></header>
                     <div class="kb-list">
                         <?php foreach ($col['rows'] as $r): ?>
-                            <?php $kbLate = !empty($def['overdue']) && Records::isOverdue($def, $r); ?>
+                            <?php $kbLate = !empty($r['_late']); ?>
                             <a class="kb-card<?= $kbLate ? ' kb-late' : '' ?>" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
                                 <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?><?= $kbLate ? '<span class="kb-late-tag">⚠ Quá hạn</span>' : '' ?>
                                 <?php if ($bc['sum'] && (float) ($r[$bc['sum']] ?? 0) > 0): ?><span class="kb-val"><?= e(vnd((float) $r[$bc['sum']])) ?></span><?php endif; ?>
