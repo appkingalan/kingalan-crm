@@ -28,6 +28,11 @@ $ok(($rep['Khách hàng chưa có số điện thoại'] ?? 0) >= 2, 'report cou
 $pdo->exec("INSERT INTO ka_products (sku, name, status, price, wholesale_price, cost) VALUES ('DQT4', 'DQT 4', 'Đang bán', 10000, 12000, 15000), ('DQT5', 'DQT 5', 'Ngừng bán', 10000, 0, 15000)");
 $c = static fn (string $k) => (int) $pdo->query("SELECT COUNT(*) FROM ka_products t WHERE t.sku LIKE 'DQT%' AND " . DataQuality::where(Records::def('products'), ['thieu' => $k])['where'])->fetchColumn();
 $ok($c('gia_lo') === 1 && $c('si_cao') === 1, 'price below cost / wholesale above retail (only selling): ' . $c('gia_lo') . '/' . $c('si_cao'));
+$pid = (int) $pdo->query("SELECT id FROM ka_products WHERE sku = 'DQT4'")->fetchColumn();
+$wh = (int) $pdo->query("SELECT id FROM ka_warehouses LIMIT 1")->fetchColumn();
+$pdo->exec("INSERT INTO ka_stock_moves (product_id, warehouse_id, qty, kind, created_at, updated_at) VALUES ($pid, " . ($wh ?: 'NULL') . ", -3, 'Xuất', NOW(), NOW())");
+$ok($c('ton_am') === 1, 'negative stock check: ' . $c('ton_am'));
+$pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = $pid");
 $td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'thieu-gia'))[0] ?? null;
 $ok($td !== null && str_contains($td['label'], 'thiếu giá vốn') && str_contains($td['link'], 'thieu=cost'), 'Today item for selling products without cost: ' . ($td['label'] ?? 'none'));
 $ans = (string) AiOffline::answer('dữ liệu nào còn thiếu');
