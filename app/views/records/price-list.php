@@ -39,6 +39,7 @@ $price = static fn (float $v) => $ck > 0 ? round($v * (100 - $ck) / 100, -2) : $
   .bar button { cursor: pointer; }
   .bar .go { margin-left: auto; background: #b8862b; color: #fff; }
   .bar input { width: 70px; }
+  @media screen and (max-width: 820px) { .bar, .sheet { width: auto; margin: 10px; } .sheet { padding: 14px; min-height: 0; overflow-x: auto; } .bar .go { margin-left: 0; } }
   @media print { body { background: #fff; } .sheet { box-shadow: none; margin: 0; width: auto; min-height: 0; padding: 0; } .bar { display: none; } tr { break-inside: avoid; } }
 </style>
 </head>

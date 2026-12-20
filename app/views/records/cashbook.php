@@ -42,6 +42,7 @@ $missing = array_values(array_diff($acc === '' ? CashBook::ACCOUNTS : [$acc], ar
   .bar a, .bar button, .bar input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid #b8862b; background: #fff; color: #6b4e12; text-decoration: none; }
   .bar button { cursor: pointer; }
   .bar .go { margin-left: auto; background: #b8862b; color: #fff; }
+  @media screen and (max-width: 820px) { .bar, .sheet { width: auto; margin: 10px; } .sheet { padding: 14px; min-height: 0; overflow-x: auto; } .bar .go { margin-left: 0; } }
   @media print { body { background: #fff; } .sheet { box-shadow: none; margin: 0; width: auto; min-height: 0; padding: 0; } .bar { display: none; } tr { break-inside: avoid; } }
 </style>
 </head>
