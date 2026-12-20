@@ -30,6 +30,7 @@ $pdo->exec("DELETE FROM ka_transactions WHERE category = 'Điện nước' AND t
 $ins2->execute(['BG5', '2026-09-10', 3000000]);
 $ins2->execute(['BG6', '2026-10-10', 2500000]);
 $ok(Budget::alert('Điện nước', $now) === ['tb'] && Budget::alert('Điện nước', $now) === [], 'no budget: alert once when spend > 3-month avg +30%');
+$ok(str_contains((string) file_get_contents(__DIR__ . '/../app/AiOffline.php'), 'Tăng bất thường so với trung bình 3 tháng'), 'AI cashflow lists spikes');
 $n = (int) Records::query("SELECT COUNT(*) n FROM ka_notifications WHERE body LIKE '%ngân sách chi \"Mặt bằng\" tháng 10/2026%'")[0]['n'];
 $ok($n >= 2, 'notifications sent');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/routes.php'), "case 'ngan-sach-luu'") && str_contains((string) file_get_contents(__DIR__ . '/../app/Hooks.php'), 'Budget::alert'), 'route + hook present');
