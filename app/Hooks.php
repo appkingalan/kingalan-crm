@@ -697,6 +697,8 @@ final class Hooks
                 $now = Upcoming::attendees((string) $new['attendees']);
                 $before = $old ? Upcoming::attendees((string) $old['attendees']) : [];
                 $moved = $old && substr((string) $old['start_at'], 0, 16) !== substr((string) $new['start_at'], 0, 16);
+                $away = [];
+                $off = null;
                 foreach ($now as $u) {
                     if ($u === $me['username'] || $u === $new['created_by']) {
                         continue;
@@ -705,7 +707,23 @@ final class Hooks
                         Notify::send($u, 'calendar', $me['name'] . ' mời bạn: "' . $new['title'] . '" lúc ' . $when . '.', $link);
                     } elseif ($moved) {
                         Notify::send($u, 'calendar', '"' . $new['title'] . '" đổi sang ' . $when . '.', $link);
+                    } else {
+                        continue;
                     }
+                    if (!isset($off)) {
+                        $day = substr((string) $new['start_at'], 0, 10);
+                        try {
+                            $off = array_column(Leave::between($day, $day, true), 'name', 'user');
+                        } catch (Throwable) {
+                            $off = [];
+                        }
+                    }
+                    if (isset($off[$u])) {
+                        $away[] = $off[$u];
+                    }
+                }
+                if ($away && $me['username'] !== '') {
+                    Notify::send($me['username'], 'clock', implode(', ', array_slice($away, 0, 5)) . (count($away) > 5 ? ' và ' . (count($away) - 5) . ' người khác' : '') . ' nghỉ phép ngày ' . date('d/m', strtotime((string) $new['start_at'])) . ': cân nhắc đổi lịch "' . $new['title'] . '".', $link);
                 }
                 break;
             case 'work_reports':
