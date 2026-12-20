@@ -152,6 +152,12 @@ if ($other) {
     $a = (string) AiOffline::answer('hàng nào sắp về', true);
     $ok(str_contains($a, 'UPTEST-PO') && str_contains($a, 'UP test bông ×50') && str_contains($a, 'TRỄ HẸN'), 'AI lists purchase orders waiting, late first, with items');
     $pdo->exec("DELETE FROM ka_purchase_orders WHERE code = 'UPTEST-PO'");
+    // Câu hỏi khái niệm / mẹo không bị bắt nhầm thành bảng số liệu
+    foreach (['kpi là gì', 'tuyển dụng thế nào cho hiệu quả', 'lịch đăng bài tối ưu là giờ nào', 'lãi gộp sản phẩm nào cao nhất', 'giá trung bình sản phẩm'] as $cq) {
+        AiOffline::$used = [];
+        AiOffline::answer($cq, true);
+        $ok(array_intersect(AiOffline::$used, ['kpis', 'recruitments', 'contents', 'events', 'dupes']) === [], 'not hijacked: ' . $cq . ' (' . implode(',', AiOffline::$used) . ')');
+    }
     // "KA AI hỏi được gì": mọi câu hỏi mẫu đều phải có câu trả lời từ số liệu thật
     preg_match_all('/"([^"]+)"/', (string) AiOffline::answer('KA AI hỏi được những gì?', true), $mm);
     $miss = array_values(array_filter($mm[1], static fn ($q) => AiOffline::answer($q, true) === null));
