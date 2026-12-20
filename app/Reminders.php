@@ -164,6 +164,30 @@ final class Reminders
         return $staleItem ? [...$out, $staleItem] : $out;
     }
 
+    /** Link của tin nhắc buổi sáng: nhiều loại việc => khung "Việc của tôi hôm nay" ở Tổng quan; 1 loại => mở thẳng đúng danh sách. */
+    public static function digestLink(array $x, int $kinds): string
+    {
+        if ($kinds > 1) {
+            return url('tong-quan') . '#viec-cua-toi';
+        }
+        $kd = url('kinh-doanh');
+        return match (true) {
+            ($x['today'] ?? 0) + ($x['late'] ?? 0) > 0 => url('ql', ['e' => 'tasks', 'mine' => 1]),
+            ($x['appr'] ?? 0) > 0 => url('phe-duyet'),
+            ($x['cs'] ?? 0) > 0 => url('ql', ['e' => 'cskh_cases', 'mine' => 1, 'qua_han' => 1]),
+            ($x['tk'] ?? 0) > 0 => url('ql', ['e' => 'design_requests', 'mine' => 1]),
+            ($x['tkd'] ?? 0) > 0 => url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']),
+            ($x['nd'] ?? 0) > 0 => url('ql', ['e' => 'contents', 'mine' => 1]),
+            ($x['da'] ?? 0) > 0 => url('du-an'),
+            ($x['po'] ?? 0) > 0 => url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]),
+            ($x['deal'] ?? 0) > 0 => url('ql', ['e' => 'deals', 'mine' => 1, 'qua_han' => 1]),
+            ($x['debt'] ?? 0) > 0 => $kd . '#no-qua-han',
+            ($x['treo'] ?? 0) > 0 => $kd . '#don-treo',
+            ($x['buy'] ?? 0) > 0 => $kd . '#khach-mua-lai',
+            default => $kd . '#sinh-nhat-khach',
+        };
+    }
+
     /** @return list<string> */
     public static function cron(?int $now = null): array
     {
@@ -195,7 +219,7 @@ final class Reminders
             if ($x['po']) { $parts[] = $x['po'] . ' đơn mua NCC trễ hẹn giao'; }
             if ($x['deal']) { $parts[] = $x['deal'] . ' cơ hội quá ngày dự kiến chốt'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';
-            Notify::send($u, 'clock', $msg, $x['today'] + $x['late'] > 0 ? url('ql', ['e' => 'tasks', 'mine' => 1]) : ($x['appr'] ? url('phe-duyet') : ($x['cs'] ? url('ql', ['e' => 'cskh_cases', 'mine' => 1]) : url('kinh-doanh') . ($x['debt'] ? '#no-qua-han' : ($x['buy'] ? '#khach-mua-lai' : '#sinh-nhat-khach')))));
+            Notify::send($u, 'clock', $msg, self::digestLink($x, count($parts)));
             $out[] = $u . ': ' . $msg;
         }
         $cs = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND due_date IS NOT NULL AND due_date < ?", [$today]);

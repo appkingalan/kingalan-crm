@@ -61,6 +61,7 @@ $out = Reminders::cron($now);
 $ok((bool) array_filter($out, static fn ($m) => str_starts_with($m, $admin . ': Chào buổi sáng!')), 'user gets one morning digest');
 $ok((bool) array_filter($out, static fn ($m) => str_contains($m, 'phiếu khách hàng đang quá hạn')), 'admins get company CSKH overdue count');
 $ok(Reminders::cron($now + 600) === [], 'once per day');
+$ok(str_contains(Reminders::digestLink(['today' => 1, 'late' => 0, 'po' => 2], 2), 'tong-quan') && str_contains(Reminders::digestLink(['po' => 2], 1), 'e=purchase_orders') && str_contains(Reminders::digestLink(['nd' => 1], 1), 'e=contents'), 'morning link: several kinds -> my-work panel, one kind -> its list');
 // Khung "Việc của tôi hôm nay" dùng cùng nguồn
 $mine = array_column(Reminders::mine($admin, $now), 'label');
 $ok((bool) array_filter($mine, static fn ($l) => str_contains($l, 'việc quá hạn')) && (bool) array_filter($mine, static fn ($l) => str_contains($l, 'phiếu CSKH quá hạn')), 'mine panel items: ' . implode('; ', $mine));
