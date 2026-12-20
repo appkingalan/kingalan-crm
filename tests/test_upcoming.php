@@ -61,6 +61,9 @@ if ($other) {
     if ($d = (int) $other['department_id']) {
         $dn = (string) Records::query('SELECT name FROM ka_departments WHERE id = ?', [$d])[0]['name'];
         $ok(in_array($other['username'], Upcoming::attendees('Cả ' . $dn), true), 'department name brings its members');
+        $pdo->prepare('INSERT INTO ka_departments (name) VALUES (?)')->execute(['Khối ' . $dn . ' mở rộng UPT']);
+        $ok(!in_array($other['username'], Upcoming::attendees('Khối ' . $dn . ' mở rộng UPT'), true), 'longer department name wins over the shorter one inside it');
+        $pdo->exec("DELETE FROM ka_departments WHERE name LIKE '% mở rộng UPT'");
     }
 }
 $pdo->exec("DELETE FROM ka_events WHERE title LIKE 'UP test%'");
