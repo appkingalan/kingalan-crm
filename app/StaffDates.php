@@ -119,7 +119,7 @@ final class StaffDates
             $sent[$k] = $today;
             $msg = 'Hợp đồng ' . ($c['type'] !== '' ? mb_strtolower($c['type']) . ' ' : '') . 'của ' . $c['name'] . ($c['in'] >= 0 ? ' hết hạn ' . date('d/m/Y', strtotime($c['end'])) . ' (còn ' . $c['in'] . ' ngày)' : ' đã hết hạn từ ' . date('d/m/Y', strtotime($c['end']))) . ': gia hạn, ký hợp đồng mới hoặc thông báo chấm dứt.';
             foreach (array_unique(array_merge($c['manager'] !== '' ? [$c['manager']] : [], $bosses)) as $u) {
-                Notify::send((string) $u, 'idcard', $msg, url('nhan-su') . '#moc-nhan-su');
+                Notify::send((string) $u, 'idcard', $msg, url('ql', ['e' => 'employees', 'id' => $c['id']]));
                 $out[] = $u . ': ' . $msg;
             }
         }
