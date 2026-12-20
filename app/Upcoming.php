@@ -65,23 +65,34 @@ final class Upcoming
         }
         $w = static fn (string $s): string => ' ' . trim((string) preg_replace('/[^a-z0-9]+/', ' ', Search::fold($s))) . ' ';
         $users = Users::all(true);
-        $out = [];
-        foreach ($users as $u) {
-            if ((mb_strlen(trim((string) $u['name'])) >= 3 && str_contains($t, $w((string) $u['name']))) || ($u['username'] !== '' && str_contains($t, $w((string) $u['username'])))) {
-                $out[] = (string) $u['username'];
-            }
-        }
         if (preg_match('/ (ca|toan) cong ty /', $t)) {
             return array_values(array_filter(array_column($users, 'username')));
         }
+        // Tên dài khớp trước rồi "ăn" phần chữ đó, để "Kế toán" không khớp nhầm trong "Tài chính, Kế toán và Kho vận"
+        $keys = [];
+        foreach ($users as $u) {
+            if (mb_strlen(trim((string) $u['name'])) >= 3) {
+                $keys[] = [$w((string) $u['name']), [(string) $u['username']]];
+            }
+            if ($u['username'] !== '') {
+                $keys[] = [$w((string) $u['username']), [(string) $u['username']]];
+            }
+        }
         foreach (Records::query('SELECT id, name FROM ka_departments') as $d) {
-            $dn = trim((string) preg_replace('/^(phong|bo phan|ban|team)\s+/', '', trim($w((string) $d['name']))));
-            if (mb_strlen($dn) >= 3 && str_contains($t, ' ' . $dn . ' ')) {
-                foreach ($users as $u) {
-                    if ((int) $u['department_id'] === (int) $d['id']) {
-                        $out[] = (string) $u['username'];
-                    }
-                }
+            $members = array_values(array_map('strval', array_column(array_filter($users, static fn ($u) => (int) $u['department_id'] === (int) $d['id']), 'username')));
+            $full = $w((string) $d['name']);
+            $keys[] = [$full, $members];
+            $dn = trim((string) preg_replace('/^(phong|bo phan|ban|team)\s+/', '', trim($full)));
+            if ($dn !== trim($full)) {
+                $keys[] = [' ' . $dn . ' ', $members];
+            }
+        }
+        usort($keys, static fn ($x, $y) => strlen($y[0]) <=> strlen($x[0]));
+        $out = [];
+        foreach ($keys as [$k, $who]) {
+            if (strlen(trim($k)) >= 3 && str_contains($t, $k)) {
+                array_push($out, ...$who);
+                $t = str_replace($k, ' | ', $t);
             }
         }
         return array_values(array_unique(array_filter($out)));
