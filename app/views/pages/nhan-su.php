@@ -38,6 +38,24 @@
                     <?php endif; ?>
                 </section>
             </div>
+            <?php
+            // Nhân sự vào làm 12 tháng (theo ngày vào làm), chỉ khi có dữ liệu thật
+            $hire = [];
+            try {
+                foreach (Records::query("SELECT DATE_FORMAT(start_date, '%Y-%m') m, COUNT(*) c, SUM(status = 'Nghỉ việc') q FROM ka_employees WHERE start_date >= ? GROUP BY m", [date('Y-m-01', strtotime('-11 months', strtotime(date('Y-m-01'))))]) as $r) {
+                    $hire[$r['m']] = [(int) $r['c'], (int) $r['q']];
+                }
+            } catch (Throwable) {
+            }
+            if (array_sum(array_column($hire, 0)) > 0):
+                $hl = $hv = [];
+                for ($i = 11; $i >= 0; $i--) { $m = date('Y-m', strtotime("-$i months", strtotime(date('Y-m-01')))); $hl[] = substr($m, 5, 2) . '/' . substr($m, 2, 2); $hv[] = $hire[$m][0] ?? 0; }
+                $hN = array_sum($hv); $hQ = array_sum(array_column($hire, 1)); ?>
+                <section class="panel" id="vao-lam">
+                    <?= ph('user-plus', 'Nhân sự vào làm 12 tháng', '<span class="pill gold">' . num($hN) . ' người</span>', 'Theo ngày vào làm trong hồ sơ.' . ($hQ ? ' Trong số này ' . num($hQ) . ' người đã nghỉ việc (' . num(round(100 * $hQ / $hN)) . '%): xem lại khâu tuyển / thử việc nếu tỉ lệ cao.' : '')) ?>
+                    <?= chart_bars($hl, $hv, ['labels' => true, 'height' => 180]) ?>
+                </section>
+            <?php endif; ?>
             <?php try { $slow = KpiAuto::behind(); } catch (Throwable) { $slow = []; } if ($slow): ?>
                 <section class="panel" id="kpi-cham">
                     <?= ph('target', 'KPI tháng này đang chậm', '<span class="pill red">' . count($slow) . ' chỉ tiêu</span>', 'Dự báo cuối tháng nếu giữ nhịp hiện tại. Người được giao nhận nhắc ngày 10 và 20 khi dự báo dưới 80%.') ?>
