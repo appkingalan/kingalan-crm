@@ -47,6 +47,9 @@ $ok(DataQuality::cron(strtotime('next tuesday 09:00')) === [], 'dq cron only Mon
 $sent = DataQuality::cron($mon);
 $ok($sent && str_contains($sent[0], 'Dữ liệu cần sửa tuần này') && DataQuality::cron($mon) === [], 'dq cron Monday once: ' . mb_substr($sent[0] ?? '', 0, 90));
 $pdo->exec("DELETE FROM ka_settings WHERE k = 'dq_week_sent'");
+$cs = static fn (string $k) => DataQuality::where(Records::def('cskh_cases'), ['thieu' => $k])['where'] ?? '';
+$ok(str_contains($cs('due_date'), 'due_date` IS NULL') && str_contains($cs('result'), "result` = ''"), 'cskh case checks');
+$pdo->query("SELECT COUNT(*) FROM ka_cskh_cases t WHERE " . $cs('due_date') . " OR " . $cs('result'))->fetchColumn();
 $td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'thieu-gia'))[0] ?? null;
 $ok($td !== null && str_contains($td['label'], 'thiếu giá vốn') && str_contains($td['link'], 'thieu=cost'), 'Today item for selling products without cost: ' . ($td['label'] ?? 'none'));
 $ans = (string) AiOffline::answer('dữ liệu nào còn thiếu');

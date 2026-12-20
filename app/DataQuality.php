@@ -41,6 +41,10 @@ final class DataQuality
             'lost_reason' => ['Cơ hội thất bại chưa ghi lý do', "t.stage = 'Thất bại'"],
             'tk_khoa' => ['Cơ hội đang mở do người đã khoá tài khoản phụ trách', "t.stage NOT IN ('Chốt hợp đồng', 'Thất bại')", 't.owner' . self::LOCKED],
         ],
+        'cskh_cases' => [
+            'due_date' => ['Phiếu CSKH đang mở chưa có hạn xử lý (CRM không nhắc quá hạn được)', "t.status NOT IN ('Đã giải quyết', 'Đóng')"],
+            'result' => ['Phiếu CSKH đã giải quyết nhưng chưa ghi cách xử lý (lần sau không tra lại được)', "t.status IN ('Đã giải quyết', 'Đóng')"],
+        ],
         'tasks' => [
             'tk_khoa' => ['Việc chưa xong giao cho người đã khoá tài khoản (không ai làm)', "t.status <> 'Hoàn thành'", 't.assignee' . self::LOCKED],
         ],
