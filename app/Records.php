@@ -1064,7 +1064,7 @@ final class Records
             array_column(self::comments($key, $id), 'username'))));
         foreach ($who as $u) {
             if ($u !== $me['username'] && !in_array($u, $tagged, true)) {
-                Notify::send($u, 'chat', $me['name'] . ' bình luận ở ' . $d['one'] . ' "' . mb_strimwidth((string) $row[$d['label']], 0, 60, '…') . '"', url('ql', ['e' => $key, 'id' => $id]));
+                Notify::send($u, 'chat', $me['name'] . ' bình luận ở ' . $d['one'] . ' "' . $label . '": ' . mb_strimwidth(self::mentionText($body), 0, 90, '…'), url('ql', ['e' => $key, 'id' => $id]) . '#binh-luan');
             }
         }
     }
