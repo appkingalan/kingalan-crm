@@ -22,6 +22,22 @@ $ok(str_contains($m, 'UP test họp') && !str_contains($m, 'UP test xa'), 'event
 $ok(str_contains($m, 'UP test live sắp') && str_contains($m, 'UP KOL'), 'KOL airing within 2h');
 $ok(str_contains($m, 'Nhập kết quả buổi KOL UP KOL "UP test live qua"'), 'asks to fill KOL results after airing');
 $ok(Upcoming::cron($now + 300) === [], 'each reminder once');
+$other = Records::query("SELECT username, name, department_id FROM users WHERE active = 1 AND username <> ? AND CHAR_LENGTH(name) >= 3 ORDER BY id LIMIT 1", [$admin])[0] ?? null;
+if ($other) {
+    $ok(in_array($other['username'], Upcoming::attendees('Họp với ' . mb_strtoupper((string) $other['name']) . ', khách'), true), 'attendee matched by full name (any case / accents)');
+    $ok(Upcoming::attendees('khách ngoài') === [] || !in_array($other['username'], Upcoming::attendees('khách ngoài'), true), 'no false match');
+    $ok(count(Upcoming::attendees('Toàn công ty')) >= 2, 'whole company = all active users');
+    $pdo->prepare("INSERT INTO ka_events (title, start_at, kind, attendees, created_by) VALUES ('UP test tham dự', ?, 'Họp', ?, ?)")
+        ->execute([date('Y-m-d H:i:s', $now + 15 * 60), (string) $other['name'], $admin]);
+    Settings::set('up_sent', null);
+    $m2 = Upcoming::cron($now);
+    $ok(count(array_filter($m2, static fn ($l) => str_starts_with($l, $other['username'] . ': ') && str_contains($l, 'UP test tham dự'))) === 1
+        && count(array_filter($m2, static fn ($l) => str_starts_with($l, $admin . ': ') && str_contains($l, 'UP test tham dự'))) === 1, 'creator and attendee both reminded once');
+    if ($d = (int) $other['department_id']) {
+        $dn = (string) Records::query('SELECT name FROM ka_departments WHERE id = ?', [$d])[0]['name'];
+        $ok(in_array($other['username'], Upcoming::attendees('Cả ' . $dn), true), 'department name brings its members');
+    }
+}
 $pdo->exec("DELETE FROM ka_events WHERE title LIKE 'UP test%'");
 $pdo->exec("DELETE FROM ka_kol_bookings WHERE title LIKE 'UP test%'");
 $pdo->exec("DELETE FROM ka_kols WHERE name = 'UP KOL'");
