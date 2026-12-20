@@ -194,6 +194,20 @@ $cell = static function (string $cell): string {
             <p class="muted" style="font-size:12px;margin:8px 0 0">Người nhiều việc trễ lên đầu. Bấm một người để xem danh sách việc của họ. Ô "Giao cho" phía trên cũng ghi số việc đang mở của từng người.</p>
         </section>
         <?php endif; ?>
+        <?php if (Perm::isManager() && ($lbRows = LateBoard::byPerson())): $lbNm = Users::names(); ?>
+        <section class="card wl-card" id="tre-han-theo-nguoi">
+            <h3 class="card-title"><?= icon('clock', 'ico sm gold') ?> Trễ hạn theo người <small class="muted">gom mọi loại có hạn: việc, cơ hội, phiếu CSKH, dự án, nội dung, thiết kế, chiến dịch, đơn mua...</small></h3>
+            <div class="wl-rows">
+                <?php foreach (array_slice($lbRows, 0, 15, true) as $u => $ks): ?>
+                    <div class="wl-row lb-row">
+                        <span><b><?= e($lbNm[$u] ?? $u) ?></b><small class="muted"><?= num(array_sum($ks)) ?> mục trễ</small></span>
+                        <span class="lb-chips"><?php arsort($ks); foreach ($ks as $k => $n): ?><a class="pill red" href="<?= e(LateBoard::link($k, (string) $u)) ?>"><?= e(Records::def($k)['title']) ?> · <?= num($n) ?></a> <?php endforeach; ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <p class="muted" style="font-size:12px;margin:8px 0 0">Bấm một nhãn để mở đúng danh sách mục trễ của người đó, rồi dùng "Nhắc tất cả" hoặc dời hạn hàng loạt.</p>
+        </section>
+        <?php endif; ?>
 
     <?php elseif ($type === 'notifications' && Records::ready()):
         $nu = (string) (Perm::me()['username'] ?? '');
