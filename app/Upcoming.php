@@ -80,6 +80,15 @@ final class Upcoming
                 $send('cd:' . $r['id'] . ':' . $d, (string) $r['owner'], 'megaphone', 'Chiến dịch "' . $r['name'] . '" kết thúc hôm nay. Tắt quảng cáo, nhập Đã chi + Doanh thu mang về rồi chuyển "Hoàn thành".', url('ql', ['e' => 'campaigns', 'id' => $r['id']]));
             }
         }
+        // Yêu cầu hỗ trợ quá hạn xử lý (theo mức ưu tiên) => nhắc người xử lý (chưa giao => quản trị), 1 lần
+        $admins2 = null;
+        foreach (Records::query("SELECT id, title, assignee, priority FROM ka_tickets WHERE status <> 'Đã xử lý'
+            AND DATE_ADD(created_at, INTERVAL CASE priority WHEN 'Khẩn cấp' THEN 4 WHEN 'Cao' THEN 8 WHEN 'Thấp' THEN 72 ELSE 24 END HOUR) < ?", [date('Y-m-d H:i:s', $now)]) as $t) {
+            $to = $t['assignee'] ? [(string) $t['assignee']] : ($admins2 ??= array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username'));
+            foreach ($to as $u) {
+                $send('tkq:' . $t['id'] . ':' . $u, $u, 'headset', 'Yêu cầu hỗ trợ "' . $t['title'] . '" (' . ($t['priority'] ?: 'Bình thường') . ') đã quá hạn xử lý' . ($t['assignee'] ? '' : ', chưa giao người') . '. Xử lý hoặc cập nhật trạng thái.', url('ql', ['e' => 'tickets', 'id' => $t['id']]));
+            }
+        }
         Settings::set('up_sent', json_encode($sent));
         return $out;
     }

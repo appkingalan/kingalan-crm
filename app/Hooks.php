@@ -860,6 +860,18 @@ final class Hooks
                 if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
                     Notify::send($new['assignee'], 'headset', 'Yêu cầu hỗ trợ mới: "' . $new['title'] . '"', $link);
                 }
+                // Gửi mới mà chưa chọn người xử lý => báo quản trị để giao người
+                if (!$old && !$new['assignee']) {
+                    foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                        if ($u['username'] !== $me['username']) {
+                            Notify::send($u['username'], 'headset', $me['name'] . ' gửi yêu cầu hỗ trợ (' . ($new['priority'] ?: 'Bình thường') . '): "' . $new['title'] . '" · chưa có người xử lý, bấm để giao', $link);
+                        }
+                    }
+                }
+                // Xử lý xong => báo người gửi
+                if ($old && $old['status'] !== 'Đã xử lý' && $new['status'] === 'Đã xử lý' && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                    Notify::send((string) $new['created_by'], 'headset', $me['name'] . ' đã xử lý xong yêu cầu "' . $new['title'] . '"', $link);
+                }
                 break;
             case 'purchase_orders':
                 self::purchaseStock($new);
