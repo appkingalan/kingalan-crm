@@ -101,6 +101,14 @@ final class AiTools
                 ], 'required' => ['id']],
             ],
             [
+                'name' => 'hen_lien_he_khach',
+                'description' => 'HÀNH ĐỘNG: đặt / đổi / xoá ngày "Hẹn liên hệ lại" của một khách (tới ngày CRM nhắc nhân viên phụ trách). VD "hẹn gọi lại anh Nam thứ 6", "xoá hẹn khách 0905...". Tìm khách theo tên hoặc SĐT; phải khớp đúng 1 khách.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'khach' => ['type' => 'string', 'description' => 'Tên hoặc số điện thoại khách'],
+                    'ngay' => ['type' => 'string', 'description' => 'YYYY-MM-DD (từ hôm nay trở đi); để trống để xoá hẹn'],
+                ], 'required' => ['khach']],
+            ],
+            [
                 'name' => 'tao_lich',
                 'description' => 'HÀNH ĐỘNG: đặt lịch họp / sự kiện / livestream / đào tạo trong Lịch làm việc.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -267,6 +275,7 @@ final class AiTools
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),
+            'hen_lien_he_khach' => self::setFollowUp((string) ($in['khach'] ?? ''), trim((string) ($in['ngay'] ?? ''))),
             'tao_lich' => self::newEvent($in),
             'tao_tai_lieu' => self::newDoc($in),
             'gui_thong_bao' => self::notify($in),
@@ -890,9 +899,9 @@ final class AiTools
     }
 
     /** Hồ sơ nhanh khách hàng theo tên / SĐT (nhân viên: chỉ khách mình phụ trách). */
-    public static function customer(string $q): array
+    /** Tìm khách theo tên / SĐT (nhân viên chỉ trong khách mình phụ trách). @return list<array>|array{tim_thay:int,ghi_chu:string} */
+    private static function findCustomers(string $q): array
     {
-        self::need(Perm::can('kinh-doanh'), 'khách hàng (cần quyền Kinh doanh)');
         $q = trim($q);
         $digits = preg_replace('/\D/', '', $q) ?? '';
         $args = [];
@@ -918,6 +927,16 @@ final class AiTools
             $n = AiOffline::plain($q);
             $all = Records::query('SELECT * FROM ka_customers' . (Perm::isManager() ? '' : ' WHERE owner = ?'), Perm::isManager() ? [] : [(string) (Perm::me()['username'] ?? '')]);
             $rows = array_slice(array_values(array_filter($all, static fn ($c) => str_contains(AiOffline::plain((string) $c['name']), $n))), 0, 4);
+        }
+        return $rows;
+    }
+
+    public static function customer(string $q): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'khách hàng (cần quyền Kinh doanh)');
+        $rows = self::findCustomers($q);
+        if (isset($rows['tim_thay'])) {
+            return $rows;
         }
         $names = Users::names();
         $map = $rows ? CustomerView::tiers()['map'] : [];
@@ -1129,6 +1148,28 @@ final class AiTools
             $new['progress'] = 100;
         }
         return self::saved('tasks', $new, (int) $row['id']) + ['viec' => $row['title'], 'trang_thai' => $new['status'], 'tien_do' => $new['progress']];
+    }
+
+    private static function setFollowUp(string $q, string $day): array
+    {
+        self::need(Perm::can('kinh-doanh'), 'khách hàng (cần quyền Kinh doanh)');
+        if ($day !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) || $day < date('Y-m-d') || strtotime($day) === false)) {
+            throw new AiToolError('Ngày hẹn phải dạng YYYY-MM-DD, từ hôm nay trở đi.');
+        }
+        $rows = self::findCustomers($q);
+        if (isset($rows['tim_thay']) || !$rows) {
+            throw new AiToolError('Không tìm thấy khách "' . $q . '"' . (Perm::isManager() ? '' : ' trong khách bạn phụ trách') . '.');
+        }
+        if (count($rows) > 1) {
+            throw new AiToolError('Có ' . count($rows) . ' khách khớp: ' . implode(', ', array_column($rows, 'name')) . '. Hỏi lại tên đầy đủ hoặc số điện thoại.');
+        }
+        $c = $rows[0];
+        self::need(Perm::canEdit(Records::def('customers'), $c), 'quyền sửa khách này');
+        $err = Records::setField('customers', (int) $c['id'], 'next_contact', $day, 'KA AI');
+        if ($err !== null) {
+            throw new AiToolError($err);
+        }
+        return ['da_luu' => true, 'khach' => $c['name'], 'hen_lien_he_lai' => $day !== '' ? date('d/m/Y', strtotime($day)) : 'đã xoá', 'link' => url('ql', ['e' => 'customers', 'id' => (int) $c['id']])];
     }
 
     private static function newEvent(array $in): array
