@@ -800,6 +800,22 @@ final class Hooks
                 }
                 // no break
             case 'campaigns':
+                // Đã chi chạm 80% / vượt ngân sách lần đầu => báo người phụ trách + quản trị (1 lần mỗi mốc)
+                if ($key === 'campaigns' && (float) $new['budget'] > 0) {
+                    $lvl = static fn (?array $r): int => !$r || (float) ($r['budget'] ?? 0) <= 0 ? 0 : ((float) $r['spend'] > (float) $r['budget'] ? 2 : ((float) $r['spend'] >= 0.8 * (float) $r['budget'] ? 1 : 0));
+                    $was = $old && (float) ($old['budget'] ?? 0) === (float) $new['budget'] ? $lvl($old) : 0;
+                    if (($cur = $lvl($new)) > $was) {
+                        $pct = (int) round(100 * (float) $new['spend'] / (float) $new['budget']);
+                        $msg = 'Chiến dịch "' . $new['name'] . '" ' . ($cur === 2 ? 'đã chi VƯỢT ngân sách' : 'đã chi ' . $pct . '% ngân sách') . ': ' . money_short((float) $new['spend']) . '/' . money_short((float) $new['budget'])
+                            . ((float) $new['revenue'] > 0 && (float) $new['spend'] > 0 ? ' · ROAS ' . number_format((float) $new['revenue'] / (float) $new['spend'], 1, ',', '.') : '') . '. Xem lại hiệu quả trước khi chi tiếp.';
+                        $to = array_unique(array_filter([(string) $new['owner'], ...array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username')]));
+                        foreach ($to as $u) {
+                            if ($u !== $me['username']) {
+                                Notify::send($u, 'megaphone', $msg, $link);
+                            }
+                        }
+                    }
+                }
                 if ($new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
                     $isP = $key === 'projects';
                     $dl = $isP ? ($new['deadline'] ?? null) : ($new['end_date'] ?? null);
