@@ -98,6 +98,12 @@ if ($other) {
     $ok(str_contains($a, '0909000111') && str_contains($a, 'Danh bạ đối tác'), 'AI finds a contact phone by name (keeps đ)');
     $ok(str_contains((string) AiOffline::answer('số điện thoại UP test bao bì là gì', true), '0909000111'), 'AI finds a contact by company');
     $pdo->exec("DELETE FROM ka_contacts WHERE name = 'Đặng UP test'");
+    $pdo->prepare("INSERT INTO ka_employees (code, name, birthday, status) VALUES ('UPT02', 'UP test sinh nhật', ?, 'Chính thức')")->execute([date('Y', strtotime('-25 years')) . date('-m-d', strtotime('+2 days'))]);
+    $pdo->prepare("INSERT INTO ka_customers (name, phone, birthday, owner) VALUES ('UP test khách SN', '0909000222', ?, ?)")->execute([date('Y', strtotime('-30 years')) . date('-m-d', strtotime('+1 day')), $admin]);
+    $a = (string) AiOffline::answer('sinh nhật tuần này', true);
+    $ok(str_contains($a, 'UP test sinh nhật') && str_contains($a, 'Còn 2 ngày') && str_contains($a, 'UP test khách SN') && str_contains($a, 'Ngày mai'), 'AI birthdays: colleagues + customers');
+    $pdo->exec("DELETE FROM ka_employees WHERE code = 'UPT02'");
+    $pdo->exec("DELETE FROM ka_customers WHERE name = 'UP test khách SN'");
     $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'UP test vị trí'");
     // Tài sản: giao cho nhân viên có tài khoản => người nhận được báo; thu hồi => người giữ cũ được báo
     $pdo->prepare("INSERT INTO ka_employees (code, name, username, status) VALUES ('UPT01', 'UP test NV', ?, 'Chính thức')")->execute([$other['username']]);
