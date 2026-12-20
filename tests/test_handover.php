@@ -16,6 +16,7 @@ $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'HV %'");
     $pdo->exec("DELETE FROM ka_employees WHERE name LIKE 'HV %'");
     $pdo->exec("DELETE FROM ka_projects WHERE name LIKE 'HV %'");
+    $pdo->exec("DELETE FROM ka_warehouses WHERE name LIKE 'HV %'");
     $pdo->exec("DELETE FROM ka_notifications WHERE body LIKE '%HV Nhân viên%'");
 };
 $clean();
@@ -44,6 +45,11 @@ $pdo->prepare("UPDATE ka_projects SET owner = ? WHERE name LIKE 'HV %'")->execut
 $ok(Handover::counts($from) === ['projects' => 1], 'running project counted, finished one not');
 Handover::transfer($from, $to, ['projects']);
 $ok(Records::find('projects', $p1)['owner'] === $to && Records::find('projects', $p2)['owner'] === $from, 'running project moved, finished kept');
+[$w1] = Records::save('warehouses', ['name' => 'HV Kho']);
+$pdo->prepare('UPDATE ka_warehouses SET manager = ? WHERE id = ?')->execute([$from, $w1]);
+$ok(Handover::counts($from) === ['warehouses' => 1], 'warehouse keeper counted');
+Handover::transfer($from, $to, ['warehouses']);
+$ok(Records::find('warehouses', $w1)['manager'] === $to, 'warehouse keeper moved');
 $ok(Handover::counts($from) === [] && !in_array($from, array_column(Handover::pending(), 'user'), true), 'nothing left after handover');
 $clean();
 echo $fails ? "HANDOVER FAIL\n" : "HANDOVER OK\n";
