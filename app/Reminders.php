@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'cd' => 0, 'mt' => 0, 'bc' => 0, 'ht' => 0, 'hen' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'cd' => 0, 'mt' => 0, 'bc' => 0, 'ht' => 0, 'hen' => 0, 'td' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -66,6 +66,11 @@ final class Reminders
         foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_goals WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND owner IS NOT NULL AND owner <> ''
             AND deadline IS NOT NULL AND deadline < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
             $put((string) $r['u'], 'mt', (int) $r['n'], null);
+        }
+        // Vị trí tuyển dụng mình phụ trách đã quá hạn tuyển mà chưa tuyển đủ
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_recruitments WHERE status NOT IN ('Đã tuyển đủ', 'Tạm dừng') AND owner IS NOT NULL AND owner <> ''
+            AND deadline IS NOT NULL AND deadline < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
+            $put((string) $r['u'], 'td', (int) $r['n'], null);
         }
         // Vướng mắc / đề xuất nhân viên gửi đích danh mình, chưa xử lý > 1 ngày hoặc đã quá "cần xử lý trước ngày" (gửi trống = quản trị, đã có khung Việc cần xử lý)
         foreach (Records::query("SELECT receiver u, COUNT(*) n FROM ka_work_reports WHERE status IN ('Mới', 'Đã xem', 'Đang xử lý') AND receiver IS NOT NULL AND receiver <> ''
@@ -182,8 +187,9 @@ final class Reminders
         $add($x['tkd'], 'star', 'gold', 'bản thiết kế chờ bạn duyệt', 'Xem tệp rồi chuyển "Hoàn thành" hoặc "Cần chỉnh sửa"', url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']));
         $add($x['nd'], 'video', 'red', 'nội dung quá lịch đăng chưa đăng', 'Đăng rồi chuyển "Đã đăng" + dán link, hoặc dời lịch', url('ql', ['e' => 'contents', 'mine' => 1, 'qua_han' => 1]));
         $add($x['da'], 'layers', 'red', 'dự án quá hạn chưa xong', 'Cập nhật tiến độ hoặc xin gia hạn', url('ql', ['e' => 'projects', 'mine' => 1, 'qua_han' => 1]));
-        $add($x['cd'], 'megaphone', 'red', 'chiến dịch đã hết hạn vẫn "Đang chạy"', 'Tắt quảng cáo, nhập Đã chi + Doanh thu rồi chuyển "Hoàn thành"', url('ql', ['e' => 'campaigns', 'owner' => $u, 'status' => 'Đang chạy']));
+        $add($x['cd'], 'megaphone', 'red', 'chiến dịch đã hết hạn vẫn "Đang chạy"', 'Tắt quảng cáo, nhập Đã chi + Doanh thu rồi chuyển "Hoàn thành"', url('ql', ['e' => 'campaigns', 'mine' => 1, 'qua_han' => 1]));
         $add($x['mt'], 'target', 'red', 'mục tiêu quá hạn chưa xong', 'Cập nhật kết quả, chốt Hoàn thành hoặc đặt hạn mới', url('ql', ['e' => 'goals', 'mine' => 1, 'qua_han' => 1]));
+        $add($x['td'], 'user-plus', 'red', 'vị trí tuyển dụng quá hạn chưa tuyển đủ', 'Đẩy thêm nguồn hồ sơ, dời hạn hoặc chuyển "Tạm dừng"', url('ql', ['e' => 'recruitments', 'mine' => 1, 'qua_han' => 1]));
         $add($x['bc'], 'file', 'red', 'vướng mắc / đề xuất gửi bạn chưa xử lý', 'Phản hồi rồi chuyển "Đã xử lý"', url('ql', ['e' => 'work_reports', 'mine' => 1]));
         $add($x['ht'], 'headset', 'red', 'yêu cầu hỗ trợ giao bạn đã quá hạn xử lý', 'Xử lý rồi chuyển "Đã xử lý"', url('ql', ['e' => 'tickets', 'mine' => 1]));
         $add($x['hen'], 'phone', 'red', 'khách đến hẹn liên hệ lại', 'Gọi / nhắn khách, xong thì đổi hoặc xoá ngày hẹn', url('ql', ['e' => 'customers', 'mine' => 1, 'hen' => 1]));
@@ -211,8 +217,9 @@ final class Reminders
             ($x['tkd'] ?? 0) > 0 => url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']),
             ($x['nd'] ?? 0) > 0 => url('ql', ['e' => 'contents', 'mine' => 1, 'qua_han' => 1]),
             ($x['da'] ?? 0) > 0 => url('ql', ['e' => 'projects', 'mine' => 1, 'qua_han' => 1]),
-            ($x['cd'] ?? 0) > 0 => url('ql', ['e' => 'campaigns', 'owner' => $u, 'status' => 'Đang chạy']),
+            ($x['cd'] ?? 0) > 0 => url('ql', ['e' => 'campaigns', 'mine' => 1, 'qua_han' => 1]),
             ($x['mt'] ?? 0) > 0 => url('ql', ['e' => 'goals', 'mine' => 1, 'qua_han' => 1]),
+            ($x['td'] ?? 0) > 0 => url('ql', ['e' => 'recruitments', 'mine' => 1, 'qua_han' => 1]),
             ($x['bc'] ?? 0) > 0 => url('ql', ['e' => 'work_reports', 'mine' => 1]),
             ($x['ht'] ?? 0) > 0 => url('ql', ['e' => 'tickets', 'mine' => 1]),
             ($x['hen'] ?? 0) > 0 => url('ql', ['e' => 'customers', 'mine' => 1, 'hen' => 1]),
@@ -255,6 +262,7 @@ final class Reminders
             if ($x['da']) { $parts[] = $x['da'] . ' dự án quá hạn chưa xong'; }
             if ($x['cd']) { $parts[] = $x['cd'] . ' chiến dịch hết hạn vẫn "Đang chạy"'; }
             if ($x['mt']) { $parts[] = $x['mt'] . ' mục tiêu quá hạn chưa xong'; }
+            if ($x['td']) { $parts[] = $x['td'] . ' vị trí tuyển dụng quá hạn'; }
             if ($x['bc']) { $parts[] = $x['bc'] . ' vướng mắc / đề xuất gửi bạn chưa xử lý'; }
             if ($x['ht']) { $parts[] = $x['ht'] . ' yêu cầu hỗ trợ quá hạn xử lý'; }
             if ($x['hen']) { $parts[] = $x['hen'] . ' khách đến hẹn liên hệ lại'; }
