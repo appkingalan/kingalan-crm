@@ -27,6 +27,9 @@ $ok($it['n'] === $b + 2 && $it['tone'] === 'red', 'past due report flagged red')
 $ins->execute([date('Y-m-d'), 'Báo cáo cuối ngày', 'TDBC cuối ngày', 'Mới', null, date('Y-m-d H:i:s', $now - 3 * 86400), 'x']);
 $pdo->exec("UPDATE ka_work_reports SET status = 'Đã xử lý' WHERE title = 'TDBC vướng cũ'");
 $ok($get()['n'] === $b + 1, 'daily report ignored, handled issue cleared');
+$a = (string) AiOffline::answer('có vướng mắc nào chưa xử lý không', true);
+$ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && str_contains($a, 'TDBC vướng mới') && !str_contains($a, 'TDBC vướng cũ'), 'AI lists open issues, overdue marked, handled hidden');
+$ok(!in_array('work_reports', (AiOffline::answer('đề xuất chờ duyệt', true) !== null ? AiOffline::$used : []), true), 'approval question not hijacked');
 $pdo->exec("DELETE FROM ka_work_reports WHERE title LIKE 'TDBC %'");
 echo $fails ? "TODAY REPORTS FAIL\n" : "TODAY REPORTS OK\n";
 exit($fails ? 1 : 0);
