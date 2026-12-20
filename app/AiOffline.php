@@ -352,7 +352,7 @@ final class AiOffline
 
     private static function dupes(string $n): ?string
     {
-        if (preg_match('/(san pham|sku|ma hang)\b.{0,25}\btrung\b|trung (ma )?sku|gop san pham/', $n) && Perm::isManager() && Perm::can('kho')) {
+        if (preg_match('/(san pham|sku|ma hang)\b.{0,25}\btrung\b(?! (binh|tam|quoc|thu|thanh))|trung (ma )?sku|(?<!lai )gop (cac )?san pham/', $n) && Perm::isManager() && Perm::can('kho')) {
             self::$used[] = 'dupes';
             $g = ProductDedupe::groups(10);
             if (!$g) {
@@ -365,7 +365,7 @@ final class AiOffline
             $l[] = 'Gộp tại: ' . url('sp-trung');
             return implode("\n", $l);
         }
-        if (preg_match('/(nha cung cap|ncc)\b.{0,25}\btrung\b|gop (nha cung cap|ncc)/', $n) && Perm::isManager() && Perm::can('kho')) {
+        if (preg_match('/(nha cung cap|ncc)\b.{0,25}\btrung\b(?! (binh|tam|quoc|thu|thanh))|gop (nha cung cap|ncc)/', $n) && Perm::isManager() && Perm::can('kho')) {
             self::$used[] = 'dupes';
             $g = SupplierDedupe::groups(10);
             if (!$g) {
@@ -509,7 +509,7 @@ final class AiOffline
     private static function contents(string $n): ?string
     {
         if (!preg_match('/lich dang|(noi dung|bai|video|clip) (nao )?(cho duyet|chua dang|sap dang|tre lich|qua gio dang)|noi dung (nao|cua (toi|em|minh)|dang lam)|(cac|nhung) (noi dung|bai|video) (cho duyet|chua dang|sap dang)/', $n)
-            || !Perm::canPage('noi-dung')) {
+            || !Perm::canPage('noi-dung') || preg_match('/\\bla gi\\b|the nao cho|nhu the nao|\\bcach (nao|de|lam)|toi uu|tai sao|vi sao|meo |kinh nghiem|nen (lam|dang) (gi|luc nao)|gio nao/', $n)) {
             return null;
         }
         self::$used[] = 'contents';
@@ -579,7 +579,7 @@ final class AiOffline
     /** (quyền Nhân sự) "đang tuyển vị trí nào / lịch phỏng vấn / ứng viên nào chưa liên hệ" => vị trí đang tuyển (đã tuyển / cần, hạn) + phỏng vấn 7 ngày tới + ứng viên mới quá 3 ngày. */
     private static function hiring(string $n): ?string
     {
-        if (!preg_match('/tuyen dung|dang tuyen|tuyen (vi tri|nguoi|them)|vi tri (nao )?(dang )?tuyen|lich phong van|phong van (hom nay|ngay mai|tuan nay|ai|nao)|ung vien (nao|moi|dang|chua)|(cac|nhung) ung vien/', $n) || !Perm::can('nhan-su')) {
+        if (!preg_match('/tuyen dung|dang tuyen|tuyen (vi tri|nguoi|them)|vi tri (nao )?(dang )?tuyen|lich phong van|phong van (hom nay|ngay mai|tuan nay|ai|nao)|ung vien (nao|moi|dang|chua)|(cac|nhung) ung vien/', $n) || preg_match('/\\bla gi\\b|the nao cho|nhu the nao|\\bcach (nao|de|lam)|toi uu|tai sao|vi sao|meo |kinh nghiem|nen (lam|dang) (gi|luc nao)|gio nao/', $n) || !Perm::can('nhan-su')) {
             return null;
         }
         self::$used[] = 'recruitments';
@@ -756,7 +756,7 @@ final class AiOffline
     /** "KPI của tôi" => KPI tháng này của mình (cá nhân + phòng); quyền Nhân sự: "KPI tháng này / KPI nào chậm" => cả công ty, chậm nhất lên đầu. */
     private static function kpi(string $n): ?string
     {
-        if (!preg_match('/\bkpi\b/', $n)) {
+        if (!preg_match('/\bkpi\b/', $n) || preg_match('/\\bla gi\\b|the nao cho|nhu the nao|\\bcach (nao|de|lam)|toi uu|tai sao|vi sao|meo |kinh nghiem|nen (lam|dang) (gi|luc nao)|gio nao/', $n)) {
             return null;
         }
         self::$used[] = 'kpis';
@@ -915,7 +915,7 @@ final class AiOffline
         }
         $nm = Users::names();
         if ($scope === 'cả công ty' && preg_match('/viec cua (.+)$/', $n, $m)) {
-            $who = trim((string) preg_replace('/^(anh|chi|em|ban|co|chu|a|c|e) /', '', trim($m[1]) . ' '));
+            $who = trim((string) preg_replace('/^(anh|chi|em|ban|co|chu|a|c|e) /', '', trim((string) preg_replace('/ (hom nay|ngay mai|tuan nay|thang nay|dang lam|con lai|the nao|ra sao|nhu nao)$/', '', trim($m[1]))) . ' '));
             $hit = null;
             foreach ($nm as $u => $name) {
                 $pn = self::plain((string) $name);
@@ -1274,7 +1274,7 @@ final class AiOffline
 
     private static function calendar(string $n): ?string
     {
-        if (!preg_match('/\blich\b/', $n) || preg_match('/lich su/', $n)) {
+        if (!preg_match('/\blich\b/', $n) || preg_match('/lich su|lich dang|lich (live|phat song|quay)|lich nghi phep|lich phong van|lich su dung|lich trinh giao/', $n)) {
             return null;
         }
         $p = self::period($n) ?? [date('Y-m-d'), date('Y-m-d'), 'hôm nay'];
