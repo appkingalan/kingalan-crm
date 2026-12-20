@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -391,6 +391,25 @@ final class AiOffline
             $l[] = '• ' . $x['why'] . ': ' . implode(', ', array_map(static fn ($r) => $r['name'] . ' (' . num((int) $r['orders']) . ' đơn)', $x['rows']));
         }
         $l[] = 'Gộp tại: ' . url('khach-trung');
+        return implode("\n", $l);
+    }
+
+    /** "ai cần bàn giao" / "người nghỉ việc còn giữ việc gì" (quản lý). */
+    private static function handover(string $n): ?string
+    {
+        if (!preg_match('/(ai|nguoi nao|nhung ai|con ai) (can|chua|phai) ban giao|can ban giao (gi|nhung gi)|nghi viec (con |ma )?(giu|om|phu trach)|(ai|nguoi) nghi viec.{0,20}(con|giu).{0,15}(viec|khach)/', $n) || !Handover::can()) {
+            return null;
+        }
+        self::$used[] = 'handover';
+        $p = Handover::pending();
+        if (!$p) {
+            return 'Không ai đã nghỉ việc / bị khoá tài khoản mà còn giữ việc, khách, đơn... Không cần bàn giao gì.';
+        }
+        $l = ['Cần bàn giao (' . count($p) . ' người):'];
+        foreach (array_slice($p, 0, 10) as $x) {
+            $l[] = '• ' . $x['name'] . ': ' . implode(', ', array_map(static fn ($k, $c) => num($c) . ' ' . mb_strtolower(Handover::KINDS[$k][0]), array_keys($x['counts']), $x['counts']));
+        }
+        $l[] = 'Bàn giao tại: ' . url('nhan-su') . '#ban-giao';
         return implode("\n", $l);
     }
 
