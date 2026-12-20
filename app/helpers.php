@@ -132,6 +132,7 @@ function ai_suggestions(bool $agent = false): array
     if (Perm::can('kho')) {
         $list[] = ['Tồn kho', 'Sản phẩm nào sắp hết hàng?'];
     }
+    $list[] = ['Hỏi được gì?', 'KA AI hỏi được những gì?'];
     $list[] = ['Về King Alan', 'Giới thiệu ngắn về King Alan Group và các thương hiệu'];
     if ($agent) { // trang AGENT: luôn có đặt lịch / giao việc
         return [...array_slice($list, 0, 4), ['Đặt lịch họp', 'Đặt lịch họp giao ban 9h sáng mai ở phòng họp'], ['Giao việc', 'Tạo việc cho tôi: kiểm tra tồn kho bông tẩy trang trước 17h hôm nay']];

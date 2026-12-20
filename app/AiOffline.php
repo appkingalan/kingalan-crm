@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -786,6 +786,44 @@ final class AiOffline
                 . ($p ? ' = ' . $f($p['rate']) . '% · dự báo ' . $f($p['forecast']) . '% · ' . $st[$p['state']] . ($p['state'] !== 'done' && $p['left'] > 0 && in_array($p['state'], ['warn', 'bad'], true) ? ' · cần ~' . $f($p['per_day']) . ($u ? ' ' . $u : '') . '/ngày' : '') : '');
         }
         $l[] = 'Xem tại: ' . ($mine ? url('ho-so', ['u' => $me]) : url('ql', ['e' => 'kpis']));
+        return implode("\n", $l);
+    }
+
+    /** "KA AI hỏi được gì / em làm được gì" => câu hỏi mẫu theo đúng quyền của người hỏi. */
+    private static function help(string $n): ?string
+    {
+        if (!preg_match('/(hoi duoc|tra loi duoc) (nhung )?(gi|cau gi|cau hoi gi)|(ban|em|ka ai) (co the )?(lam|giup|hoi) (duoc )?(nhung )?(gi|viec gi)|huong dan (hoi|dung) ka ai|cach hoi ka ai/', $n)) {
+            return null;
+        }
+        $mgr = Perm::isManager();
+        $g = [];
+        $g['Việc của tôi'] = ['Việc của tôi hôm nay?', 'Có gì cần tôi phê duyệt?', 'Lịch của tôi hôm nay', 'Tôi còn mấy ngày phép?', 'KPI của tôi', 'Tài sản của tôi', 'Sđt của chị Thu'];
+        if ($mgr) {
+            $g['Quản lý'] = ['Hôm nay có gì cần xử lý?', 'Doanh thu hôm nay thế nào?', 'Ai nghỉ phép tuần này?', 'Sinh nhật tuần này'];
+        }
+        if (Perm::can('kinh-doanh')) {
+            $g['Kinh doanh'] = ['Doanh số của tôi tháng này?', 'Khách nào đang nợ quá hạn?', 'Khách nào lâu chưa liên hệ?', 'Đang có khuyến mãi gì?'];
+        }
+        if (Perm::can('kho')) {
+            $g['Kho'] = ['Sản phẩm nào sắp hết hàng?', 'Nhà cung cấp nào hay giao trễ?'];
+        }
+        if (Perm::can('marketing')) {
+            $g['Marketing'] = ['Lịch đăng tuần này', 'Nội dung nào chờ duyệt?', 'Chiến dịch nào vượt ngân sách?', 'Thiết kế nào trễ?', 'Hiệu quả KOL tháng này'];
+        }
+        if (Perm::can('nhan-su')) {
+            $g['Nhân sự'] = ['Đang tuyển vị trí nào?', 'Hợp đồng nào sắp hết hạn?', 'KPI tháng này', 'Tài sản nào đang hỏng?', 'Hôm nay ai đi trễ?'];
+        }
+        if (Perm::canPage('cskh')) {
+            $g['CSKH'] = ['Khiếu nại nào chưa xử lý?', 'Yêu cầu hỗ trợ nào chưa xử lý?'];
+        }
+        if (Perm::can('chien-luoc')) {
+            $g['Chiến lược'] = ['Tiến độ các dự án', 'Mục tiêu chiến lược đạt bao nhiêu?'];
+        }
+        $l = ['KA AI tra số liệu thật trong CRM theo đúng quyền của anh/chị. Một số câu hỏi mẫu:'];
+        foreach ($g as $k => $qs) {
+            $l[] = $k . ': ' . implode(' · ', array_map(static fn ($x) => '"' . $x . '"', $qs));
+        }
+        $l[] = 'Ngoài ra có thể nhờ đặt lịch họp, giao việc, soạn nội dung, hoặc hỏi quy trình trong Kho tri thức.';
         return implode("\n", $l);
     }
 
