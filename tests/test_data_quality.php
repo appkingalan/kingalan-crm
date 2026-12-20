@@ -38,6 +38,9 @@ $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, creat
 $co = static fn (string $k) => (int) $pdo->query("SELECT COUNT(*) FROM ka_orders t WHERE t.code LIKE 'DQTO%' AND " . DataQuality::where(Records::def('orders'), ['thieu' => $k])['where'])->fetchColumn();
 $ok($co('tra_thua') === 1 && $co('tong_0') === 1, 'order overpaid / zero total checks: ' . $co('tra_thua') . '/' . $co('tong_0'));
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'DQTO%'");
+$po = static fn (string $k) => DataQuality::where(Records::def('purchase_orders'), ['thieu' => $k])['where'] ?? '';
+$ok(str_contains($po('tra_thua'), 't.paid > t.total') && str_contains($po('huy_da_tra'), "t.status = 'Đã huỷ'"), 'purchase order money checks');
+$pdo->query("SELECT COUNT(*) FROM ka_purchase_orders t WHERE " . $po('tra_thua') . " OR " . $po('huy_da_tra'))->fetchColumn();
 $td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'thieu-gia'))[0] ?? null;
 $ok($td !== null && str_contains($td['label'], 'thiếu giá vốn') && str_contains($td['link'], 'thieu=cost'), 'Today item for selling products without cost: ' . ($td['label'] ?? 'none'));
 $ans = (string) AiOffline::answer('dữ liệu nào còn thiếu');
