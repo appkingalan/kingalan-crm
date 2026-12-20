@@ -9,6 +9,8 @@ final class Board
         'tasks' => ['col' => 'status', 'title' => 'title', 'sub' => ['assignee', 'deadline', 'priority'], 'sum' => null],
         'candidates' => ['col' => 'stage', 'title' => 'name', 'sub' => ['recruitment_id', 'interview_at', 'owner'], 'sum' => null],
         'cskh_cases' => ['col' => 'status', 'title' => 'title', 'sub' => ['customer_name', 'assignee', 'due_date'], 'sum' => null],
+        'design_requests' => ['col' => 'status', 'title' => 'title', 'sub' => ['assignee', 'deadline', 'priority'], 'sum' => null],
+        'contents' => ['col' => 'stage', 'title' => 'title', 'sub' => ['channel', 'owner', 'publish_at'], 'sum' => null],
     ];
     public const LIMIT = 300;
 
