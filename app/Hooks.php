@@ -318,6 +318,17 @@ final class Hooks
                     $data['progress'] = 100;
                 }
                 break;
+            case 'contents':
+                // Chuyển "Đã đăng" mà chưa dán link bài => không đối chiếu được lượt xem / đơn, nhắc 1 lần
+                if ($old && ($_POST['e'] ?? '') === 'contents' && ($data['stage'] ?? '') === 'Đã đăng' && ($old['stage'] ?? '') !== 'Đã đăng' && trim((string) ($data['link'] ?? '')) === '') {
+                    $k = 'ctlink|' . (int) ($old['id'] ?? 0) . '|' . ($data['title'] ?? '');
+                    if (($_SESSION['ka_ct_ok'] ?? '') !== $k) {
+                        $_SESSION['ka_ct_ok'] = $k;
+                        return 'Nội dung chuyển "Đã đăng" nhưng chưa có Link bài đăng: sau này không mở lại được bài để cập nhật lượt xem / đơn. Dán link bài; nếu chưa có link, bấm Lưu thêm lần nữa.';
+                    }
+                    unset($_SESSION['ka_ct_ok']); self::skip('nội dung đã đăng chưa có link');
+                }
+                break;
             case 'kol_bookings':
                 if (($_POST['e'] ?? '') !== 'kol_bookings') {
                     break;
@@ -874,6 +885,23 @@ final class Hooks
             case 'customers': // đổi nhân viên phụ trách => báo người nhận khách
                 if ($old && $new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
                     Notify::send((string) $new['owner'], 'users', $me['name'] . ' chuyển khách "' . $new['name'] . '" cho anh/chị phụ trách' . (!empty($new['phone']) ? ' · ' . $new['phone'] : ''), $link);
+                }
+                break;
+            case 'contents':
+                // Gửi duyệt => quản trị biết (kèm lịch đăng); quản trị duyệt / trả về => báo người phụ trách
+                if ($old && $old['stage'] !== $new['stage']) {
+                    $when = $new['publish_at'] ? ' · lịch đăng ' . date('H:i d/m', strtotime((string) $new['publish_at'])) : '';
+                    if ($new['stage'] === 'Chờ duyệt') {
+                        foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                            if ($u['username'] !== $me['username']) {
+                                Notify::send($u['username'], 'video', $me['name'] . ' gửi duyệt nội dung "' . $new['title'] . '" (' . $new['channel'] . ')' . $when, $link);
+                            }
+                        }
+                    } elseif ($old['stage'] === 'Chờ duyệt' && $new['owner'] && $new['owner'] !== $me['username']) {
+                        $ok = in_array($new['stage'], ['Đã lên lịch', 'Đã đăng'], true);
+                        Notify::send((string) $new['owner'], 'video', $me['name'] . ($ok ? ' đã duyệt' : ' trả về "' . $new['stage'] . '"') . ' nội dung "' . $new['title'] . '"'
+                            . ($ok ? $when : ' · xem bình luận để sửa'), $link . ($ok ? '' : '#binh-luan'));
+                    }
                 }
                 break;
             case 'cskh_cases':
