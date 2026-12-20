@@ -513,7 +513,7 @@ return [
             'note' => $f('Nội dung, ghi chú', 'textarea'),
         ],
         'list' => ['name', 'channel', 'budget', 'spend', 'roas', 'status'], 'order' => "FIELD(status,'Đang chạy','Lên kế hoạch','Tạm dừng','Hoàn thành'), start_date DESC",
-        'filters' => ['status', 'channel', 'brand'], 'search' => ['name', 'note'],
+        'filters' => ['status', 'channel', 'brand', 'owner'], 'search' => ['name', 'note'],
         'virtual' => ['roas' => ['label' => 'ROAS', 'type' => 'number1', 'sql' => 'ROUND(t.revenue / NULLIF(t.spend,0), 1)'],
                       'cpa' => ['label' => 'CPA', 'type' => 'money', 'sql' => 'ROUND(t.spend / NULLIF(t.orders,0))'],
                       'ctr' => ['label' => 'CTR (%)', 'type' => 'number1', 'sql' => 'ROUND(100 * t.clicks / NULLIF(t.impressions,0), 2)']],
@@ -619,7 +619,7 @@ return [
             'note' => $f('Kế hoạch hành động', 'textarea'),
         ],
         'list' => ['name', 'owner', 'progress', 'deadline', 'status'], 'order' => 'deadline IS NULL, deadline',
-        'filters' => ['period', 'pillar', 'status'], 'search' => ['name', 'metric'],
+        'filters' => ['period', 'pillar', 'status', 'owner'], 'search' => ['name', 'metric'],
         'virtual' => ['progress' => ['label' => 'Tiến độ', 'type' => 'percent', 'sql' => 'LEAST(100, ROUND(100 * t.current / NULLIF(t.target,0)))']],
     ],
     'ideas' => [

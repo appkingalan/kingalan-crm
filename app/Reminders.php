@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'cd' => 0, 'mt' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -57,6 +57,15 @@ final class Reminders
         foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_projects WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND owner IS NOT NULL AND owner <> ''
             AND deadline IS NOT NULL AND deadline < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
             $put((string) $r['u'], 'da', (int) $r['n'], null);
+        }
+        // Chiến dịch mình phụ trách đã qua ngày kết thúc mà vẫn "Đang chạy"; mục tiêu mình phụ trách quá hạn chưa xong
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_campaigns WHERE status = 'Đang chạy' AND owner IS NOT NULL AND owner <> ''
+            AND end_date IS NOT NULL AND end_date < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
+            $put((string) $r['u'], 'cd', (int) $r['n'], null);
+        }
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_goals WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND owner IS NOT NULL AND owner <> ''
+            AND deadline IS NOT NULL AND deadline < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
+            $put((string) $r['u'], 'mt', (int) $r['n'], null);
         }
         // Đề xuất chờ duyệt quá 1 ngày => người duyệt (để trống người duyệt = mọi quản trị)
         $admins = array_column(Records::query("SELECT username FROM users WHERE active = 1 AND level = 'admin'"), 'username');
@@ -157,6 +166,8 @@ final class Reminders
         $add($x['tkd'], 'star', 'gold', 'bản thiết kế chờ bạn duyệt', 'Xem tệp rồi chuyển "Hoàn thành" hoặc "Cần chỉnh sửa"', url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']));
         $add($x['nd'], 'video', 'red', 'nội dung quá lịch đăng chưa đăng', 'Đăng rồi chuyển "Đã đăng" + dán link, hoặc dời lịch', url('ql', ['e' => 'contents', 'mine' => 1]));
         $add($x['da'], 'layers', 'red', 'dự án quá hạn chưa xong', 'Cập nhật tiến độ hoặc xin gia hạn', url('ql', ['e' => 'projects', 'owner' => $u]));
+        $add($x['cd'], 'megaphone', 'red', 'chiến dịch đã hết hạn vẫn "Đang chạy"', 'Tắt quảng cáo, nhập Đã chi + Doanh thu rồi chuyển "Hoàn thành"', url('ql', ['e' => 'campaigns', 'owner' => $u, 'status' => 'Đang chạy']));
+        $add($x['mt'], 'target', 'red', 'mục tiêu quá hạn chưa xong', 'Cập nhật kết quả, chốt Hoàn thành hoặc đặt hạn mới', url('ql', ['e' => 'goals', 'owner' => $u]));
         $add($x['po'], 'package', 'red', 'đơn mua NCC trễ hẹn giao', 'Gọi nhà cung cấp hỏi ngày giao; nhận rồi thì bấm Nhận hàng', url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]));
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
@@ -165,7 +176,7 @@ final class Reminders
     }
 
     /** Link của tin nhắc buổi sáng: nhiều loại việc => khung "Việc của tôi hôm nay" ở Tổng quan; 1 loại => mở thẳng đúng danh sách. */
-    public static function digestLink(array $x, int $kinds): string
+    public static function digestLink(array $x, int $kinds, string $u = ''): string
     {
         if ($kinds > 1) {
             return url('tong-quan') . '#viec-cua-toi';
@@ -179,6 +190,8 @@ final class Reminders
             ($x['tkd'] ?? 0) > 0 => url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']),
             ($x['nd'] ?? 0) > 0 => url('ql', ['e' => 'contents', 'mine' => 1]),
             ($x['da'] ?? 0) > 0 => url('du-an'),
+            ($x['cd'] ?? 0) > 0 => url('ql', ['e' => 'campaigns', 'owner' => $u, 'status' => 'Đang chạy']),
+            ($x['mt'] ?? 0) > 0 => url('ql', ['e' => 'goals', 'owner' => $u]),
             ($x['po'] ?? 0) > 0 => url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]),
             ($x['deal'] ?? 0) > 0 => url('ql', ['e' => 'deals', 'mine' => 1, 'qua_han' => 1]),
             ($x['debt'] ?? 0) > 0 => $kd . '#no-qua-han',
@@ -216,10 +229,12 @@ final class Reminders
             if ($x['tkd']) { $parts[] = $x['tkd'] . ' bản thiết kế chờ bạn duyệt'; }
             if ($x['nd']) { $parts[] = $x['nd'] . ' nội dung quá lịch đăng chưa đăng'; }
             if ($x['da']) { $parts[] = $x['da'] . ' dự án quá hạn chưa xong'; }
+            if ($x['cd']) { $parts[] = $x['cd'] . ' chiến dịch hết hạn vẫn "Đang chạy"'; }
+            if ($x['mt']) { $parts[] = $x['mt'] . ' mục tiêu quá hạn chưa xong'; }
             if ($x['po']) { $parts[] = $x['po'] . ' đơn mua NCC trễ hẹn giao'; }
             if ($x['deal']) { $parts[] = $x['deal'] . ' cơ hội quá ngày dự kiến chốt'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';
-            Notify::send($u, 'clock', $msg, self::digestLink($x, count($parts)));
+            Notify::send($u, 'clock', $msg, self::digestLink($x, count($parts), (string) $u));
             $out[] = $u . ': ' . $msg;
         }
         $cs = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND due_date IS NOT NULL AND due_date < ?", [$today]);
