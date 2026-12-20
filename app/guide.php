@@ -561,7 +561,7 @@ return [
             'Phòng ban: tên, trưởng phòng (để trống nếu chưa bổ nhiệm).',
             'Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.',
             'KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.',
-            'Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.',
+            'Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.', 'Vị trí mới ở trạng thái Chờ CEO duyệt: quản trị nhận thông báo (vị trí, số lượng, mức lương). Quản trị chuyển Đang nhận hồ sơ là duyệt, chuyển Tạm dừng là chưa tuyển: người phụ trách được báo ngay.',
             'Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.',
         ],
         'auto' => ['Nhân sự có tài khoản đăng nhập hiện ở đúng phòng trong văn phòng 3D.', 'Trang tổng quan Nhân sự tự vẽ KPI trung bình theo phòng ban (tháng hiện tại), cơ cấu nhân sự theo phòng ban và các vị trí đang tuyển từ dữ liệu thật.', 'Sinh nhật: điền Ngày sinh trong Hồ sơ nhân sự. Sáng đúng ngày (8h–12h) cả công ty nhận thông báo để gửi lời chúc, người có sinh nhật nhận lời chúc riêng; quản trị viên được nhắc trước 1 ngày để chuẩn bị quà.'],

@@ -887,6 +887,20 @@ final class Hooks
                     Notify::send((string) $new['owner'], 'users', $me['name'] . ' chuyển khách "' . $new['name'] . '" cho anh/chị phụ trách' . (!empty($new['phone']) ? ' · ' . $new['phone'] : ''), $link);
                 }
                 break;
+            case 'recruitments':
+                // Vị trí mới / chuyển "Chờ CEO duyệt" => quản trị (CEO) biết để duyệt; duyệt (mở nhận hồ sơ) hoặc tạm dừng => báo người phụ trách
+                $rq = '"' . $new['position'] . '"' . ((int) $new['quantity'] > 0 ? ' (' . (int) $new['quantity'] . ' người' . ($new['salary_range'] ? ', ' . $new['salary_range'] : '') . ')' : '');
+                if ($new['status'] === 'Chờ CEO duyệt' && (!$old || $old['status'] !== 'Chờ CEO duyệt')) {
+                    foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                        if ($u['username'] !== $me['username']) {
+                            Notify::send($u['username'], 'user-plus', $me['name'] . ' đề xuất tuyển ' . $rq . ', chờ anh/chị duyệt: chuyển "Đang nhận hồ sơ" để mở tuyển.', $link);
+                        }
+                    }
+                } elseif ($old && $old['status'] === 'Chờ CEO duyệt' && $new['owner'] && $new['owner'] !== $me['username']) {
+                    Notify::send((string) $new['owner'], 'user-plus', $me['name'] . ($new['status'] === 'Tạm dừng' ? ' tạm dừng đề xuất tuyển ' : ' đã duyệt tuyển ') . $rq
+                        . ($new['status'] === 'Tạm dừng' ? '' : ': bắt đầu đăng tin, nhận hồ sơ' . ($new['deadline'] ? ' (hạn ' . date('d/m', strtotime((string) $new['deadline'])) . ')' : '')), $link);
+                }
+                break;
             case 'contents':
                 // Gửi duyệt => quản trị biết (kèm lịch đăng); quản trị duyệt / trả về => báo người phụ trách
                 if ($old && $old['stage'] !== $new['stage']) {

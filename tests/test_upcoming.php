@@ -80,6 +80,16 @@ if ($other) {
     $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đã duyệt nội dung \"UP test duyệt bài\"%'", [$other['username']]) === 1, 'content approved tells the owner');
     $a = (string) AiOffline::answer('nội dung nào chờ duyệt', true);
     $ok(str_contains($a, 'UP test đăng chưa duyệt') && str_contains($a, 'Chờ duyệt'), 'AI lists content waiting for review');
+    // Tuyển dụng: nhân viên đề xuất => quản trị duyệt => người phụ trách được báo
+    $_SESSION = ['user' => ['username' => $other['username'], 'name' => (string) $other['name'], 'role' => 'staff', 'initials' => 'O']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    [$rid] = Records::save('recruitments', ['position' => 'UP test vị trí', 'quantity' => '2', 'status' => 'Chờ CEO duyệt', 'owner' => $other['username']]);
+    $ok($rid && (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đề xuất tuyển \"UP test vị trí\" (2 người)%'", [$admin]) === 1, 'recruitment request notifies admins');
+    $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    Records::setField('recruitments', (int) $rid, 'status', 'Đang nhận hồ sơ');
+    $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đã duyệt tuyển \"UP test vị trí\"%'", [$other['username']]) === 1, 'approved recruitment tells the owner');
+    $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'UP test vị trí'");
     $_SESSION = [];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     if ($d = (int) $other['department_id']) {
