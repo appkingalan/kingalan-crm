@@ -88,6 +88,30 @@ final class Today
             $r = StaffDates::probation(3, $now);
             return $r ? ['icon' => 'idcard', 'tone' => 'gold', 'n' => count($r), 'label' => num(count($r)) . ' nhân sự sắp / đã hết thử việc', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · đánh giá, chuyển chính thức', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
+        $add('phong-van', static function () use ($now): ?array {
+            if (!Perm::can('nhan-su')) {
+                return null;
+            }
+            $d0 = date('Y-m-d 00:00:00', $now);
+            $r = Records::query("SELECT SUM(interview_at >= ? AND interview_at < ? AND stage IN ('Mới', 'Đã liên hệ', 'Hẹn phỏng vấn')) hom_nay,
+                    SUM(interview_at < ? AND stage = 'Hẹn phỏng vấn') qua, MIN(CASE WHEN interview_at >= ? AND interview_at < ? AND stage IN ('Mới', 'Đã liên hệ', 'Hẹn phỏng vấn') THEN interview_at END) gio
+                FROM ka_candidates WHERE interview_at IS NOT NULL", [$d0, date('Y-m-d 00:00:00', $now + 86400), $d0, $d0, date('Y-m-d 00:00:00', $now + 86400)])[0] ?? [];
+            $today = (int) ($r['hom_nay'] ?? 0);
+            $late = (int) ($r['qua'] ?? 0);
+            if (!$today && !$late) {
+                return null;
+            }
+            $parts = [];
+            if ($today) {
+                $parts[] = num($today) . ' buổi phỏng vấn hôm nay (sớm nhất ' . date('H:i', strtotime((string) $r['gio'])) . ')';
+            }
+            if ($late) {
+                $parts[] = num($late) . ' ứng viên đã qua ngày phỏng vấn chưa ghi kết quả';
+            }
+            return ['icon' => 'user-plus', 'tone' => $late ? 'red' : 'gold', 'n' => $today + $late, 'label' => implode(' · ', $parts),
+                'detail' => $late ? 'Mở ứng viên, chọn Đạt / Loại để CRM cập nhật tin tuyển dụng' : 'Xem CV trước buổi, ghi đánh giá ngay sau buổi',
+                'link' => url('ql', ['e' => 'candidates', 'stage' => 'Hẹn phỏng vấn'])];
+        });
         $add('hop-dong', static function () use ($now): ?array {
             if (!Perm::can('nhan-su')) {
                 return null;
