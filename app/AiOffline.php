@@ -608,10 +608,16 @@ final class AiOffline
             return null;
         }
         $p = self::period($n) ?? [date('Y-m-d'), date('Y-m-d'), 'hôm nay'];
-        $ev = Records::query('SELECT title, start_at, location FROM ka_events WHERE DATE(start_at) BETWEEN ? AND ? ORDER BY start_at LIMIT 30', [$p[0], $p[1]]);
+        $ev = Records::query('SELECT title, start_at, location, attendees, created_by FROM ka_events WHERE DATE(start_at) BETWEEN ? AND ? ORDER BY start_at LIMIT 60', [$p[0], $p[1]]);
         self::$used[] = 'events';
-        return $ev ? 'Lịch ' . $p[2] . ":\n" . implode("\n", array_map(static fn ($x) => '• ' . date($p[0] === $p[1] ? 'H:i' : 'H:i d/m', strtotime($x['start_at'])) . ' ' . $x['title'] . ($x['location'] ? ' (' . $x['location'] . ')' : ''), $ev))
-            : 'Không có lịch nào ' . $p[2] . ' trong hệ thống.';
+        $mine = (bool) preg_match('/lich (cua )?(toi|em|minh|anh|chi)\b|lich ca nhan|toi co lich|toi (phai )?hop/', $n);
+        if ($mine) {
+            $u = (string) (Perm::me()['username'] ?? '');
+            $ev = array_values(array_filter($ev, static fn ($x) => $x['created_by'] === $u || in_array($u, Upcoming::attendees((string) $x['attendees']), true)));
+        }
+        $ev = array_slice($ev, 0, 30);
+        return $ev ? 'Lịch ' . ($mine ? 'của anh/chị ' : '') . $p[2] . ":\n" . implode("\n", array_map(static fn ($x) => '• ' . date($p[0] === $p[1] ? 'H:i' : 'H:i d/m', strtotime($x['start_at'])) . ' ' . $x['title'] . ($x['location'] ? ' (' . $x['location'] . ')' : '') . (!$mine && $x['attendees'] ? ' · ' . $x['attendees'] : ''), $ev))
+            : 'Không có lịch nào ' . ($mine ? 'của anh/chị ' : '') . $p[2] . ' trong hệ thống.';
     }
 
     private static function myTasks(string $n): ?string
