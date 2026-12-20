@@ -20,7 +20,13 @@ $ap = $pdo->prepare("INSERT INTO ka_approvals (title, kind, approver, status, cr
 $ap->execute(['RM test đề xuất cũ', $admin, 'Chờ duyệt', date('Y-m-d H:i:s', $now - 2 * 86400)]);
 $ap->execute(['RM test đề xuất mới', $admin, 'Chờ duyệt', date('Y-m-d H:i:s', $now - 3600)]);
 $ap->execute(['RM test đã duyệt', $admin, 'Đã duyệt', date('Y-m-d H:i:s', $now - 2 * 86400)]);
+$pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'RM test%'");
+$dl = $pdo->prepare('INSERT INTO ka_deals (name, stage, owner, expected_date, value, created_at, updated_at) VALUES (?, ?, ?, ?, 0, NOW(), NOW())');
+$dl->execute(['RM test cơ hội trễ', 'Đàm phán', $admin, date('Y-m-d', strtotime('-3 day', $now))]);
+$dl->execute(['RM test cơ hội đã chốt', 'Chốt hợp đồng', $admin, date('Y-m-d', strtotime('-3 day', $now))]);
+$dl->execute(['RM test cơ hội hôm nay', 'Tiếp cận', $admin, date('Y-m-d', $now)]);
 $d = Reminders::digest($now)[$admin] ?? null;
+$ok($d && $d['deal'] === ($base['deal'] ?? 0) + 1, 'digest counts deals past expected close date (skips closed / today)');
 $ok($d && $d['appr'] === ($base['appr'] ?? 0) + 1, 'approver reminded of approvals pending > 1 day only');
 $ok($d && $d['today'] === $base['today'] + 1 && $d['late'] === $base['late'] + 1 && $d['cs'] === $base['cs'] + 1, 'digest counts due today, overdue, overdue CSKH (skips done)');
 Settings::set('remind_sent', null);
@@ -32,6 +38,8 @@ $ok(Reminders::cron($now + 600) === [], 'once per day');
 // Khung "Việc của tôi hôm nay" dùng cùng nguồn
 $mine = array_column(Reminders::mine($admin, $now), 'label');
 $ok((bool) array_filter($mine, static fn ($l) => str_contains($l, 'việc quá hạn')) && (bool) array_filter($mine, static fn ($l) => str_contains($l, 'phiếu CSKH quá hạn')), 'mine panel items: ' . implode('; ', $mine));
+$ok((bool) array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'quá ngày dự kiến chốt') && str_contains($i['link'], 'e=deals')), 'mine panel shows late deals');
+$pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'RM test%'");
 $lateLinks = array_column(array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'quá hạn') && str_contains($i['link'], 'e=')), 'link');
 $ok($lateLinks && !array_filter($lateLinks, static fn ($l) => !str_contains($l, 'qua_han=1')), 'overdue items open the overdue-filtered list');
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/pages/tong-quan.php'), 'id="viec-cua-toi"'), 'overview panel present');
