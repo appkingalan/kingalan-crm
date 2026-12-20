@@ -201,6 +201,35 @@ final class Today
             return ['icon' => 'target', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $soon, 'label' => implode(' · ', $parts),
                 'detail' => 'Cập nhật "Hiện đạt", đổi kế hoạch hành động hoặc dời hạn / chốt kết quả', 'link' => url('ql', ['e' => 'goals'])];
         });
+        $add('kol', static function () use ($now): ?array {
+            if (!Perm::can('marketing')) {
+                return null;
+            }
+            // Buổi KOL đã lên sóng > 1 ngày chưa nhập kết quả + sắp lên sóng ≤ 48h mà chưa xác nhận + hoa hồng KOL còn nợ
+            $r = Records::query("SELECT SUM(b.status IN ('Lên kế hoạch', 'Đã xác nhận') AND b.air_at < ?) nores,
+                    SUM(b.status = 'Lên kế hoạch' AND b.air_at >= ? AND b.air_at < ?) unconf,
+                    SUM(CASE WHEN b.status = 'Hoàn thành' THEN GREATEST(0, ROUND(COALESCE(b.revenue,0) * COALESCE(k.commission,0) / 100) - COALESCE(b.commission_paid,0)) ELSE 0 END) owed
+                FROM ka_kol_bookings b LEFT JOIN ka_kols k ON k.id = b.kol_id WHERE b.status <> 'Đã huỷ'",
+                [date('Y-m-d H:i:s', $now - 86400), date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 2 * 86400)])[0] ?? [];
+            $nores = (int) ($r['nores'] ?? 0);
+            $unconf = (int) ($r['unconf'] ?? 0);
+            $owed = (float) ($r['owed'] ?? 0);
+            if (!$nores && !$unconf && $owed < 1) {
+                return null;
+            }
+            $parts = [];
+            if ($unconf) {
+                $parts[] = num($unconf) . ' buổi KOL sắp lên sóng chưa xác nhận';
+            }
+            if ($nores) {
+                $parts[] = num($nores) . ' buổi KOL chưa nhập kết quả';
+            }
+            if ($owed >= 1) {
+                $parts[] = 'hoa hồng KOL còn nợ ' . money_short($owed);
+            }
+            return ['icon' => 'video', 'tone' => $unconf ? 'red' : 'gold', 'n' => $nores + $unconf + ($owed >= 1 ? 1 : 0), 'label' => implode(' · ', $parts),
+                'detail' => 'Chốt lịch với KOL, nhập số đơn + doanh thu sau buổi live, ghi "Hoa hồng đã trả" khi chuyển tiền', 'link' => url('ql', ['e' => 'kol_bookings'])];
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));
