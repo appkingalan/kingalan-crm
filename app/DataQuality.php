@@ -39,6 +39,8 @@ final class DataQuality
         ],
         'deals' => [
             'lost_reason' => ['Cơ hội thất bại chưa ghi lý do', "t.stage = 'Thất bại'"],
+            'value' => ['Cơ hội đang mở chưa có giá trị dự kiến (phễu / dự báo doanh số bị thiếu)', "t.stage NOT IN ('Chốt hợp đồng', 'Thất bại')"],
+            'expected_date' => ['Cơ hội đang mở chưa có ngày dự kiến chốt (CRM không nhắc quá hạn được)', "t.stage NOT IN ('Chốt hợp đồng', 'Thất bại')"],
             'tk_khoa' => ['Cơ hội đang mở do người đã khoá tài khoản phụ trách', "t.stage NOT IN ('Chốt hợp đồng', 'Thất bại')", 't.owner' . self::LOCKED],
         ],
         'cskh_cases' => [
