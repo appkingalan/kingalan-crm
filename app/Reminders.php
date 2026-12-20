@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'cd' => 0, 'mt' => 0, 'bc' => 0, 'ht' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'cd' => 0, 'mt' => 0, 'bc' => 0, 'ht' => 0, 'hen' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -77,6 +77,11 @@ final class Reminders
         foreach (Records::query("SELECT assignee u, COUNT(*) n FROM ka_tickets WHERE status <> 'Đã xử lý' AND assignee IS NOT NULL AND assignee <> ''
             AND DATE_ADD(created_at, INTERVAL CASE priority WHEN 'Khẩn cấp' THEN 4 WHEN 'Cao' THEN 8 WHEN 'Thấp' THEN 72 ELSE 24 END HOUR) < ? GROUP BY assignee", [date('Y-m-d H:i:s', $now)]) as $r) {
             $put((string) $r['u'], 'ht', (int) $r['n'], null);
+        }
+        // Khách mình phụ trách đã tới ngày "Hẹn liên hệ lại"
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_customers WHERE next_contact IS NOT NULL AND next_contact <= ? AND owner IS NOT NULL AND owner <> ''
+            AND (status IS NULL OR status <> 'Ngừng') GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
+            $put((string) $r['u'], 'hen', (int) $r['n'], null);
         }
         // Đề xuất chờ duyệt quá 1 ngày => người duyệt (để trống người duyệt = mọi quản trị)
         $admins = array_column(Records::query("SELECT username FROM users WHERE active = 1 AND level = 'admin'"), 'username');
@@ -181,6 +186,7 @@ final class Reminders
         $add($x['mt'], 'target', 'red', 'mục tiêu quá hạn chưa xong', 'Cập nhật kết quả, chốt Hoàn thành hoặc đặt hạn mới', url('ql', ['e' => 'goals', 'owner' => $u]));
         $add($x['bc'], 'file', 'red', 'vướng mắc / đề xuất gửi bạn chưa xử lý', 'Phản hồi rồi chuyển "Đã xử lý"', url('ql', ['e' => 'work_reports', 'mine' => 1]));
         $add($x['ht'], 'headset', 'red', 'yêu cầu hỗ trợ giao bạn đã quá hạn xử lý', 'Xử lý rồi chuyển "Đã xử lý"', url('ql', ['e' => 'tickets', 'mine' => 1]));
+        $add($x['hen'], 'phone', 'red', 'khách đến hẹn liên hệ lại', 'Gọi / nhắn khách, xong thì đổi hoặc xoá ngày hẹn', url('ql', ['e' => 'customers', 'mine' => 1, 'hen' => 1]));
         $add($x['po'], 'package', 'red', 'đơn mua NCC trễ hẹn giao', 'Gọi nhà cung cấp hỏi ngày giao; nhận rồi thì bấm Nhận hàng', url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]));
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
@@ -209,6 +215,7 @@ final class Reminders
             ($x['mt'] ?? 0) > 0 => url('ql', ['e' => 'goals', 'owner' => $u]),
             ($x['bc'] ?? 0) > 0 => url('ql', ['e' => 'work_reports', 'mine' => 1]),
             ($x['ht'] ?? 0) > 0 => url('ql', ['e' => 'tickets', 'mine' => 1]),
+            ($x['hen'] ?? 0) > 0 => url('ql', ['e' => 'customers', 'mine' => 1, 'hen' => 1]),
             ($x['po'] ?? 0) > 0 => url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]),
             ($x['deal'] ?? 0) > 0 => url('ql', ['e' => 'deals', 'mine' => 1, 'qua_han' => 1]),
             ($x['debt'] ?? 0) > 0 => $kd . '#no-qua-han',
@@ -250,6 +257,7 @@ final class Reminders
             if ($x['mt']) { $parts[] = $x['mt'] . ' mục tiêu quá hạn chưa xong'; }
             if ($x['bc']) { $parts[] = $x['bc'] . ' vướng mắc / đề xuất gửi bạn chưa xử lý'; }
             if ($x['ht']) { $parts[] = $x['ht'] . ' yêu cầu hỗ trợ quá hạn xử lý'; }
+            if ($x['hen']) { $parts[] = $x['hen'] . ' khách đến hẹn liên hệ lại'; }
             if ($x['po']) { $parts[] = $x['po'] . ' đơn mua NCC trễ hẹn giao'; }
             if ($x['deal']) { $parts[] = $x['deal'] . ' cơ hội quá ngày dự kiến chốt'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';

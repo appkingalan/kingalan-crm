@@ -66,7 +66,16 @@ $hk = $pdo->prepare('INSERT INTO ka_tickets (title, assignee, priority, status, 
 $hk->execute(['RM test hỗ trợ trễ', $admin, 'Cao', 'Mới', date('Y-m-d H:i:s', $now - 10 * 3600)]);
 $hk->execute(['RM test hỗ trợ thấp', $admin, 'Thấp', 'Mới', date('Y-m-d H:i:s', $now - 10 * 3600)]);
 $hk->execute(['RM test hỗ trợ xong', $admin, 'Cao', 'Đã xử lý', date('Y-m-d H:i:s', $now - 10 * 3600)]);
+$pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'RM test hẹn%'");
+$hc = $pdo->prepare('INSERT INTO ka_customers (name, owner, status, next_contact) VALUES (?, ?, ?, ?)');
+$hc->execute(['RM test hẹn hôm nay', $admin, 'Đang hoạt động', date('Y-m-d', $now)]);
+$hc->execute(['RM test hẹn mai', $admin, 'Đang hoạt động', date('Y-m-d', strtotime('+1 day', $now))]);
+$hc->execute(['RM test hẹn ngừng', $admin, 'Ngừng', date('Y-m-d', strtotime('-1 day', $now))]);
 $d = Reminders::digest($now)[$admin] ?? null;
+$ok($d && $d['hen'] === ($base['hen'] ?? 0) + 1, 'digest counts customers due for planned follow-up (skips future / stopped)');
+$hw = Records::staleWhere(Records::def('customers'), ['hen' => '1']);
+$ok(in_array('RM test hẹn hôm nay', array_column(Records::query("SELECT t.name FROM ka_customers t WHERE {$hw['where']}"), 'name'), true) && !in_array('RM test hẹn mai', array_column(Records::query("SELECT t.name FROM ka_customers t WHERE {$hw['where']}"), 'name'), true), 'list filter ?hen=1 keeps only due follow-ups');
+$pdo->exec("DELETE FROM ka_customers WHERE name LIKE 'RM test hẹn%'");
 $ok($d && $d['ht'] === ($base['ht'] ?? 0) + 1, 'digest counts my overdue support tickets by priority SLA');
 $pdo->exec("DELETE FROM ka_tickets WHERE title LIKE 'RM test%'");
 $ok($d && $d['bc'] === ($base['bc'] ?? 0) + 1, 'digest counts issues / proposals sent to me unhandled > 1 day (skips daily reports, fresh, handled)');

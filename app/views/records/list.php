@@ -5,7 +5,7 @@ $range ??= [];
 $sort ??= [];
 $cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
 $q = (string) ($_GET['q'] ?? '');
-$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'sap_het' => $def['key'] === 'products' && ($_GET['sap_het'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'tinh' => $def['key'] === 'customers' ? trim((string) ($_GET['tinh'] ?? '')) : '', 'thieu' => DataQuality::label($def['key'], (string) ($_GET['thieu'] ?? '')) !== null ? (string) $_GET['thieu'] : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
+$query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'sap_het' => $def['key'] === 'products' && ($_GET['sap_het'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'tinh' => $def['key'] === 'customers' ? trim((string) ($_GET['tinh'] ?? '')) : '', 'thieu' => DataQuality::label($def['key'], (string) ($_GET['thieu'] ?? '')) !== null ? (string) $_GET['thieu'] : '', 'hen' => $def['key'] === 'customers' && ($_GET['hen'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);
 $here = url('ql', $query + ($pg > 1 ? ['trang' => $pg] : []));
 $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
@@ -94,6 +94,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                 <option value="">Liên hệ: tất cả</option>
                 <?php foreach ([30, 60, 90] as $n): ?><option value="<?= $n ?>" <?= $lau === $n ? 'selected' : '' ?>>Chưa liên hệ ≥ <?= $n ?> ngày</option><?php endforeach; ?>
             </select>
+            <label class="rec-check" title="Khách đã tới / qua ngày Hẹn liên hệ lại"><input type="checkbox" name="hen" value="1" <?= ($_GET['hen'] ?? '') === '1' ? 'checked' : '' ?> onchange="this.form.submit()"> Đến hẹn liên hệ</label>
             <?php $tinh = trim((string) ($_GET['tinh'] ?? '')); $prov = Regions::inUse(); if ($prov || $tinh !== ''): ?>
                 <select name="tinh" onchange="this.form.submit()" title="Theo 34 tỉnh mới, gồm tỉnh cũ đã gộp (VD Bình Dương trong TP. Hồ Chí Minh)">
                     <option value="">Tỉnh: tất cả</option>

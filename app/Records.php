@@ -423,6 +423,14 @@ final class Records
     public static function staleWhere(array $d, array $get): array
     {
         $n = (int) ($get['lau'] ?? 0);
+        if (($d['key'] ?? '') === 'customers' && ($get['hen'] ?? '') === '1' && isset($d['fields']['next_contact'])) { // ?hen=1: khách đã tới ngày hẹn liên hệ lại
+            $w = "t.next_contact IS NOT NULL AND t.next_contact <= CURDATE() AND (t.status IS NULL OR t.status NOT IN ('Ngừng'))";
+            if (!in_array($n, [30, 60, 90], true) || empty($d['virtual']['last_touch'])) {
+                return ['where' => $w];
+            }
+            $lt = $d['virtual']['last_touch']['sql'];
+            return ['where' => "$w AND ($lt IS NULL OR $lt < DATE_SUB(CURDATE(), INTERVAL $n DAY))"];
+        }
         if (($d['key'] ?? '') !== 'customers' || !in_array($n, [30, 60, 90], true) || empty($d['virtual']['last_touch'])) {
             return [];
         }
