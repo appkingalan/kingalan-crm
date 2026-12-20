@@ -389,3 +389,7 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .seg-mini { display: inline-flex; gap: 0; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .seg-mini .btn-ghost.sm { border: 0; border-radius: 0; }
 .seg-mini .btn-ghost.sm.on { background: var(--gold, #c9a24b); color: #1a1408; font-weight: 600; }
+.pick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pick-chips .chip { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.pick-chips .chip:hover { color: var(--text, #fff); border-color: var(--gold, #c9a24b); }
+.pick-chips .chip.on { background: rgba(231, 182, 74, .18); color: var(--gold, #e7b64a); border-color: var(--gold, #e7b64a); }
