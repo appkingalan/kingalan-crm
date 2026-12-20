@@ -313,6 +313,16 @@ final class Hooks
                     $data['status'] = abs($diff) < 1000 ? 'Khớp' : 'Lệch cần xử lý';
                 }
                 break;
+            case 'projects':
+                if (($data['status'] ?? '') === 'Hoàn thành') {
+                    $data['progress'] = 100;
+                }
+                break;
+            case 'goals': // hiện đạt ≥ chỉ tiêu => tự chuyển "Hoàn thành"
+                if (array_key_exists('status', $data)) {
+                    $data['status'] = self::goalStatus($data['target'] ?? null, $data['current'] ?? null, (string) ($data['status'] ?? ''));
+                }
+                break;
             case 'tasks':
                 if (($data['status'] ?? '') === 'Hoàn thành') {
                     $data['progress'] = 100;
@@ -776,7 +786,19 @@ final class Hooks
                         . ($new['status'] === 'Cần chỉnh sửa' ? ' · xem bình luận để sửa' : ''), $link . ($new['status'] === 'Cần chỉnh sửa' ? '#binh-luan' : ''));
                 }
                 break;
+            case 'goals':
+                // sửa nhanh 1 ô (hiện đạt) chỉ ghi ô đó => tự chuyển "Hoàn thành" ở đây
+                if (($st = self::goalStatus($new['target'], $new['current'], (string) $new['status'])) !== $new['status']) {
+                    Records::pdo()->prepare('UPDATE ka_goals SET status = ? WHERE id = ?')->execute([$st, $id]);
+                    $new['status'] = $st;
+                }
+                self::goalReached($id, $new, $old['status'] ?? null);
+                break;
             case 'projects': // giao người phụ trách mới => báo
+                if ($new['status'] === 'Hoàn thành' && (float) $new['progress'] < 100) {
+                    Records::pdo()->prepare('UPDATE ka_projects SET progress = 100 WHERE id = ?')->execute([$id]);
+                }
+                // no break
             case 'campaigns':
                 if ($new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
                     $isP = $key === 'projects';
@@ -855,6 +877,27 @@ final class Hooks
         }
         if ($key === 'tasks' && $row['project_id']) {
             self::projectProgress((int) $row['project_id']);
+        }
+    }
+
+    /** Mục tiêu có chỉ tiêu > 0 và hiện đạt ≥ chỉ tiêu => "Hoàn thành" (trừ khi đang Tạm dừng). */
+    public static function goalStatus(mixed $target, mixed $current, string $status): string
+    {
+        return (float) $target > 0 && $current !== null && $current !== '' && (float) $current >= (float) $target && $status !== 'Tạm dừng' ? 'Hoàn thành' : $status;
+    }
+
+    /** Mục tiêu vừa chuyển "Hoàn thành" => báo người phụ trách + quản trị (trừ người vừa cập nhật). */
+    public static function goalReached(int $id, array $g, ?string $oldStatus): void
+    {
+        if ($g['status'] !== 'Hoàn thành' || $oldStatus === 'Hoàn thành') {
+            return;
+        }
+        $me = (string) (Perm::me()['username'] ?? '');
+        $to = array_unique(array_filter([(string) $g['owner'], ...array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username')]));
+        foreach ($to as $u) {
+            if ($u !== $me) {
+                Notify::send($u, 'target', 'Đạt mục tiêu chiến lược "' . $g['name'] . '"' . ((float) $g['target'] > 0 ? ': ' . num((float) $g['current']) . '/' . num((float) $g['target']) . ($g['metric'] ? ' ' . $g['metric'] : '') : ''), url('ql', ['e' => 'goals', 'id' => $id]));
+            }
         }
     }
 

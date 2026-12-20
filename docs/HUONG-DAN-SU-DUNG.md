@@ -348,6 +348,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
+- Mục tiêu có chỉ tiêu: khi "Hiện đạt" chạm chỉ tiêu, CRM tự chuyển "Hoàn thành" và báo người phụ trách + quản trị (mục tiêu đang Tạm dừng thì giữ nguyên). Dự án chuyển Hoàn thành thì tiến độ tự lên 100%.
 - Mục tiêu chiến lược quá hạn chưa đạt (đỏ) hoặc còn ≤ 14 ngày mà đạt dưới 70% chỉ tiêu (vàng) hiện ở Việc hôm nay. Hỏi KA AI "tiến độ mục tiêu chiến lược" để xem đạt bao nhiêu % từng mục tiêu.
 - Không có khoá ANTHROPIC_API_KEY thì vẫn lập kế hoạch được theo Bộ nhớ dự án; có khoá thì KA AI lập chi tiết hơn.
 - Dự án thật (khách hàng, phí dịch vụ, chỉ tiêu doanh số) chỉ lưu trong CSDL trên máy chủ; dòng doanh thu tự ẩn với nhân viên.
