@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'headcount', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'headcount', 'profitProducts', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -331,6 +331,42 @@ final class AiOffline
             return 'Chưa có hồ sơ nhân sự nào đang làm. Thêm tại: ' . url('ql', ['e' => 'employees', 'new' => 1]);
         }
         return 'Nhân sự đang làm: ' . $tot . ' người' . "\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['dep'] . ': ' . (int) $x['c'], $r)) . "\nXem tại: " . url('nhan-su');
+    }
+
+    /** (quản lý) "sản phẩm nào lãi nhất / lãi theo sản phẩm" => lãi gộp 30 ngày theo SKU (doanh thu khách trả − giá vốn, chưa trừ phí sàn / quảng cáo). */
+    private static function profitProducts(string $n): ?string
+    {
+        if (!preg_match('/(san pham|sp|sku|mat hang|hang) (nao )?(lai|loi) (nhat|nhieu nhat|cao nhat|it nhat|thap nhat)|lai (gop )?theo (san pham|sku|mat hang)|(san pham|sku) nao (dang )?lo/', $n) || !Perm::isManager()) {
+            return null;
+        }
+        self::$used[] = 'profitProducts';
+        $r = Metrics::productRanking(date('Y-m-d', strtotime('-29 day')), date('Y-m-d'), '', false);
+        $cost = [];
+        foreach (Records::query('SELECT id, cost FROM ka_products WHERE cost > 0') as $p) {
+            $cost[(int) $p['id']] = (float) $p['cost'];
+        }
+        $rows = $miss = [];
+        foreach ($r['rows'] as $x) {
+            $c = $x['pid'] !== null ? ($cost[(int) $x['pid']] ?? null) : null;
+            if ($c === null) {
+                $miss[] = $x['name'];
+                continue;
+            }
+            $rows[] = ['name' => $x['name'], 'rev' => (float) $x['rev'], 'qty' => (int) $x['qty'], 'gp' => (float) $x['rev'] - $c * (int) $x['qty']];
+        }
+        if (!$rows) {
+            return 'Chưa tính được lãi theo sản phẩm: 30 ngày qua chưa có sản phẩm nào vừa có đơn vừa có giá vốn. Điền giá vốn tại: ' . url('ql', ['e' => 'products', 'thieu' => 'cost']);
+        }
+        $low = (bool) preg_match('/it nhat|thap nhat|\blo\b/', $n);
+        usort($rows, static fn ($a, $b) => $low ? $a['gp'] <=> $b['gp'] : $b['gp'] <=> $a['gp']);
+        $l = ['Lãi gộp 30 ngày theo sản phẩm (' . ($low ? 'thấp' : 'cao') . ' nhất trước; doanh thu khách trả − giá vốn, chưa trừ phí sàn và quảng cáo):'];
+        foreach (array_slice($rows, 0, 8) as $i => $x) {
+            $l[] = ($i + 1) . '. ' . $x['name'] . ': lãi ' . vnd($x['gp']) . ' · ' . $x['qty'] . ' sp · doanh thu ' . vnd($x['rev']) . ($x['rev'] > 0 ? ' · ' . num($x['gp'] / $x['rev'] * 100) . '%' : '');
+        }
+        if ($miss) {
+            $l[] = count($miss) . ' sản phẩm có bán nhưng chưa có giá vốn nên chưa tính (VD: ' . implode(', ', array_slice($miss, 0, 3)) . ').';
+        }
+        return implode("\n", $l);
     }
 
     private static function stale(string $n): ?string
@@ -1622,6 +1658,17 @@ final class AiOffline
                 }
             }
             return implode("\n", $l);
+        }
+        if (preg_match('/theo (tung )?kho|tung kho|moi kho|cac kho|kho nao (con|nhieu|it)/', $n)) {
+            self::$used[] = 'stock';
+            $w = Records::query("SELECT w.name, COUNT(DISTINCT CASE WHEN q > 0 THEN pid END) sp, SUM(CASE WHEN q > 0 THEN q ELSE 0 END) qty, SUM(CASE WHEN q > 0 THEN q * COALESCE(cost, 0) ELSE 0 END) val, SUM(q < 0) neg
+                FROM (SELECT m.warehouse_id wid, m.product_id pid, SUM(m.qty) q, p.cost FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id GROUP BY m.warehouse_id, m.product_id, p.cost) t
+                JOIN ka_warehouses w ON w.id = t.wid GROUP BY w.id, w.name ORDER BY val DESC, qty DESC LIMIT 10");
+            if (!$w) {
+                return 'Chưa có phiếu kho nào gắn kho. Xem tại: ' . url('kho');
+            }
+            $mgr = Perm::isManager();
+            return "Tồn theo kho:\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['name'] . ': ' . (int) $x['sp'] . ' mã hàng, ' . num((float) $x['qty']) . ' sp' . ($mgr && (float) $x['val'] > 0 ? ', giá trị vốn ' . vnd((float) $x['val']) : '') . ((int) $x['neg'] ? ' · ' . (int) $x['neg'] . ' mã tồn âm' : ''), $w)) . "\nXem tại: " . url('kho');
         }
         if (preg_match('/het han\b|\bhsd\b|han (su )?dung|\bdate\b|can date/', $n)) {
             self::$used[] = 'stock';

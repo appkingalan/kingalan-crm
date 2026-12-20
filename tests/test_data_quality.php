@@ -48,6 +48,10 @@ $ok(!str_contains((string) AiOffline::answer('hôm nay ai nghỉ'), 'Theo thông
 $ok(str_contains((string) AiOffline::answer('có bao nhiêu nhân viên'), 'Nhân sự đang làm') || str_contains((string) AiOffline::answer('có bao nhiêu nhân viên'), 'Chưa có hồ sơ'), 'AI: headcount intent');
 $cn = (string) $pdo->query("SELECT name FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
 $ok($cn === '' || str_contains((string) AiOffline::answer('khách ' . $cn . ' còn nợ bao nhiêu'), $cn), 'AI: one customer debt');
+$pl = (string) AiOffline::answer('sản phẩm nào lãi nhất');
+$ok(str_contains($pl, 'Lãi gộp 30 ngày') || str_contains($pl, 'Chưa tính được lãi'), 'AI: profit by product intent');
+$tk = (string) AiOffline::answer('tồn kho theo kho');
+$ok(str_contains($tk, 'Tồn theo kho') || str_contains($tk, 'Chưa có phiếu kho'), 'AI: stock by warehouse');
 $pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = $pid");
 $cu = (int) $pdo->query("SELECT id FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, created_at, updated_at) VALUES ('DQTO1', $cu, 'Mới', 100000, 150000, NOW(), NOW()), ('DQTO2', $cu, 'Mới', 0, 0, NOW(), NOW()), ('DQTO3', $cu, 'Đã huỷ', 0, 0, NOW(), NOW())");
