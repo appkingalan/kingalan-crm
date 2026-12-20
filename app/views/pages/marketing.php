@@ -36,6 +36,24 @@
                     <?php endif; ?>
                 </section>
             </div>
+            <?php
+            // Chiến dịch đang chạy cần xem lại: vượt ngân sách hoặc chi rồi mà doanh thu < chi phí (ROAS < 1)
+            try {
+                $bad = Records::query("SELECT id, name, channel, budget, spend, revenue FROM ka_campaigns WHERE status = 'Đang chạy' AND spend > 0 AND ((budget > 0 AND spend > budget) OR COALESCE(revenue, 0) < spend) ORDER BY spend - COALESCE(revenue, 0) DESC LIMIT 8");
+            } catch (Throwable) {
+                $bad = [];
+            }
+            if ($bad): ?>
+                <section class="panel" id="cd-xem-lai">
+                    <?= ph('flag', 'Chiến dịch đang chạy cần xem lại', '<span class="pill red">' . count($bad) . '</span>', 'Vượt ngân sách hoặc doanh thu mang về thấp hơn số đã chi (ROAS dưới 1). Cập nhật số mới nhất, hoặc tạm dừng / chỉnh lại.') ?>
+                    <ul class="list">
+                        <?php foreach ($bad as $c): $sp = (float) $c['spend']; $bd = (float) $c['budget']; $rv = (float) $c['revenue']; ?>
+                            <li><?= icon('megaphone') ?><a class="t" href="<?= e(url('ql', ['e' => 'campaigns', 'id' => $c['id']])) ?>"><?= e($c['name']) ?><br><small class="muted"><?= e((string) $c['channel']) ?> · đã chi <?= e(money_short($sp)) ?><?= $bd > 0 ? ' / ngân sách ' . e(money_short($bd)) : '' ?> · doanh thu <?= e(money_short($rv)) ?></small></a>
+                                <span><?= $bd > 0 && $sp > $bd ? cell_html('bad|Vượt ' . num(round(100 * ($sp / $bd - 1))) . '%') : '' ?> <?= $rv < $sp ? cell_html('warn|ROAS ' . num($rv / $sp, 1)) : '' ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
             <?= table_panel($info['table'], 'megaphone') ?>
             <div class="row c2">
                 <?= list_panel($info['side'], 'calendar', 'calendar') ?>

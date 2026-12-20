@@ -413,6 +413,7 @@ return [
         'what' => 'Quản lý ngân sách và kết quả từng chiến dịch quảng cáo, đo hiệu quả, gửi và theo dõi yêu cầu thiết kế.',
         'steps' => [
             'Tạo chiến dịch: tên, kênh (TikTok Ads, Facebook Ads...), ngân sách, ngày chạy.',
+            'Khung "Chiến dịch đang chạy cần xem lại" (trang Marketing): chiến dịch đang chạy đã chi vượt ngân sách hoặc doanh thu mang về thấp hơn số đã chi (ROAS dưới 1); bấm để cập nhật số, tạm dừng hoặc chỉnh lại.',
             'Cập nhật định kỳ từ trình quản lý quảng cáo: Đã chi, Doanh thu mang về, Lượt hiển thị, Lượt nhấp, Số đơn.',
             'Mở "Báo cáo ROAS, CPA, CTR", chọn kỳ (30 ngày, 90 ngày, 12 tháng, Tất cả) để xem theo kênh và từng chiến dịch.',
             'Design: bấm "Thêm yêu cầu thiết kế", ghi cần làm gì, kích thước, hạn, chọn người thiết kế. Người thiết kế tải tệp lên và đổi trạng thái.',
