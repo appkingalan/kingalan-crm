@@ -113,6 +113,18 @@ $a = (string) AiOffline::answer('chiến dịch nào vượt ngân sách', true)
 $ok(str_contains($a, 'TDBC cd vượt') && str_contains($a, 'VƯỢT NGÂN SÁCH') && str_contains($a, 'ĐÃ QUA NGÀY KẾT THÚC') && !str_contains($a, 'TDBC cd xong'), 'AI lists running campaigns with over-budget / ended flags');
 $a = (string) AiOffline::answer('thiết kế nào đang trễ', true);
 $ok(str_contains($a, 'TDBC tk trễ') && str_contains($a, 'QUÁ HẠN') && !str_contains($a, 'TDBC tk xong'), 'AI lists open design requests');
+$pdo->exec("DELETE FROM ka_goals WHERE name LIKE 'TDBC %'");
+$g0 = $ti('muc-tieu')['n'];
+$gi = $pdo->prepare('INSERT INTO ka_goals (name, target, current, deadline, status) VALUES (?, ?, ?, ?, ?)');
+$gi->execute(['TDBC mt trễ', 100, 40, date('Y-m-d', $now - 86400), 'Chậm tiến độ']);
+$gi->execute(['TDBC mt sắp', 100, 50, date('Y-m-d', $now + 7 * 86400), 'Đúng tiến độ']);
+$gi->execute(['TDBC mt sắp ổn', 100, 90, date('Y-m-d', $now + 7 * 86400), 'Đúng tiến độ']);
+$gi->execute(['TDBC mt đạt', 100, 120, date('Y-m-d', $now - 86400), 'Đúng tiến độ']);
+$it = $ti('muc-tieu');
+$ok($it['n'] === $g0 + 2 && $it['tone'] === 'red', 'late + behind goals listed, on-track / reached ignored');
+$a = (string) AiOffline::answer('tiến độ mục tiêu chiến lược', true);
+$ok(str_contains($a, 'TDBC mt trễ') && str_contains($a, '40/100') && str_contains($a, 'QUÁ HẠN'), 'AI lists goals with progress');
+$pdo->exec("DELETE FROM ka_goals WHERE name LIKE 'TDBC %'");
 $a = (string) AiOffline::answer('dự án nào đang trễ', true);
 $ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && !str_contains($a, 'TDBC xong'), 'AI lists open projects, overdue marked, done hidden');
 $ok(AiOffline::answer('bao nhiêu dự án', true) === null || !in_array('projects', AiOffline::$used, true), 'count question not hijacked');

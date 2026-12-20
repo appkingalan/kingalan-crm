@@ -178,6 +178,29 @@ final class Today
             return ['icon' => 'megaphone', 'tone' => $over ? 'red' : 'gold', 'n' => $ended + $over, 'label' => implode(' · ', $parts),
                 'detail' => 'Tắt quảng cáo hoặc tăng ngân sách có duyệt; xong thì chuyển "Hoàn thành" + nhập doanh thu mang về', 'link' => url('ql', ['e' => 'campaigns'])];
         });
+        $add('muc-tieu', static function () use ($now): ?array {
+            if (!Perm::can('chien-luoc')) {
+                return null;
+            }
+            // Mục tiêu chiến lược quá hạn chưa đạt + còn ≤ 14 ngày mà mới đạt dưới 70% chỉ tiêu
+            $d = date('Y-m-d', $now);
+            $r = Records::query("SELECT SUM(deadline < ?) late, SUM(deadline >= ? AND COALESCE(current,0) < 0.7 * target) soon FROM ka_goals
+                WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND deadline IS NOT NULL AND deadline <= ? AND (target IS NULL OR target = 0 OR COALESCE(current,0) < target)", [$d, $d, date('Y-m-d', $now + 14 * 86400)])[0] ?? [];
+            $late = (int) ($r['late'] ?? 0);
+            $soon = (int) ($r['soon'] ?? 0);
+            if (!$late && !$soon) {
+                return null;
+            }
+            $parts = [];
+            if ($late) {
+                $parts[] = num($late) . ' mục tiêu chiến lược quá hạn chưa đạt';
+            }
+            if ($soon) {
+                $parts[] = num($soon) . ' mục tiêu còn ≤ 14 ngày, đạt dưới 70%';
+            }
+            return ['icon' => 'target', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $soon, 'label' => implode(' · ', $parts),
+                'detail' => 'Cập nhật "Hiện đạt", đổi kế hoạch hành động hoặc dời hạn / chốt kết quả', 'link' => url('ql', ['e' => 'goals'])];
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));
