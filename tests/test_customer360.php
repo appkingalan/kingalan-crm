@@ -60,6 +60,11 @@ $ok(CallLog::add($cc, 'Linh tinh', '', '')[0] !== null && CallLog::add($cc, 'H�
 [$cerr, $ctid] = CallLog::add($cc, 'Hẹn gọi lại', 'Đi công tác', date('Y-m-d', strtotime('+2 day')));
 $ct = $ctid ? Records::find('tasks', $ctid) : null;
 $ok($cerr === null && $ct && ($ct['assignee'] === $cu || !isset(Users::names()[$cu])) && str_starts_with((string) $ct['deadline'], date('Y-m-d', strtotime('+2 day'))) && str_contains((string) $ct['title'], 'Gọi lại C360 Test'), 'follow-up task created: ' . json_encode($ct['title'] ?? null, JSON_UNESCAPED_UNICODE));
+$ok((string) (Records::query('SELECT next_contact FROM ka_customers WHERE id = ?', [$cid])[0]['next_contact'] ?? '') === date('Y-m-d', strtotime('+2 day')), 'call follow-up date saved to Hẹn liên hệ lại');
+Records::pdo()->prepare('UPDATE ka_customers SET next_contact = CURDATE() WHERE id = ?')->execute([$cid]);
+CallLog::add($cc, 'Không nghe máy', '', '');
+$ok(Records::query('SELECT next_contact IS NULL z FROM ka_customers WHERE id = ?', [$cid])[0]['z'] == 1, 'call without new date clears a due follow-up');
+Records::pdo()->exec("DELETE FROM ka_comments WHERE entity = 'customers' AND record_id = $cid AND body LIKE '%Không nghe máy%'");
 $rc = CallLog::recent($cid);
 $ok(count($rc) === 1 && str_contains((string) $rc[0]['body'], 'Hẹn gọi lại: Đi công tác'), 'recent calls');
 $lt = Records::find('customers', $cid)['last_touch'] ?? null;
