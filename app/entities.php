@@ -92,7 +92,7 @@ return [
             'end_at' => $f('Kết thúc', 'datetime'),
             'location' => $f('Địa điểm', 'text', ['suggest' => 'db']),
             'kind' => $f('Loại', 'select', ['options' => ['Họp', 'Gặp đối tác', 'Sự kiện', 'Livestream', 'Đào tạo', 'Cá nhân', 'Khác'], 'default' => 'Họp']),
-            'attendees' => $f('Người tham dự', 'text', ['hint' => 'Ghi tên hoặc phòng ban']),
+            'attendees' => $f('Người tham dự', 'text', ['hint' => 'Ghi họ tên như trong CRM, tên phòng ban hoặc "toàn công ty": CRM nhắc từng người trước 30 phút']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
         'list' => ['start_at', 'title', 'location', 'kind'], 'order' => 'start_at DESC', 'filters' => ['kind'], 'search' => ['title', 'location', 'attendees'],
