@@ -31,6 +31,12 @@ if (in_array('web_fetch', array_column($body['tools'] ?? [], 'name'), true) && s
     echo json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'web_fetch is not enabled for this organization']]);
     exit;
 }
+// Giả lập máy chủ AI quá tải: câu hỏi chứa OVERLOAD => lỗi 529
+if (is_string($last['content'] ?? null) && str_ends_with(trim($last['content']), 'OVERLOAD')) {
+    http_response_code(529);
+    echo json_encode(['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']]);
+    exit;
+}
 // Kết quả công cụ trả về => trả lời bằng chính kết quả đó
 if (is_array($last['content'] ?? null)) {
     $parts = [];

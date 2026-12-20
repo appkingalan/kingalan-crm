@@ -374,5 +374,12 @@ $ok($tt === null || ($tt['phi_san_pct'] >= 0 && $tt['phi_san_pct'] <= 100 && abs
 $txt = Metrics::platformFeeText();
 $ok($tt ? str_contains($txt, 'THỰC TẾ') && str_contains($txt, 'TikTok Shop') : str_contains($txt, '20–37%'), 'fee text uses real % when available: ' . $txt);
 $ok(str_contains(Agents::pricePrompt([]), $txt), 'price agent prompt uses real platform fee');
+// Công cụ tổng hợp nhanh (dùng lại các bản tổng hợp CRM) + máy chủ AI lỗi => vẫn trả lời bằng số liệu CRM
+$a = Ai::ask('TOOL:tong_hop_nhanh:{"cau_hoi":"tôi còn mấy ngày phép"}');
+$ok(str_contains((string) $a['text'], 'Phép năm') && in_array('tong_hop_nhanh', $a['tools'], true), 'tool tong_hop_nhanh returns CRM summary');
+$a = Ai::ask('tôi còn mấy ngày phép OVERLOAD');
+$ok(str_contains((string) $a['text'], 'Phép năm') && str_contains((string) $a['text'], 'Máy chủ AI đang chậm'), 'AI server error falls back to CRM summary: ' . mb_substr((string) $a['text'], 0, 120));
+$a = Ai::ask('viết thơ tặng khách OVERLOAD');
+$ok(str_starts_with((string) $a['text'], 'Em chưa trả lời được'), 'AI server error without a matching summary still shows the error');
 echo $fails ? "FAILS: $fails\n" : "KA AI OK\n";
 exit($fails ? 1 : 0);

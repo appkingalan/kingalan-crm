@@ -162,6 +162,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Lịch sử trò chuyện được lưu theo từng tài khoản.
+- Máy chủ AI quá tải / mất kết nối: câu hỏi số liệu quen thuộc (phép năm, KPI, việc quá hạn, thu chi, đơn chưa giao, hàng sắp về...) vẫn được trả lời ngay bằng bản tổng hợp CRM, có ghi chú cuối câu trả lời; câu hỏi khác thì báo lỗi để hỏi lại sau.
 - Hỏi "KA AI hỏi được những gì?" (hoặc bấm gợi ý "Hỏi được gì?"): KA AI liệt kê câu hỏi mẫu theo đúng quyền của người hỏi (việc của tôi, kinh doanh, kho, marketing, nhân sự, CSKH, chiến lược).
 - Hỏi KA AI "khiếu nại nào chưa xử lý", "phiếu CSKH nào quá hạn" (nhân viên chỉ thấy phiếu của mình) hoặc "yêu cầu hỗ trợ nào chưa xử lý" (kèm hạn theo mức ưu tiên, đánh dấu QUÁ HẠN).
 - Tài liệu tri thức ở trạng thái "Chờ duyệt" quá 1 ngày hiện ở Việc hôm nay của quản lý; duyệt xong (chuyển "Đã duyệt") thì người soạn được báo và KA AI coi là thông tin chính thức.
