@@ -386,11 +386,12 @@ $products = null;
                 <?php endif; ?>
                 <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (float) $row['total'] > 0): $oleft = round((float) $row['total'] - (float) $row['paid']); ?>
                     <section class="panel">
-                        <?= ph('wallet', 'Thanh toán', '<span class="pill ' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'gold' : 'red') : 'green') . '">' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'Thu một phần' : 'Chưa thu') : 'Đã thu đủ') . '</span>') ?>
+                        <?= ph('wallet', 'Thanh toán', '<span class="pill ' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'gold' : 'red') : ($oleft < 0 ? 'red' : 'green')) . '">' . ($oleft > 0 ? ((float) $row['paid'] > 0 ? 'Thu một phần' : 'Chưa thu') : ($oleft < 0 ? 'Thu thừa' : 'Đã thu đủ')) . '</span>') ?>
                         <div class="c360-kpi">
                             <div><small>Đã thu</small><b><?= e(vnd((float) $row['paid'])) ?></b></div>
                             <div><small>Còn phải thu</small><b class="<?= $oleft > 0 ? 'red' : '' ?>"><?= e(vnd(max(0, $oleft))) ?></b></div>
                         </div>
+                        <?php if ($oleft < 0): ?><p class="c360-note rec-warn"><?= icon('flag', 'ico xs') ?> <b>Đã thu thừa <?= e(vnd(-$oleft)) ?>:</b> kiểm tra lại số "Đã thanh toán" (nhập nhầm?) hoặc trả lại tiền thừa cho khách bằng phiếu chi.</p><?php endif; ?>
                         <?php if ($oleft > 0 && Perm::canEdit($def, $row)): ?>
                             <form class="pay-form" method="post" action="<?= e(url('don-thu-tien', ['id' => $row['id']])) ?>">
                                 <?= csrf_field() ?>
