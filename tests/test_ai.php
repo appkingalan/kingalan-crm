@@ -377,6 +377,8 @@ $ok(str_contains(Agents::pricePrompt([]), $txt), 'price agent prompt uses real p
 // Công cụ tổng hợp nhanh (dùng lại các bản tổng hợp CRM) + máy chủ AI lỗi => vẫn trả lời bằng số liệu CRM
 $qh = AiTools::data('tra_cuu_du_lieu', ['loai' => 'tasks', 'qua_han' => true]);
 $ok(str_contains((string) $qh['link'], 'qua_han=1') && !array_filter($qh['dong'], static fn ($r) => ($r['Trạng thái'] ?? '') === 'Hoàn thành'), 'lookup overdue filter');
+$dq = AiTools::data('du_lieu_can_sua', []);
+$ok(array_key_exists('muc', $dq) && in_array('du_lieu_can_sua', array_column(AiTools::defs(), 'name'), true) && (!$dq['muc'] || str_contains($dq['muc'][0]['link'], 'thieu=')), 'tool du_lieu_can_sua (managers)');
 $lp = AiTools::data('tre_han_theo_nguoi', []);
 $ok(isset($lp['nguoi'], $lp['link']) && str_contains($lp['link'], 'tre-han-theo-nguoi') && in_array('tre_han_theo_nguoi', array_column(AiTools::defs(), 'name'), true), 'tool tre_han_theo_nguoi (managers)');
 $mt = AiTools::data('viec_cua_toi', []);

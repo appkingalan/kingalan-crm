@@ -213,6 +213,11 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'du_lieu_can_sua',
+                'description' => 'Quản lý: hồ sơ còn thiếu hoặc nhập sai (cùng nguồn khung "Dữ liệu còn thiếu"): khách thiếu SĐT / người phụ trách / tỉnh / nguồn / hạn thanh toán, SĐT / MST sai; sản phẩm thiếu giá / giá vốn / ảnh, bán dưới giá vốn, giá sỉ cao hơn lẻ, tồn âm, trùng SKU; đơn thu thừa tiền, tổng 0đ; đơn mua NCC trả thừa / huỷ vẫn ghi đã trả; nhân viên thiếu tài khoản / lương / hợp đồng... Trả về từng mục: số hồ sơ, tổng, link mở đúng danh sách cần sửa. Dùng cho "dữ liệu nào còn thiếu", "có gì nhập sai không", "kiểm tra dữ liệu".',
+                'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
+            ],
+            [
                 'name' => 'tong_hop_nhanh',
                 'description' => 'Bản tổng hợp có sẵn của CRM cho một câu hỏi (đã lọc theo quyền người hỏi, số liệu thật). Chủ đề có sẵn: phép năm còn lại / ai nghỉ phép tuần này; hợp đồng lao động sắp hết, hết thử việc, thâm niên; KPI của tôi / KPI tháng này (dự báo cuối tháng, cần thêm mỗi ngày); tài sản tôi đang giữ / tài sản hỏng, chưa thu hồi; đang tuyển vị trí nào, lịch phỏng vấn; lịch đăng nội dung, nội dung chờ duyệt; yêu cầu thiết kế; chiến dịch marketing; tiến độ dự án; mục tiêu chiến lược; sinh nhật đồng nghiệp / khách; đơn nào chưa giao / trễ hẹn; hàng nào sắp về (đơn mua NCC chưa nhận); thu chi tháng này, tồn quỹ, chi nhiều nhất vào đâu; việc quá hạn theo công ty / phòng / người; số điện thoại trong danh bạ; phiếu CSKH, yêu cầu hỗ trợ đang mở. Truyền nguyên câu hỏi tiếng Việt của người dùng. Nếu trả về null thì dùng công cụ khác.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -279,6 +284,7 @@ final class AiTools
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
             'viec_cua_toi' => self::myToday(),
             'tre_han_theo_nguoi' => self::lateByPerson(),
+            'du_lieu_can_sua' => self::dataFix(),
             'tong_hop_nhanh' => ['tra_loi' => AiOffline::answer(mb_substr((string) ($in['cau_hoi'] ?? ''), 0, 300), true)],
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
@@ -675,6 +681,16 @@ final class AiTools
                 'theo_loai' => array_map(static fn ($k, $n) => ['loai' => Records::def($k)['title'], 'so' => $n, 'link' => LateBoard::link($k, (string) $u)], array_keys($ks), $ks)];
         }
         return ['nguoi' => $out, 'ghi_chu' => $out ? null : 'Không ai đang trễ hạn.', 'link' => url('giao-viec') . '#tre-han-theo-nguoi'];
+    }
+
+    /** Hồ sơ còn thiếu / nhập sai (DataQuality), chỉ quản lý. */
+    public static function dataFix(): array
+    {
+        self::need(Perm::isManager(), 'dữ liệu còn thiếu (chỉ quản lý / quản trị)');
+        $r = DataQuality::report();
+        usort($r, static fn ($a, $b) => $b['n'] <=> $a['n']);
+        $out = array_map(static fn ($i) => ['muc' => $i['label'], 'so' => $i['n'], 'tren_tong' => $i['total'], 'link' => url('ql', ['e' => $i['e'], 'thieu' => $i['col']])], array_slice($r, 0, 25));
+        return ['muc' => $out, 'ghi_chu' => $out ? null : 'Dữ liệu chính đã đủ và không thấy mục nhập sai.'];
     }
 
     /** Khuyến mãi đang chạy. */
