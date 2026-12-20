@@ -93,6 +93,28 @@ final class Today
             return ['icon' => 'file', 'tone' => $late ? 'red' : 'gold', 'n' => $n, 'label' => num($n) . ' vướng mắc / đề xuất nhân sự gửi chưa được xử lý',
                 'detail' => ($late ? num($late) . ' đã quá hạn cần xử lý · ' : '') . 'phản hồi rồi chuyển "Đã xử lý"', 'link' => url('ql', ['e' => 'work_reports'])];
         });
+        $add('noi-dung', static function () use ($now): ?array {
+            if (!Perm::can('marketing')) {
+                return null;
+            }
+            // Nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" + bài chờ duyệt sắp tới giờ đăng (≤ 24h)
+            $r = Records::query("SELECT SUM(publish_at < ?) late, SUM(stage = 'Chờ duyệt' AND publish_at >= ? AND publish_at < ?) soon FROM ka_contents
+                WHERE stage <> 'Đã đăng' AND publish_at IS NOT NULL AND publish_at < ?", [date('Y-m-d H:i:s', $now - 7200), date('Y-m-d H:i:s', $now - 7200), date('Y-m-d H:i:s', $now + 86400), date('Y-m-d H:i:s', $now + 86400)])[0] ?? [];
+            $late = (int) ($r['late'] ?? 0);
+            $soon = (int) ($r['soon'] ?? 0);
+            if (!$late && !$soon) {
+                return null;
+            }
+            $parts = [];
+            if ($late) {
+                $parts[] = num($late) . ' nội dung trễ lịch đăng';
+            }
+            if ($soon) {
+                $parts[] = num($soon) . ' bài chờ duyệt sắp tới giờ đăng';
+            }
+            return ['icon' => 'video', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $soon, 'label' => implode(' · ', $parts),
+                'detail' => $late ? 'Đăng ngay hoặc dời lịch; đăng rồi thì chuyển "Đã đăng" + dán link' : 'Duyệt trước giờ đăng để kịp lịch', 'link' => url('ql', ['e' => 'contents'])];
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));

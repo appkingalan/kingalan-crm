@@ -721,6 +721,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Tỷ lệ tương tác = (Thích + Bình luận + Chia sẻ) ÷ Lượt xem (tự tính).
+- Việc cần xử lý hôm nay (Tổng quan, quản lý có quyền Marketing) báo nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" và bài Chờ duyệt có lịch đăng trong 24 giờ tới.
 
 ### Lưu ý
 

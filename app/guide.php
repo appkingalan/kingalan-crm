@@ -481,7 +481,7 @@ return [
             'Khi đã đăng: dán link bài, sau vài ngày nhập Lượt xem, Thích, Bình luận, Chia sẻ, Đơn, Doanh thu.',
             'Mở "Hiệu quả video" để xem xếp hạng theo lượt xem và theo kênh.',
         ],
-        'auto' => ['Tỷ lệ tương tác = (Thích + Bình luận + Chia sẻ) ÷ Lượt xem (tự tính).'],
+        'auto' => ['Tỷ lệ tương tác = (Thích + Bình luận + Chia sẻ) ÷ Lượt xem (tự tính).', 'Việc cần xử lý hôm nay (Tổng quan, quản lý có quyền Marketing) báo nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" và bài Chờ duyệt có lịch đăng trong 24 giờ tới.'],
         'note' => ['Số liệu video hiện nhập tay; hệ thống chưa tự lấy từ TikTok/Facebook.'],
         'links' => [['Tổng quan nội dung', 'noi-dung', []], ['Hiệu quả video', 'hieu-qua-video', []]],
     ],
