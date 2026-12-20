@@ -72,6 +72,13 @@ $ok(in_array('QH deal trễ', $names, true) && !in_array('QH deal chốt', $name
 $pdo->exec("UPDATE ka_deals SET owner = 'hoang' WHERE name = 'QH deal trễ'");
 $lb = LateBoard::byPerson();
 $ok(($lb['hoang']['deals'] ?? 0) >= 1 && ($lb['hoang']['tasks'] ?? 0) >= 1 && str_contains(LateBoard::link('deals', 'hoang'), 'owner=hoang') && str_contains(LateBoard::link('deals', 'hoang'), 'qua_han=1'), 'late board groups overdue items per person across entities');
+$keepLw = Settings::get('late_week_sent');
+Settings::set('late_week_sent', '');
+$mon = strtotime('next monday 09:00');
+$lm = LateBoard::cron($mon);
+$ok($lm && str_contains($lm[0], 'mục trễ hạn') && LateBoard::cron($mon) === [] && LateBoard::cron(strtotime('next tuesday 09:00')) === [], 'monday late summary sent once to managers: ' . ($lm[0] ?? ''));
+Settings::set('late_week_sent', (string) $keepLw);
+$pdo->exec("DELETE FROM ka_notifications WHERE body LIKE 'Đầu tuần: đội đang có%'");
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'QH deal%'");
 $td = Records::def('tasks');
 $ok(Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Cần làm']) && !Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Hoàn thành'])

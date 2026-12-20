@@ -120,6 +120,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'WeeklySales: ' . $e->getMessage() . "\n");
 }
+// Trễ hạn theo người: sáng thứ Hai gửi quản lý
+try {
+    foreach (LateBoard::cron() as $m) {
+        printf("[%s] Trễ hạn tuần: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'LateBoard: ' . $e->getMessage() . "\n");
+}
 // Bảng điểm tuần: sáng thứ Hai gửi CEO
 try {
     if ($m = Scorecard::cron()) {
