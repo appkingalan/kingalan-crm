@@ -371,6 +371,7 @@ return [
             'Menu Chăm sóc khách hàng có lối tắt lọc sẵn Khiếu nại, Đổi trả / hoàn tiền, Đánh giá xấu.',
         ],
         'auto' => [
+            'Giao phiếu cho người khác → người xử lý được báo (khách, kênh, hạn). Khiếu nại / đánh giá xấu / đổi trả mới → quản trị được báo ngay. Hạn xử lý hôm nay mà chưa giải quyết → chuông nhắc người xử lý từ 8h. Chuyển "Đã giải quyết" → người tạo phiếu được báo.',
             'Trang Tổng quan đếm phiếu đang mở, quá hạn, khiếu nại/đổi trả đang mở và số phiếu đã giải quyết trong tháng.',
             'Danh sách tự xếp phiếu Mới và ưu tiên Khẩn cấp lên đầu.',
         ],

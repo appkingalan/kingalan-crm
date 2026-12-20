@@ -856,6 +856,24 @@ final class Hooks
                         . ($dl ? ' · ' . ($isP ? 'hạn ' : 'kết thúc ') . date('d/m', strtotime((string) $dl)) : ''), $isP ? url('du-an', ['id' => $id]) : $link);
                 }
                 break;
+            case 'cskh_cases':
+                $who = trim(($new['customer_name'] ? $new['customer_name'] . ', ' : '') . (string) $new['channel'], ', ');
+                if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
+                    Notify::send((string) $new['assignee'], 'headset', $me['name'] . ' giao phiếu CSKH ' . $new['code'] . ' (' . $new['kind'] . '): "' . $new['title'] . '"' . ($who ? ' · ' . $who : '')
+                        . ($new['due_date'] ? ' · hạn ' . date('d/m', strtotime((string) $new['due_date'])) : ''), $link);
+                }
+                // Khiếu nại / đánh giá xấu / đổi trả mới => quản trị biết sớm (dễ thành điểm shop thấp)
+                if (!$old && in_array($new['kind'], ['Khiếu nại', 'Đánh giá xấu', 'Đổi trả / hoàn tiền'], true)) {
+                    foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                        if (!in_array($u['username'], [$me['username'], $new['assignee']], true)) {
+                            Notify::send($u['username'], 'headset', 'Có ' . mb_strtolower((string) $new['kind']) . ' mới ' . $new['code'] . ': "' . $new['title'] . '"' . ($who ? ' · ' . $who : ''), $link);
+                        }
+                    }
+                }
+                if ($old && !in_array($old['status'], ['Đã giải quyết', 'Đóng'], true) && $new['status'] === 'Đã giải quyết' && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                    Notify::send((string) $new['created_by'], 'headset', $me['name'] . ' đã giải quyết phiếu CSKH ' . $new['code'] . ': "' . $new['title'] . '"', $link);
+                }
+                break;
             case 'tickets':
                 if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
                     Notify::send($new['assignee'], 'headset', 'Yêu cầu hỗ trợ mới: "' . $new['title'] . '"', $link);
