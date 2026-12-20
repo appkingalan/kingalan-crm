@@ -57,6 +57,10 @@ final class DataQuality
             'code' => ['Nhân viên chưa có mã nhân viên', "(t.status IS NULL OR t.status <> 'Nghỉ việc')"],
             'qly_nghi' => ['Nhân viên báo cáo cho quản lý đã nghỉ việc (đổi "Quản lý trực tiếp")', "(t.status IS NULL OR t.status <> 'Nghỉ việc')", "t.manager_id IN (SELECT id FROM ka_employees WHERE status = 'Nghỉ việc')"],
         ],
+        'purchase_orders' => [
+            'tra_thua' => ['Đơn mua đã trả NCC nhiều hơn tổng tiền (nhập sai hoặc NCC còn nợ lại mình)', "t.status <> 'Đã huỷ'", 't.paid > t.total AND t.total > 0'],
+            'huy_da_tra' => ['Đơn mua đã huỷ nhưng vẫn ghi đã trả NCC (cần đòi lại tiền hoặc sửa số)', "t.status = 'Đã huỷ'", 't.paid > 0'],
+        ],
         'suppliers' => [
             'phone' => ['Nhà cung cấp chưa có số điện thoại', '1 = 1'],
             'sdt_sai' => ['Nhà cung cấp có số điện thoại sai (thiếu / thừa số)', '1 = 1', self::BAD_PHONE],
