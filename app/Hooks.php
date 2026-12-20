@@ -935,6 +935,17 @@ final class Hooks
                 }
                 break;
         }
+        // Giao người phụ trách cho các phân hệ còn lại (tuyển dụng, kho, nội dung, đơn mua NCC, phiên live) => báo người nhận
+        $assign = ['recruitments' => ['owner', 'đợt tuyển dụng'], 'warehouses' => ['manager', 'kho (thủ kho)'], 'contents' => ['owner', 'nội dung'],
+            'purchase_orders' => ['owner', 'đơn mua NCC'], 'live_sessions' => ['host', 'phiên live (host)']];
+        if (isset($assign[$key])) {
+            [$f, $what] = $assign[$key];
+            $lbl = (string) (Records::def($key)['label'] ?? 'id');
+            $to = (string) ($new[$f] ?? '');
+            if ($to !== '' && $to !== $me['username'] && (string) ($old[$f] ?? '') !== $to) {
+                Notify::send($to, 'assign', $me['name'] . ' giao anh/chị phụ trách ' . $what . ' "' . ($new[$lbl] ?? ('#' . $id)) . '"', $link);
+            }
+        }
     }
 
     public static function deleted(string $key, ?array $row): void
