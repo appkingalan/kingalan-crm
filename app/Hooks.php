@@ -632,6 +632,7 @@ final class Hooks
             return;
         }
         $me = Perm::me();
+        $me['name'] = trim((string) ($me['name'] ?? '')) ?: 'Hệ thống'; // cron / đồng bộ chạy không có người đăng nhập => tin vẫn đọc được
         $link = url('ql', ['e' => $key, 'id' => $id]);
         switch ($key) {
             case 'employees': // nghỉ việc mà còn giữ tài sản công ty => nhắc quản lý thu hồi
