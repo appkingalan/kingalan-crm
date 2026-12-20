@@ -120,6 +120,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'WeeklySales: ' . $e->getMessage() . "\n");
 }
+// Dữ liệu cần sửa: sáng thứ Hai gửi quản lý
+try {
+    foreach (DataQuality::cron() as $m) {
+        printf("[%s] Dữ liệu cần sửa: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'DataQuality: ' . $e->getMessage() . "\n");
+}
 // Trễ hạn theo người: sáng thứ Hai gửi quản lý
 try {
     foreach (LateBoard::cron() as $m) {

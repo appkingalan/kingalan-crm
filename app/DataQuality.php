@@ -89,6 +89,36 @@ final class DataQuality
         return self::CHECKS[$e][$col][0] ?? null;
     }
 
+    /** Tin tổng hợp ngắn: tổng số mục + 3 mục nhiều nhất. */
+    public static function text(array $rep): string
+    {
+        usort($rep, static fn ($a, $b) => $b['n'] <=> $a['n']);
+        $top = array_map(static fn ($i) => preg_replace('/ \(.*\)$/u', '', $i['label']) . ': ' . num($i['n']), array_slice($rep, 0, 3));
+        return 'Dữ liệu cần sửa tuần này: ' . count($rep) . ' mục. Nhiều nhất: ' . implode('; ', $top) . '.';
+    }
+
+    /** Sáng thứ Hai (8–12h) gửi quản lý / quản trị 1 tin tổng hợp dữ liệu còn thiếu / nhập sai. @return list<string> */
+    public static function cron(?int $now = null): array
+    {
+        $now ??= time();
+        $mon = date('Y-m-d', $now);
+        if ((int) date('N', $now) !== 1 || (int) date('G', $now) < 8 || (int) date('G', $now) >= 12 || Settings::get('dq_week_sent') === $mon) {
+            return [];
+        }
+        Settings::set('dq_week_sent', $mon);
+        $rep = self::report();
+        if (!$rep) {
+            return [];
+        }
+        $msg = self::text($rep);
+        $out = [];
+        foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')") as $u) {
+            Notify::send((string) $u['username'], 'flag', $msg, url('du-lieu') . '#du-lieu-thieu');
+            $out[] = $u['username'] . ': ' . $msg;
+        }
+        return $out;
+    }
+
     /** Các mục còn thiếu (> 0) theo quyền xem phân hệ. @return list<array{e:string,col:string,label:string,n:int,total:int}> */
     public static function report(): array
     {
