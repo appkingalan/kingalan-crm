@@ -115,6 +115,8 @@ $mine = array_column(Reminders::mine($admin, $now), 'label');
 $ok((bool) array_filter($mine, static fn ($l) => str_contains($l, 'việc quá hạn')) && (bool) array_filter($mine, static fn ($l) => str_contains($l, 'phiếu CSKH quá hạn')), 'mine panel items: ' . implode('; ', $mine));
 $ok((bool) array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'quá ngày dự kiến chốt') && str_contains($i['link'], 'e=deals')), 'mine panel shows late deals');
 $ok((bool) array_filter(Reminders::mine($admin, $now), static fn ($i) => str_contains($i['label'], 'đơn mua NCC trễ hẹn') && str_contains($i['link'], 'e=purchase_orders')), 'mine panel shows late purchase orders');
+$did = (int) Records::query("SELECT id FROM ka_deals WHERE name = 'RM test cơ hội trễ'")[0]['id'];
+$ok(isset(Records::bulkFields(Records::def('deals'))['expected_date'], Records::bulkFields(Records::def('purchase_orders'))['expected_date']) && Records::setField('deals', $did, 'expected_date', date('Y-m-d', strtotime('+7 day', $now))) === null, 'bulk edit moves deal expected close date');
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'RM test%'");
 $pdo->exec("DELETE FROM ka_purchase_orders WHERE code LIKE 'RMPO%'");
 $tones = array_column(Reminders::mine($admin, $now), 'tone');
