@@ -1571,6 +1571,11 @@ li.done .pj-check { background: #3ecf8e; border-color: #3ecf8e; }
 /* Việc cần xử lý hôm nay (Tổng quan) */
 .today-list .su-ic.td-red { color: #ff6b78; background: rgba(255, 107, 120, .12); }
 .today-list .su-ic.td-gold { color: var(--gold-2); }
+.today-list .today-more { margin-top: 6px; }
+.today-list .today-more > summary { cursor: pointer; padding: 8px 4px; color: var(--gold-2); font-size: 13px; font-weight: 600; list-style: none; }
+.today-list .today-more > summary::-webkit-details-marker { display: none; }
+.today-list .today-more > summary::before { content: "▸ "; }
+.today-list .today-more[open] > summary::before { content: "▾ "; }
 .tier-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
 .tier-grid div { background: rgba(255, 255, 255, .04); border: 1px solid var(--line-soft); border-radius: 10px; padding: 9px 11px; }
 .tier-grid small { display: block; color: var(--muted); font-size: 11px; }

@@ -160,6 +160,9 @@ $a = (string) AiOffline::answer('yêu cầu hỗ trợ nào chưa xử lý', tru
 $ok(str_contains($a, 'TDBC máy in hỏng') && str_contains($a, 'chưa giao ai') && str_contains($a, 'QUÁ HẠN'), 'AI lists open tickets with SLA');
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'TDBC %'");
 $pdo->exec("DELETE FROM ka_tickets WHERE title LIKE 'TDBC %'");
+$tones = array_map(static fn ($i) => ($i['tone'] ?? '') === 'red' ? 0 : 1, Today::items($now));
+$sorted = $tones; sort($sorted);
+$ok($tones === $sorted, 'urgent (red) items listed first');
 $a = (string) AiOffline::answer('dự án nào đang trễ', true);
 $ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && !str_contains($a, 'TDBC xong'), 'AI lists open projects, overdue marked, done hidden');
 $ok(AiOffline::answer('bao nhiêu dự án', true) === null || !in_array('projects', AiOffline::$used, true), 'count question not hijacked');
