@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -802,7 +802,7 @@ final class AiOffline
             $g['Quản lý'] = ['Hôm nay có gì cần xử lý?', 'Doanh thu hôm nay thế nào?', 'Ai nghỉ phép tuần này?', 'Sinh nhật tuần này'];
         }
         if (Perm::can('kinh-doanh')) {
-            $g['Kinh doanh'] = ['Doanh số của tôi tháng này?', 'Khách nào đang nợ quá hạn?', 'Khách nào lâu chưa liên hệ?', 'Đang có khuyến mãi gì?'];
+            $g['Kinh doanh'] = ['Doanh số của tôi tháng này?', 'Khách nào đang nợ quá hạn?', 'Khách nào lâu chưa liên hệ?', 'Đang có khuyến mãi gì?', 'Đơn nào chưa giao?'];
         }
         if (Perm::can('kho')) {
             $g['Kho'] = ['Sản phẩm nào sắp hết hàng?', 'Nhà cung cấp nào hay giao trễ?'];
@@ -824,6 +824,35 @@ final class AiOffline
             $l[] = $k . ': ' . implode(' · ', array_map(static fn ($x) => '"' . $x . '"', $qs));
         }
         $l[] = 'Ngoài ra có thể nhờ đặt lịch họp, giao việc, soạn nội dung, hoặc hỏi quy trình trong Kho tri thức.';
+        return implode("\n", $l);
+    }
+
+    /** (quyền Kinh doanh) "đơn nào chưa giao / đơn trễ hẹn giao / đơn đang giao" => đơn nội bộ chưa giao xong (quản lý thấy hết, nhân viên thấy đơn mình bán), trễ hẹn lên đầu. */
+    private static function pendingOrders(string $n): ?string
+    {
+        if (!preg_match('/don (hang )?(nao )?(chua giao|dang giao|chua xac nhan|tre hen|qua hen|cham giao|giao tre|chua xu ly)|(cac|nhung) don (hang )?(chua giao|dang giao|tre)/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        self::$used[] = 'orders';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::isManager();
+        $d = date('Y-m-d');
+        $r = Records::query("SELECT o.code, o.status, o.order_date, o.delivery_date, o.total, o.owner, o.carrier, c.name cust FROM ka_orders o LEFT JOIN ka_customers c ON c.id = o.customer_id
+            WHERE o.status IN ('Mới', 'Đã xác nhận', 'Đang giao')" . ($mine ? ' AND o.owner = ?' : '') . "
+            ORDER BY (o.delivery_date IS NOT NULL AND o.delivery_date < ?) DESC, o.delivery_date IS NULL, o.delivery_date, o.order_date LIMIT 20", $mine ? [$me, $d] : [$d]);
+        if (!$r) {
+            return ($mine ? 'Anh/chị không có đơn nào' : 'Không có đơn nào') . ' đang chờ giao. Xem tại: ' . url('ql', ['e' => 'orders']);
+        }
+        $nm = Users::names();
+        $late = count(array_filter($r, static fn ($x) => $x['delivery_date'] && $x['delivery_date'] < $d));
+        $l = [($mine ? 'Đơn của anh/chị chưa giao xong' : 'Đơn chưa giao xong') . ' (' . count($r) . (count($r) === 20 ? '+' : '') . ')' . ($late ? ', ' . $late . ' đơn TRỄ HẸN' : '') . ':'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['code'] . ($x['cust'] ? ' · ' . $x['cust'] : '') . ' · ' . $x['status'] . ' · ' . money_short((float) $x['total'])
+                . ($x['carrier'] ? ' · ' . $x['carrier'] : '')
+                . ($x['delivery_date'] ? ' · hẹn ' . date('d/m', strtotime((string) $x['delivery_date'])) . ($x['delivery_date'] < $d ? ' — TRỄ HẸN' : ($x['delivery_date'] === $d ? ' — HÔM NAY' : '')) : ' · đặt ' . date('d/m', strtotime((string) $x['order_date'])))
+                . (!$mine && $x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '');
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'orders']);
         return implode("\n", $l);
     }
 
