@@ -365,7 +365,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Mở "Trò chuyện nội bộ", chọn phòng chat bên trái, gõ tin nhắn rồi bấm Gửi.
 2. Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.
-3. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn.
+3. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.
 
 ### Hệ thống tự làm
 
