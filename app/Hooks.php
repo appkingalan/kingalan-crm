@@ -318,6 +318,34 @@ final class Hooks
                     $data['progress'] = 100;
                 }
                 break;
+            case 'kol_bookings':
+                if (($_POST['e'] ?? '') !== 'kol_bookings') {
+                    break;
+                }
+                // Chuyển "Hoàn thành" mà chưa nhập số đơn / doanh thu => hiệu quả KOL và hoa hồng sẽ tính sai, nhắc 1 lần
+                if (($data['status'] ?? '') === 'Hoàn thành' && ($old['status'] ?? '') !== 'Hoàn thành' && empty($data['revenue']) && empty($data['orders'])) {
+                    $k = 'kolres|' . (int) ($old['id'] ?? 0) . '|' . ($data['title'] ?? '');
+                    if (($_SESSION['ka_kol_ok'] ?? '') !== $k) {
+                        $_SESSION['ka_kol_ok'] = $k;
+                        return 'Buổi này chưa có Số đơn / Doanh thu: báo cáo hiệu quả KOL và hoa hồng phải trả sẽ tính bằng 0. Nhập số liệu buổi live; nếu đúng là không ra đơn, bấm Lưu thêm lần nữa.';
+                    }
+                    unset($_SESSION['ka_kol_ok']); self::skip('booking hoàn thành chưa có số đơn / doanh thu');
+                }
+                // Cùng KOL đã có buổi khác trong vòng 2 giờ => trùng lịch, nhắc 1 lần
+                if (!empty($data['kol_id']) && !empty($data['air_at']) && ($data['status'] ?? '') !== 'Đã huỷ') {
+                    $t = strtotime((string) $data['air_at']);
+                    $c = Records::query("SELECT title, air_at FROM ka_kol_bookings WHERE kol_id = ? AND id <> ? AND status <> 'Đã huỷ' AND air_at > ? AND air_at < ? LIMIT 1",
+                        [(int) $data['kol_id'], (int) ($old['id'] ?? 0), date('Y-m-d H:i:s', $t - 7200), date('Y-m-d H:i:s', $t + 7200)])[0] ?? null;
+                    if ($c && (!$old || (string) $old['air_at'] !== date('Y-m-d H:i:s', $t) || (int) $old['kol_id'] !== (int) $data['kol_id'])) {
+                        $k = 'kolclash|' . (int) $data['kol_id'] . '|' . $t;
+                        if (($_SESSION['ka_kol_ok'] ?? '') !== $k) {
+                            $_SESSION['ka_kol_ok'] = $k;
+                            return 'KOL này đã có buổi "' . $c['title'] . '" lúc ' . date('H:i d/m', strtotime((string) $c['air_at'])) . ' (cách dưới 2 giờ). Kiểm tra lại giờ; nếu đúng là 2 buổi, bấm Lưu thêm lần nữa.';
+                        }
+                        unset($_SESSION['ka_kol_ok']); self::skip('trùng lịch KOL');
+                    }
+                }
+                break;
             case 'goals': // hiện đạt ≥ chỉ tiêu => tự chuyển "Hoàn thành"
                 if (array_key_exists('status', $data)) {
                     $data['status'] = self::goalStatus($data['target'] ?? null, $data['current'] ?? null, (string) ($data['status'] ?? ''));
