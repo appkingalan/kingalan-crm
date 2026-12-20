@@ -87,9 +87,6 @@ final class Budget
     {
         $now ??= time();
         $b = self::plan()[$cat] ?? 0.0;
-        if ($b <= 0) {
-            return [];
-        }
         $row = array_values(array_filter(self::status($now)['rows'], static fn ($r) => $r['cat'] === $cat))[0] ?? null;
         if (!$row) {
             return [];
@@ -98,16 +95,25 @@ final class Budget
         $sent = json_decode((string) Settings::get('budget_alert', ''), true);
         $sent = is_array($sent) && ($sent['m'] ?? '') === $month ? $sent : ['m' => $month];
         $out = [];
+        if ($b <= 0) {
+            // Chưa đặt ngân sách: báo 1 lần / tháng khi khoản chi vượt trung bình 3 tháng trước > 30%
+            if ($row['spike'] === null || !empty($sent[$cat . '|tb'])) {
+                return [];
+            }
+            $sent[$cat . '|tb'] = 1;
+            Settings::set('budget_alert', json_encode($sent, JSON_UNESCAPED_UNICODE));
+            $msg = 'Chi "' . $cat . '" tháng ' . date('m/Y', $now) . ' đã ' . vnd($row['spent']) . ', hơn trung bình 3 tháng trước (' . vnd($row['avg3']) . ') ' . num($row['spike']) . '%.';
+            foreach (self::alertTo() as $u) {
+                Notify::send((string) $u, 'wallet', $msg, url('tai-chinh') . '#ngan-sach');
+            }
+            return ['tb'];
+        }
         foreach ([100, 80] as $lv) {
             if ($row['pct'] >= $lv && empty($sent[$cat . '|' . $lv])) {
                 $sent[$cat . '|' . $lv] = 1;
                 $sent[$cat . '|80'] = 1;
                 $msg = ($lv >= 100 ? 'Vượt ngân sách chi ' : 'Đã dùng ' . num($row['pct'], 0) . '% ngân sách chi ') . '"' . $cat . '" tháng ' . date('m/Y', $now) . ': ' . vnd($row['spent']) . ' / ' . vnd($b) . '.';
-                $to = array_column(Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')"), 'username');
-                if ($cfo = Finance::cfo()) {
-                    $to[] = $cfo;
-                }
-                foreach (array_unique($to) as $u) {
+                foreach (self::alertTo() as $u) {
                     Notify::send((string) $u, 'wallet', $msg, url('tai-chinh') . '#ngan-sach');
                 }
                 $out[] = $lv;
@@ -118,5 +124,15 @@ final class Budget
             Settings::set('budget_alert', json_encode($sent, JSON_UNESCAPED_UNICODE));
         }
         return $out;
+    }
+
+    /** Quản lý / quản trị + CFO. @return list<string> */
+    private static function alertTo(): array
+    {
+        $to = array_column(Records::query("SELECT username FROM users WHERE active = 1 AND level IN ('admin', 'manager')"), 'username');
+        if ($cfo = Finance::cfo()) {
+            $to[] = $cfo;
+        }
+        return array_values(array_unique($to));
     }
 }
