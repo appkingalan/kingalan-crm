@@ -320,7 +320,7 @@ final class Hooks
                 break;
             case 'contents':
                 // Chuyển "Đã đăng" mà chưa dán link bài => không đối chiếu được lượt xem / đơn, nhắc 1 lần
-                if (($_POST['e'] ?? '') === 'contents' && ($data['stage'] ?? '') === 'Đã đăng' && ($old['stage'] ?? '') !== 'Đã đăng' && trim((string) ($data['link'] ?? '')) === '') {
+                if ($old && ($_POST['e'] ?? '') === 'contents' && ($data['stage'] ?? '') === 'Đã đăng' && ($old['stage'] ?? '') !== 'Đã đăng' && trim((string) ($data['link'] ?? '')) === '') {
                     $k = 'ctlink|' . (int) ($old['id'] ?? 0) . '|' . ($data['title'] ?? '');
                     if (($_SESSION['ka_ct_ok'] ?? '') !== $k) {
                         $_SESSION['ka_ct_ok'] = $k;
