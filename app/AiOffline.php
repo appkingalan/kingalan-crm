@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'headcount', 'profitProducts', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'headcount', 'profitProducts', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'missingReports', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -528,6 +528,38 @@ final class AiOffline
         }
         $l[] = 'Gộp tại: ' . url('khach-trung');
         return implode("\n", $l);
+    }
+
+    /** (quản lý) "ai chưa nộp báo cáo (hôm nay / hôm qua)" => nhân viên đang làm chưa gửi báo cáo nào trong ngày (trừ người nghỉ phép đã duyệt). */
+    private static function missingReports(string $n): ?string
+    {
+        if (!preg_match('/(ai|nhung ai|ai con) chua (nop|gui|lam|viet) bao cao|chua (nop|gui) bao cao (cuoi ngay|hom nay|hom qua)|thieu bao cao/', $n) || !Perm::isManager()) {
+            return null;
+        }
+        self::$used[] = 'work_reports';
+        $day = str_contains($n, 'hom qua') ? date('Y-m-d', strtotime('-1 day')) : date('Y-m-d');
+        $sent = array_flip(array_column(Records::query('SELECT DISTINCT created_by FROM ka_work_reports WHERE report_date = ?', [$day]), 'created_by'));
+        $off = array_flip(array_column(Leave::between($day, $day, true), 'user'));
+        $me = (string) (Perm::me()['username'] ?? '');
+        $miss = $done = [];
+        foreach (Users::all(true) as $u) {
+            if ($u['username'] === $me || ($u['level'] ?? '') === 'admin' || isset($off[$u['username']])) {
+                continue;
+            }
+            if (isset($sent[$u['username']])) {
+                $done[] = $u['name'];
+            } else {
+                $miss[] = $u['name'];
+            }
+        }
+        $lbl = $day === date('Y-m-d') ? 'hôm nay' : 'ngày ' . date('d/m', strtotime($day));
+        $link = url('ql', ['e' => 'work_reports']);
+        if (!$miss) {
+            return ($done ? 'Tất cả ' . count($done) . ' nhân viên đã gửi báo cáo ' . $lbl . '.' : 'Chưa có nhân viên nào để kiểm tra.') . ' Xem tại: ' . $link;
+        }
+        return 'Chưa gửi báo cáo ' . $lbl . ' (' . count($miss) . '/' . (count($miss) + count($done)) . ' người' . ($off ? ', đã trừ ' . count($off) . ' người nghỉ phép' : '') . "):\n• " . implode("\n• ", $miss)
+            . "\nĐã gửi: " . ($done ? implode(', ', $done) : 'chưa ai') . '.'
+            . ($day === date('Y-m-d') && (int) date('G') < 17 ? ' (Báo cáo cuối ngày thường gửi sau 17h.)' : '') . "\nXem tại: " . $link;
     }
 
     /** "vướng mắc nào chưa xử lý" / "đề xuất của nhân viên" (quản lý: tất cả; nhân viên: báo cáo gửi cho mình). */
@@ -1375,6 +1407,23 @@ final class AiOffline
             if ($hits && count($hits) <= 5) {
                 self::$used[] = 'debts';
                 return implode("\n", array_map(static fn ($c) => $c['name'] . ': ' . ((float) $c['owe'] > 0 ? 'còn nợ ' . vnd((float) $c['owe']) . ' (' . (int) $c['k'] . ' đơn)' : 'không còn nợ') . ' — ' . url('ql', ['e' => 'customers', 'id' => $c['id']]), $hits));
+            }
+        }
+        // "nợ NCC X bao nhiêu" / "nhà cung cấp X còn phải trả" => đúng NCC đó
+        if ((Perm::isManager() || Perm::can('tai-chinh')) && (preg_match('/(?:no|tra) (?:ncc|nha cung cap) (.{2,40}?)(?: con| bao nhieu| bn| het| chua|$)/', $n, $m) || preg_match('/(?:ncc|nha cung cap) (.{2,40}?) (?:con |dang )?(?:no|phai tra)\b/', $n, $m)) && !preg_match('/^(nao|dang|nhieu|bao nhieu|con)\b/', trim($m[1]))) {
+            $q = trim($m[1]);
+            $open = [];
+            foreach (Payables::bySupplier() as $s) {
+                $open[(int) $s['id']] = $s;
+            }
+            $hits = array_values(array_filter(Records::query('SELECT id, name FROM ka_suppliers'), static fn ($s) => str_contains(self::plain((string) $s['name']), $q)));
+            if ($hits && count($hits) <= 5) {
+                self::$used[] = 'debts';
+                return implode("\n", array_map(static function ($s) use ($open) {
+                    $o = $open[(int) $s['id']] ?? null;
+                    return $s['name'] . ': ' . ($o ? 'còn phải trả ' . vnd((float) $o['total']) . ' (' . (int) $o['orders'] . ' đơn mua' . ((float) $o['overdue'] > 0 ? ', quá hạn ' . vnd((float) $o['overdue']) : '') . ($o['next'] ? ', hạn gần nhất ' . date('d/m', strtotime((string) $o['next'])) : '') . ')' : 'không còn nợ')
+                        . ' — ' . url('ql', ['e' => 'suppliers', 'id' => $s['id']]);
+                }, $hits));
             }
         }
         $r = AiTools::debts();
