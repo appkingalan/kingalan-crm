@@ -11,6 +11,9 @@ final class Board
         'cskh_cases' => ['col' => 'status', 'title' => 'title', 'sub' => ['customer_name', 'assignee', 'due_date'], 'sum' => null],
         'design_requests' => ['col' => 'status', 'title' => 'title', 'sub' => ['assignee', 'deadline', 'priority'], 'sum' => null],
         'contents' => ['col' => 'stage', 'title' => 'title', 'sub' => ['channel', 'owner', 'publish_at'], 'sum' => null],
+        'campaigns' => ['col' => 'status', 'title' => 'name', 'sub' => ['channel', 'owner', 'end_date'], 'sum' => 'budget'],
+        'recruitments' => ['col' => 'status', 'title' => 'position', 'sub' => ['department_id', 'owner', 'deadline'], 'sum' => null],
+        'projects' => ['col' => 'status', 'title' => 'name', 'sub' => ['owner', 'deadline', 'progress'], 'sum' => null],
     ];
     public const LIMIT = 300;
 

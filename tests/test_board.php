@@ -10,6 +10,11 @@ $ok(Board::move('contents', $cid, 'Viết kịch bản') === null && Records::fi
 $pdo->exec("INSERT INTO ka_design_requests (title, status) VALUES ('KBT thiết kế', 'Mới')");
 $did = (int) $pdo->lastInsertId();
 $ok(Board::move('design_requests', $did, 'Đang làm') === null && Records::find('design_requests', $did)['status'] === 'Đang làm', 'design card moves status');
+foreach (['campaigns' => 'Đang chạy', 'recruitments' => 'Phỏng vấn', 'projects' => 'Đúng tiến độ'] as $bk => $to) {
+    $bd = Records::def($bk);
+    $bf = Board::conf($bk);
+    $ok($bf !== null && in_array($to, $bd['fields'][$bf['col']]['options'], true) && isset($bd['fields'][$bf['title']]) && !array_diff($bf['sub'], array_keys($bd['fields'])), 'board config valid for ' . $bk);
+}
 $pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'KBT%'");
 $pdo->exec("DELETE FROM ka_design_requests WHERE title LIKE 'KBT%'");
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'KBT%'");
