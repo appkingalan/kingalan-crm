@@ -474,6 +474,9 @@ final class Today
                 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . (count($r) > 3 ? '…' : '') . ' · mở tài khoản, bỏ tích "Đang hoạt động" để khoá',
                 'link' => count($r) === 1 ? url('tai-khoan', ['id' => $act[$r[0]['username']]]) : url('tai-khoan')] : null;
         });
+        // Gấp (đỏ) lên đầu, giữ nguyên thứ tự trong cùng mức
+        $rank = ['red' => 0, 'gold' => 1];
+        usort($out, static fn ($a, $b) => ($rank[$a['tone'] ?? ''] ?? 2) <=> ($rank[$b['tone'] ?? ''] ?? 2));
         return $out;
     }
 }
