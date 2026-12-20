@@ -6,9 +6,20 @@ final class Notify
 {
     public static function send(string $username, string $icon, string $body, string $link = ''): void
     {
+        $body = mb_substr($body, 0, 500);
         try {
-            Records::pdo()?->prepare('INSERT INTO ka_notifications (username, icon, body, link) VALUES (?, ?, ?, ?)')
-                ->execute([$username, $icon, mb_substr($body, 0, 500), $link]);
+            $pdo = Records::pdo();
+            if (!$pdo) {
+                return;
+            }
+            // Cùng nội dung, người này chưa đọc, gửi trong 12 giờ qua => đưa tin cũ lên đầu thay vì thêm 1 dòng trùng
+            $old = $pdo->prepare('SELECT id FROM ka_notifications WHERE username = ? AND read_at IS NULL AND body = ? AND created_at >= ? ORDER BY id DESC LIMIT 1');
+            $old->execute([$username, $body, date('Y-m-d H:i:s', time() - 12 * 3600)]);
+            if ($oid = (int) $old->fetchColumn()) {
+                $pdo->prepare('UPDATE ka_notifications SET created_at = NOW(), link = ? WHERE id = ?')->execute([$link, $oid]);
+                return;
+            }
+            $pdo->prepare('INSERT INTO ka_notifications (username, icon, body, link) VALUES (?, ?, ?, ?)')->execute([$username, $icon, $body, $link]);
         } catch (Throwable) {
         }
     }
