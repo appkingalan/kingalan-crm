@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -645,6 +645,50 @@ final class AiOffline
             return 'Không tìm thấy "' . $kw . '" trong Danh bạ đối tác, hồ sơ nhân sự' . (Perm::can('kho') ? ', nhà cung cấp' : '') . '. Thêm liên hệ tại: ' . url('danh-ba');
         }
         return 'Liên hệ khớp "' . $kw . '":' . "\n" . implode("\n", array_slice($rows, 0, 12));
+    }
+
+    /** "sinh nhật tuần này / sắp tới / ai sinh nhật" => đồng nghiệp sinh nhật 30 ngày tới + khách hàng sinh nhật 7 ngày tới (quyền Kinh doanh; nhân viên thấy khách mình phụ trách). */
+    private static function birthdays(string $n): ?string
+    {
+        if (!preg_match('/sinh nhat (ai|nao|tuan|thang|sap|hom nay|ngay mai|cua (nhan vien|khach|dong nghiep))|ai (co )?sinh nhat|(khach|nhan vien|dong nghiep) (nao )?(sap )?sinh nhat/', $n)) {
+            return null;
+        }
+        self::$used[] = 'employees';
+        $t0 = strtotime('today');
+        $staff = [];
+        foreach (Records::query("SELECT name, position, birthday FROM ka_employees WHERE birthday IS NOT NULL AND (status IS NULL OR status <> 'Nghỉ việc')") as $e) {
+            $b = strtotime((string) $e['birthday']);
+            if (!$b) {
+                continue;
+            }
+            foreach ([(int) date('Y', $t0), (int) date('Y', $t0) + 1] as $y) {
+                $dd = ((int) date('n', $b) === 2 && (int) date('j', $b) === 29 && !checkdate(2, 29, $y)) ? 28 : (int) date('j', $b);
+                $in = (int) round((mktime(0, 0, 0, (int) date('n', $b), $dd, $y) - $t0) / 86400);
+                if ($in >= 0) {
+                    if ($in <= 30) {
+                        $staff[] = ['in' => $in, 'name' => $e['name'], 'position' => $e['position']];
+                    }
+                    break;
+                }
+            }
+        }
+        usort($staff, static fn ($a, $b) => [$a['in'], $a['name']] <=> [$b['in'], $b['name']]);
+        $l = [$staff ? 'Đồng nghiệp sinh nhật 30 ngày tới (' . count($staff) . '):' : 'Không có đồng nghiệp nào sinh nhật trong 30 ngày tới (hoặc hồ sơ chưa nhập ngày sinh).'];
+        foreach (array_slice($staff, 0, 15) as $x) {
+            $l[] = '• ' . Birthdays::when($x) . ': ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '');
+        }
+        if (Perm::can('kinh-doanh')) {
+            self::$used[] = 'customers';
+            $mine = !Perm::isManager();
+            $cs = Birthdays::customers($mine ? (string) (Perm::me()['username'] ?? '') : null, 7);
+            $nm = Users::names();
+            $l[] = $cs ? ($mine ? 'Khách của anh/chị' : 'Khách hàng') . ' sinh nhật 7 ngày tới (' . count($cs) . '): gửi lời chúc / mã quà để giữ khách.' : 'Không có khách ' . ($mine ? 'của anh/chị ' : '') . 'sinh nhật trong 7 ngày tới.';
+            foreach (array_slice($cs, 0, 15) as $c) {
+                $l[] = '• ' . Birthdays::when($c) . ': ' . $c['name'] . ($c['phone'] ? ' · ' . $c['phone'] : '') . ($c['kind'] ? ' · ' . $c['kind'] : '')
+                    . (!$mine && $c['owner'] ? ' · ' . ($nm[$c['owner']] ?? $c['owner']) : '');
+            }
+        }
+        return implode("\n", $l);
     }
 
     /** "mục tiêu chiến lược / mục tiêu năm đạt bao nhiêu" (quyền Chiến lược) => mục tiêu đang theo dõi: hiện đạt / chỉ tiêu, hạn. */
