@@ -383,12 +383,9 @@
   });
   kb.addEventListener('dragend', () => { if (drag) drag.classList.remove('drag'); kb.querySelectorAll('.kb-col.over').forEach(c => c.classList.remove('over')); });
   kb.addEventListener('dragover', ev => { const col = ev.target.closest('.kb-col'); if (!col || !drag) return; ev.preventDefault(); kb.querySelectorAll('.kb-col.over').forEach(c => c !== col && c.classList.remove('over')); col.classList.add('over'); });
-  kb.addEventListener('drop', async ev => {
-    const col = ev.target.closest('.kb-col'); if (!col || !drag) return;
-    ev.preventDefault(); col.classList.remove('over');
-    const list = col.querySelector('.kb-list');
-    if (list === from) return;
-    const card = drag, back = from;
+  const move = async (card, col) => {
+    const list = col.querySelector('.kb-list'), back = card.parentElement;
+    if (!list || list === back) return;
     list.prepend(card); count(col); count(back.closest('.kb-col'));
     const fd = new FormData();
     fd.append('_csrf', kb.dataset.csrf); fd.append('e', kb.dataset.kb); fd.append('id', card.dataset.kbId); fd.append('to', col.dataset.kbCol);
@@ -397,11 +394,31 @@
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || 'Không đổi được.');
       card.classList.add('moved'); setTimeout(() => card.classList.remove('moved'), 900);
+      const sel = card.querySelector('.kb-move'); if (sel) sel.value = '';
     } catch (err) {
       back.prepend(card); count(col); count(back.closest('.kb-col'));
       alert(err.message);
     }
+  };
+  kb.addEventListener('drop', ev => {
+    const col = ev.target.closest('.kb-col'); if (!col || !drag) return;
+    ev.preventDefault(); col.classList.remove('over');
+    move(drag, col);
   });
+  // Điện thoại / máy tính bảng không kéo thả được: mỗi thẻ có ô "Chuyển sang…" để đổi cột
+  if (window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+    const cols = [...kb.querySelectorAll('.kb-col')];
+    kb.querySelectorAll('.kb-card').forEach(card => {
+      const sel = document.createElement('select');
+      sel.className = 'kb-move'; sel.setAttribute('aria-label', 'Chuyển sang cột khác');
+      sel.add(new Option('Chuyển sang…', ''));
+      cols.forEach(c => sel.add(new Option(c.dataset.kbCol, c.dataset.kbCol)));
+      sel.addEventListener('click', ev => { ev.stopPropagation(); });
+      sel.addEventListener('change', () => { const c = cols.find(x => x.dataset.kbCol === sel.value); if (c && c !== card.closest('.kb-col')) move(card, c); else sel.value = ''; });
+      card.appendChild(sel);
+    });
+    kb.addEventListener('click', ev => { if (ev.target.closest('.kb-move')) ev.preventDefault(); }, true);
+  }
 })();
 
 // Ô nhiều người (Người tham dự): bấm chip để thêm tên vào ô chữ, bấm lại để bỏ

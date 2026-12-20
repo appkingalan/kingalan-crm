@@ -295,6 +295,7 @@
 .kb-card .kb-val { color: var(--gold, #e7b64a); font-size: 12.5px; font-weight: 600; }
 .kb-card.drag { opacity: .45; }
 .kb-card.moved { border-color: #46d35a; }
+.kb-move { margin-top: 4px; width: 100%; padding: 6px 8px; font-size: 12.5px; border-radius: 8px; background: rgba(255,255,255,.04); color: inherit; border: 1px solid var(--line-soft); }
 .kb-empty { margin: 0; padding: 14px; text-align: center; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--line-soft); border-radius: 10px; }
 #phai-tra .cash-accs { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .budget-rows { display: grid; gap: 8px; margin-bottom: 8px; }
