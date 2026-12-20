@@ -109,6 +109,8 @@ $ok(str_contains($m, 'tdbc_nv: Hạn giao thiết kế hôm nay: "TDBC tk hôm n
 $ok(str_contains($m, 'tdbc_sep: Dự án "TDBC sắp hạn" còn 1 ngày'), 'project owner reminded before deadline');
 $ok(str_contains($m, 'tdbc_sep: Chiến dịch "TDBC cd hôm nay" kết thúc hôm nay'), 'campaign owner reminded on end day');
 $ok(!str_contains(implode("\n", Upcoming::cron(strtotime('today 09:10'))), 'TDBC'), 'reminders sent once');
+$a = (string) AiOffline::answer('chiến dịch nào vượt ngân sách', true);
+$ok(str_contains($a, 'TDBC cd vượt') && str_contains($a, 'VƯỢT NGÂN SÁCH') && str_contains($a, 'ĐÃ QUA NGÀY KẾT THÚC') && !str_contains($a, 'TDBC cd xong'), 'AI lists running campaigns with over-budget / ended flags');
 $a = (string) AiOffline::answer('dự án nào đang trễ', true);
 $ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && !str_contains($a, 'TDBC xong'), 'AI lists open projects, overdue marked, done hidden');
 $ok(AiOffline::answer('bao nhiêu dự án', true) === null || !in_array('projects', AiOffline::$used, true), 'count question not hijacked');
