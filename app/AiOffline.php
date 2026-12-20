@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -446,6 +446,35 @@ final class AiOffline
                 . ((int) $x['late_tasks'] ? ' · ' . (int) $x['late_tasks'] . ' việc trễ' : '');
         }
         $l[] = 'Xem tại: ' . url('du-an');
+        return implode("\n", $l);
+    }
+
+    /** "chiến dịch nào vượt ngân sách / hiệu quả các chiến dịch" (quyền Marketing) => chiến dịch đang chạy / lên kế hoạch: chi, ngân sách, ROAS, CPA. */
+    private static function campaigns(string $n): ?string
+    {
+        if (!preg_match('/chien dich (marketing |quang cao )?(nao|dang chay|hieu qua|vuot|lo|lai)|(hieu qua|ket qua|tinh hinh|roas) (cac |nhung )?chien dich|(cac|nhung) chien dich (dang|nao)/', $n) || !Perm::can('marketing')) {
+            return null;
+        }
+        self::$used[] = 'campaigns';
+        $r = Records::query("SELECT name, channel, owner, end_date, budget, spend, revenue, orders, status FROM ka_campaigns
+            WHERE status IN ('Đang chạy', 'Lên kế hoạch') ORDER BY status = 'Đang chạy' DESC, (budget > 0 AND spend > budget) DESC, end_date IS NULL, end_date LIMIT 15");
+        if (!$r) {
+            return 'Không có chiến dịch nào đang chạy hoặc lên kế hoạch. Tạo tại: ' . url('ql', ['e' => 'campaigns']);
+        }
+        $d = date('Y-m-d');
+        $nm = Users::names();
+        $l = ['Chiến dịch đang chạy / lên kế hoạch (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $spend = (float) $x['spend'];
+            $bud = (float) $x['budget'];
+            $l[] = '• ' . $x['name'] . ($x['channel'] ? ' (' . $x['channel'] . ')' : '') . ' · ' . $x['status']
+                . ($x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '')
+                . ' · chi ' . money_short($spend) . ($bud > 0 ? '/' . money_short($bud) . ($spend > $bud ? ' — VƯỢT NGÂN SÁCH' : '') : '')
+                . ($spend > 0 && (float) $x['revenue'] > 0 ? ' · ROAS ' . number_format((float) $x['revenue'] / $spend, 1, ',', '.') : '')
+                . ($spend > 0 && (int) $x['orders'] > 0 ? ' · CPA ' . money_short($spend / (int) $x['orders']) : '')
+                . ($x['end_date'] ? ' · kết thúc ' . date('d/m', strtotime((string) $x['end_date'])) . ($x['status'] === 'Đang chạy' && $x['end_date'] < $d ? ' — ĐÃ QUA NGÀY KẾT THÚC' : '') : '');
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'campaigns']);
         return implode("\n", $l);
     }
 
