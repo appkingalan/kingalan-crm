@@ -58,6 +58,13 @@ final class Today
             $late = count(array_filter($l, static fn ($c) => $c['rhythm']['state'] === 'late'));
             return $l ? ['icon' => 'users', 'tone' => $late ? 'red' : 'gold', 'n' => count($l), 'label' => num(count($l)) . ' khách / đại lý đến hạn mua lại', 'detail' => $late ? num($late) . ' khách đã trễ xa chu kỳ mua' : 'Gọi trước khi khách mua chỗ khác', 'link' => url('kinh-doanh') . '#khach-mua-lai'] : null;
         });
+        $add('hen-lien-he', static function () use ($now): ?array {
+            // Khách đã tới / quá ngày "Hẹn liên hệ lại" (cả công ty), để quản lý thấy ai đang để khách chờ
+            $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT owner) p, SUM(next_contact < ?) late FROM ka_customers WHERE next_contact IS NOT NULL AND next_contact <= ? AND (status IS NULL OR status <> 'Ngừng')", [date('Y-m-d', $now), date('Y-m-d', $now)])[0] ?? [];
+            $n = (int) ($r['n'] ?? 0);
+            return $n ? ['icon' => 'phone', 'tone' => (int) $r['late'] ? 'red' : 'gold', 'n' => $n, 'label' => num($n) . ' khách đến hẹn liên hệ lại',
+                'detail' => ((int) $r['late'] ? num((int) $r['late']) . ' khách đã quá hẹn · ' : '') . 'của ' . num((int) $r['p']) . ' nhân viên phụ trách', 'link' => url('ql', ['e' => 'customers', 'hen' => 1])] : null;
+        });
         $add('co-hoi', static function (): ?array {
             $d = Deals::attention(null, 200);
             return $d ? ['icon' => 'target', 'tone' => 'gold', 'n' => count($d), 'label' => num(count($d)) . ' cơ hội bán hàng cần chăm', 'detail' => 'Tổng ' . money_short(array_sum(array_column($d, 'value'))) . ' đang treo', 'link' => url('kinh-doanh') . '#co-hoi-cham'] : null;

@@ -949,6 +949,7 @@ final class AiTools
                 'co_hoi_dang_mo' => $d['deals'] ? array_map(static fn ($x) => $x['name'] . ' (' . $x['stage'] . ', ' . vnd((float) $x['value']) . ')', $d['deals']) : null,
                 'cskh_dang_mo' => $d['openCases'] ?: null,
                 'sinh_nhat' => !empty($c['birthday']) ? date('d/m', strtotime((string) $c['birthday'])) : null,
+                'hen_lien_he_lai' => !empty($c['next_contact']) ? date('d/m/Y', strtotime((string) $c['next_contact'])) . ((string) $c['next_contact'] <= date('Y-m-d') ? ' (đã tới hẹn)' : '') : null,
                 'link' => url('ql', ['e' => 'customers', 'id' => (int) $c['id']]),
             ], static fn ($v) => $v !== null && $v !== '' && $v !== []);
         }
