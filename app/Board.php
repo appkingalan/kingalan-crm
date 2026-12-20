@@ -14,6 +14,9 @@ final class Board
         'campaigns' => ['col' => 'status', 'title' => 'name', 'sub' => ['channel', 'owner', 'end_date'], 'sum' => 'budget'],
         'recruitments' => ['col' => 'status', 'title' => 'position', 'sub' => ['department_id', 'owner', 'deadline'], 'sum' => null],
         'projects' => ['col' => 'status', 'title' => 'name', 'sub' => ['owner', 'deadline', 'progress'], 'sum' => null],
+        'tickets' => ['col' => 'status', 'title' => 'title', 'sub' => ['category', 'priority', 'assignee'], 'sum' => null],
+        'goals' => ['col' => 'status', 'title' => 'name', 'sub' => ['owner', 'deadline'], 'sum' => null],
+        'ideas' => ['col' => 'status', 'title' => 'title', 'sub' => ['brand', 'priority', 'deadline'], 'sum' => null],
     ];
     public const LIMIT = 300;
 
