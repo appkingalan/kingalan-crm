@@ -101,6 +101,15 @@ Notify::send($real, 'x', 'TRV muted');
 Notify::$mute = false;
 $ok($gotR('TRV muted') === 0, 'mute blocks notices');
 $pdo->exec("DELETE FROM ka_customers WHERE name = 'TRV khách chuyển'");
+// Giao người phụ trách: tuyển dụng, kho, nội dung => báo người nhận
+$pdo->exec("DELETE FROM ka_recruitments WHERE position = 'TRV vị trí'");
+$pdo->exec("DELETE FROM ka_contents WHERE title = 'TRV bài đăng'");
+Records::save('recruitments', ['position' => 'TRV vị trí', 'owner' => $real, 'quantity' => '1']);
+$ok($gotR('%phụ trách đợt tuyển dụng "TRV vị trí"%') === 1, 'recruitment owner told');
+[$ct, $ce] = Records::save('contents', ['title' => 'TRV bài đăng', 'owner' => $real]);
+$ok($gotR('%phụ trách nội dung "TRV bài đăng"%') === 1, 'content owner told' . ($ce ? " ($ce)" : ''));
+$pdo->exec("DELETE FROM ka_recruitments WHERE position = 'TRV vị trí'");
+$pdo->exec("DELETE FROM ka_contents WHERE title = 'TRV bài đăng'");
 $as($real);
 Records::save('campaigns', ['name' => 'TRV chiến dịch tôi', 'owner' => $real, 'status' => 'Lên kế hoạch']);
 $ok($gotR('%TRV chiến dịch tôi%') === 0, 'self assignment: no notice');
