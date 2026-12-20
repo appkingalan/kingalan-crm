@@ -142,6 +142,7 @@ $pdo->exec("DELETE FROM ka_docs WHERE title LIKE 'TDBC %'");
 $t0 = $ti('tai-lieu')['n'];
 $pdo->prepare("INSERT INTO ka_docs (title, review, created_by, created_at) VALUES ('TDBC tài liệu cũ', 'Chờ duyệt', 'tdbc_nv', ?)")->execute([date('Y-m-d H:i:s', $now - 2 * 86400)]);
 $did = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO ka_docs (title, review, created_by) VALUES ('TDBC tài liệu mới', 'Chờ duyệt', 'tdbc_nv')")->execute();
 $ok($ti('tai-lieu')['n'] === $t0 + 1, 'pending docs older than 1 day listed');
 Records::setField('docs', $did, 'review', 'Đã duyệt');
 $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = 'tdbc_nv' AND body LIKE '%đã duyệt tài liệu \"TDBC tài liệu cũ\"%'") === 1, 'doc author told when approved');

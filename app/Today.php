@@ -235,12 +235,11 @@ final class Today
                 return null;
             }
             // Tài liệu "Chờ duyệt" (AI soạn / nhân viên nhập) => KA AI vẫn đọc nhưng báo chưa duyệt; cũ hơn 1 ngày thì nhắc duyệt
-            $r = Records::query("SELECT COUNT(*) n, MIN(created_at) o FROM ka_docs WHERE review = 'Chờ duyệt'")[0] ?? [];
-            $n = (int) ($r['n'] ?? 0);
-            if (!$n || strtotime((string) $r['o']) > $now - 86400) {
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_docs WHERE review = 'Chờ duyệt' AND created_at < ?", [date('Y-m-d H:i:s', $now - 86400)]);
+            if (!$n) {
                 return null;
             }
-            return ['icon' => 'book', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' tài liệu tri thức chờ duyệt',
+            return ['icon' => 'book', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' tài liệu tri thức chờ duyệt quá 1 ngày',
                 'detail' => 'KA AI đang trả lời theo tài liệu chưa duyệt · đọc lại, sửa rồi chuyển "Đã duyệt"', 'link' => url('ql', ['e' => 'docs', 'review' => 'Chờ duyệt'])];
         });
         $add('het-han', static function () use ($now): ?array {
