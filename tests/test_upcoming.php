@@ -142,6 +142,11 @@ if ($other) {
     $ok(str_contains($a, 'UP test việc trễ') && str_contains($a, '(' . $other['name'] . ')'), 'AI lists tasks of a named person');
     $ok(str_contains((string) AiOffline::answer('công việc của phòng không có thật', true), 'Không tìm thấy phòng'), 'unknown department is said, not my own tasks');
     $pdo->exec("DELETE FROM ka_tasks WHERE title = 'UP test việc trễ'");
+    $pdo->prepare("INSERT INTO ka_purchase_orders (code, order_date, expected_date, items, total, status, owner) VALUES ('UPTEST-PO', ?, ?, ?, 1000000, 'Đã đặt', ?)")
+        ->execute([date('Y-m-d', strtotime('-5 days')), date('Y-m-d', strtotime('-1 day')), json_encode([['name' => 'UP test bông', 'qty' => 50]]), $admin]);
+    $a = (string) AiOffline::answer('hàng nào sắp về', true);
+    $ok(str_contains($a, 'UPTEST-PO') && str_contains($a, 'UP test bông ×50') && str_contains($a, 'TRỄ HẸN'), 'AI lists purchase orders waiting, late first, with items');
+    $pdo->exec("DELETE FROM ka_purchase_orders WHERE code = 'UPTEST-PO'");
     // "KA AI hỏi được gì": mọi câu hỏi mẫu đều phải có câu trả lời từ số liệu thật
     preg_match_all('/"([^"]+)"/', (string) AiOffline::answer('KA AI hỏi được những gì?', true), $mm);
     $miss = array_values(array_filter($mm[1], static fn ($q) => AiOffline::answer($q, true) === null));

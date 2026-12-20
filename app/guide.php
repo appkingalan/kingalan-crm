@@ -588,6 +588,7 @@ return [
             'Xuất kho bằng tay (hàng mẫu, hư hỏng): chọn loại Xuất. Điều chỉnh kiểm kê: chọn Điều chỉnh.',
         ],
         'auto' => [
+            'Hỏi KA AI "hàng nào sắp về" hoặc "đơn mua nào chưa nhận" (quyền Kho): đơn mua Đã đặt chưa nhận hàng, kèm nhà cung cấp, sản phẩm × số lượng, ngày hẹn; đơn trễ hẹn lên đầu. Hỏi "còn nợ nhà cung cấp bao nhiêu" để xem phải trả NCC.',
             'Tồn kho = tổng nhập - tổng xuất (tự tính).',
             'Đơn hàng "Đã giao" tự tạo phiếu xuất.',
             'Sản phẩm có tồn ≤ mức tối thiểu hiện ở bảng "Hàng sắp hết".',

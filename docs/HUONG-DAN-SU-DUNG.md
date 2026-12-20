@@ -908,6 +908,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
+- Hỏi KA AI "hàng nào sắp về" hoặc "đơn mua nào chưa nhận" (quyền Kho): đơn mua Đã đặt chưa nhận hàng, kèm nhà cung cấp, sản phẩm × số lượng, ngày hẹn; đơn trễ hẹn lên đầu. Hỏi "còn nợ nhà cung cấp bao nhiêu" để xem phải trả NCC.
 - Tồn kho = tổng nhập - tổng xuất (tự tính).
 - Đơn hàng "Đã giao" tự tạo phiếu xuất.
 - Sản phẩm có tồn ≤ mức tối thiểu hiện ở bảng "Hàng sắp hết".
