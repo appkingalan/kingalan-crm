@@ -48,6 +48,14 @@ if ($other) {
     Records::save('events', ['title' => 'UP test mời phép', 'start_at' => $lv . 'T09:00', 'kind' => 'Họp', 'attendees' => (string) $other['name']]);
     $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%nghỉ phép%UP test mời phép%'", [$admin]) === 1, 'inviter warned attendee is on leave');
     $pdo->exec("DELETE FROM ka_approvals WHERE title = 'UP test phép'");
+    $pdo->prepare("INSERT INTO ka_events (title, start_at, kind, attendees, created_by) VALUES ('UP test của tôi', ?, 'Họp', ?, ?), ('UP test người khác', ?, 'Họp', '', ?)")
+        ->execute([date('Y-m-d') . ' 23:58:00', (string) $other['name'], $admin, date('Y-m-d') . ' 23:59:00', $admin]);
+    $_SESSION = ['user' => ['username' => $other['username'], 'name' => (string) $other['name'], 'role' => 'staff', 'initials' => 'O']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    $a = (string) AiOffline::answer('lịch của tôi hôm nay', true);
+    $ok(str_contains($a, 'UP test của tôi') && !str_contains($a, 'UP test người khác'), 'AI "lịch của tôi" = events I attend or created');
+    $a = (string) AiOffline::answer('lịch hôm nay', true);
+    $ok(str_contains($a, 'UP test người khác'), 'AI "lịch hôm nay" still lists all');
     $_SESSION = [];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     if ($d = (int) $other['department_id']) {
