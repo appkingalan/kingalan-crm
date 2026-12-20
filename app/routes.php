@@ -668,6 +668,19 @@ switch ($page) {
         } finally {
             Notify::$mute = false;
         }
+        // Dời ngày hàng loạt (hạn việc, hạn dự án, ngày chốt...) => mỗi người phụ trách nhận 1 tin tổng hợp (thông báo từng dòng đang tắt)
+        if ($moved && in_array($def['fields'][$field]['type'] ?? '', ['date', 'datetime'], true) && ($oc = $def['own'][0] ?? ($def['overdue']['who'] ?? null))) {
+            $by = [];
+            foreach (Records::query('SELECT `' . $oc . '` u FROM `' . $def['table'] . '` WHERE id IN (' . implode(',', $ids) . ')') as $r) {
+                if (($r['u'] ?? '') !== '' && $r['u'] !== (Perm::me()['username'] ?? '')) {
+                    $by[(string) $r['u']] = ($by[(string) $r['u']] ?? 0) + 1;
+                }
+            }
+            $when = $val === '' ? 'bỏ trống' : date(($def['fields'][$field]['type'] === 'datetime' ? 'H:i ' : '') . 'd/m/Y', strtotime(str_replace('T', ' ', $val)));
+            foreach ($by as $u => $n) {
+                Notify::send($u, 'clock', Perm::me()['name'] . ' đổi ' . mb_strtolower(Records::colLabel($def, $field)) . ' của ' . $n . ' ' . $def['one'] . ' của bạn thành ' . $when . '.', url('ql', ['e' => $e, 'mine' => 1]));
+            }
+        }
         // Giao hàng loạt cho 1 người => 1 tin tổng hợp
         if ($moved && ($def['fields'][$field]['type'] ?? '') === 'user' && $val !== '' && $val !== (Perm::me()['username'] ?? '')) {
             Notify::send($val, 'assign', Perm::me()['name'] . ' giao ' . $moved . ' ' . $def['one'] . ' cho anh/chị (' . Records::colLabel($def, $field) . ')', url('ql', ['e' => $e, $field => $val]));
