@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'goals', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -528,6 +528,58 @@ final class AiOffline
                 . ($x['deadline'] ? ' · hạn ' . date('d/m/Y', strtotime((string) $x['deadline'])) . ($x['deadline'] < $d ? ' — QUÁ HẠN' : '') : '');
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'goals']);
+        return implode("\n", $l);
+    }
+
+    /** "phiếu CSKH nào quá hạn / khiếu nại chưa xử lý / đổi trả đang mở" => phiếu CSKH đang mở (quản lý thấy hết, nhân viên thấy phiếu của mình). */
+    private static function cskh(string $n): ?string
+    {
+        if (!preg_match('/(phieu |ca )?cskh (nao|dang|chua|qua han|cua (toi|em|minh))|khieu nai (nao|dang|chua)|(cac|nhung) (phieu cskh|khieu nai|ca doi tra)|doi tra (nao|dang|chua)|danh gia xau (nao|chua)/', $n) || !Perm::canPage('cskh')) {
+            return null;
+        }
+        self::$used[] = 'cskh_cases';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::isManager();
+        $r = Records::query("SELECT code, title, kind, channel, customer_name, assignee, due_date, status, priority FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng')"
+            . ($mine ? ' AND assignee = ?' : '') . " ORDER BY due_date IS NULL, due_date, FIELD(priority,'Khẩn cấp','Cao','Bình thường','Thấp'), created_at LIMIT 15", $mine ? [$me] : []);
+        if (!$r) {
+            return $mine ? 'Anh/chị không có phiếu CSKH nào đang mở.' : 'Không có phiếu CSKH nào đang mở.';
+        }
+        $d = date('Y-m-d');
+        $nm = Users::names();
+        $l = [($mine ? 'Phiếu CSKH anh/chị đang xử lý' : 'Phiếu CSKH đang mở') . ' (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['code'] . ' ' . $x['kind'] . ': ' . $x['title'] . ($x['customer_name'] ? ' (' . $x['customer_name'] . ', ' . $x['channel'] . ')' : '')
+                . ' · ' . $x['status'] . (!$mine && $x['assignee'] ? ' · ' . ($nm[$x['assignee']] ?? $x['assignee']) : '')
+                . ($x['due_date'] ? ' · hạn ' . date('d/m', strtotime((string) $x['due_date'])) . ($x['due_date'] < $d ? ' — QUÁ HẠN' : '') : '');
+        }
+        $l[] = 'Xử lý tại: ' . url('ql', ['e' => 'cskh_cases']);
+        return implode("\n", $l);
+    }
+
+    /** "yêu cầu hỗ trợ nào chưa xử lý / yêu cầu hỗ trợ của tôi" => phiếu hỗ trợ nội bộ đang mở, kèm hạn theo mức ưu tiên. */
+    private static function tickets(string $n): ?string
+    {
+        if (!preg_match('/yeu cau ho tro|phieu ho tro|ticket/', $n) || !preg_match('/nao|dang|chua|cua (toi|em|minh)|qua han|bao nhieu|danh sach/', $n)) {
+            return null;
+        }
+        self::$used[] = 'tickets';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = !Perm::isManager() || (bool) preg_match('/cua (toi|em|minh)/', $n);
+        $r = Records::query("SELECT title, category, priority, assignee, created_by, status, DATE_ADD(created_at, INTERVAL CASE priority WHEN 'Khẩn cấp' THEN 4 WHEN 'Cao' THEN 8 WHEN 'Thấp' THEN 72 ELSE 24 END HOUR) due
+            FROM ka_tickets WHERE status <> 'Đã xử lý'" . ($mine ? ' AND (assignee = ? OR created_by = ?)' : '') . ' ORDER BY due LIMIT 15', $mine ? [$me, $me] : []);
+        if (!$r) {
+            return 'Không có yêu cầu hỗ trợ nào đang mở' . ($mine ? ' liên quan tới anh/chị.' : '.');
+        }
+        $nm = Users::names();
+        $l = ['Yêu cầu hỗ trợ đang mở (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $late = strtotime((string) $x['due']) < time();
+            $l[] = '• ' . $x['title'] . ($x['category'] ? ' (' . $x['category'] . ')' : '') . ' · ' . $x['status'] . ' · ' . $x['priority']
+                . ' · ' . ($nm[$x['created_by']] ?? $x['created_by']) . ' gửi' . ($x['assignee'] ? ', ' . ($nm[$x['assignee']] ?? $x['assignee']) . ' xử lý' : ', chưa giao ai')
+                . ' · hạn ' . date('H:i d/m', strtotime((string) $x['due'])) . ($late ? ' — QUÁ HẠN' : '');
+        }
+        $l[] = 'Xem tại: ' . url('ho-tro');
         return implode("\n", $l);
     }
 
