@@ -22,6 +22,11 @@ $ok(str_contains($m, 'UP test họp') && !str_contains($m, 'UP test xa'), 'event
 $ok(str_contains($m, 'UP test live sắp') && str_contains($m, 'UP KOL'), 'KOL airing within 2h');
 $ok(str_contains($m, 'Nhập kết quả buổi KOL UP KOL "UP test live qua"'), 'asks to fill KOL results after airing');
 $ok(Upcoming::cron($now + 300) === [], 'each reminder once');
+$pdo->prepare("INSERT INTO ka_work_reports (report_date, kind, title, status, due_date, receiver, created_by) VALUES (?, 'Vướng mắc cần hỗ trợ', 'UP test vướng', 'Mới', ?, ?, ?)")->execute([date('Y-m-d', $now), date('Y-m-d', $now), $admin, $admin]);
+$m3 = implode("\n", Upcoming::cron($now + 600));
+$ok(str_contains($m3, 'Hạn hôm nay') && str_contains($m3, 'UP test vướng'), 'report due today reminds receiver');
+$ok(Upcoming::cron($now + 900) === [], 'report reminder once');
+$pdo->exec("DELETE FROM ka_work_reports WHERE title = 'UP test vướng'");
 $other = Records::query("SELECT username, name, department_id FROM users WHERE active = 1 AND username <> ? AND CHAR_LENGTH(name) >= 3 ORDER BY id LIMIT 1", [$admin])[0] ?? null;
 if ($other) {
     $ok(in_array($other['username'], Upcoming::attendees('Họp với ' . mb_strtoupper((string) $other['name']) . ', khách'), true), 'attendee matched by full name (any case / accents)');
