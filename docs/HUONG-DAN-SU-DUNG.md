@@ -864,7 +864,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 2. Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.
 3. KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.
 4. Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.
-5. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
+5. Vị trí mới ở trạng thái Chờ CEO duyệt: quản trị nhận thông báo (vị trí, số lượng, mức lương). Quản trị chuyển Đang nhận hồ sơ là duyệt, chuyển Tạm dừng là chưa tuyển: người phụ trách được báo ngay.
+6. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
 
 ### Hệ thống tự làm
 
