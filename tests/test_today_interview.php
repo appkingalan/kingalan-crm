@@ -25,6 +25,20 @@ $it = $base();
 $ok($it['n'] === $b['n'] + 2 && str_contains($it['label'], 'chưa ghi kết quả') && $it['tone'] === 'red', 'past interview without result flagged red');
 $pdo->prepare("UPDATE ka_candidates SET stage = 'Loại' WHERE id = ?")->execute([$c2]);
 $ok($base()['n'] === $b['n'] + 1, 'result recorded clears it');
+$td = static function (string $k) use ($now): int {
+    foreach (Today::items($now) as $it) {
+        if ($it['key'] === $k) {
+            return $it['n'];
+        }
+    }
+    return 0;
+};
+$t0 = $td('tuyen-dung');
+$pdo->prepare("UPDATE ka_recruitments SET status = 'Đang nhận hồ sơ', deadline = ?, hired = 0, quantity = 2 WHERE id = ?")->execute([date('Y-m-d', $now - 86400), (int) $rec]);
+$ok($td('tuyen-dung') === $t0 + 1, 'overdue open recruitment counted');
+[$c3] = Records::save('candidates', ['name' => 'TDPV Ba', 'recruitment_id' => (string) $rec, 'stage' => 'Mới']);
+$pdo->prepare('UPDATE ka_candidates SET created_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s', $now - 5 * 86400), $c3]);
+$ok($td('tuyen-dung') === $t0 + 2, 'untouched new candidate counted');
 $pdo->exec("DELETE FROM ka_candidates WHERE name LIKE 'TDPV %'");
 $pdo->prepare('DELETE FROM ka_recruitments WHERE id = ?')->execute([(int) $rec]);
 echo $fails ? "TODAY INTERVIEW FAIL\n" : "TODAY INTERVIEW OK\n";

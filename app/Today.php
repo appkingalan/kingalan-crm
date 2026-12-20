@@ -112,6 +112,26 @@ final class Today
                 'detail' => $late ? 'Mở ứng viên, chọn Đạt / Loại để CRM cập nhật tin tuyển dụng' : 'Xem CV trước buổi, ghi đánh giá ngay sau buổi',
                 'link' => url('ql', ['e' => 'candidates', 'stage' => 'Hẹn phỏng vấn'])];
         });
+        $add('tuyen-dung', static function () use ($now): ?array {
+            if (!Perm::can('nhan-su')) {
+                return null;
+            }
+            $late = (int) Records::scalar("SELECT COUNT(*) FROM ka_recruitments WHERE status IN ('Đang nhận hồ sơ', 'Phỏng vấn') AND deadline IS NOT NULL AND deadline < ? AND COALESCE(hired, 0) < COALESCE(quantity, 1)", [date('Y-m-d', $now)]);
+            $fresh = (int) Records::scalar("SELECT COUNT(*) FROM ka_candidates WHERE stage = 'Mới' AND created_at < ?", [date('Y-m-d H:i:s', $now - 3 * 86400)]);
+            if (!$late && !$fresh) {
+                return null;
+            }
+            $parts = [];
+            if ($late) {
+                $parts[] = num($late) . ' vị trí tuyển dụng quá hạn chưa đủ người';
+            }
+            if ($fresh) {
+                $parts[] = num($fresh) . ' ứng viên mới hơn 3 ngày chưa liên hệ';
+            }
+            return ['icon' => 'user-plus', 'tone' => $late ? 'red' : 'gold', 'n' => $late + $fresh, 'label' => implode(' · ', $parts),
+                'detail' => $late ? 'Gia hạn tuyển, đổi kênh đăng tin hoặc tạm dừng vị trí' : 'Gọi cho ứng viên rồi chuyển "Đã liên hệ" / "Hẹn phỏng vấn"',
+                'link' => $late ? url('ql', ['e' => 'recruitments']) : url('ql', ['e' => 'candidates', 'stage' => 'Mới'])];
+        });
         $add('hop-dong', static function () use ($now): ?array {
             if (!Perm::can('nhan-su')) {
                 return null;
