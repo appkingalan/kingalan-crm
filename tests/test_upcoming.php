@@ -89,6 +89,10 @@ if ($other) {
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     Records::setField('recruitments', (int) $rid, 'status', 'Đang nhận hồ sơ');
     $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đã duyệt tuyển \"UP test vị trí\"%'", [$other['username']]) === 1, 'approved recruitment tells the owner');
+    $pdo->prepare("INSERT INTO ka_candidates (name, recruitment_id, stage, interview_at, owner) VALUES ('UP test ứng viên', ?, 'Hẹn phỏng vấn', ?, ?)")->execute([(int) $rid, date('Y-m-d H:i:s', strtotime('tomorrow 09:30')), $other['username']]);
+    $a = (string) AiOffline::answer('đang tuyển vị trí nào', true);
+    $ok(str_contains($a, 'UP test vị trí') && str_contains($a, '1 ứng viên đang xét') && str_contains($a, 'UP test ứng viên'), 'AI hiring overview: positions + interviews');
+    $pdo->exec("DELETE FROM ka_candidates WHERE name = 'UP test ứng viên'");
     $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'UP test vị trí'");
     // Tài sản: giao cho nhân viên có tài khoản => người nhận được báo; thu hồi => người giữ cũ được báo
     $pdo->prepare("INSERT INTO ka_employees (code, name, username, status) VALUES ('UPT01', 'UP test NV', ?, 'Chính thức')")->execute([$other['username']]);

@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -573,6 +573,39 @@ final class AiOffline
             }
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'assets']);
+        return implode("\n", $l);
+    }
+
+    /** (quyền Nhân sự) "đang tuyển vị trí nào / lịch phỏng vấn / ứng viên nào chưa liên hệ" => vị trí đang tuyển (đã tuyển / cần, hạn) + phỏng vấn 7 ngày tới + ứng viên mới quá 3 ngày. */
+    private static function hiring(string $n): ?string
+    {
+        if (!preg_match('/tuyen dung|dang tuyen|tuyen (vi tri|nguoi|them)|vi tri (nao )?(dang )?tuyen|lich phong van|phong van (hom nay|ngay mai|tuan nay|ai|nao)|ung vien (nao|moi|dang|chua)|(cac|nhung) ung vien/', $n) || !Perm::can('nhan-su')) {
+            return null;
+        }
+        self::$used[] = 'recruitments';
+        $d = date('Y-m-d');
+        $nm = Users::names();
+        $r = Records::query("SELECT r.id, r.position, r.quantity, r.hired, r.status, r.deadline, r.owner, (SELECT COUNT(*) FROM ka_candidates c WHERE c.recruitment_id = r.id AND c.stage NOT IN ('Loại', 'Nhận việc')) pipe
+            FROM ka_recruitments r WHERE r.status NOT IN ('Đã tuyển đủ', 'Tạm dừng') ORDER BY FIELD(r.status,'Phỏng vấn','Đang nhận hồ sơ','Chờ CEO duyệt'), r.deadline IS NULL, r.deadline LIMIT 15");
+        $l = [$r ? 'Vị trí đang tuyển (' . count($r) . '):' : 'Không có vị trí nào đang tuyển.'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['position'] . ' · ' . $x['status'] . ' · đã tuyển ' . (int) $x['hired'] . '/' . max(1, (int) $x['quantity']) . ' · ' . (int) $x['pipe'] . ' ứng viên đang xét'
+                . ($x['deadline'] ? ' · hạn ' . date('d/m', strtotime((string) $x['deadline'])) . ($x['deadline'] < $d ? ' — QUÁ HẠN' : '') : '')
+                . ($x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '');
+        }
+        $iv = Records::query("SELECT c.name, c.interview_at, c.owner, r.position FROM ka_candidates c LEFT JOIN ka_recruitments r ON r.id = c.recruitment_id
+            WHERE c.stage IN ('Mới', 'Đã liên hệ', 'Hẹn phỏng vấn') AND c.interview_at >= ? AND c.interview_at < ? ORDER BY c.interview_at LIMIT 15", [$d, date('Y-m-d', strtotime('+7 days'))]);
+        if ($iv) {
+            $l[] = 'Lịch phỏng vấn 7 ngày tới (' . count($iv) . '):';
+            foreach ($iv as $x) {
+                $l[] = '• ' . date('H:i d/m', strtotime((string) $x['interview_at'])) . ' ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ($x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '');
+            }
+        }
+        $fresh = (int) Records::scalar("SELECT COUNT(*) FROM ka_candidates WHERE stage = 'Mới' AND created_at < ?", [date('Y-m-d H:i:s', time() - 3 * 86400)]);
+        if ($fresh) {
+            $l[] = num($fresh) . ' ứng viên mới hơn 3 ngày chưa liên hệ: gọi sớm kẻo mất người.';
+        }
+        $l[] = 'Xem tại: ' . url('nhan-su');
         return implode("\n", $l);
     }
 

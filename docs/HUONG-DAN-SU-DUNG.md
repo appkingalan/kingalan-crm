@@ -865,7 +865,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.
 4. Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.
 5. Vị trí mới ở trạng thái Chờ CEO duyệt: quản trị nhận thông báo (vị trí, số lượng, mức lương). Quản trị chuyển Đang nhận hồ sơ là duyệt, chuyển Tạm dừng là chưa tuyển: người phụ trách được báo ngay.
-6. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
+6. Hỏi KA AI "đang tuyển vị trí nào" hoặc "lịch phỏng vấn tuần này" (quyền Nhân sự): từng vị trí đã tuyển / cần, số ứng viên đang xét, hạn, lịch phỏng vấn 7 ngày tới và số ứng viên mới quá 3 ngày chưa liên hệ.
+7. Bấm "Xem hồ sơ" để mở hồ sơ cá nhân: việc được giao, KPI, lịch, trạng thái trực tuyến, lịch sử hoạt động, quyền truy cập.
 
 ### Hệ thống tự làm
 
