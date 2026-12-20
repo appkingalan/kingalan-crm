@@ -79,6 +79,7 @@ $ok($all >= 1 && $one === $all && str_contains((string) file_get_contents(__DIR_
 $ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/records/form.php'), 'rec-late-banner'), 'detail page shows overdue banner');
 $rt = (string) file_get_contents(__DIR__ . '/../app/routes.php');
 $ok(str_contains($rt, "case 'ql-doi-han-nhanh'") && str_contains($rt, "'ql-doi-han-nhanh', ") && str_contains($rt, 'Xin dời hạn'), 'quick move route registered, assignee of others task must ask');
+$ok(str_contains($rt, "'Số ngày trễ'"), 'csv export adds late days column for overdue entities');
 $pdo->exec("DELETE FROM ka_tasks WHERE title IN ('QH trễ', 'QH xong')");
 // Bộ lọc đã lưu (riêng từng người)
 $_SESSION['user'] = ['username' => 'sv_test', 'name' => 'SV', 'role' => '', 'initials' => 'S'];
