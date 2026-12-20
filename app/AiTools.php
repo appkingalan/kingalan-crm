@@ -47,6 +47,8 @@ final class AiTools
                     'tu_khoa' => ['type' => 'string', 'description' => 'Từ khoá tìm (tên, mã, nội dung). Để trống = mới nhất / theo thứ tự mặc định.'],
                     'loc' => ['type' => 'object', 'description' => 'Lọc chính xác theo cột, ví dụ {"status":"Đang bán","brand":"Q.P Cosmétique"}.', 'additionalProperties' => ['type' => 'string']],
                     'so_dong' => ['type' => 'integer', 'description' => 'Số dòng (mặc định 20, tối đa 100).'],
+                    'qua_han' => ['type' => 'boolean', 'description' => 'Chỉ mục đã quá hạn chưa xong (công việc, dự án, mục tiêu, yêu cầu thiết kế, nội dung quá lịch đăng, phiếu CSKH, cơ hội quá ngày chốt, đơn hàng / đơn mua quá ngày hẹn giao).'],
+                    'cua_toi' => ['type' => 'boolean', 'description' => 'Chỉ mục của người đang hỏi (người được giao / phụ trách).'],
                 ], 'required' => ['loai']],
             ],
             [
@@ -544,7 +546,14 @@ final class AiTools
                 $filters[$c] = (string) $v;
             }
         }
-        $res = Records::list($d['key'], ['q' => (string) ($in['tu_khoa'] ?? ''), 'filters' => $filters, 'limit' => $n]);
+        if (!empty($in['cua_toi'])) {
+            $filters[$d['own'][0] ?? $d['overdue']['who'] ?? 'created_by'] = (string) (Perm::me()['username'] ?? '');
+        }
+        $extra = !empty($in['qua_han']) ? Records::overdueWhere($d, ['qua_han' => '1']) : [];
+        if (!empty($in['qua_han']) && !$extra) {
+            throw new AiToolError($d['title'] . ' không có khái niệm quá hạn; bỏ qua_han.');
+        }
+        $res = Records::list($d['key'], ['q' => (string) ($in['tu_khoa'] ?? ''), 'filters' => $filters, 'limit' => $n] + $extra);
         $cols = self::cols($d);
         $rows = [];
         foreach ($res['rows'] as $r) {
@@ -559,7 +568,7 @@ final class AiTools
             $rows[] = $o;
         }
         return ['phan_he' => $d['title'], 'tong_so_ban_ghi_khop' => $res['total'], 'so_dong_tra_ve' => count($rows), 'dong' => $rows,
-            'link' => url('ql', ['e' => $d['key']])];
+            'link' => url('ql', array_filter(['e' => $d['key'], 'qua_han' => !empty($in['qua_han']) ? 1 : null, 'mine' => !empty($in['cua_toi']) ? 1 : null]))];
     }
 
     private static function stats(array $in): array
