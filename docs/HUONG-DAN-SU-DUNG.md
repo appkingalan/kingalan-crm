@@ -625,9 +625,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Các bước
 
 1. Tạo chiến dịch: tên, kênh (TikTok Ads, Facebook Ads...), ngân sách, ngày chạy.
-2. Cập nhật định kỳ từ trình quản lý quảng cáo: Đã chi, Doanh thu mang về, Lượt hiển thị, Lượt nhấp, Số đơn.
-3. Mở "Báo cáo ROAS, CPA, CTR", chọn kỳ (30 ngày, 90 ngày, 12 tháng, Tất cả) để xem theo kênh và từng chiến dịch.
-4. Design: bấm "Thêm yêu cầu thiết kế", ghi cần làm gì, kích thước, hạn, chọn người thiết kế. Người thiết kế tải tệp lên và đổi trạng thái.
+2. Khung "Chiến dịch đang chạy cần xem lại" (trang Marketing): chiến dịch đang chạy đã chi vượt ngân sách hoặc doanh thu mang về thấp hơn số đã chi (ROAS dưới 1); bấm để cập nhật số, tạm dừng hoặc chỉnh lại.
+3. Cập nhật định kỳ từ trình quản lý quảng cáo: Đã chi, Doanh thu mang về, Lượt hiển thị, Lượt nhấp, Số đơn.
+4. Mở "Báo cáo ROAS, CPA, CTR", chọn kỳ (30 ngày, 90 ngày, 12 tháng, Tất cả) để xem theo kênh và từng chiến dịch.
+5. Design: bấm "Thêm yêu cầu thiết kế", ghi cần làm gì, kích thước, hạn, chọn người thiết kế. Người thiết kế tải tệp lên và đổi trạng thái.
 
 ### Hệ thống tự làm
 
