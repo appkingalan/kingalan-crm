@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -696,6 +696,17 @@ switch ($page) {
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
         redirect($back);
+
+    case 'tre-han-nhac': // quản lý nhắc mọi người đang trễ hạn (mỗi người 1 tin gom mọi loại)
+        if ($method !== 'POST' || !Perm::isManager()) {
+            deny($shared, 'Chỉ quản lý / quản trị nhắc được.');
+        }
+        $r = LateBoard::nudgeAll((string) $user['name'], (string) $user['username']);
+        if (is_int($r)) {
+            Records::log('nhac', 'tasks', 0, 'Nhắc ' . $r . ' người đang trễ hạn');
+        }
+        flash('rec', is_int($r) ? 'ok|Đã nhắc ' . $r . ' người đang trễ hạn (mỗi người 1 tin).' : 'warn|' . $r);
+        redirect(url('giao-viec') . '#tre-han-theo-nguoi');
 
     case 'ql-doi-han-nhanh': // mục quá hạn: dời hạn nhanh +1 / +3 / +7 ngày tính từ hôm nay (giữ giờ nếu hạn có giờ)
         $id = (int) ($_POST['id'] ?? 0);

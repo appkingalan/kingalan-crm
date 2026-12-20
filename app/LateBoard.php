@@ -71,4 +71,25 @@ final class LateBoard
         }
         return $out;
     }
+
+    /** Quản lý nhắc 1 lần mọi người đang trễ: mỗi người 1 tin gom mọi loại. Tối đa 1 lần / 2 giờ. @return int|string số người được nhắc hoặc lỗi */
+    public static function nudgeAll(string $byName, string $me, ?int $now = null): int|string
+    {
+        $now ??= time();
+        $last = (int) Settings::get('late_nudge_at');
+        if ($last && $now - $last < 7200) {
+            return 'Vừa nhắc lúc ' . date('H:i', $last) . ', chờ 2 giờ rồi nhắc lại.';
+        }
+        $n = 0;
+        foreach (self::byPerson() as $u => $ks) {
+            if ((string) $u === $me) {
+                continue;
+            }
+            arsort($ks);
+            Notify::send((string) $u, 'bell', $byName . ' nhắc: bạn đang trễ hạn ' . array_sum($ks) . ' mục (' . implode(', ', array_map(static fn ($k, $c) => mb_strtolower(Records::def($k)['title']) . ' ' . $c, array_keys($ks), $ks)) . '). Làm xong hoặc dời hạn hôm nay nhé.', url('tong-quan') . '#viec-cua-toi');
+            $n++;
+        }
+        Settings::set('late_nudge_at', (string) $now);
+        return $n;
+    }
 }

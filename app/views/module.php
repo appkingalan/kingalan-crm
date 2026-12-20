@@ -205,6 +205,7 @@ $cell = static function (string $cell): string {
                     </div>
                 <?php endforeach; ?>
             </div>
+            <form method="post" action="<?= e(url('tre-han-nhac')) ?>" style="margin-top:10px"><?= csrf_field() ?><button class="btn-gold sm" type="submit"><?= icon('bell', 'ico xs') ?> Nhắc mọi người đang trễ</button> <small class="muted">mỗi người 1 tin gom mọi loại, tối đa 1 lần / 2 giờ<?= ($lnAt = (int) Settings::get('late_nudge_at')) ? ' · lần gần nhất ' . e(date('H:i d/m', $lnAt)) : '' ?></small></form>
             <p class="muted" style="font-size:12px;margin:8px 0 0">Bấm một nhãn để mở đúng danh sách mục trễ của người đó, rồi dùng "Nhắc tất cả" hoặc dời hạn hàng loạt.</p>
         </section>
         <?php endif; ?>
