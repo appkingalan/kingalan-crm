@@ -1212,9 +1212,11 @@ switch ($page) {
         header('Content-Disposition: attachment; filename="' . $e . '-' . date('Ymd-Hi') . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF"); // Excel đọc đúng tiếng Việt
-        fputcsv($out, array_map(static fn ($c) => Records::colLabel($def, $c), $cols));
+        $od = $def['overdue'] ?? null; // danh sách có hạn => thêm cột "Số ngày trễ" (trống nếu chưa trễ / đã xong)
+        fputcsv($out, array_merge(array_map(static fn ($c) => Records::colLabel($def, $c), $cols), $od ? ['Số ngày trễ'] : []));
         foreach ($rows as $r) {
-            fputcsv($out, array_map(static fn ($c) => Records::plain($def, $c, $r), $cols));
+            $late = $od && Records::isOverdue($def, $r) ? [(string) max(0, (int) floor((strtotime('today') - strtotime(date('Y-m-d', strtotime((string) $r[$od['col']])))) / 86400))] : ($od ? [''] : []);
+            fputcsv($out, array_merge(array_map(static fn ($c) => Records::plain($def, $c, $r), $cols), $late));
         }
         exit;
 
