@@ -426,6 +426,7 @@ return [
         'what' => 'Creator bán hàng cho shop trên TikTok Shop (lấy thẳng từ TikTok): đơn, doanh số, hoa hồng, video/live, mẫu thử; cùng danh sách KOL nội bộ, lịch livestream/booking và hoa hồng booking.',
         'steps' => [
             'Mở "Tổng quan": tab Creator = bảng xếp hạng creator theo doanh số / đơn / hoa hồng (chọn Hôm nay, 7, 30, 90 ngày; tìm theo creator, mã đơn, SKU; lọc Video / Livestream / Thẻ sản phẩm).',
+            'Khi lưu booking: cùng KOL đã có buổi khác cách dưới 2 giờ thì CRM nhắc trùng lịch; chuyển "Hoàn thành" mà chưa nhập Số đơn / Doanh thu cũng được nhắc (hoa hồng và hiệu quả KOL sẽ tính 0). Đúng như vậy thì bấm Lưu thêm lần nữa.',
             'Việc hôm nay (người có quyền Marketing) báo buổi KOL sắp lên sóng trong 48 giờ mà còn "Lên kế hoạch" (đỏ), buổi đã lên sóng quá 1 ngày chưa nhập kết quả, và tổng hoa hồng KOL còn nợ (Doanh thu × % hoa hồng − Hoa hồng đã trả).',
             'Bấm 1 creator để xem các đơn của họ; nút "Thêm vào danh sách KOL" tạo hồ sơ KOL nội bộ có sẵn tên kênh TikTok.',
             'Tab Đơn affiliate: từng SKU, % hoa hồng, hoa hồng, trạng thái quyết toán (lọc chưa / đã quyết toán, hoàn hàng). Tab Video & Live: nội dung ra đơn, bấm "Xem video" mở TikTok.',
