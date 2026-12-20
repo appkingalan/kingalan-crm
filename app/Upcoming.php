@@ -49,6 +49,16 @@ final class Upcoming
             }
             $send('kr:' . $b['id'], $b['created_by'], 'chart', 'Nhập kết quả buổi KOL ' . ($b['kol'] ?: '') . ' "' . $b['title'] . '" (' . date('d/m', strtotime($b['air_at'])) . '): số đơn, doanh thu, chuyển Hoàn thành để tính đúng hiệu quả KOL.', url('ql', ['e' => 'kol_bookings', 'id' => $b['id']]));
         }
+        // Báo cáo / vướng mắc có "Cần xử lý trước ngày" = hôm nay mà chưa xử lý => nhắc người nhận (trống = quản trị) 1 lần trong giờ làm
+        if ((int) date('G', $now) >= 8) {
+            $admins = null;
+            foreach (Records::query("SELECT id, title, kind, receiver, created_by FROM ka_work_reports WHERE due_date = ? AND status <> 'Đã xử lý'", [date('Y-m-d', $now)]) as $r) {
+                $to = $r['receiver'] ? [(string) $r['receiver']] : ($admins ??= array_column(array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin'), 'username'));
+                foreach ($to as $u) {
+                    $send('wr:' . $r['id'] . ':' . $u, $u, 'file', 'Hạn hôm nay: ' . mb_strtolower((string) $r['kind']) . ' "' . $r['title'] . '" của ' . (Users::names()[$r['created_by']] ?? $r['created_by']) . ' chưa xử lý. Phản hồi rồi chuyển "Đã xử lý".', url('ql', ['e' => 'work_reports', 'id' => $r['id']]));
+                }
+            }
+        }
         Settings::set('up_sent', json_encode($sent));
         return $out;
     }
