@@ -859,7 +859,7 @@ final class AiOffline
         return implode("\n", $l);
     }
 
-    /** (Tài chính, quản lý / CFO) "thu chi tháng này / tồn quỹ / số dư ngân hàng / chi nhiều nhất vào đâu" => số dư từng tài khoản + thu chi kỳ + khoản chi lớn nhất. */
+    /** (Tài chính, quản lý / CFO) "thu chi tháng này / tồn quỹ / số dư ngân hàng / chi nhiều nhất vào đâu" => số dư từng tài khoản + thu chi kỳ + khoản chi lớn nhất + khoản tăng bất thường (tháng này). */
     private static function cashflow(string $n): ?string
     {
         if (!preg_match('/thu chi|so quy|ton quy|quy tien|so du (tai khoan|ngan hang|tien mat|quy|vi)|tien mat con|(con|co) bao nhieu tien|chi (phi )?(nhieu nhat|vao dau|cho gi|lon nhat)|khoan chi|chi tieu (thang|tuan|nam|hom)|tong chi (thang|tuan|nam|hom)/', $n)
@@ -883,6 +883,15 @@ final class AiOffline
             $l[] = 'Chi nhiều nhất:';
             foreach ($top as $x) {
                 $l[] = '• ' . ($x['category'] ?: 'Khác') . ': ' . vnd((float) $x['s']) . ' (' . (int) $x['c'] . ' phiếu' . ($chi > 0 ? ', ' . round(100 * (float) $x['s'] / $chi) . '%' : '') . ')';
+            }
+        }
+        if ($from === date('Y-m-01')) {
+            $sp = array_values(array_filter(Budget::status()['rows'], static fn ($r) => $r['spike'] !== null));
+            if ($sp) {
+                $l[] = 'Tăng bất thường so với trung bình 3 tháng trước:';
+                foreach (array_slice($sp, 0, 5) as $r) {
+                    $l[] = '• ' . $r['cat'] . ': ' . vnd($r['spent']) . ' (TB ' . vnd($r['avg3']) . '/tháng, +' . num($r['spike']) . '%)';
+                }
             }
         }
         $p = Records::query("SELECT COUNT(*) c, COALESCE(SUM(amount), 0) s FROM ka_transactions WHERE status = 'Chờ duyệt' AND kind = 'Chi'")[0] ?? [];
