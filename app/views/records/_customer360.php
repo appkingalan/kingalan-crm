@@ -31,6 +31,9 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
             <div class="c360-btns"><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Nhắc thu nợ quá hạn ' . vnd($cr['overdue']) . ' - ' . $row['name'], 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => 'Cao', 'back' => $back])) ?>"><?= icon('wallet', 'ico xs') ?> Giao việc thu nợ</a></div>
         <?php endif; ?>
     <?php endif; ?>
+    <?php if (!empty($row['next_contact'])): $hd = (int) floor((strtotime((string) $row['next_contact']) - strtotime('today')) / 86400); ?>
+        <p class="c360-note"><?= cell_html(($hd <= 0 ? 'warn' : 'info') . '|Hẹn liên hệ ' . date('d/m', strtotime((string) $row['next_contact']))) ?> <?= e($hd < 0 ? 'Đã quá hẹn ' . -$hd . ' ngày, gọi / nhắn khách ngay.' : ($hd === 0 ? 'Hẹn hôm nay.' : 'Còn ' . $hd . ' ngày.')) ?> <small class="muted">Ghi cuộc gọi (có / không hẹn mới) thì ngày hẹn tự cập nhật.</small></p>
+    <?php endif; ?>
     <?php $bdc = null; if (!empty($row['birthday'])) { foreach (Birthdays::customers(null, 366) as $x) { if ($x['id'] === (int) $row['id']) { $bdc = $x; break; } } } ?>
     <?php if ($bdc): ?>
         <p class="c360-note"><?= cell_html(($bdc['in'] <= 3 ? 'warn' : 'info') . '|Sinh nhật ' . date('d/m', strtotime($bdc['birthday']))) ?> <?= e(Birthdays::when($bdc) . ($bdc['age'] ? ', tròn ' . $bdc['age'] . ' tuổi' : '')) ?>.</p>

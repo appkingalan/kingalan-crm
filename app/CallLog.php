@@ -22,6 +22,14 @@ final class CallLog
         $body = self::PREFIX . $outcome . ($note !== '' ? ': ' . $note : '') . ($next !== '' ? ' · hẹn gọi lại ' . date('d/m', strtotime($next)) : '');
         Records::pdo()->prepare('INSERT INTO ka_comments (entity, record_id, username, body) VALUES (?, ?, ?, ?)')->execute(['customers', $id, (string) $me['username'], $body]);
         Records::log('goi', 'customers', $id, 'Ghi cuộc gọi "' . $c['name'] . '": ' . $outcome);
+        try { // ô "Hẹn liên hệ lại" của khách: có hẹn mới => ghi ngày; gọi xong mà hẹn cũ đã tới => xoá để không nhắc nữa
+            if ($next !== '') {
+                Records::pdo()->prepare('UPDATE ka_customers SET next_contact = ? WHERE id = ?')->execute([$next, $id]);
+            } else {
+                Records::pdo()->prepare('UPDATE ka_customers SET next_contact = NULL WHERE id = ? AND next_contact <= CURDATE()')->execute([$id]);
+            }
+        } catch (Throwable) {
+        }
         $tid = null;
         if ($next !== '') {
             [$tid, $err] = Records::save('tasks', ['title' => 'Gọi lại ' . $c['name'] . (!empty($c['phone']) ? ' (' . $c['phone'] . ')' : '') . ($note !== '' ? ' - ' . mb_strimwidth($note, 0, 60, '…') : ''),
