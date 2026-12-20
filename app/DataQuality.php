@@ -26,6 +26,8 @@ final class DataQuality
             'price' => ['Sản phẩm đang bán chưa có giá bán', "t.status = 'Đang bán'"],
             'cost' => ['Sản phẩm đang bán chưa có giá vốn', "t.status = 'Đang bán'"],
             'image' => ['Sản phẩm đang bán chưa có ảnh', "t.status = 'Đang bán'"],
+            'gia_lo' => ['Sản phẩm đang bán có giá bán lẻ thấp hơn giá vốn (mỗi đơn đều lỗ, kiểm tra lại giá)', "t.status = 'Đang bán'", 't.price > 0 AND t.cost > t.price'],
+            'si_cao' => ['Sản phẩm có giá sỉ / đại lý cao hơn giá bán lẻ (thường do nhập nhầm)', "t.status = 'Đang bán'", 't.price > 0 AND t.wholesale_price > t.price'],
             'category' => ['Sản phẩm đang bán chưa có danh mục (báo cáo theo danh mục bị thiếu)', "t.status = 'Đang bán'"],
             'sku_trung' => ['Sản phẩm có mã SKU / SKU TikTok / SKU Shopee trùng mã của sản phẩm khác (đơn sàn, tồn kho khớp nhầm hàng)', '1 = 1', "EXISTS (SELECT 1 FROM ka_products o WHERE o.id <> t.id AND (LOWER(TRIM(t.sku)) IN (LOWER(TRIM(o.sku)), LOWER(TRIM(COALESCE(o.tiktok_sku, ''))), LOWER(TRIM(COALESCE(o.shopee_sku, '')))) OR (t.tiktok_sku IS NOT NULL AND TRIM(t.tiktok_sku) <> '' AND LOWER(TRIM(t.tiktok_sku)) IN (LOWER(TRIM(o.sku)), LOWER(TRIM(COALESCE(o.tiktok_sku, ''))), LOWER(TRIM(COALESCE(o.shopee_sku, ''))))) OR (t.shopee_sku IS NOT NULL AND TRIM(t.shopee_sku) <> '' AND LOWER(TRIM(t.shopee_sku)) IN (LOWER(TRIM(o.sku)), LOWER(TRIM(COALESCE(o.tiktok_sku, ''))), LOWER(TRIM(COALESCE(o.shopee_sku, '')))))))"],
         ],
