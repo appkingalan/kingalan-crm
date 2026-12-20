@@ -40,6 +40,12 @@ final class Today
             $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status NOT IN ('Đã giải quyết', 'Đóng') AND due_date IS NOT NULL AND due_date < ?", [date('Y-m-d', $now)]);
             return $n ? ['icon' => 'headset', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' phiếu CSKH quá hạn', 'detail' => 'Khiếu nại / đổi trả để lâu dễ thành đánh giá xấu · mở danh sách để nhắc người phụ trách', 'link' => url('ql', ['e' => 'cskh_cases', 'qua_han' => 1])] : null;
         });
+        $add('cskh-chua-nhan', static function () use ($now): ?array {
+            // Khiếu nại / đánh giá xấu / đổi trả vẫn "Mới" sau 24 giờ: chưa ai bắt tay xử lý
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_cskh_cases WHERE status = 'Mới' AND kind IN ('Khiếu nại', 'Đánh giá xấu', 'Đổi trả / hoàn tiền') AND created_at < ?", [date('Y-m-d H:i:s', $now - 86400)]);
+            return $n ? ['icon' => 'headset', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' khiếu nại / đổi trả / đánh giá xấu chưa ai nhận quá 24 giờ',
+                'detail' => 'Vẫn ở trạng thái Mới · giao người xử lý và chuyển "Đang xử lý" để khách không chờ', 'link' => url('ql', ['e' => 'cskh_cases', 'status' => 'Mới'])] : null;
+        });
         $add('viec', static function () use ($now): ?array {
             $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT assignee) p FROM ka_tasks WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND deadline < ?", [date('Y-m-d 00:00:00', $now)])[0] ?? null;
             return $r && (int) $r['n'] ? ['icon' => 'tasks', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' việc quá hạn', 'detail' => 'Của ' . num((int) $r['p']) . ' người · bấm "Nhắc tất cả" trong danh sách', 'link' => url('ql', ['e' => 'tasks', 'qua_han' => 1])] : null;
