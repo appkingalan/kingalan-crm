@@ -406,3 +406,4 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .notif-search input { min-width: 220px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; }
 .budget-spike{color:#ff6b6b;font-size:12px;font-weight:600;text-decoration:none}
 .budget-spike:hover{text-decoration:underline}
+.c360-note.rec-warn{color:#ff8a8a;border-left:3px solid #ff6b6b;padding-left:8px}
