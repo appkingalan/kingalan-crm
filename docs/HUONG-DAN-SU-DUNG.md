@@ -394,7 +394,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 9. Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.
 10. Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.
 11. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
-12. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.
+12. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ. Việc ở Chờ duyệt quá 1 ngày: người giao được nhắc 1 lần, quản lý thấy trong Việc cần xử lý hôm nay.
 13. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tháng. Lịch tự hiện thêm hạn chót công việc, ca livestream, đơn hẹn giao (người có quyền Kinh doanh; nhân viên thấy đơn của mình) và ngày nghỉ phép (quản lý thấy cả công ty, nhân viên thấy của mình), mỗi loại một màu.
 14. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
 15. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị). Vướng mắc / đề xuất để quá 1 ngày chưa xử lý, hoặc báo cáo đã quá "Cần xử lý trước ngày", hiện trong Việc cần xử lý hôm nay (Tổng quan) của quản lý; đúng ngày "Cần xử lý trước ngày" CRM nhắc người nhận (trống = quản trị) 1 lần từ 8h. Hỏi KA AI "vướng mắc nào chưa xử lý" để xem danh sách (quá hạn được đánh dấu).

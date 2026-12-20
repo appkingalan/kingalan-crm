@@ -49,6 +49,12 @@ final class Upcoming
             }
             $send('kr:' . $b['id'], $b['created_by'], 'chart', 'Nhập kết quả buổi KOL ' . ($b['kol'] ?: '') . ' "' . $b['title'] . '" (' . date('d/m', strtotime($b['air_at'])) . '): số đơn, doanh thu, chuyển Hoàn thành để tính đúng hiệu quả KOL.', url('ql', ['e' => 'kol_bookings', 'id' => $b['id']]));
         }
+        // Việc nhân viên báo xong (Chờ duyệt) mà người giao chưa duyệt sau 1 ngày => nhắc người giao 1 lần
+        if ((int) date('G', $now) >= 8) {
+            foreach (Records::query("SELECT id, title, assignee, created_by, updated_at FROM ka_tasks WHERE status = 'Chờ duyệt' AND updated_at < ? AND created_by IS NOT NULL AND created_by <> '' AND created_by <> assignee LIMIT 100", [date('Y-m-d H:i:s', $now - 86400)]) as $t) {
+                $send('td:' . $t['id'] . ':' . $t['updated_at'], (string) $t['created_by'], 'tasks', (Users::names()[$t['assignee']] ?? ($t['assignee'] ?: 'Nhân viên')) . ' báo xong "' . $t['title'] . '" từ ' . $fmt((string) $t['updated_at']) . ', đang chờ bạn duyệt. Kiểm tra rồi chuyển Hoàn thành hoặc trả lại.', url('ql', ['e' => 'tasks', 'id' => $t['id']]));
+            }
+        }
         // Báo cáo / vướng mắc có "Cần xử lý trước ngày" = hôm nay mà chưa xử lý => nhắc người nhận (trống = quản trị) 1 lần trong giờ làm
         if ((int) date('G', $now) >= 8) {
             $admins = null;

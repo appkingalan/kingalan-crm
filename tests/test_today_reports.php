@@ -27,6 +27,24 @@ $ok($it['n'] === $b + 2 && $it['tone'] === 'red', 'past due report flagged red')
 $ins->execute([date('Y-m-d'), 'Báo cáo cuối ngày', 'TDBC cuối ngày', 'Mới', null, date('Y-m-d H:i:s', $now - 3 * 86400), 'x']);
 $pdo->exec("UPDATE ka_work_reports SET status = 'Đã xử lý' WHERE title = 'TDBC vướng cũ'");
 $ok($get()['n'] === $b + 1, 'daily report ignored, handled issue cleared');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'TDBC %'");
+$tb = static function () use ($now): int {
+    foreach (Today::items($now) as $it) {
+        if ($it['key'] === 'viec-cho-duyet') {
+            return $it['n'];
+        }
+    }
+    return 0;
+};
+$t0 = $tb();
+$pdo->prepare("INSERT INTO ka_tasks (title, status, assignee, created_by, updated_at) VALUES ('TDBC chờ duyệt', 'Chờ duyệt', 'tdbc_nv', 'tdbc_sep', ?)")->execute([date('Y-m-d H:i:s', $now - 2 * 86400)]);
+$ok($tb() === $t0 + 1, 'task waiting approval > 1 day listed');
+Settings::set('up_sent', null);
+$m = implode("\n", Upcoming::cron(strtotime('today 09:00')));
+$ok(str_contains($m, 'tdbc_sep: ') && str_contains($m, 'TDBC chờ duyệt'), 'creator reminded to approve');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'TDBC %'");
+$pdo->exec("DELETE FROM ka_notifications WHERE body LIKE '%TDBC%'");
+Settings::set('up_sent', null);
 $a = (string) AiOffline::answer('có vướng mắc nào chưa xử lý không', true);
 $ok(str_contains($a, 'TDBC quá hạn') && str_contains($a, 'QUÁ HẠN') && str_contains($a, 'TDBC vướng mới') && !str_contains($a, 'TDBC vướng cũ'), 'AI lists open issues, overdue marked, handled hidden');
 $ok(!in_array('work_reports', (AiOffline::answer('đề xuất chờ duyệt', true) !== null ? AiOffline::$used : []), true), 'approval question not hijacked');
