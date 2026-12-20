@@ -96,6 +96,14 @@ if ($other) {
     [$aid] = Records::save('assets', ['name' => 'UP test laptop', 'category' => 'Máy tính', 'employee_id' => (string) $emp]);
     $nt = static fn (string $like): int => (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE ?", [$other['username'], $like]);
     $ok($aid && $nt('%bàn giao tài sản \"UP test laptop\"%') === 1, 'asset handed over tells the holder');
+    $a = (string) AiOffline::answer('tài sản nào đang hỏng', true);
+    $ok(str_contains($a, 'Tài sản công ty:'), 'AI asset overview for HR manager');
+    $_SESSION = ['user' => ['username' => $other['username'], 'name' => (string) $other['name'], 'role' => 'staff', 'initials' => 'O']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    $a = (string) AiOffline::answer('tài sản của tôi', true);
+    $ok(str_contains($a, 'UP test laptop') && str_contains($a, 'đang giữ'), 'AI lists assets I hold');
+    $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     Records::save('assets', ['name' => 'UP test laptop', 'category' => 'Máy tính', 'status' => 'Trong kho', 'employee_id' => ''], (int) $aid);
     $ok($nt('%thu hồi tài sản \"UP test laptop\"%') === 1, 'asset taken back tells the old holder');
     $pdo->exec("DELETE FROM ka_assets WHERE name = 'UP test laptop'");

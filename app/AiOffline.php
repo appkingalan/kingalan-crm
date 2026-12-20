@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -532,6 +532,47 @@ final class AiOffline
                 . ($x['publish_at'] ? ' · đăng ' . date('H:i d/m', strtotime((string) $x['publish_at'])) . ($x['publish_at'] < $now ? ' — TRỄ LỊCH' : '') : ' · chưa có lịch');
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'contents']);
+        return implode("\n", $l);
+    }
+
+    /** "tài sản của tôi / tôi đang giữ tài sản gì" => tài sản mình đang giữ; quản lý Nhân sự: "tài sản nào hỏng / đang sửa / hết bảo hành / chưa thu hồi". */
+    private static function assets(string $n): ?string
+    {
+        if (!preg_match('/tai san (cua (toi|em|minh)|nao|dang|hong|sap het|chua thu hoi|cong ty)|(toi|em|minh) (dang )?giu (nhung )?(tai san|thiet bi|may)|(cac|nhung) tai san/', $n)) {
+            return null;
+        }
+        self::$used[] = 'assets';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)|(toi|em|minh) (dang )?giu/', $n) || !Perm::can('nhan-su');
+        if ($mine) {
+            $r = Records::query("SELECT a.code, a.name, a.serial, a.status, a.warranty_until FROM ka_assets a JOIN ka_employees e ON e.id = a.employee_id WHERE e.username = ? AND a.status NOT IN ('Trong kho', 'Thanh lý') ORDER BY a.name", [$me]);
+            if (!$r) {
+                return 'Anh/chị không đang giữ tài sản công ty nào trong CRM. Nếu đang giữ mà chưa ghi, báo quản lý cập nhật.';
+            }
+            $l = ['Tài sản anh/chị đang giữ (' . count($r) . '):'];
+            foreach ($r as $x) {
+                $l[] = '• ' . ($x['code'] ? $x['code'] . ' ' : '') . $x['name'] . ($x['serial'] ? ' · serial ' . $x['serial'] : '') . ' · ' . $x['status'];
+            }
+            $l[] = 'Hỏng / mất báo quản lý ngay. Nghỉ việc cần bàn giao lại đủ.';
+            return implode("\n", $l);
+        }
+        $d = date('Y-m-d');
+        $r = Records::query("SELECT a.code, a.name, a.status, a.warranty_until, e.name emp, e.status est FROM ka_assets a LEFT JOIN ka_employees e ON e.id = a.employee_id
+            WHERE a.status IN ('Hỏng', 'Đang sửa') OR (a.status = 'Đang dùng' AND e.status = 'Nghỉ việc') OR (a.status <> 'Thanh lý' AND a.warranty_until BETWEEN ? AND ?)
+            ORDER BY FIELD(a.status,'Hỏng','Đang sửa','Đang dùng','Trong kho'), a.name LIMIT 20", [$d, date('Y-m-d', strtotime('+30 days'))]);
+        $c = Records::query("SELECT SUM(status = 'Đang dùng') u, SUM(status = 'Trong kho') k, COUNT(*) t FROM ka_assets WHERE status <> 'Thanh lý'")[0] ?? [];
+        $l = ['Tài sản công ty: ' . (int) ($c['t'] ?? 0) . ' món (đang dùng ' . (int) ($c['u'] ?? 0) . ', trong kho ' . (int) ($c['k'] ?? 0) . ').'];
+        if (!$r) {
+            $l[] = 'Không có tài sản hỏng, đang sửa, chưa thu hồi hay sắp hết bảo hành.';
+        } else {
+            $l[] = 'Cần chú ý (' . count($r) . (count($r) === 20 ? '+' : '') . '):';
+            foreach ($r as $x) {
+                $l[] = '• ' . ($x['code'] ? $x['code'] . ' ' : '') . $x['name'] . ' · ' . $x['status'] . ($x['emp'] ? ' · ' . $x['emp'] : '')
+                    . ($x['est'] === 'Nghỉ việc' && $x['status'] === 'Đang dùng' ? ' — NGƯỜI GIỮ ĐÃ NGHỈ, CHƯA THU HỒI' : '')
+                    . ($x['warranty_until'] && $x['warranty_until'] >= $d && $x['warranty_until'] <= date('Y-m-d', strtotime('+30 days')) ? ' · hết bảo hành ' . date('d/m', strtotime((string) $x['warranty_until'])) : '');
+            }
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'assets']);
         return implode("\n", $l);
     }
 
