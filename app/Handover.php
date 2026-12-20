@@ -25,6 +25,8 @@ final class Handover
         'purchase' => ['Đơn mua chưa nhận', 'ka_purchase_orders', 'owner', "status IN ('Nháp', 'Đã đặt')"],
         'recruit' => ['Tin tuyển dụng đang mở', 'ka_recruitments', 'owner', "status NOT IN ('Đã tuyển đủ', 'Tạm dừng')"],
         'candidates' => ['Ứng viên đang xử lý', 'ka_candidates', 'owner', "stage NOT IN ('Nhận việc', 'Loại')"],
+        'warehouses' => ['Kho đang làm thủ kho', 'ka_warehouses', 'manager', '1 = 1'],
+        'lives' => ['Phiên live sắp tới', 'ka_live_sessions', 'host', 'live_date >= CURDATE()'],
     ];
 
     public static function can(): bool
