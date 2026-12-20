@@ -551,7 +551,7 @@ switch ($page) {
             $filters[$col] = (string) ($_GET[$col] ?? '');
         }
         if (($_GET['mine'] ?? '') === '1') {
-            $mineCol = $def['own'][0] ?? 'created_by';
+            $mineCol = $def['own'][0] ?? $def['overdue']['who'] ?? 'created_by'; // đơn mua: "của tôi" = người phụ trách
             $filters[$mineCol] = $user['username'];
         }
         $board = ($_GET['xem'] ?? '') === 'the' && Board::conf($e);
@@ -1145,7 +1145,7 @@ switch ($page) {
             $filters[$col] = (string) ($_GET[$col] ?? '');
         }
         if (($_GET['mine'] ?? '') === '1') {
-            $filters[$def['own'][0] ?? 'created_by'] = $user['username'];
+            $filters[$def['own'][0] ?? $def['overdue']['who'] ?? 'created_by'] = $user['username'];
         }
         $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)), Regions::where($def, $_GET)), DataQuality::where($def, $_GET)));
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);

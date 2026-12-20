@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -35,6 +35,11 @@ final class Reminders
         foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_deals WHERE stage NOT IN ('Chốt hợp đồng', 'Thất bại') AND owner IS NOT NULL AND owner <> ''
             AND expected_date IS NOT NULL AND expected_date < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
             $put((string) $r['u'], 'deal', (int) $r['n'], null);
+        }
+        // Đơn mua NCC đã đặt, quá ngày hẹn giao mà chưa nhận hàng => người phụ trách (gọi NCC / cập nhật)
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_purchase_orders WHERE status = 'Đã đặt' AND owner IS NOT NULL AND owner <> ''
+            AND expected_date IS NOT NULL AND expected_date < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
+            $put((string) $r['u'], 'po', (int) $r['n'], null);
         }
         // Đề xuất chờ duyệt quá 1 ngày => người duyệt (để trống người duyệt = mọi quản trị)
         $admins = array_column(Records::query("SELECT username FROM users WHERE active = 1 AND level = 'admin'"), 'username');
@@ -131,6 +136,7 @@ final class Reminders
         $add($x['cs'], 'headset', 'red', 'phiếu CSKH quá hạn', 'Khách đang chờ phản hồi', url('ql', ['e' => 'cskh_cases', 'mine' => 1, 'qua_han' => 1]));
         $add($x['treo'], 'cart', 'gold', 'đơn hàng bị treo', 'Chuyển bước hoặc huỷ để khách không chờ', $kd . '#don-treo');
         $add($x['deal'], 'target', 'gold', 'cơ hội quá ngày dự kiến chốt', 'Gọi chốt, dời ngày hoặc báo thất bại để dự báo doanh thu đúng', url('ql', ['e' => 'deals', 'mine' => 1, 'qua_han' => 1]));
+        $add($x['po'], 'package', 'red', 'đơn mua NCC trễ hẹn giao', 'Gọi nhà cung cấp hỏi ngày giao; nhận rồi thì bấm Nhận hàng', url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]));
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
         $add($x['bday'], 'gift', 'gold', 'khách sắp sinh nhật (3 ngày tới)', 'Chúc mừng / tặng ưu đãi', $kd . '#sinh-nhat-khach');
@@ -161,6 +167,7 @@ final class Reminders
             if ($x['bday']) { $parts[] = $x['bday'] . ' khách sắp sinh nhật (3 ngày tới)'; }
             if ($x['debt']) { $parts[] = $x['debt'] . ' khách nợ quá hạn / vượt hạn mức cần thu'; }
             if ($x['treo']) { $parts[] = $x['treo'] . ' đơn hàng bị treo cần chuyển bước'; }
+            if ($x['po']) { $parts[] = $x['po'] . ' đơn mua NCC trễ hẹn giao'; }
             if ($x['deal']) { $parts[] = $x['deal'] . ' cơ hội quá ngày dự kiến chốt'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';
             Notify::send($u, 'clock', $msg, $x['today'] + $x['late'] > 0 ? url('ql', ['e' => 'tasks', 'mine' => 1]) : ($x['appr'] ? url('phe-duyet') : ($x['cs'] ? url('ql', ['e' => 'cskh_cases', 'mine' => 1]) : url('kinh-doanh') . ($x['debt'] ? '#no-qua-han' : ($x['buy'] ? '#khach-mua-lai' : '#sinh-nhat-khach')))));
