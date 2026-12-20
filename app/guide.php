@@ -243,7 +243,7 @@ return [
             'Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ.',
             'Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tháng. Lịch tự hiện thêm hạn chót công việc, ca livestream, đơn hẹn giao (người có quyền Kinh doanh; nhân viên thấy đơn của mình) và ngày nghỉ phép (quản lý thấy cả công ty, nhân viên thấy của mình), mỗi loại một màu.',
             'Bấm "Việc của tôi" để chỉ xem việc mình được giao.',
-            'Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị).',
+            'Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị). Vướng mắc / đề xuất để quá 1 ngày chưa xử lý, hoặc báo cáo đã quá "Cần xử lý trước ngày", hiện trong Việc cần xử lý hôm nay (Tổng quan) của quản lý.',
             'Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.',
         ],
         'auto' => [

@@ -1,0 +1,32 @@
+<?php
+// Việc hôm nay: vướng mắc / đề xuất nhân sự gửi lên > 1 ngày chưa xử lý, hoặc quá hạn cần xử lý.
+require __DIR__ . '/../app/bootstrap.php';
+$fails = 0;
+$ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+$_SESSION = ['user' => ['username' => 'tdbc_admin', 'name' => 'TDBC', 'role' => 'admin', 'initials' => 'T']];
+$pdo = Records::pdo();
+$pdo->exec("DELETE FROM ka_work_reports WHERE title LIKE 'TDBC %'");
+$now = time();
+$get = static function () use ($now): array {
+    foreach (Today::items($now) as $it) {
+        if ($it['key'] === 'bao-cao') {
+            return $it;
+        }
+    }
+    return ['n' => 0, 'tone' => ''];
+};
+$b = $get()['n'];
+$ins = $pdo->prepare('INSERT INTO ka_work_reports (report_date, kind, title, status, due_date, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)');
+$ins->execute([date('Y-m-d'), 'Vướng mắc cần hỗ trợ', 'TDBC vướng mới', 'Mới', null, date('Y-m-d H:i:s', $now - 3600), 'x']);
+$ok($get()['n'] === $b, 'fresh issue (< 1 day) not flagged yet');
+$ins->execute([date('Y-m-d'), 'Vướng mắc cần hỗ trợ', 'TDBC vướng cũ', 'Mới', null, date('Y-m-d H:i:s', $now - 2 * 86400), 'x']);
+$ok($get()['n'] === $b + 1, 'old unhandled issue flagged');
+$ins->execute([date('Y-m-d'), 'Báo việc / tiến độ', 'TDBC quá hạn', 'Đã xem', date('Y-m-d', $now - 86400), date('Y-m-d H:i:s', $now - 3600), 'x']);
+$it = $get();
+$ok($it['n'] === $b + 2 && $it['tone'] === 'red', 'past due report flagged red');
+$ins->execute([date('Y-m-d'), 'Báo cáo cuối ngày', 'TDBC cuối ngày', 'Mới', null, date('Y-m-d H:i:s', $now - 3 * 86400), 'x']);
+$pdo->exec("UPDATE ka_work_reports SET status = 'Đã xử lý' WHERE title = 'TDBC vướng cũ'");
+$ok($get()['n'] === $b + 1, 'daily report ignored, handled issue cleared');
+$pdo->exec("DELETE FROM ka_work_reports WHERE title LIKE 'TDBC %'");
+echo $fails ? "TODAY REPORTS FAIL\n" : "TODAY REPORTS OK\n";
+exit($fails ? 1 : 0);
