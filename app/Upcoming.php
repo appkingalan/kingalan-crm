@@ -65,6 +65,21 @@ final class Upcoming
                 }
             }
         }
+        // Từ 8h: yêu cầu thiết kế hạn giao hôm nay => người thiết kế; dự án hạn trong 2 ngày chưa xong => người phụ trách;
+        // chiến dịch "Đang chạy" kết thúc hôm nay => người phụ trách (nhắc chốt số + chuyển Hoàn thành)
+        if ((int) date('G', $now) >= 8) {
+            $d = date('Y-m-d', $now);
+            foreach (Records::query("SELECT id, title, assignee FROM ka_design_requests WHERE deadline = ? AND assignee IS NOT NULL AND assignee <> '' AND status NOT IN ('Hoàn thành', 'Huỷ', 'Chờ duyệt')", [$d]) as $r) {
+                $send('tk:' . $r['id'] . ':' . $d, (string) $r['assignee'], 'star', 'Hạn giao thiết kế hôm nay: "' . $r['title'] . '". Xong thì đính tệp và chuyển "Chờ duyệt".', url('ql', ['e' => 'design_requests', 'id' => $r['id']]));
+            }
+            foreach (Records::query("SELECT id, name, owner, deadline, progress FROM ka_projects WHERE deadline >= ? AND deadline <= ? AND owner IS NOT NULL AND owner <> '' AND status NOT IN ('Hoàn thành', 'Tạm dừng')", [$d, date('Y-m-d', $now + 2 * 86400)]) as $r) {
+                $left = (int) round((strtotime((string) $r['deadline']) - strtotime($d)) / 86400);
+                $send('da:' . $r['id'] . ':' . $r['deadline'], (string) $r['owner'], 'layers', 'Dự án "' . $r['name'] . '" ' . ($left ? 'còn ' . $left . ' ngày tới hạn' : 'tới hạn hôm nay') . ', tiến độ ' . (int) $r['progress'] . '%. Cập nhật tiến độ hoặc xin gia hạn.', url('du-an', ['id' => $r['id']]));
+            }
+            foreach (Records::query("SELECT id, name, owner FROM ka_campaigns WHERE end_date = ? AND status = 'Đang chạy' AND owner IS NOT NULL AND owner <> ''", [$d]) as $r) {
+                $send('cd:' . $r['id'] . ':' . $d, (string) $r['owner'], 'megaphone', 'Chiến dịch "' . $r['name'] . '" kết thúc hôm nay. Tắt quảng cáo, nhập Đã chi + Doanh thu mang về rồi chuyển "Hoàn thành".', url('ql', ['e' => 'campaigns', 'id' => $r['id']]));
+            }
+        }
         Settings::set('up_sent', json_encode($sent));
         return $out;
     }
