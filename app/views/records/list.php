@@ -160,8 +160,9 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                     <header><b><?= e($name) ?></b> <span class="pill"><?= count($col['rows']) ?></span><?php if ($bc['sum']): ?><small data-kb-sum><?= $col['sum'] > 0 ? e(money_short($col['sum'])) : '' ?></small><?php endif; ?></header>
                     <div class="kb-list">
                         <?php foreach ($col['rows'] as $r): ?>
-                            <a class="kb-card" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
-                                <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?>
+                            <?php $kbLate = !empty($def['overdue']) && Records::isOverdue($def, $r); ?>
+                            <a class="kb-card<?= $kbLate ? ' kb-late' : '' ?>" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
+                                <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?><?= $kbLate ? '<span class="kb-late-tag">⚠ Quá hạn</span>' : '' ?>
                                 <?php if ($bc['sum'] && (float) ($r[$bc['sum']] ?? 0) > 0): ?><span class="kb-val"><?= e(vnd((float) $r[$bc['sum']])) ?></span><?php endif; ?>
                                 <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = Records::colType($def, $sf) === 'phone' ? (string) $r[$sf] : trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', $bits)); ?></small>
                             </a>
