@@ -17,6 +17,14 @@ final class Handover
         'tickets' => ['Yêu cầu hỗ trợ chưa xong', 'ka_tickets', 'assignee', "status <> 'Đã xử lý'"],
         'orders' => ['Đơn chưa giao xong', 'ka_orders', 'owner', "status IN ('Mới', 'Đã xác nhận', 'Đang giao')"],
         'approvals' => ['Đề xuất chờ người này duyệt', 'ka_approvals', 'approver', "status = 'Chờ duyệt'"],
+        'projects' => ['Dự án đang chạy', 'ka_projects', 'owner', "status NOT IN ('Hoàn thành', 'Tạm dừng')"],
+        'goals' => ['Mục tiêu đang theo', 'ka_goals', 'owner', "status NOT IN ('Hoàn thành', 'Tạm dừng')"],
+        'contents' => ['Nội dung chưa đăng', 'ka_contents', 'owner', "stage <> 'Đã đăng'"],
+        'design' => ['Yêu cầu thiết kế chưa xong', 'ka_design_requests', 'assignee', "status NOT IN ('Hoàn thành', 'Huỷ')"],
+        'campaigns' => ['Chiến dịch đang chạy', 'ka_campaigns', 'owner', "status NOT IN ('Hoàn thành', 'Tạm dừng')"],
+        'purchase' => ['Đơn mua chưa nhận', 'ka_purchase_orders', 'owner', "status IN ('Nháp', 'Đã đặt')"],
+        'recruit' => ['Tin tuyển dụng đang mở', 'ka_recruitments', 'owner', "status NOT IN ('Đã tuyển đủ', 'Tạm dừng')"],
+        'candidates' => ['Ứng viên đang xử lý', 'ka_candidates', 'owner', "stage NOT IN ('Nhận việc', 'Loại')"],
     ];
 
     public static function can(): bool
