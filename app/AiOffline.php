@@ -314,15 +314,29 @@ final class AiOffline
 
     private static function dataGaps(string $n): ?string
     {
-        if (!preg_match('/du lieu (nao )?(con )?thieu|thieu (du lieu|thong tin)|ho so (nao )?(con )?thieu|chua dien (du|day du)/', $n) || !Perm::isManager()) {
+        // Hỏi đúng 1 loại lỗi số liệu => chỉ trả mục đó
+        $only = null;
+        foreach (['/ton am|am kho/' => 'ton_am', '/thu thua|khach tra thua|tra thua ncc|tra ncc thua/' => 'tra_thua', '/(gia ban|ban) (thap hon|duoi) gia von|san pham (nao )?ban lo/' => 'gia_lo', '/gia si cao hon/' => 'si_cao', '/huy (ma )?(van )?(ghi )?da tra/' => 'huy_da_tra'] as $re => $col) {
+            if (preg_match($re, $n)) {
+                $only = $col;
+                break;
+            }
+        }
+        if ((!$only && !preg_match('/du lieu (nao )?(con )?thieu|thieu (du lieu|thong tin)|ho so (nao )?(con )?thieu|chua dien (du|day du)|nhap sai|du lieu (can )?sua/', $n)) || !Perm::isManager()) {
             return null;
         }
         self::$used[] = 'dataGaps';
         $r = DataQuality::report();
+        if ($only) {
+            $r = array_values(array_filter($r, static fn ($x) => $x['col'] === $only));
+            if (!$r) {
+                return 'Không thấy hồ sơ nào bị lỗi này.';
+            }
+        }
         if (!$r) {
             return 'Dữ liệu chính đã đủ: khách có số điện thoại / tỉnh / nguồn / người phụ trách, sản phẩm đang bán có giá và ảnh, nhân viên có tài khoản.';
         }
-        $l = ['Dữ liệu còn thiếu:'];
+        $l = [$only ? 'Cần kiểm tra:' : 'Dữ liệu còn thiếu:'];
         foreach ($r as $x) {
             $l[] = '• ' . $x['label'] . ': ' . $x['n'] . ' / ' . $x['total'] . ' — ' . url('ql', ['e' => $x['e'], 'thieu' => $x['col']]);
         }
@@ -726,7 +740,7 @@ final class AiOffline
     /** (quyền Nhân sự) "hợp đồng nào sắp hết hạn / ai sắp hết thử việc / thâm niên" => mốc nhân sự 30 ngày tới. */
     private static function staffDates(string $n): ?string
     {
-        if (!preg_match('/hop dong (lao dong )?(nao )?(sap |da )?het|het han hop dong|(het|xong|qua) thu viec|thu viec (nao|den|sap|xong)|dang thu viec|tham nien|ky niem (ngay )?vao lam/', $n) || !Perm::can('nhan-su')) {
+        if (!preg_match('/hop dong (lao dong )?(nao )?(sap |da )?het|het han hop dong|(sap|da) het (han )?hop dong|(het|xong|qua) thu viec|thu viec (nao|den|sap|xong)|dang thu viec|tham nien|ky niem (ngay )?vao lam/', $n) || !Perm::can('nhan-su')) {
             return null;
         }
         self::$used[] = 'employees';
