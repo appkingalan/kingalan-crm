@@ -843,6 +843,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
+- Hỏi KA AI "thu chi tháng này", "tồn quỹ" hoặc "chi nhiều nhất vào đâu" (quản lý có quyền Tài chính / CFO): số dư từng tài khoản, tổng thu chi trong kỳ (tuần này, tháng trước... cũng được), 5 khoản mục chi lớn nhất và số phiếu chi đang chờ duyệt.
 - Thu tiền đơn hàng → tự ghi phiếu thu.
 - Đề xuất chi tự chuyển CFO hoặc CEO theo hạn mức; CFO không duyệt được khoản vượt hạn mức.
 - Đối soát: tự cộng đơn đã đồng bộ của sàn trong kỳ (trừ đơn huỷ), tự xếp "Khớp" (lệch dưới 1.000đ) hoặc "Lệch cần xử lý".

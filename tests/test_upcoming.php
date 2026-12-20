@@ -131,6 +131,10 @@ if ($other) {
     $a = (string) AiOffline::answer('đơn nào chưa giao', true);
     $ok(str_contains($a, 'UPTEST-01') && str_contains($a, 'TRỄ HẸN'), 'AI lists undelivered orders, late first');
     $pdo->exec("DELETE FROM ka_orders WHERE code = 'UPTEST-01'");
+    $pdo->prepare("INSERT INTO ka_transactions (code, tx_date, kind, category, amount, account, status, partner) VALUES ('UPTEST-TX', ?, 'Chi', 'UP test khoản chi', 987654000, 'Tiền mặt', 'Đã ghi sổ', 'UP test')")->execute([date('Y-m-d')]);
+    $a = (string) AiOffline::answer('chi nhiều nhất vào đâu tháng này', true);
+    $ok(str_contains($a, 'Số dư hiện tại') && str_contains($a, 'UP test khoản chi: 987.654.000'), 'AI cashflow: balances + top spending categories');
+    $pdo->exec("DELETE FROM ka_transactions WHERE code = 'UPTEST-TX'");
     // "KA AI hỏi được gì": mọi câu hỏi mẫu đều phải có câu trả lời từ số liệu thật
     preg_match_all('/"([^"]+)"/', (string) AiOffline::answer('KA AI hỏi được những gì?', true), $mm);
     $miss = array_values(array_filter($mm[1], static fn ($q) => AiOffline::answer($q, true) === null));

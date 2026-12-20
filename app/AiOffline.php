@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -813,6 +813,9 @@ final class AiOffline
         if (Perm::can('nhan-su')) {
             $g['Nhân sự'] = ['Đang tuyển vị trí nào?', 'Hợp đồng nào sắp hết hạn?', 'KPI tháng này', 'Tài sản nào đang hỏng?', 'Hôm nay ai đi trễ?'];
         }
+        if (Perm::can('tai-chinh') && Perm::isManager()) {
+            $g['Tài chính'] = ['Thu chi tháng này', 'Chi nhiều nhất vào đâu tháng này?'];
+        }
         if (Perm::canPage('cskh')) {
             $g['CSKH'] = ['Khiếu nại nào chưa xử lý?', 'Yêu cầu hỗ trợ nào chưa xử lý?'];
         }
@@ -853,6 +856,42 @@ final class AiOffline
                 . (!$mine && $x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '');
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'orders']);
+        return implode("\n", $l);
+    }
+
+    /** (Tài chính, quản lý / CFO) "thu chi tháng này / tồn quỹ / số dư ngân hàng / chi nhiều nhất vào đâu" => số dư từng tài khoản + thu chi kỳ + khoản chi lớn nhất. */
+    private static function cashflow(string $n): ?string
+    {
+        if (!preg_match('/thu chi|so quy|ton quy|quy tien|so du (tai khoan|ngan hang|tien mat|quy|vi)|tien mat con|(con|co) bao nhieu tien|chi (phi )?(nhieu nhat|vao dau|cho gi|lon nhat)|khoan chi|chi tieu (thang|tuan|nam|hom)|tong chi (thang|tuan|nam|hom)/', $n)
+            || preg_match('/quang cao|\bads\b|\broas\b/', $n) || !Perm::can('tai-chinh') || (!Perm::isManager() && !CashBook::canSet())) {
+            return null;
+        }
+        self::$used[] = 'transactions';
+        [$from, $to, $label] = self::period($n) ?? [date('Y-m-01'), date('Y-m-d'), 'tháng này'];
+        $l = ['Số dư hiện tại:'];
+        $ops = CashBook::openings();
+        foreach (CashBook::balances() as $b) {
+            $l[] = '• ' . $b['acc'] . ': ' . ($b['set'] ? vnd($b['balance']) : 'chưa khai số dư đầu (tạm tính ' . vnd($b['balance']) . ')');
+        }
+        $t = Records::query("SELECT COALESCE(SUM(CASE WHEN kind = 'Thu' THEN amount END), 0) thu, COALESCE(SUM(CASE WHEN kind = 'Chi' THEN amount END), 0) chi
+            FROM ka_transactions WHERE status = 'Đã ghi sổ' AND tx_date BETWEEN ? AND ?", [$from, $to])[0] ?? [];
+        $thu = (float) ($t['thu'] ?? 0);
+        $chi = (float) ($t['chi'] ?? 0);
+        $l[] = 'Thu chi ' . $label . ': thu ' . vnd($thu) . ', chi ' . vnd($chi) . ', ' . ($thu >= $chi ? 'dư ' . vnd($thu - $chi) : 'ÂM ' . vnd($chi - $thu)) . '.';
+        $top = Records::query("SELECT category, SUM(amount) s, COUNT(*) c FROM ka_transactions WHERE status = 'Đã ghi sổ' AND kind = 'Chi' AND tx_date BETWEEN ? AND ? GROUP BY category ORDER BY s DESC LIMIT 5", [$from, $to]);
+        if ($top) {
+            $l[] = 'Chi nhiều nhất:';
+            foreach ($top as $x) {
+                $l[] = '• ' . ($x['category'] ?: 'Khác') . ': ' . vnd((float) $x['s']) . ' (' . (int) $x['c'] . ' phiếu' . ($chi > 0 ? ', ' . round(100 * (float) $x['s'] / $chi) . '%' : '') . ')';
+            }
+        }
+        $p = Records::query("SELECT COUNT(*) c, COALESCE(SUM(amount), 0) s FROM ka_transactions WHERE status = 'Chờ duyệt' AND kind = 'Chi'")[0] ?? [];
+        if ((int) ($p['c'] ?? 0)) {
+            $l[] = (int) $p['c'] . ' phiếu chi đang chờ duyệt, tổng ' . vnd((float) $p['s']) . '.';
+        }
+        if (count($ops) < count(CashBook::ACCOUNTS)) {
+            $l[] = 'Khai số dư đầu cho tài khoản còn thiếu ở Tài chính › Sổ quỹ để số dư chính xác.';
+        }
         return implode("\n", $l);
     }
 
