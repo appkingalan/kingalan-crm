@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -688,6 +688,68 @@ final class AiOffline
                     . (!$mine && $c['owner'] ? ' · ' . ($nm[$c['owner']] ?? $c['owner']) : '');
             }
         }
+        return implode("\n", $l);
+    }
+
+    /** "tôi còn mấy ngày phép" => phép năm của mình; quản lý / Nhân sự: "ai nghỉ phép tuần này / lịch nghỉ phép" => đơn nghỉ 7 ngày tới. */
+    private static function leave(string $n): ?string
+    {
+        $own = (bool) preg_match('/(con|het) (bao nhieu|may|bn) (ngay )?phep|phep (nam )?(cua (toi|em|minh) )?con (bao nhieu|may|lai)|so ngay phep|ngay phep con/', $n);
+        $list = !$own && preg_match('/(ai|nhung ai|ai dang) nghi phep|lich nghi phep|nghi phep (hom nay|ngay mai|tuan nay|tuan sau|sap toi)|don nghi phep (nao|dang)/', $n);
+        if (!$own && !$list) {
+            return null;
+        }
+        self::$used[] = 'approvals';
+        if ($own) {
+            $b = Leave::balance((string) (Perm::me()['username'] ?? ''));
+            $f = static fn (float $x): string => rtrim(rtrim(number_format($x, 1, ',', '.'), '0'), ',');
+            return 'Phép năm ' . date('Y') . ' của anh/chị: còn ' . $f($b['left']) . '/' . $f($b['quota']) . ' ngày (đã nghỉ ' . $f($b['used']) . ' ngày'
+                . ($b['pending'] > 0 ? ', đang chờ duyệt ' . $f($b['pending']) . ' ngày' : '') . '). Xin nghỉ tại: ' . url('phe-duyet');
+        }
+        if (!Perm::isManager() && !Perm::can('nhan-su')) {
+            return null;
+        }
+        $d = date('Y-m-d');
+        $r = Leave::between($d, date('Y-m-d', strtotime('+7 days')));
+        if (!$r) {
+            return 'Không có ai nghỉ phép trong 7 ngày tới.';
+        }
+        $l = ['Nghỉ phép 7 ngày tới (' . count($r) . ' đơn):'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['name'] . ': ' . date('d/m', strtotime($x['from'])) . ($x['to'] !== $x['from'] ? '–' . date('d/m', strtotime($x['to'])) : '')
+                . ' (' . rtrim(rtrim(number_format($x['days'], 1, ',', '.'), '0'), ',') . ' ngày)' . ($x['from'] <= $d && $x['to'] >= $d ? ' — ĐANG NGHỈ' : '')
+                . ($x['status'] !== 'Đã duyệt' ? ' · ' . $x['status'] : '');
+        }
+        return implode("\n", $l);
+    }
+
+    /** (quyền Nhân sự) "hợp đồng nào sắp hết hạn / ai sắp hết thử việc / thâm niên" => mốc nhân sự 30 ngày tới. */
+    private static function staffDates(string $n): ?string
+    {
+        if (!preg_match('/hop dong (lao dong )?(nao )?(sap |da )?het|het han hop dong|(het|xong|qua) thu viec|thu viec (nao|den|sap|xong)|dang thu viec|tham nien|ky niem (ngay )?vao lam/', $n) || !Perm::can('nhan-su')) {
+            return null;
+        }
+        self::$used[] = 'employees';
+        $when = static fn (int $in, string $ymd): string => $in < 0 ? 'đã quá ' . -$in . ' ngày (' . date('d/m', strtotime($ymd)) . ')' : ($in === 0 ? 'hôm nay' : 'còn ' . $in . ' ngày (' . date('d/m', strtotime($ymd)) . ')');
+        $l = [];
+        $c = StaffDates::contracts(30);
+        $l[] = $c ? 'Hợp đồng lao động sắp / đã hết hạn (' . count($c) . '):' : 'Không có hợp đồng lao động nào hết hạn trong 30 ngày tới.';
+        foreach ($c as $x) {
+            $l[] = '• ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ' · ' . $x['type'] . ' · ' . $when($x['in'], $x['end']);
+        }
+        $p = StaffDates::probation(14);
+        $l[] = $p ? 'Sắp / đã hết thử việc (' . count($p) . '): đánh giá để ký hợp đồng chính thức.' : 'Không có ai hết thử việc trong 14 ngày tới.';
+        foreach ($p as $x) {
+            $l[] = '• ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ' · ' . $when($x['in'], $x['end']);
+        }
+        $a = StaffDates::anniversaries(30);
+        if ($a) {
+            $l[] = 'Tròn năm làm việc 30 ngày tới:';
+            foreach ($a as $x) {
+                $l[] = '• ' . $x['name'] . ' · ' . $x['years'] . ' năm · ' . date('d/m', strtotime($x['date']));
+            }
+        }
+        $l[] = 'Xem tại: ' . url('nhan-su');
         return implode("\n", $l);
     }
 
