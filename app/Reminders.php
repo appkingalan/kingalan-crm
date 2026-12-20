@@ -15,7 +15,7 @@ final class Reminders
         $d1 = date('Y-m-d 00:00:00', strtotime('+1 day', $now));
         $out = [];
         $put = static function (string $u, string $k, int $n, ?string $first) use (&$out): void {
-            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'first' => null];
+            $out[$u] ??= ['today' => 0, 'late' => 0, 'cs' => 0, 'buy' => 0, 'appr' => 0, 'bday' => 0, 'debt' => 0, 'treo' => 0, 'deal' => 0, 'po' => 0, 'tk' => 0, 'tkd' => 0, 'nd' => 0, 'da' => 0, 'first' => null];
             $out[$u][$k] += $n;
             $out[$u]['first'] ??= $first;
         };
@@ -48,6 +48,15 @@ final class Reminders
         }
         foreach (Records::query("SELECT created_by u, COUNT(*) n FROM ka_design_requests WHERE status = 'Chờ duyệt' AND created_by IS NOT NULL AND created_by <> '' AND created_by <> COALESCE(assignee, '') GROUP BY created_by") as $r) {
             $put((string) $r['u'], 'tkd', (int) $r['n'], null);
+        }
+        // Nội dung mình phụ trách đã qua lịch đăng mà chưa "Đã đăng"; dự án mình phụ trách quá hạn chưa xong
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_contents WHERE stage <> 'Đã đăng' AND owner IS NOT NULL AND owner <> ''
+            AND publish_at IS NOT NULL AND publish_at < ? GROUP BY owner", [$d0]) as $r) {
+            $put((string) $r['u'], 'nd', (int) $r['n'], null);
+        }
+        foreach (Records::query("SELECT owner u, COUNT(*) n FROM ka_projects WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND owner IS NOT NULL AND owner <> ''
+            AND deadline IS NOT NULL AND deadline < ? GROUP BY owner", [date('Y-m-d', $now)]) as $r) {
+            $put((string) $r['u'], 'da', (int) $r['n'], null);
         }
         // Đề xuất chờ duyệt quá 1 ngày => người duyệt (để trống người duyệt = mọi quản trị)
         $admins = array_column(Records::query("SELECT username FROM users WHERE active = 1 AND level = 'admin'"), 'username');
@@ -146,6 +155,8 @@ final class Reminders
         $add($x['deal'], 'target', 'gold', 'cơ hội quá ngày dự kiến chốt', 'Gọi chốt, dời ngày hoặc báo thất bại để dự báo doanh thu đúng', url('ql', ['e' => 'deals', 'mine' => 1, 'qua_han' => 1]));
         $add($x['tk'], 'star', 'red', 'yêu cầu thiết kế quá hạn / cần chỉnh sửa', 'Làm xong thì đính tệp và chuyển "Chờ duyệt"', url('ql', ['e' => 'design_requests', 'mine' => 1]));
         $add($x['tkd'], 'star', 'gold', 'bản thiết kế chờ bạn duyệt', 'Xem tệp rồi chuyển "Hoàn thành" hoặc "Cần chỉnh sửa"', url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']));
+        $add($x['nd'], 'video', 'red', 'nội dung quá lịch đăng chưa đăng', 'Đăng rồi chuyển "Đã đăng" + dán link, hoặc dời lịch', url('ql', ['e' => 'contents', 'mine' => 1]));
+        $add($x['da'], 'layers', 'red', 'dự án quá hạn chưa xong', 'Cập nhật tiến độ hoặc xin gia hạn', url('ql', ['e' => 'projects', 'owner' => $u]));
         $add($x['po'], 'package', 'red', 'đơn mua NCC trễ hẹn giao', 'Gọi nhà cung cấp hỏi ngày giao; nhận rồi thì bấm Nhận hàng', url('ql', ['e' => 'purchase_orders', 'mine' => 1, 'qua_han' => 1]));
         $add($x['debt'], 'coins', 'red', 'khách nợ quá hạn / vượt hạn mức', 'Gọi nhắc thu tiền', $kd . '#no-qua-han');
         $add($x['buy'], 'users', 'gold', 'khách đến hạn mua lại', 'Gọi trước khi khách mua chỗ khác', $kd . '#khach-mua-lai');
@@ -179,6 +190,8 @@ final class Reminders
             if ($x['treo']) { $parts[] = $x['treo'] . ' đơn hàng bị treo cần chuyển bước'; }
             if ($x['tk']) { $parts[] = $x['tk'] . ' yêu cầu thiết kế quá hạn / cần chỉnh sửa'; }
             if ($x['tkd']) { $parts[] = $x['tkd'] . ' bản thiết kế chờ bạn duyệt'; }
+            if ($x['nd']) { $parts[] = $x['nd'] . ' nội dung quá lịch đăng chưa đăng'; }
+            if ($x['da']) { $parts[] = $x['da'] . ' dự án quá hạn chưa xong'; }
             if ($x['po']) { $parts[] = $x['po'] . ' đơn mua NCC trễ hẹn giao'; }
             if ($x['deal']) { $parts[] = $x['deal'] . ' cơ hội quá ngày dự kiến chốt'; }
             $msg = 'Chào buổi sáng! Bạn có ' . implode(', ', $parts) . ($x['first'] ? ' (VD: ' . mb_substr($x['first'], 0, 60) . ')' : '') . '.';

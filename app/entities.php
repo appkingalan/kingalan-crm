@@ -61,7 +61,7 @@ return [
             'description' => $f('Mô tả, mục tiêu', 'textarea'),
         ],
         'list' => ['name', 'owner', 'deadline', 'progress', 'status'], 'order' => "FIELD(status,'Chậm tiến độ','Đúng tiến độ','Lên kế hoạch','Tạm dừng','Hoàn thành'), deadline ASC",
-        'filters' => ['status', 'brand'], 'search' => ['name', 'description'],
+        'filters' => ['status', 'brand', 'owner'], 'search' => ['name', 'description'],
     ],
     'tasks' => [
         'title' => 'Công việc', 'one' => 'công việc', 'icon' => 'tasks', 'module' => 'cong-viec', 'page' => 'cong-viec', 'label' => 'title',
