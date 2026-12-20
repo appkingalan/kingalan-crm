@@ -230,6 +230,19 @@ final class Today
             return ['icon' => 'video', 'tone' => $unconf ? 'red' : 'gold', 'n' => $nores + $unconf + ($owed >= 1 ? 1 : 0), 'label' => implode(' · ', $parts),
                 'detail' => 'Chốt lịch với KOL, nhập số đơn + doanh thu sau buổi live, ghi "Hoa hồng đã trả" khi chuyển tiền', 'link' => url('ql', ['e' => 'kol_bookings'])];
         });
+        $add('tai-lieu', static function () use ($now): ?array {
+            if (!Perm::isManager()) {
+                return null;
+            }
+            // Tài liệu "Chờ duyệt" (AI soạn / nhân viên nhập) => KA AI vẫn đọc nhưng báo chưa duyệt; cũ hơn 1 ngày thì nhắc duyệt
+            $r = Records::query("SELECT COUNT(*) n, MIN(created_at) o FROM ka_docs WHERE review = 'Chờ duyệt'")[0] ?? [];
+            $n = (int) ($r['n'] ?? 0);
+            if (!$n || strtotime((string) $r['o']) > $now - 86400) {
+                return null;
+            }
+            return ['icon' => 'book', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' tài liệu tri thức chờ duyệt',
+                'detail' => 'KA AI đang trả lời theo tài liệu chưa duyệt · đọc lại, sửa rồi chuyển "Đã duyệt"', 'link' => url('ql', ['e' => 'docs', 'review' => 'Chờ duyệt'])];
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));

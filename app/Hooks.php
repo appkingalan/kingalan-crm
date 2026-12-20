@@ -814,6 +814,11 @@ final class Hooks
                         . ($new['status'] === 'Cần chỉnh sửa' ? ' · xem bình luận để sửa' : ''), $link . ($new['status'] === 'Cần chỉnh sửa' ? '#binh-luan' : ''));
                 }
                 break;
+            case 'docs': // tài liệu được duyệt => báo người soạn / nhập
+                if ($old && ($old['review'] ?? '') === 'Chờ duyệt' && ($new['review'] ?? '') === 'Đã duyệt' && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                    Notify::send((string) $new['created_by'], 'book', $me['name'] . ' đã duyệt tài liệu "' . $new['title'] . '". KA AI trả lời theo tài liệu này như thông tin chính thức.', $link);
+                }
+                break;
             case 'goals':
                 // sửa nhanh 1 ô (hiện đạt) chỉ ghi ô đó => tự chuyển "Hoàn thành" ở đây
                 if (($st = self::goalStatus($new['target'], $new['current'], (string) $new['status'])) !== $new['status']) {
