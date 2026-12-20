@@ -377,6 +377,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.
+- Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.
 
 **Mở nhanh:** `/?p=chat` (Trò chuyện) · `/?p=danh-ba` (Danh bạ) · `/?p=thong-bao` (Thông báo)
 

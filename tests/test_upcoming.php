@@ -93,6 +93,11 @@ if ($other) {
     $a = (string) AiOffline::answer('đang tuyển vị trí nào', true);
     $ok(str_contains($a, 'UP test vị trí') && str_contains($a, '1 ứng viên đang xét') && str_contains($a, 'UP test ứng viên'), 'AI hiring overview: positions + interviews');
     $pdo->exec("DELETE FROM ka_candidates WHERE name = 'UP test ứng viên'");
+    $pdo->exec("INSERT INTO ka_contacts (name, company, phone) VALUES ('Đặng UP test', 'Cty UP test bao bì', '0909000111')");
+    $a = (string) AiOffline::answer('sđt của chị Đặng UP test', true);
+    $ok(str_contains($a, '0909000111') && str_contains($a, 'Danh bạ đối tác'), 'AI finds a contact phone by name (keeps đ)');
+    $ok(str_contains((string) AiOffline::answer('số điện thoại UP test bao bì là gì', true), '0909000111'), 'AI finds a contact by company');
+    $pdo->exec("DELETE FROM ka_contacts WHERE name = 'Đặng UP test'");
     $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'UP test vị trí'");
     // Tài sản: giao cho nhân viên có tài khoản => người nhận được báo; thu hồi => người giữ cũ được báo
     $pdo->prepare("INSERT INTO ka_employees (code, name, username, status) VALUES ('UPT01', 'UP test NV', ?, 'Chính thức')")->execute([$other['username']]);
