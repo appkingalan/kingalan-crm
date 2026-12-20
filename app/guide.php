@@ -218,7 +218,7 @@ return [
         'steps' => [
             'Mở "Trò chuyện nội bộ", chọn phòng chat bên trái, gõ tin nhắn rồi bấm Gửi.',
             'Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.',
-            'Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục.',
+            'Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn.',
         ],
         'auto' => ['Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.'],
         'note' => [],

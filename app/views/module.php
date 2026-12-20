@@ -195,15 +195,43 @@ $cell = static function (string $cell): string {
         </section>
         <?php endif; ?>
 
-    <?php elseif ($type === 'notifications' && Records::ready()): $list = Notify::latest(100); ?>
-        <div class="hero-btns" style="margin-top:-4px">
-            <form method="post" action="<?= e(url('thong-bao-doc')) ?>"><?= csrf_field() ?><button class="btn-ghost" type="submit"><?= icon('check', 'ico sm') ?> Đánh dấu đã đọc tất cả</button></form><?= data_tag(true) ?>
+    <?php elseif ($type === 'notifications' && Records::ready()):
+        $nu = (string) (Perm::me()['username'] ?? '');
+        $onlyNew = ($_GET['loc'] ?? '') === 'chua-doc';
+        $nq = trim((string) ($_GET['q'] ?? ''));
+        $nw = ['username = ?'];
+        $na = [$nu];
+        if ($onlyNew) { $nw[] = 'read_at IS NULL'; }
+        if ($nq !== '') { $nw[] = 'body LIKE ?'; $na[] = '%' . $nq . '%'; }
+        $nper = 50;
+        $ntotal = (int) Records::scalar('SELECT COUNT(*) FROM ka_notifications WHERE ' . implode(' AND ', $nw), $na);
+        $nunread = (int) Records::scalar('SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND read_at IS NULL', [$nu]);
+        $npg = max(1, min((int) ($_GET['pg'] ?? 1), max(1, (int) ceil($ntotal / $nper))));
+        $list = Records::query('SELECT * FROM ka_notifications WHERE ' . implode(' AND ', $nw) . ' ORDER BY id DESC LIMIT ' . $nper . ' OFFSET ' . (($npg - 1) * $nper), $na);
+        $nq2 = static fn (array $x): array => array_filter($x + ['loc' => $onlyNew ? 'chua-doc' : null, 'q' => $nq !== '' ? $nq : null], static fn ($v) => $v !== null && $v !== '');
+        $dayLabel = static function (string $dt): string {
+            $d = date('Y-m-d', strtotime($dt));
+            return $d === date('Y-m-d') ? 'Hôm nay' : ($d === date('Y-m-d', strtotime('-1 day')) ? 'Hôm qua' : vn_weekday(strtotime($d)) . ' ' . date('d/m/Y', strtotime($d)));
+        };
+        $lastDay = null; ?>
+        <div class="hero-btns" style="margin-top:-4px;flex-wrap:wrap;gap:8px">
+            <span class="seg-mini" role="group" aria-label="Lọc thông báo"><a class="btn-ghost sm<?= $onlyNew ? '' : ' on' ?>" href="<?= e(url('thong-bao', array_filter(['q' => $nq]))) ?>">Tất cả</a><a class="btn-ghost sm<?= $onlyNew ? ' on' : '' ?>" href="<?= e(url('thong-bao', array_filter(['loc' => 'chua-doc', 'q' => $nq]))) ?>">Chưa đọc<?= $nunread ? ' (' . num($nunread) . ')' : '' ?></a></span>
+            <form method="get" action="<?= e(url('thong-bao')) ?>" class="notif-search"><input type="hidden" name="p" value="thong-bao"><?php if ($onlyNew): ?><input type="hidden" name="loc" value="chua-doc"><?php endif; ?><input type="search" name="q" value="<?= e($nq) ?>" placeholder="Tìm trong thông báo…" aria-label="Tìm trong thông báo"></form>
+            <?php if ($nunread): ?><form method="post" action="<?= e(url('thong-bao-doc')) ?>"><?= csrf_field() ?><button class="btn-ghost" type="submit"><?= icon('check', 'ico sm') ?> Đánh dấu đã đọc tất cả</button></form><?php endif; ?>
         </div>
         <div class="card list-card">
-            <?php foreach ($list as $n): ?>
+            <?php foreach ($list as $n): $dl = $dayLabel((string) $n['created_at']); ?>
+                <?php if ($dl !== $lastDay): $lastDay = $dl; ?><div class="notif-day"><?= e($dl) ?></div><?php endif; ?>
                 <a class="notif-row <?= $n['read_at'] ? '' : 'unread' ?>" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><span class="list-ico"><?= icon($n['icon'] ?: 'bell', 'ico sm') ?></span><span><strong><?= e($n['body']) ?></strong><small><?= e(Notify::ago($n['created_at'])) ?></small></span></a>
             <?php endforeach; ?>
-            <?php if (!$list): ?><p class="muted" style="padding:16px">Chưa có thông báo. Khi được giao việc, có đề xuất cần duyệt hoặc bình luận mới, thông báo sẽ hiện ở đây.</p><?php endif; ?>
+            <?php if (!$list): ?><p class="muted" style="padding:16px"><?= $onlyNew || $nq !== '' ? 'Không có thông báo nào khớp.' : 'Chưa có thông báo. Khi được giao việc, có đề xuất cần duyệt hoặc bình luận mới, thông báo sẽ hiện ở đây.' ?></p><?php endif; ?>
+            <?php if ($ntotal > $nper): ?>
+                <div class="pager" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 14px">
+                    <small class="muted"><?= num(($npg - 1) * $nper + 1) ?>–<?= num(min($ntotal, $npg * $nper)) ?> / <?= num($ntotal) ?></small>
+                    <?php if ($npg > 1): ?><a class="btn-ghost sm" href="<?= e(url('thong-bao', $nq2(['pg' => $npg - 1]))) ?>">‹ Mới hơn</a><?php endif; ?>
+                    <?php if ($npg * $nper < $ntotal): ?><a class="btn-ghost sm" href="<?= e(url('thong-bao', $nq2(['pg' => $npg + 1]))) ?>">Cũ hơn ›</a><?php endif; ?>
+                </div>
+            <?php endif; ?>
         </div>
 
     <?php else: ?>
