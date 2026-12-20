@@ -185,6 +185,12 @@ $products = null;
                         <?php require __DIR__ . '/_handover.php'; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'employees' && $row['username'] && Perm::isManager() && ($lbMe = LateBoard::byPerson((string) $row['username'])[(string) $row['username']] ?? [])): arsort($lbMe); ?>
+                    <section class="panel">
+                        <?= ph('clock', 'Đang trễ hạn', '<span class="pill red">' . num(array_sum($lbMe)) . ' mục</span>') ?>
+                        <div class="lb-chips"><?php foreach ($lbMe as $k => $n): ?><a class="pill red" href="<?= e(LateBoard::link($k, (string) $row['username'])) ?>"><?= e(Records::def($k)['title']) ?> · <?= num($n) ?></a><?php endforeach; ?></div>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'employees' && $row['username']): ?>
                     <section class="panel"><?= ph('user', 'Hồ sơ cá nhân') ?><a class="btn-gold" href="<?= e(url('ho-so', ['u' => $row['username']])) ?>"><?= icon('user', 'ico sm') ?> Xem hồ sơ, việc, KPI, lịch</a></section>
                 <?php endif; ?>

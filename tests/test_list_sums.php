@@ -72,6 +72,7 @@ $ok(in_array('QH deal trễ', $names, true) && !in_array('QH deal chốt', $name
 $pdo->exec("UPDATE ka_deals SET owner = 'hoang' WHERE name = 'QH deal trễ'");
 $lb = LateBoard::byPerson();
 $ok(($lb['hoang']['deals'] ?? 0) >= 1 && ($lb['hoang']['tasks'] ?? 0) >= 1 && str_contains(LateBoard::link('deals', 'hoang'), 'owner=hoang') && str_contains(LateBoard::link('deals', 'hoang'), 'qua_han=1'), 'late board groups overdue items per person across entities');
+$ok((LateBoard::byPerson('hoang')['hoang'] ?? []) === ($lb['hoang'] ?? []) && count(LateBoard::byPerson('hoang')) === 1, 'late board for one person matches full board');
 $keepLw = Settings::get('late_week_sent');
 Settings::set('late_week_sent', '');
 $mon = strtotime('next monday 09:00');
