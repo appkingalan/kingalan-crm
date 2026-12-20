@@ -180,10 +180,10 @@ final class Reminders
         $add($x['deal'], 'target', 'gold', 'cơ hội quá ngày dự kiến chốt', 'Gọi chốt, dời ngày hoặc báo thất bại để dự báo doanh thu đúng', url('ql', ['e' => 'deals', 'mine' => 1, 'qua_han' => 1]));
         $add($x['tk'], 'star', 'red', 'yêu cầu thiết kế quá hạn / cần chỉnh sửa', 'Làm xong thì đính tệp và chuyển "Chờ duyệt"', url('ql', ['e' => 'design_requests', 'mine' => 1]));
         $add($x['tkd'], 'star', 'gold', 'bản thiết kế chờ bạn duyệt', 'Xem tệp rồi chuyển "Hoàn thành" hoặc "Cần chỉnh sửa"', url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']));
-        $add($x['nd'], 'video', 'red', 'nội dung quá lịch đăng chưa đăng', 'Đăng rồi chuyển "Đã đăng" + dán link, hoặc dời lịch', url('ql', ['e' => 'contents', 'mine' => 1]));
-        $add($x['da'], 'layers', 'red', 'dự án quá hạn chưa xong', 'Cập nhật tiến độ hoặc xin gia hạn', url('ql', ['e' => 'projects', 'owner' => $u]));
+        $add($x['nd'], 'video', 'red', 'nội dung quá lịch đăng chưa đăng', 'Đăng rồi chuyển "Đã đăng" + dán link, hoặc dời lịch', url('ql', ['e' => 'contents', 'mine' => 1, 'qua_han' => 1]));
+        $add($x['da'], 'layers', 'red', 'dự án quá hạn chưa xong', 'Cập nhật tiến độ hoặc xin gia hạn', url('ql', ['e' => 'projects', 'mine' => 1, 'qua_han' => 1]));
         $add($x['cd'], 'megaphone', 'red', 'chiến dịch đã hết hạn vẫn "Đang chạy"', 'Tắt quảng cáo, nhập Đã chi + Doanh thu rồi chuyển "Hoàn thành"', url('ql', ['e' => 'campaigns', 'owner' => $u, 'status' => 'Đang chạy']));
-        $add($x['mt'], 'target', 'red', 'mục tiêu quá hạn chưa xong', 'Cập nhật kết quả, chốt Hoàn thành hoặc đặt hạn mới', url('ql', ['e' => 'goals', 'owner' => $u]));
+        $add($x['mt'], 'target', 'red', 'mục tiêu quá hạn chưa xong', 'Cập nhật kết quả, chốt Hoàn thành hoặc đặt hạn mới', url('ql', ['e' => 'goals', 'mine' => 1, 'qua_han' => 1]));
         $add($x['bc'], 'file', 'red', 'vướng mắc / đề xuất gửi bạn chưa xử lý', 'Phản hồi rồi chuyển "Đã xử lý"', url('ql', ['e' => 'work_reports', 'mine' => 1]));
         $add($x['ht'], 'headset', 'red', 'yêu cầu hỗ trợ giao bạn đã quá hạn xử lý', 'Xử lý rồi chuyển "Đã xử lý"', url('ql', ['e' => 'tickets', 'mine' => 1]));
         $add($x['hen'], 'phone', 'red', 'khách đến hẹn liên hệ lại', 'Gọi / nhắn khách, xong thì đổi hoặc xoá ngày hẹn', url('ql', ['e' => 'customers', 'mine' => 1, 'hen' => 1]));
@@ -209,10 +209,10 @@ final class Reminders
             ($x['cs'] ?? 0) > 0 => url('ql', ['e' => 'cskh_cases', 'mine' => 1, 'qua_han' => 1]),
             ($x['tk'] ?? 0) > 0 => url('ql', ['e' => 'design_requests', 'mine' => 1]),
             ($x['tkd'] ?? 0) > 0 => url('ql', ['e' => 'design_requests', 'status' => 'Chờ duyệt']),
-            ($x['nd'] ?? 0) > 0 => url('ql', ['e' => 'contents', 'mine' => 1]),
-            ($x['da'] ?? 0) > 0 => url('du-an'),
+            ($x['nd'] ?? 0) > 0 => url('ql', ['e' => 'contents', 'mine' => 1, 'qua_han' => 1]),
+            ($x['da'] ?? 0) > 0 => url('ql', ['e' => 'projects', 'mine' => 1, 'qua_han' => 1]),
             ($x['cd'] ?? 0) > 0 => url('ql', ['e' => 'campaigns', 'owner' => $u, 'status' => 'Đang chạy']),
-            ($x['mt'] ?? 0) > 0 => url('ql', ['e' => 'goals', 'owner' => $u]),
+            ($x['mt'] ?? 0) > 0 => url('ql', ['e' => 'goals', 'mine' => 1, 'qua_han' => 1]),
             ($x['bc'] ?? 0) > 0 => url('ql', ['e' => 'work_reports', 'mine' => 1]),
             ($x['ht'] ?? 0) > 0 => url('ql', ['e' => 'tickets', 'mine' => 1]),
             ($x['hen'] ?? 0) > 0 => url('ql', ['e' => 'customers', 'mine' => 1, 'hen' => 1]),

@@ -44,6 +44,7 @@ return [
     // ---------------- Công việc ----------------
     'projects' => [
         'title' => 'Dự án', 'one' => 'dự án', 'icon' => 'layers', 'module' => 'cong-viec', 'page' => 'du-an', 'label' => 'name',
+        'overdue' => ['col' => 'deadline', 'done' => ['Hoàn thành', 'Tạm dừng'], 'who' => 'owner', 'what' => 'dự án'],
         'fields' => [
             'name' => $f('Tên dự án', 'text', ['required' => true]),
             'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
@@ -559,6 +560,7 @@ return [
     // ---------------- Nội dung & Truyền thông ----------------
     'contents' => [
         'title' => 'Nội dung & lịch đăng', 'one' => 'nội dung', 'icon' => 'video', 'module' => 'marketing', 'page' => 'noi-dung', 'label' => 'title',
+        'overdue' => ['col' => 'publish_at', 'done' => ['Đã đăng'], 'who' => 'owner', 'what' => 'nội dung', 'status' => 'stage'],
         'fields' => [
             'title' => $f('Tên nội dung / video', 'text', ['required' => true]),
             'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
@@ -607,6 +609,7 @@ return [
     ],
     'goals' => [
         'title' => 'Mục tiêu chiến lược', 'one' => 'mục tiêu', 'icon' => 'target', 'module' => 'chien-luoc', 'page' => 'quan-tri-chien-luoc', 'label' => 'name',
+        'overdue' => ['col' => 'deadline', 'done' => ['Hoàn thành', 'Tạm dừng'], 'who' => 'owner', 'what' => 'mục tiêu'],
         'fields' => [
             'name' => $f('Mục tiêu', 'text', ['required' => true]),
             'period' => $f('Giai đoạn', 'text', ['default' => 'year', 'hint' => 'VD: 2027, Q1/2027']),
@@ -670,6 +673,7 @@ return [
     ],
     'design_requests' => [
         'title' => 'Yêu cầu thiết kế', 'one' => 'yêu cầu thiết kế', 'icon' => 'star', 'module' => 'marketing', 'page' => 'marketing', 'label' => 'title',
+        'overdue' => ['col' => 'deadline', 'done' => ['Chờ duyệt', 'Hoàn thành', 'Huỷ'], 'who' => 'assignee', 'what' => 'yêu cầu thiết kế'],
         'fields' => [
             'code' => $f('Mã', 'text', ['auto' => 'TK', 'readonly' => true]),
             'title' => $f('Cần thiết kế gì', 'text', ['required' => true, 'hint' => 'VD: Banner 12.12 cho Shopee Q.P']),
