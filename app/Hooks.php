@@ -912,7 +912,23 @@ final class Hooks
         foreach ($rows as $r) {
             $sum += $r['status'] === 'Hoàn thành' ? 100 : (float) $r['progress'];
         }
-        Records::pdo()->prepare('UPDATE ka_projects SET progress = ? WHERE id = ?')->execute([round($sum / count($rows)), $pid]);
+        $prog = round($sum / count($rows));
+        $p = Records::query('SELECT name, owner, status, deadline FROM ka_projects WHERE id = ?', [$pid])[0] ?? null;
+        if (!$p) {
+            return;
+        }
+        // Trạng thái theo việc thật: có việc trễ hạn / quá hạn dự án => "Chậm tiến độ"; hết trễ => "Đúng tiến độ" (không đụng Lên kế hoạch / Tạm dừng / Hoàn thành)
+        $st = (string) $p['status'];
+        if (in_array($st, ['Đúng tiến độ', 'Chậm tiến độ'], true) && $prog < 100) {
+            $late = (int) Records::scalar("SELECT COUNT(*) FROM ka_tasks WHERE project_id = ? AND status <> 'Hoàn thành' AND deadline IS NOT NULL AND deadline < ?", [$pid, date('Y-m-d H:i:s')])
+                || ($p['deadline'] && $p['deadline'] < date('Y-m-d'));
+            $st = $late ? 'Chậm tiến độ' : 'Đúng tiến độ';
+        }
+        Records::pdo()->prepare('UPDATE ka_projects SET progress = ?, status = ? WHERE id = ?')->execute([$prog, $st, $pid]);
+        // Mọi việc đã xong mà dự án chưa đóng => nhắc người phụ trách chốt dự án
+        if ($prog >= 100 && !in_array($st, ['Hoàn thành', 'Tạm dừng'], true) && $p['owner']) {
+            Notify::send((string) $p['owner'], 'layers', 'Mọi việc của dự án "' . $p['name'] . '" đã xong. Kiểm tra kết quả rồi chuyển dự án "Hoàn thành".', url('du-an', ['id' => $pid]));
+        }
     }
 
     /** Đơn mua "Đã nhận" => tự tạo phiếu nhập kho (một lần, đơn giá = giá mua, ghi NCC); huỷ / chuyển lại => gỡ phiếu nhập. */
