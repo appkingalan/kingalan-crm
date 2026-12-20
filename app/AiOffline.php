@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -502,6 +502,36 @@ final class AiOffline
                 . ($x['priority'] && $x['priority'] !== 'Bình thường' ? ' · ' . $x['priority'] : '');
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'design_requests']);
+        return implode("\n", $l);
+    }
+
+    /** "lịch đăng tuần này / nội dung nào chờ duyệt / bài nào chưa đăng" => nội dung chưa đăng: trễ lịch, chờ duyệt, sắp đăng 7 ngày (Marketing thấy hết, người khác thấy bài mình phụ trách). */
+    private static function contents(string $n): ?string
+    {
+        if (!preg_match('/lich dang|(noi dung|bai|video|clip) (nao )?(cho duyet|chua dang|sap dang|tre lich|qua gio dang)|noi dung (nao|cua (toi|em|minh)|dang lam)|(cac|nhung) (noi dung|bai|video) (cho duyet|chua dang|sap dang)/', $n)
+            || !Perm::canPage('noi-dung')) {
+            return null;
+        }
+        self::$used[] = 'contents';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::can('marketing');
+        $now = date('Y-m-d H:i:s');
+        $r = Records::query("SELECT id, title, channel, owner, stage, publish_at FROM ka_contents WHERE stage <> 'Đã đăng' AND (stage = 'Chờ duyệt' OR publish_at < ?"
+            . ($mine ? ' OR publish_at IS NULL' : '') . ')' . ($mine ? ' AND owner = ?' : '')
+            . " ORDER BY publish_at IS NULL, publish_at LIMIT 20", $mine ? [date('Y-m-d H:i:s', time() + 7 * 86400), $me] : [date('Y-m-d H:i:s', time() + 7 * 86400)]);
+        if (!$r) {
+            return ($mine ? 'Anh/chị không có nội dung nào' : 'Không có nội dung nào') . ' chờ duyệt, trễ lịch hay sắp đăng trong 7 ngày. Xem tại: ' . url('ql', ['e' => 'contents']);
+        }
+        $nm = Users::names();
+        $late = count(array_filter($r, static fn ($x) => $x['publish_at'] && $x['publish_at'] < $now));
+        $wait = count(array_filter($r, static fn ($x) => $x['stage'] === 'Chờ duyệt'));
+        $l = [($mine ? 'Nội dung của anh/chị chưa đăng' : 'Nội dung chưa đăng cần chú ý') . ' (' . count($r) . (count($r) === 20 ? '+' : '') . '): ' . $late . ' trễ lịch, ' . $wait . ' chờ duyệt.'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['title'] . ' (' . $x['channel'] . ') · ' . $x['stage']
+                . (!$mine ? ' · ' . ($x['owner'] ? ($nm[$x['owner']] ?? $x['owner']) : 'chưa giao ai') : '')
+                . ($x['publish_at'] ? ' · đăng ' . date('H:i d/m', strtotime((string) $x['publish_at'])) . ($x['publish_at'] < $now ? ' — TRỄ LỊCH' : '') : ' · chưa có lịch');
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'contents']);
         return implode("\n", $l);
     }
 

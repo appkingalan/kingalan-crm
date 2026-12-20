@@ -742,6 +742,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Việc cần xử lý hôm nay (Tổng quan, quản lý có quyền Marketing) báo nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" và bài Chờ duyệt có lịch đăng trong 24 giờ tới.
 - Chuyển sang Chờ duyệt thì quản trị nhận thông báo (kèm giờ đăng); quản trị chuyển Đã lên lịch / Đã đăng là duyệt, chuyển về giai đoạn trước là trả lại: người phụ trách được báo ngay.
 - Bài Đã lên lịch: 1 giờ trước giờ đăng người phụ trách được nhắc đăng đúng giờ. Chuyển Đã đăng mà chưa dán Link bài đăng thì CRM nhắc 1 lần (bấm Lưu lần nữa nếu chưa có link).
+- Hỏi KA AI "lịch đăng tuần này" hoặc "nội dung nào chờ duyệt": liệt kê bài chưa đăng đang chờ duyệt, trễ lịch hoặc sắp đăng trong 7 ngày (quản lý Marketing thấy hết, người khác thấy bài mình phụ trách).
 
 ### Lưu ý
 

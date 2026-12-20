@@ -78,6 +78,8 @@ if ($other) {
     Records::setField('contents', $cid, 'stage', 'Chờ duyệt');
     Records::setField('contents', $cid, 'stage', 'Đã lên lịch');
     $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đã duyệt nội dung \"UP test duyệt bài\"%'", [$other['username']]) === 1, 'content approved tells the owner');
+    $a = (string) AiOffline::answer('nội dung nào chờ duyệt', true);
+    $ok(str_contains($a, 'UP test đăng chưa duyệt') && str_contains($a, 'Chờ duyệt'), 'AI lists content waiting for review');
     $_SESSION = [];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     if ($d = (int) $other['department_id']) {
