@@ -30,7 +30,15 @@ $po = $pdo->prepare('INSERT INTO ka_purchase_orders (code, status, owner, order_
 $po->execute(['RMPO1', 'Đã đặt', $admin, date('Y-m-d', strtotime('-9 day', $now)), date('Y-m-d', strtotime('-2 day', $now))]);
 $po->execute(['RMPO2', 'Đã nhận', $admin, date('Y-m-d', strtotime('-9 day', $now)), date('Y-m-d', strtotime('-2 day', $now))]);
 $po->execute(['RMPO3', 'Đã đặt', $admin, date('Y-m-d', $now), date('Y-m-d', strtotime('+2 day', $now))]);
+$pdo->exec("DELETE FROM ka_design_requests WHERE title LIKE 'RM test%'");
+$tk = $pdo->prepare('INSERT INTO ka_design_requests (code, title, assignee, deadline, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())');
+$tk->execute(['RMTK1', 'RM test tk trễ', $admin, date('Y-m-d', strtotime('-1 day', $now)), 'Đang làm', 'rm_dat']);
+$tk->execute(['RMTK2', 'RM test tk sửa', $admin, null, 'Cần chỉnh sửa', 'rm_dat']);
+$tk->execute(['RMTK3', 'RM test tk xong', $admin, date('Y-m-d', strtotime('-1 day', $now)), 'Hoàn thành', 'rm_dat']);
+$tk->execute(['RMTK4', 'RM test tk chờ', 'rm_tk', null, 'Chờ duyệt', $admin]);
 $d = Reminders::digest($now)[$admin] ?? null;
+$ok($d && $d['tk'] === ($base['tk'] ?? 0) + 2 && $d['tkd'] === ($base['tkd'] ?? 0) + 1, 'digest counts designer late / to-fix requests and designs waiting for requester');
+$pdo->exec("DELETE FROM ka_design_requests WHERE title LIKE 'RM test%'");
 $ok($d && $d['po'] === ($base['po'] ?? 0) + 1, 'digest counts late supplier purchase orders (skips received / not yet due)');
 $ok($d && $d['deal'] === ($base['deal'] ?? 0) + 1, 'digest counts deals past expected close date (skips closed / today)');
 $ok($d && $d['appr'] === ($base['appr'] ?? 0) + 1, 'approver reminded of approvals pending > 1 day only');
