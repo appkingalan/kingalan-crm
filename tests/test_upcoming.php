@@ -34,6 +34,7 @@ if ($other) {
     $ok(count(array_filter($m2, static fn ($l) => str_starts_with($l, $other['username'] . ': ') && str_contains($l, 'UP test tham dự'))) === 1
         && count(array_filter($m2, static fn ($l) => str_starts_with($l, $admin . ': ') && str_contains($l, 'UP test tham dự'))) === 1, 'creator and attendee both reminded once');
     $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     $inv = static fn (): int => (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%UP test mời%'", [$other['username']]);
     $start = date('Y-m-d', time() + 2 * 86400) . 'T09:00';
     [$evId] = Records::save('events', ['title' => 'UP test mời', 'start_at' => $start, 'kind' => 'Họp', 'attendees' => (string) $other['name']]);
@@ -42,7 +43,13 @@ if ($other) {
     $ok($inv() === 1, 'no repeat invite on unrelated edit');
     Records::save('events', ['title' => 'UP test mời', 'start_at' => date('Y-m-d', time() + 3 * 86400) . 'T10:00', 'kind' => 'Họp', 'attendees' => (string) $other['name']], $evId);
     $ok($inv() === 2, 'time change told to attendee');
+    $lv = date('Y-m-d', time() + 5 * 86400);
+    $pdo->prepare("INSERT INTO ka_approvals (title, kind, status, leave_from, leave_to, leave_days, created_by) VALUES ('UP test phép', ?, 'Đã duyệt', ?, ?, 1, ?)")->execute([Leave::KIND, $lv, $lv, $other['username']]);
+    Records::save('events', ['title' => 'UP test mời phép', 'start_at' => $lv . 'T09:00', 'kind' => 'Họp', 'attendees' => (string) $other['name']]);
+    $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%nghỉ phép%UP test mời phép%'", [$admin]) === 1, 'inviter warned attendee is on leave');
+    $pdo->exec("DELETE FROM ka_approvals WHERE title = 'UP test phép'");
     $_SESSION = [];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     if ($d = (int) $other['department_id']) {
         $dn = (string) Records::query('SELECT name FROM ka_departments WHERE id = ?', [$d])[0]['name'];
         $ok(in_array($other['username'], Upcoming::attendees('Cả ' . $dn), true), 'department name brings its members');
