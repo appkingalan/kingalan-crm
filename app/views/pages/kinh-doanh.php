@@ -199,6 +199,18 @@ $fmtMoney = static fn ($v) => $v >= 1e9 ? num($v / 1e9, 1) . ' Tỷ' : ($v >= 1e
                     </ul>
                 </section>
             <?php endif; endif; ?>
+            <?php if ($real): try { $hen = Records::query("SELECT id, name, phone, owner, next_contact FROM ka_customers WHERE next_contact IS NOT NULL AND next_contact <= ? AND (status IS NULL OR status <> 'Ngừng')" . (Perm::isManager() ? '' : ' AND owner = ?') . ' ORDER BY next_contact, id LIMIT 12', Perm::isManager() ? [date('Y-m-d', strtotime('+3 day'))] : [date('Y-m-d', strtotime('+3 day')), (string) $user['username']]); } catch (Throwable) { $hen = []; } $nm ??= Users::names(); if ($hen): ?>
+                <section class="panel" id="hen-lien-he">
+                    <?= ph('phone', 'Khách hẹn liên hệ lại', '<a class="pill gold" href="' . e(url('ql', ['e' => 'customers', 'hen' => 1] + (Perm::isManager() ? [] : ['mine' => 1]))) . '">Xem tất cả đến hẹn</a>', 'Theo ô "Hẹn liên hệ lại" trên hồ sơ khách (hôm nay, quá hẹn và 3 ngày tới). Ghi cuộc gọi thì ngày hẹn tự cập nhật.') ?>
+                    <ul class="list">
+                        <?php foreach ($hen as $c): $hd = (int) floor((strtotime((string) $c['next_contact']) - strtotime('today')) / 86400); ?>
+                            <li><?= icon('phone') ?><a class="t" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>#goi"><?= e($c['name']) ?><br><small class="muted"><?= e(trim(($c['phone'] ? $c['phone'] . ' · ' : '') . 'hẹn ' . date('d/m', strtotime((string) $c['next_contact'])) . ' · ' . ($nm[$c['owner']] ?? 'chưa giao'))) ?></small></a>
+                                <span class="pill <?= $hd < 0 ? 'red' : ($hd === 0 ? 'gold' : '') ?>"><?= $hd < 0 ? 'Quá ' . -$hd . ' ngày' : ($hd === 0 ? 'Hôm nay' : 'Còn ' . $hd . ' ngày') ?></span>
+                                <?php if ($c['phone']): ?><a class="pill" href="tel:<?= e((string) $c['phone']) ?>">Gọi</a><?php endif; ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; endif; ?>
             <?php if ($real): try { $tr = CustomerView::tiers(Perm::isManager() ? null : (string) $user['username']); } catch (Throwable) { $tr = null; } $nm ??= Users::names(); if ($tr && array_sum(array_column($tr['tiers'], 'n')) > 0): ?>
                 <section class="panel" id="hang-khach">
                     <?= ph('star', 'Phân hạng khách hàng', '<span class="pill">' . num(array_sum(array_column($tr['tiers'], 'n'))) . ' khách có mua</span>', 'Tự tính từ đơn thật 12 tháng (trừ đơn huỷ). Hạng hiện trên hồ sơ từng khách.') ?>
