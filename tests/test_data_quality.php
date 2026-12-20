@@ -25,6 +25,9 @@ $ok(str_contains(DataQuality::where(Records::def('suppliers'), ['thieu' => 'pay_
 $ok(DataQuality::where(Records::def('customers'), ['thieu' => 'name']) === [] && DataQuality::where(Records::def('customers'), ['thieu' => 'x`; DROP']) === [] && DataQuality::label('customers', 'phone') !== null, 'unknown column ignored');
 $rep = array_column(DataQuality::report(), 'n', 'label');
 $ok(($rep['Khách hàng chưa có số điện thoại'] ?? 0) >= 2, 'report counts (CLI = admin)');
+$pdo->exec("INSERT INTO ka_products (sku, name, status, price, wholesale_price, cost) VALUES ('DQT4', 'DQT 4', 'Đang bán', 10000, 12000, 15000), ('DQT5', 'DQT 5', 'Ngừng bán', 10000, 0, 15000)");
+$c = static fn (string $k) => (int) $pdo->query("SELECT COUNT(*) FROM ka_products t WHERE t.sku LIKE 'DQT%' AND " . DataQuality::where(Records::def('products'), ['thieu' => $k])['where'])->fetchColumn();
+$ok($c('gia_lo') === 1 && $c('si_cao') === 1, 'price below cost / wholesale above retail (only selling): ' . $c('gia_lo') . '/' . $c('si_cao'));
 $td = array_values(array_filter(Today::items(), static fn ($i) => $i['key'] === 'thieu-gia'))[0] ?? null;
 $ok($td !== null && str_contains($td['label'], 'thiếu giá vốn') && str_contains($td['link'], 'thieu=cost'), 'Today item for selling products without cost: ' . ($td['label'] ?? 'none'));
 $ans = (string) AiOffline::answer('dữ liệu nào còn thiếu');
