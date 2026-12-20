@@ -151,7 +151,7 @@ return [
             'invoice_name' => $f('Tên xuất hoá đơn', 'text', ['hint' => 'Tên công ty / hộ kinh doanh ghi trên hoá đơn, trống = tên khách']),
             'invoice_email' => $f('Email nhận hoá đơn', 'email'),
             'owner' => $f('Nhân viên phụ trách', 'user', ['default' => '@me']),
-            'next_contact' => $f('Hẹn liên hệ lại', 'date', ['hint' => 'Ngày cần gọi / nhắn lại khách (VD khách hẹn cuối tháng nhập hàng). Tới ngày, CRM nhắc nhân viên phụ trách; liên hệ xong thì đổi hoặc xoá ngày.']),
+            'next_contact' => $f('Hẹn liên hệ lại', 'date', ['hint' => 'Ngày cần gọi / nhắn lại khách (VD khách hẹn cuối tháng nhập hàng). Tới ngày, CRM nhắc nhân viên phụ trách; liên hệ xong thì đổi hoặc xoá ngày.', 'bulk' => true]),
             'status' => $f('Trạng thái', 'select', ['options' => ['Tiếp cận', 'Đang hoạt động', 'Tạm dừng', 'Ngừng'], 'default' => 'Đang hoạt động']),
             'note' => $f('Ghi chú', 'textarea'),
         ],
