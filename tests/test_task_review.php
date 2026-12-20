@@ -70,6 +70,20 @@ $ok(str_contains($m, $real . ': Yêu cầu hỗ trợ "TRV wifi" (Khẩn cấp) 
 $ok(!str_contains(implode("\n", Upcoming::cron(time() + 60)), 'TRV wifi'), 'overdue reminder once');
 $pdo->exec("DELETE FROM ka_tickets WHERE title LIKE 'TRV %'");
 Settings::set('up_sent', null);
+// Phiếu CSKH: giao => người xử lý biết; khiếu nại mới => quản trị biết; giải quyết => người tạo biết; hạn hôm nay => nhắc
+$pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'TRV %'");
+[$cs] = Records::save('cskh_cases', ['title' => 'TRV hộp bị móp', 'kind' => 'Khiếu nại', 'channel' => 'TikTok Shop', 'customer_name' => 'Chị Hà', 'assignee' => $real, 'status' => 'Mới', 'due_date' => date('Y-m-d')]);
+$ok($gotR('%giao phiếu CSKH CS%(Khiếu nại): "TRV hộp bị móp" · Chị Hà, TikTok Shop · hạn%') === 1, 'CSKH assignee told');
+$ok(!$admins || (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%Có khiếu nại mới CS%TRV hộp bị móp%'", [$admins[0]]) === ($admins[0] === $real ? 0 : 1), 'new complaint tells admins');
+Settings::set('up_sent', null);
+$m = implode("\n", Upcoming::cron(strtotime('today 09:00')));
+$ok(str_contains($m, $real . ': Hạn hôm nay: phiếu CSKH') && str_contains($m, 'TRV hộp bị móp'), 'CSKH due today reminded');
+$as($real);
+Records::setField('cskh_cases', $cs, 'status', 'Đã giải quyết');
+$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = 'trv_sep' AND body LIKE '%đã giải quyết phiếu CSKH%TRV hộp bị móp%'") === 1, 'creator told when resolved');
+$as('trv_sep');
+$pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'TRV %'");
+Settings::set('up_sent', null);
 $as($real);
 Records::save('campaigns', ['name' => 'TRV chiến dịch tôi', 'owner' => $real, 'status' => 'Lên kế hoạch']);
 $ok($gotR('%TRV chiến dịch tôi%') === 0, 'self assignment: no notice');

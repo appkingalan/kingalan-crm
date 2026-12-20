@@ -89,6 +89,12 @@ final class Upcoming
                 $send('tkq:' . $t['id'] . ':' . $u, $u, 'headset', 'Yêu cầu hỗ trợ "' . $t['title'] . '" (' . ($t['priority'] ?: 'Bình thường') . ') đã quá hạn xử lý' . ($t['assignee'] ? '' : ', chưa giao người') . '. Xử lý hoặc cập nhật trạng thái.', url('ql', ['e' => 'tickets', 'id' => $t['id']]));
             }
         }
+        // Phiếu CSKH hạn xử lý hôm nay chưa giải quyết => nhắc người xử lý từ 8h
+        if ((int) date('G', $now) >= 8) {
+            foreach (Records::query("SELECT id, code, title, kind, assignee FROM ka_cskh_cases WHERE due_date = ? AND assignee IS NOT NULL AND assignee <> '' AND status NOT IN ('Đã giải quyết', 'Đóng')", [date('Y-m-d', $now)]) as $c) {
+                $send('cs:' . $c['id'] . ':' . date('Y-m-d', $now), (string) $c['assignee'], 'headset', 'Hạn hôm nay: phiếu CSKH ' . $c['code'] . ' (' . $c['kind'] . ') "' . $c['title'] . '" chưa giải quyết. Liên hệ khách và ghi kết quả.', url('ql', ['e' => 'cskh_cases', 'id' => $c['id']]));
+            }
+        }
         Settings::set('up_sent', json_encode($sent));
         return $out;
     }
