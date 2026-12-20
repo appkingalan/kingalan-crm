@@ -160,6 +160,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Lịch sử trò chuyện được lưu theo từng tài khoản.
+- Hỏi KA AI "khiếu nại nào chưa xử lý", "phiếu CSKH nào quá hạn" (nhân viên chỉ thấy phiếu của mình) hoặc "yêu cầu hỗ trợ nào chưa xử lý" (kèm hạn theo mức ưu tiên, đánh dấu QUÁ HẠN).
 - Tài liệu tri thức ở trạng thái "Chờ duyệt" quá 1 ngày hiện ở Việc hôm nay của quản lý; duyệt xong (chuyển "Đã duyệt") thì người soạn được báo và KA AI coi là thông tin chính thức.
 - Agent dùng số liệu doanh số, quảng cáo, giá vốn (Báo cáo, Chiến lược, Đối thủ, Giá & khuyến mãi, Quảng cáo, Tồn kho, Tổng hợp cho CEO) chỉ CEO / quản lý chạy và xem được; kết quả tự chạy của Nội dung, Livestream & KOC, Đánh giá, Khách cũ thì nhân viên có quyền cũng xem được (các agent này tự chạy với quyền nhân viên nên không chứa doanh thu). Mỗi việc agent làm được ghi Nhật ký; công việc / lịch / tài liệu agent tạo có thể xoá và khôi phục từ Thùng rác.
 - KA AI tự tra số liệu mới nhất trong CRM bằng đúng quyền của người hỏi (không có quyền phân hệ nào thì KA AI báo không xem được, không đoán số; lương, giá vốn, doanh số / doanh thu và số liệu quảng cáo chỉ CEO / quản lý hỏi được). Mỗi lần tra cứu được ghi vào Nhật ký hoạt động.
