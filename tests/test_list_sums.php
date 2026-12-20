@@ -76,6 +76,7 @@ $ok(Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'C
 $all = Records::list('tasks', Records::overdueWhere($td, ['qua_han' => '1']) + ['limit' => 1000])['total'];
 $one = Records::list('tasks', Records::overdueWhere($td, ['qua_han' => '1']) + ['limit' => 1])['total'];
 $ok($all >= 1 && $one === $all && str_contains((string) file_get_contents(__DIR__ . '/../app/views/records/list.php'), "late_n"), 'overdue badge count (limit 1 total) = full count');
+$ok(str_contains((string) file_get_contents(__DIR__ . '/../app/views/records/form.php'), 'rec-late-banner'), 'detail page shows overdue banner');
 $pdo->exec("DELETE FROM ka_tasks WHERE title IN ('QH trễ', 'QH xong')");
 // Bộ lọc đã lưu (riêng từng người)
 $_SESSION['user'] = ['username' => 'sv_test', 'name' => 'SV', 'role' => '', 'initials' => 'S'];

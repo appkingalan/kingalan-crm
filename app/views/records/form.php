@@ -17,6 +17,11 @@ $products = null;
         '<div class="hero-btns"><a class="btn-ghost" href="' . e($back) . '">' . icon('arrow-left', 'ico sm') . 'Quay lại</a>'
         . ($row ? '<a class="btn-ghost" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $back])) . '">' . icon('plus', 'ico sm') . 'Thêm mới</a>' : '') . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
+    <?php if ($row && !empty($def['overdue']) && Records::isOverdue($def, $row)): // mở 1 mục trễ hạn: báo rõ trễ bao lâu, ai phụ trách
+        $odC = $def['overdue']['col']; $odDays = (int) floor((strtotime('today') - strtotime(date('Y-m-d', strtotime((string) $row[$odC])))) / 86400);
+        $odWho = (string) ($row[$def['overdue']['who']] ?? ''); ?>
+        <p class="cust-alert rec-late-banner"><?= icon('clock', 'ico xs') ?> <b><?= e(ucfirst($def['overdue']['what'])) ?> đã quá hạn<?= $odDays > 0 ? ' ' . num($odDays) . ' ngày' : '' ?></b> · <?= e(Records::colLabel($def, $odC)) ?> <?= e(date(($def['fields'][$odC]['type'] ?? '') === 'datetime' ? 'H:i d/m/Y' : 'd/m/Y', strtotime((string) $row[$odC]))) ?><?= $odWho !== '' ? ' · ' . e(Records::colLabel($def, $def['overdue']['who'])) . ': ' . e(Users::names()[$odWho] ?? $odWho) : '' ?>. Làm xong thì chuyển <?= e(implode(' / ', $def['overdue']['done'])) ?>, không kịp thì dời hạn.</p>
+    <?php endif; ?>
 
     <div class="rec-detail<?= $row ? '' : ' single' ?>">
         <form class="panel form rec-form" method="post" action="<?= e(url('ql-save')) ?>" enctype="multipart/form-data">
