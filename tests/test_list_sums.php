@@ -69,6 +69,9 @@ foreach (['cskh_cases', 'deals', 'purchase_orders'] as $k) {
 $pdo->exec("INSERT INTO ka_deals (name, stage, expected_date) VALUES ('QH deal trễ', 'Đàm phán', '2020-01-01'), ('QH deal chốt', 'Chốt hợp đồng', '2020-01-01')");
 $names = array_column(Records::list('deals', Records::overdueWhere(Records::def('deals'), ['qua_han' => '1']) + ['limit' => 500])['rows'], 'name');
 $ok(in_array('QH deal trễ', $names, true) && !in_array('QH deal chốt', $names, true), 'overdue deals use stage');
+$pdo->exec("UPDATE ka_deals SET owner = 'hoang' WHERE name = 'QH deal trễ'");
+$lb = LateBoard::byPerson();
+$ok(($lb['hoang']['deals'] ?? 0) >= 1 && ($lb['hoang']['tasks'] ?? 0) >= 1 && str_contains(LateBoard::link('deals', 'hoang'), 'owner=hoang') && str_contains(LateBoard::link('deals', 'hoang'), 'qua_han=1'), 'late board groups overdue items per person across entities');
 $pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'QH deal%'");
 $td = Records::def('tasks');
 $ok(Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Cần làm']) && !Records::isOverdue($td, ['deadline' => '2020-01-01 10:00:00', 'status' => 'Hoàn thành'])
