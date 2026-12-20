@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'goals', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -502,6 +502,32 @@ final class AiOffline
                 . ($x['priority'] && $x['priority'] !== 'Bình thường' ? ' · ' . $x['priority'] : '');
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'design_requests']);
+        return implode("\n", $l);
+    }
+
+    /** "mục tiêu chiến lược / mục tiêu năm đạt bao nhiêu" (quyền Chiến lược) => mục tiêu đang theo dõi: hiện đạt / chỉ tiêu, hạn. */
+    private static function goals(string $n): ?string
+    {
+        if (!preg_match('/muc tieu (chien luoc|nam|quy|cong ty|nao|dang|dat|cham)|(cac|nhung|tien do|tinh hinh) muc tieu|\bokr\b/', $n) || !Perm::can('chien-luoc')) {
+            return null;
+        }
+        self::$used[] = 'goals';
+        $r = Records::query("SELECT name, period, owner, metric, target, current, deadline, status FROM ka_goals WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') ORDER BY deadline IS NULL, deadline LIMIT 15");
+        if (!$r) {
+            return 'Chưa có mục tiêu chiến lược nào đang theo dõi. Thêm tại: ' . url('ql', ['e' => 'goals']);
+        }
+        $d = date('Y-m-d');
+        $nm = Users::names();
+        $l = ['Mục tiêu chiến lược đang theo dõi (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $t = (float) $x['target'];
+            $c = (float) $x['current'];
+            $l[] = '• ' . $x['name'] . ($x['period'] ? ' (' . $x['period'] . ')' : '') . ' · ' . $x['status']
+                . ($t > 0 ? ' · đạt ' . num($c) . '/' . num($t) . ($x['metric'] ? ' ' . $x['metric'] : '') . ' = ' . min(100, (int) round(100 * $c / $t)) . '%' : '')
+                . ($x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '')
+                . ($x['deadline'] ? ' · hạn ' . date('d/m/Y', strtotime((string) $x['deadline'])) . ($x['deadline'] < $d ? ' — QUÁ HẠN' : '') : '');
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'goals']);
         return implode("\n", $l);
     }
 
