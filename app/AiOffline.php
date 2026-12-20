@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -607,6 +607,44 @@ final class AiOffline
         }
         $l[] = 'Xem tại: ' . url('nhan-su');
         return implode("\n", $l);
+    }
+
+    /** "sđt / số điện thoại / email / zalo của <tên>" => tìm trong Danh bạ đối tác, đồng nghiệp đang làm, nhà cung cấp (nếu có quyền Kho). */
+    private static function phone(string $n, string $q = ''): ?string
+    {
+        if (!preg_match('/(?:^|\b)(?:(?:sdt|so dien thoai|so dt|thong tin lien he|cach lien he)(?: cua| la| voi)?|(?:dien thoai|email|zalo|mail) cua) (.+)$/', $n, $m)) {
+            return null;
+        }
+        $name = trim((string) preg_replace('/ (la gi|la bao nhieu|bao nhieu|la so nao|so nao|nhi|nhe|vay|a|the nao|o dau)$/', '', $m[1]));
+        $name = trim((string) preg_replace('/^(cua |la |voi )?(anh|chi|em|co|chu|ban|ong|ba|bac|a|c|e|sep|nha cung cap|ncc|cong ty|doi tac|khach) /', '', $name . ' '));
+        if (mb_strlen($name) < 2 || preg_match('/^(toi|minh|em|cong ty|shop|ho tro|cskh)$/', $name)) {
+            return null;
+        }
+        // lấy lại đúng chữ có dấu từ câu gốc (giữ "đ") để tìm trong CSDL
+        $want = explode(' ', $name);
+        $orig = array_values(array_filter(preg_split('/\s+/u', $q !== '' ? $q : $name) ?: [], static fn ($w) => in_array(preg_replace('/[^a-z0-9]/', '', self::plain($w)), $want, true)));
+        $kw = $orig ? implode(' ', array_map(static fn ($w) => trim($w, " ,.?!:;"), $orig)) : $name;
+        $like = '%' . $kw . '%';
+        $rows = [];
+        if (Perm::can('cong-viec')) {
+            foreach (Records::query("SELECT name, company, position, phone, email FROM ka_contacts WHERE name LIKE ? OR company LIKE ? ORDER BY name LIMIT 8", [$like, $like]) as $x) {
+                $rows[] = '• ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ($x['company'] ? ' · ' . $x['company'] : '') . ' · Danh bạ đối tác';
+                $rows[count($rows) - 1] .= ($x['phone'] ? ' · ' . $x['phone'] : '') . ($x['email'] ? ' · ' . $x['email'] : '');
+            }
+        }
+        foreach (Records::query("SELECT name, position, phone, email FROM ka_employees WHERE name LIKE ? AND COALESCE(status, '') <> 'Nghỉ việc' ORDER BY name LIMIT 8", [$like]) as $x) {
+            $rows[] = '• ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ' · đồng nghiệp' . ($x['phone'] ? ' · ' . $x['phone'] : ' · chưa có số') . ($x['email'] ? ' · ' . $x['email'] : '');
+        }
+        if (Perm::can('kho')) {
+            foreach (Records::query('SELECT name, contact, phone FROM ka_suppliers WHERE name LIKE ? OR contact LIKE ? ORDER BY name LIMIT 5', [$like, $like]) as $x) {
+                $rows[] = '• ' . $x['name'] . ($x['contact'] ? ' (liên hệ: ' . $x['contact'] . ')' : '') . ' · nhà cung cấp' . ($x['phone'] ? ' · ' . $x['phone'] : '');
+            }
+        }
+        self::$used[] = 'contacts';
+        if (!$rows) {
+            return 'Không tìm thấy "' . $kw . '" trong Danh bạ đối tác, hồ sơ nhân sự' . (Perm::can('kho') ? ', nhà cung cấp' : '') . '. Thêm liên hệ tại: ' . url('danh-ba');
+        }
+        return 'Liên hệ khớp "' . $kw . '":' . "\n" . implode("\n", array_slice($rows, 0, 12));
     }
 
     /** "mục tiêu chiến lược / mục tiêu năm đạt bao nhiêu" (quyền Chiến lược) => mục tiêu đang theo dõi: hiện đạt / chỉ tiêu, hạn. */
