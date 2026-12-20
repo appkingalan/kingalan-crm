@@ -59,6 +59,8 @@ $cp->execute(['RM test cd còn', $admin, 'Đang chạy', date('Y-m-d', $now)]);
 $gl = $pdo->prepare('INSERT INTO ka_goals (name, owner, status, deadline, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())');
 $gl->execute(['RM test mt trễ', $admin, 'Chậm tiến độ', date('Y-m-d', strtotime('-1 day', $now))]);
 $gl->execute(['RM test mt xong', $admin, 'Hoàn thành', date('Y-m-d', strtotime('-1 day', $now))]);
+$wq = Records::overdueWhere(Records::def('work_reports'), ['qua_han' => '1'])['where'] ?? '';
+$ok($wq !== '' && isset(Records::bulkFields(Records::def('work_reports'))['due_date']) && (int) Records::query("SELECT COUNT(*) n FROM ka_work_reports t WHERE t.title LIKE 'RM test%' AND t.status = 'Đã xử lý' AND $wq")[0]['n'] === 0, 'work report overdue filter skips handled reports');
 $pdo->exec("DELETE FROM ka_work_reports WHERE title LIKE 'RM test%'");
 $wr = $pdo->prepare('INSERT INTO ka_work_reports (report_date, kind, title, receiver, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())');
 $old = date('Y-m-d H:i:s', $now - 2 * 86400);
