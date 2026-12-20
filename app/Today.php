@@ -44,6 +44,15 @@ final class Today
             $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT assignee) p FROM ka_tasks WHERE status NOT IN ('Hoàn thành', 'Tạm dừng') AND deadline < ?", [date('Y-m-d 00:00:00', $now)])[0] ?? null;
             return $r && (int) $r['n'] ? ['icon' => 'tasks', 'tone' => 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' việc quá hạn', 'detail' => 'Của ' . num((int) $r['p']) . ' người · bấm "Nhắc tất cả" trong danh sách', 'link' => url('ql', ['e' => 'tasks', 'qua_han' => 1])] : null;
         });
+        $add('viec-cho-duyet', static function () use ($now): ?array {
+            $r = Records::query("SELECT COUNT(*) n, COUNT(DISTINCT created_by) p, MIN(updated_at) o FROM ka_tasks WHERE status = 'Chờ duyệt' AND updated_at < ?", [date('Y-m-d H:i:s', $now - 86400)])[0] ?? null;
+            if (!$r || !(int) $r['n']) {
+                return null;
+            }
+            $days = (int) floor(($now - strtotime((string) $r['o'])) / 86400);
+            return ['icon' => 'tasks', 'tone' => $days >= 3 ? 'red' : 'gold', 'n' => (int) $r['n'], 'label' => num((int) $r['n']) . ' việc làm xong đang chờ duyệt quá 1 ngày',
+                'detail' => 'Người giao (' . num((int) $r['p']) . ' người) cần kiểm tra, chuyển Hoàn thành hoặc trả lại · lâu nhất ' . $days . ' ngày', 'link' => url('ql', ['e' => 'tasks', 'status' => 'Chờ duyệt'])];
+        });
         $add('mua-lai', static function () use ($now): ?array {
             $l = CustomerView::dueList(null, 500, $now);
             $late = count(array_filter($l, static fn ($c) => $c['rhythm']['state'] === 'late'));
