@@ -11,6 +11,7 @@ $as = static function (string $u): void {
 $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'TRV %'");
     $pdo->exec("DELETE FROM ka_notifications WHERE body LIKE '%TRV việc%'");
+    $pdo->exec("DELETE FROM ka_comments WHERE entity = 'tasks' AND body = 'Sửa lại phần ảnh bìa giúp anh nhé'");
 };
 $clean();
 $as('trv_sep');
@@ -26,6 +27,8 @@ $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username 
 $as('trv_sep');
 Records::setField('tasks', $id, 'status', 'Hoàn thành');
 $ok($got('%đã duyệt xong "TRV việc"%') === 1, 'approved task thanks assignee');
+Records::addComment('tasks', $id, 'Sửa lại phần ảnh bìa giúp anh nhé');
+$ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = 'trv_nv' AND body LIKE '%bình luận ở công việc \"TRV việc\": Sửa lại phần ảnh bìa%'") === 1, 'comment notice shows the comment text');
 $clean();
 $_SESSION = [];
 echo $fails ? "TASK REVIEW FAIL\n" : "TASK REVIEW OK\n";
