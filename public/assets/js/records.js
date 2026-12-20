@@ -403,3 +403,30 @@
     }
   });
 })();
+
+// Ô nhiều người (Người tham dự): bấm chip để thêm tên vào ô chữ, bấm lại để bỏ
+(() => {
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.pick-chips [data-pick]');
+    if (!b) return;
+    ev.preventDefault();
+    const wrap = b.closest('.pick-chips');
+    const input = wrap.closest('form')?.querySelector('[name="' + wrap.dataset.pickFor + '"]');
+    if (!input) return;
+    const v = b.dataset.pick;
+    const cur = input.value;
+    const at = cur.toLowerCase().indexOf(v.toLowerCase());
+    input.value = (at >= 0 ? cur.slice(0, at) + cur.slice(at + v.length) : (cur.trim() ? cur.trim() + ', ' : '') + v)
+      .replace(/\s*,\s*(,\s*)+/g, ', ').replace(/^\s*,\s*|\s*,\s*$/g, '').trim();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    sync(wrap, input);
+  });
+  const sync = (wrap, input) => {
+    const have = input.value.toLowerCase();
+    wrap.querySelectorAll('[data-pick]').forEach((c) => c.classList.toggle('on', have.includes(c.dataset.pick.toLowerCase())));
+  };
+  document.querySelectorAll('.pick-chips').forEach((wrap) => {
+    const input = wrap.closest('form')?.querySelector('[name="' + wrap.dataset.pickFor + '"]');
+    if (input) { sync(wrap, input); input.addEventListener('input', () => sync(wrap, input)); }
+  });
+})();

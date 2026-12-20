@@ -110,6 +110,9 @@ $products = null;
                             <input type="<?= $type ?>" name="<?= e($name) ?>" value="<?= e($val) ?>"<?= $mode . $req . $dis ?><?= $f['type'] === 'money' ? ' placeholder="VD: 1.500.000 hoặc 1,5tr"' : '' ?><?= !empty($f['suggest']) ? ' list="dl-' . e($name) . '" autocomplete="off"' : '' ?>>
                             <?php if (!empty($f['suggest'])): ?><datalist id="dl-<?= e($name) ?>"><?php foreach ($f['suggest'] === 'db' ? Records::used($def, $name) : $f['suggest'] as $sg): ?><option value="<?= e((string) $sg) ?>"><?php endforeach; ?></datalist><?php endif; ?>
                             <?php if ($f['type'] === 'phone' && $v): ?><?= phone_links((string) $v, false) ?><?php endif; ?>
+                            <?php if (($f['pick'] ?? '') === 'people' && !$dis): $pk = array_merge(['Toàn công ty'], array_values(Records::options('departments')), array_column(Users::all(true), 'name')); ?>
+                                <span class="pick-chips" data-pick-for="<?= e($name) ?>"><?php foreach (array_slice(array_values(array_unique(array_filter($pk))), 0, 40) as $pv): ?><button type="button" class="chip" data-pick="<?= e((string) $pv) ?>">+ <?= e((string) $pv) ?></button><?php endforeach; ?></span>
+                            <?php endif; ?>
                         <?php endif; ?>
                         <?php if (!empty($f['hint'])): ?><small class="muted"><?= e($f['hint']) ?></small><?php endif; ?>
                     </label>
