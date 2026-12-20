@@ -682,6 +682,15 @@ final class Hooks
                 if ($old && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
                     Notify::send($new['created_by'], 'tasks', $me['name'] . ' cập nhật "' . $new['title'] . '": ' . $new['status'], $link);
                 }
+                // Người giao / quản lý duyệt hoặc trả lại việc => báo người làm
+                if ($old && $old['status'] !== $new['status'] && $new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) === $new['assignee']) {
+                    $msg = match (true) {
+                        $old['status'] === 'Chờ duyệt' && $new['status'] === 'Hoàn thành' => $me['name'] . ' đã duyệt xong "' . $new['title'] . '". Cảm ơn bạn!',
+                        $old['status'] === 'Chờ duyệt' => $me['name'] . ' trả lại "' . $new['title'] . '" (' . $new['status'] . '), xem ghi chú / bình luận để sửa tiếp.',
+                        default => $me['name'] . ' đổi "' . $new['title'] . '" sang ' . $new['status'] . '.',
+                    };
+                    Notify::send($new['assignee'], 'tasks', $msg, $link);
+                }
                 foreach (array_unique(array_filter([(int) ($old['project_id'] ?? 0), (int) $new['project_id']])) as $pid) {
                     self::projectProgress($pid);
                 }
