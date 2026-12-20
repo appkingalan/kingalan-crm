@@ -411,6 +411,7 @@ return [
         'auto' => [
             'ROAS = Doanh thu ÷ Đã chi; CPA = Đã chi ÷ Số đơn; CTR = Nhấp ÷ Hiển thị (tự tính).',
             'Báo cáo tự liệt kê chiến dịch đang lỗ (ROAS < 1) và chiến dịch thiếu số liệu.',
+            'Hỏi KA AI "thiết kế nào đang trễ" hoặc "thiết kế của tôi": ra yêu cầu thiết kế chưa xong (người thiết kế, hạn, QUÁ HẠN, mức ưu tiên); người không thuộc Marketing chỉ thấy yêu cầu giao cho mình.',
             'Hỏi KA AI "chiến dịch nào vượt ngân sách" hoặc "hiệu quả các chiến dịch": ra chiến dịch đang chạy / lên kế hoạch với đã chi / ngân sách, ROAS, CPA, đánh dấu VƯỢT NGÂN SÁCH và chiến dịch đã qua ngày kết thúc.',
             'Yêu cầu thiết kế mới hoặc đổi trạng thái → báo người thiết kế và người yêu cầu.',
         ],

@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -475,6 +475,33 @@ final class AiOffline
                 . ($x['end_date'] ? ' · kết thúc ' . date('d/m', strtotime((string) $x['end_date'])) . ($x['status'] === 'Đang chạy' && $x['end_date'] < $d ? ' — ĐÃ QUA NGÀY KẾT THÚC' : '') : '');
         }
         $l[] = 'Xem tại: ' . url('ql', ['e' => 'campaigns']);
+        return implode("\n", $l);
+    }
+
+    /** "thiết kế nào trễ / yêu cầu thiết kế của tôi" => yêu cầu thiết kế chưa xong (Marketing thấy hết, người khác thấy việc mình làm). */
+    private static function design(string $n): ?string
+    {
+        if (!preg_match('/(yeu cau |viec |ban )?thiet ke (nao|cua (toi|em|minh)|dang|chua|tre|qua han|cho duyet)|(cac|nhung) (yeu cau |ban )?thiet ke/', $n)) {
+            return null;
+        }
+        self::$used[] = 'design_requests';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::can('marketing');
+        $r = Records::query("SELECT id, code, title, assignee, deadline, status, priority FROM ka_design_requests WHERE status NOT IN ('Hoàn thành', 'Huỷ')"
+            . ($mine ? ' AND assignee = ?' : '') . " ORDER BY FIELD(status,'Cần chỉnh sửa','Đang làm','Mới','Chờ duyệt'), deadline IS NULL, deadline LIMIT 15", $mine ? [$me] : []);
+        if (!$r) {
+            return $mine ? 'Anh/chị không có yêu cầu thiết kế nào đang làm.' : 'Không có yêu cầu thiết kế nào đang mở.';
+        }
+        $d = date('Y-m-d');
+        $nm = Users::names();
+        $l = [($mine ? 'Yêu cầu thiết kế của anh/chị' : 'Yêu cầu thiết kế đang mở') . ' (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $l[] = '• ' . ($x['code'] ? $x['code'] . ' ' : '') . $x['title'] . ' · ' . $x['status']
+                . (!$mine ? ' · ' . ($x['assignee'] ? ($nm[$x['assignee']] ?? $x['assignee']) : 'chưa giao ai') : '')
+                . ($x['deadline'] ? ' · hạn ' . date('d/m', strtotime((string) $x['deadline'])) . ($x['deadline'] < $d ? ' — QUÁ HẠN' : '') : '')
+                . ($x['priority'] && $x['priority'] !== 'Bình thường' ? ' · ' . $x['priority'] : '');
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'design_requests']);
         return implode("\n", $l);
     }
 
