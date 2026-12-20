@@ -193,6 +193,13 @@ final class AiTools
                 'inputSchema' => ['type' => 'object', 'properties' => new stdClass()],
             ],
             [
+                'name' => 'tong_hop_nhanh',
+                'description' => 'Bản tổng hợp có sẵn của CRM cho một câu hỏi (đã lọc theo quyền người hỏi, số liệu thật). Chủ đề có sẵn: phép năm còn lại / ai nghỉ phép tuần này; hợp đồng lao động sắp hết, hết thử việc, thâm niên; KPI của tôi / KPI tháng này (dự báo cuối tháng, cần thêm mỗi ngày); tài sản tôi đang giữ / tài sản hỏng, chưa thu hồi; đang tuyển vị trí nào, lịch phỏng vấn; lịch đăng nội dung, nội dung chờ duyệt; yêu cầu thiết kế; chiến dịch marketing; tiến độ dự án; mục tiêu chiến lược; sinh nhật đồng nghiệp / khách; đơn nào chưa giao / trễ hẹn; hàng nào sắp về (đơn mua NCC chưa nhận); thu chi tháng này, tồn quỹ, chi nhiều nhất vào đâu; việc quá hạn theo công ty / phòng / người; số điện thoại trong danh bạ; phiếu CSKH, yêu cầu hỗ trợ đang mở. Truyền nguyên câu hỏi tiếng Việt của người dùng. Nếu trả về null thì dùng công cụ khác.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'cau_hoi' => ['type' => 'string', 'description' => 'Câu hỏi tiếng Việt, VD "tôi còn mấy ngày phép", "việc của phòng Media", "thu chi tháng này"'],
+                ], 'required' => ['cau_hoi']],
+            ],
+            [
                 'name' => 'gui_thong_bao',
                 'description' => 'HÀNH ĐỘNG: gửi thông báo nội bộ (chuông thông báo trong CRM) cho một đồng nghiệp.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
@@ -250,6 +257,7 @@ final class AiTools
             'khach_lau_chua_lien_he' => self::staleCustomers((int) ($in['so_ngay'] ?? 60)),
             'ton_kho' => self::stockOf((string) ($in['san_pham'] ?? '')),
             'khach_hang' => self::customer((string) ($in['tim'] ?? '')),
+            'tong_hop_nhanh' => ['tra_loi' => AiOffline::answer(mb_substr((string) ($in['cau_hoi'] ?? ''), 0, 300), true)],
             'tim_tai_lieu' => self::docs($in),
             'tao_cong_viec' => self::newTask($in),
             'cap_nhat_cong_viec' => self::updateTask($in),

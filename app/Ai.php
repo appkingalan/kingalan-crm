@@ -308,7 +308,14 @@ TXT;
             $messages[] = ['role' => 'user', 'content' => $q];
         }
         $r = self::converse($messages);
-        $answer = $r['text'] ?? ('Em chưa trả lời được: ' . $r['error']);
+        $answer = $r['text'];
+        if ($answer === null) {
+            // Máy chủ AI lỗi / quá giờ: câu hỏi số liệu quen thuộc vẫn trả lời được bằng bản tổng hợp CRM
+            AiOffline::$used = [];
+            $off = AiOffline::answer($q, true);
+            $answer = $off !== null ? $off . "\n\n(Máy chủ AI đang chậm / lỗi nên em trả lời bằng số liệu CRM có sẵn.)" : 'Em chưa trả lời được: ' . $r['error'];
+            $r['tools'] = [...$r['tools'], ...AiOffline::$used];
+        }
         $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content, model, tokens_in, tokens_out, ms, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$me['username'], 'assistant', $answer, $r['model'] ?? self::MODEL, $r['tokens_in'], $r['tokens_out'], $r['ms'], $r['error'] ? 1 : 0]);
         if ($r['tools']) {
