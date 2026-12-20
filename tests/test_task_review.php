@@ -59,6 +59,16 @@ $ok(Records::find('goals', $gid)['status'] === 'Hoàn thành', 'goal reaching ta
 $ok($gotR('%Đạt mục tiêu chiến lược "TRV mục tiêu": 120/100%') === 1, 'owner told goal reached');
 [$g2] = Records::save('goals', ['name' => 'TRV mục tiêu dừng', 'target' => '10', 'current' => '20', 'status' => 'Tạm dừng']);
 $ok(Records::find('goals', $g2)['status'] === 'Tạm dừng', 'paused goal not auto-completed');
+// Tiến độ dự án theo việc: việc trễ => Chậm tiến độ; xong hết => nhắc người phụ trách đóng dự án
+[$pp] = Records::save('projects', ['name' => 'TRV dự án việc', 'owner' => $real, 'status' => 'Đúng tiến độ', 'deadline' => date('Y-m-d', time() + 9 * 86400)]);
+[$t1] = Records::save('tasks', ['title' => 'TRV việc 1', 'project_id' => (string) $pp, 'status' => 'Đang làm', 'deadline' => date('Y-m-d H:i', time() - 86400)]);
+[$t2] = Records::save('tasks', ['title' => 'TRV việc 2', 'project_id' => (string) $pp, 'status' => 'Đang làm', 'deadline' => date('Y-m-d H:i', time() + 86400)]);
+$ok(Records::find('projects', $pp)['status'] === 'Chậm tiến độ', 'overdue task marks project late');
+Records::setField('tasks', $t1, 'status', 'Hoàn thành');
+$ok(Records::find('projects', $pp)['status'] === 'Đúng tiến độ' && (int) Records::find('projects', $pp)['progress'] === 50, 'late task done => back on track, 50%');
+Records::setField('tasks', $t2, 'status', 'Hoàn thành');
+$ok($gotR('%Mọi việc của dự án "TRV dự án việc" đã xong%') === 1, 'all tasks done => owner asked to close project');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'TRV việc %'");
 $pdo->exec("DELETE FROM ka_goals WHERE name LIKE 'TRV %'");
 Records::setField('projects', (int) $pid[0], 'status', 'Hoàn thành');
 $ok((int) Records::find('projects', (int) $pid[0])['progress'] === 100, 'completed project = 100%');
