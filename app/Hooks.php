@@ -887,6 +887,19 @@ final class Hooks
                     Notify::send((string) $new['owner'], 'users', $me['name'] . ' chuyển khách "' . $new['name'] . '" cho anh/chị phụ trách' . (!empty($new['phone']) ? ' · ' . $new['phone'] : ''), $link);
                 }
                 break;
+            case 'assets':
+                // Giao tài sản cho nhân viên => người nhận biết (đối chiếu khi nghỉ việc); thu hồi => người giữ cũ biết
+                $holder = static fn ($eid): ?string => $eid ? ((string) (Records::query('SELECT username FROM ka_employees WHERE id = ?', [(int) $eid])[0]['username'] ?? '') ?: null) : null;
+                if ((int) ($old['employee_id'] ?? 0) !== (int) $new['employee_id']) {
+                    $ts = '"' . $new['name'] . '"' . ($new['code'] ? ' (' . $new['code'] . ($new['serial'] ? ', serial ' . $new['serial'] : '') . ')' : '');
+                    if (($to = $holder($new['employee_id'])) && $to !== $me['username']) {
+                        Notify::send($to, 'package', $me['name'] . ' bàn giao tài sản ' . $ts . ' cho anh/chị giữ. Kiểm tra tình trạng; hỏng / mất báo quản lý ngay.', $link);
+                    }
+                    if (($from = $holder($old['employee_id'] ?? null)) && $from !== $me['username'] && $from !== ($to ?? null)) {
+                        Notify::send($from, 'package', $me['name'] . ' đã ghi nhận thu hồi tài sản ' . $ts . ' từ anh/chị.', $link);
+                    }
+                }
+                break;
             case 'recruitments':
                 // Vị trí mới / chuyển "Chờ CEO duyệt" => quản trị (CEO) biết để duyệt; duyệt (mở nhận hồ sơ) hoặc tạm dừng => báo người phụ trách
                 $rq = '"' . $new['position'] . '"' . ((int) $new['quantity'] > 0 ? ' (' . (int) $new['quantity'] . ' người' . ($new['salary_range'] ? ', ' . $new['salary_range'] : '') . ')' : '');

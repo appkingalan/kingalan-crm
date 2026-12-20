@@ -90,6 +90,16 @@ if ($other) {
     Records::setField('recruitments', (int) $rid, 'status', 'Đang nhận hồ sơ');
     $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đã duyệt tuyển \"UP test vị trí\"%'", [$other['username']]) === 1, 'approved recruitment tells the owner');
     $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'UP test vị trí'");
+    // Tài sản: giao cho nhân viên có tài khoản => người nhận được báo; thu hồi => người giữ cũ được báo
+    $pdo->prepare("INSERT INTO ka_employees (code, name, username, status) VALUES ('UPT01', 'UP test NV', ?, 'Chính thức')")->execute([$other['username']]);
+    $emp = (int) $pdo->lastInsertId();
+    [$aid] = Records::save('assets', ['name' => 'UP test laptop', 'category' => 'Máy tính', 'employee_id' => (string) $emp]);
+    $nt = static fn (string $like): int => (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE ?", [$other['username'], $like]);
+    $ok($aid && $nt('%bàn giao tài sản \"UP test laptop\"%') === 1, 'asset handed over tells the holder');
+    Records::save('assets', ['name' => 'UP test laptop', 'category' => 'Máy tính', 'status' => 'Trong kho', 'employee_id' => ''], (int) $aid);
+    $ok($nt('%thu hồi tài sản \"UP test laptop\"%') === 1, 'asset taken back tells the old holder');
+    $pdo->exec("DELETE FROM ka_assets WHERE name = 'UP test laptop'");
+    $pdo->exec("DELETE FROM ka_employees WHERE code = 'UPT01'");
     $_SESSION = [];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     if ($d = (int) $other['department_id']) {
