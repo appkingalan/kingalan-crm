@@ -19,12 +19,17 @@ $b->execute([$kid, 'UP test live qua', date('Y-m-d H:i:s', $now - 2 * 86400), '�
 $pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'UP test%'");
 $pdo->prepare("INSERT INTO ka_contents (title, channel, stage, publish_at, owner, created_by) VALUES ('UP test đăng sắp', 'TikTok', 'Đã lên lịch', ?, ?, ?), ('UP test đăng chưa duyệt', 'TikTok', 'Chờ duyệt', ?, ?, ?)")
     ->execute([date('Y-m-d H:i:s', $now + 40 * 60), $admin, $admin, date('Y-m-d H:i:s', $now + 30 * 60), $admin, $admin]);
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'UP test hạn%'");
+$pdo->prepare("INSERT INTO ka_tasks (title, assignee, deadline, status) VALUES ('UP test hạn gần', ?, ?, 'Đang làm'), ('UP test hạn chỉ ngày', ?, ?, 'Đang làm'), ('UP test hạn xa', ?, ?, 'Cần làm')")
+    ->execute([$admin, date('Y-m-d H:i:s', $now + 90 * 60), $admin, date('Y-m-d', $now) . ' 23:59:00', $admin, date('Y-m-d H:i:s', $now + 5 * 3600)]);
 Settings::set('up_sent', null);
 $m = implode("\n", Upcoming::cron($now));
 $ok(str_contains($m, 'UP test họp') && !str_contains($m, 'UP test xa'), 'event 30 min ahead only');
 $ok(str_contains($m, 'UP test live sắp') && str_contains($m, 'UP KOL'), 'KOL airing within 2h');
 $ok(str_contains($m, 'Nhập kết quả buổi KOL UP KOL "UP test live qua"'), 'asks to fill KOL results after airing');
 $ok(str_contains($m, 'Đến giờ đăng') && str_contains($m, 'UP test đăng sắp') && !str_contains($m, 'UP test đăng chưa duyệt'), 'scheduled content reminds owner before publish time');
+$ok(str_contains($m, 'UP test hạn gần') && !str_contains($m, 'UP test hạn chỉ ngày') && !str_contains($m, 'UP test hạn xa'), 'task due within 2h reminds assignee (skips date-only deadlines)');
+$pdo->exec("DELETE FROM ka_tasks WHERE title LIKE 'UP test hạn%'");
 $ok(Upcoming::cron($now + 300) === [], 'each reminder once');
 $pdo->prepare("INSERT INTO ka_work_reports (report_date, kind, title, status, due_date, receiver, created_by) VALUES (?, 'Vướng mắc cần hỗ trợ', 'UP test vướng', 'Mới', ?, ?, ?)")->execute([date('Y-m-d', $now), date('Y-m-d', $now), $admin, $admin]);
 $m3 = implode("\n", Upcoming::cron($now + 600));

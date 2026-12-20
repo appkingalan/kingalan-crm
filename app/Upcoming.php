@@ -36,6 +36,11 @@ final class Upcoming
             WHERE b.air_at > ? AND b.air_at <= ? AND b.status <> 'Đã huỷ'", $win2) as $b) {
             $send('kb:' . $b['id'] . ':' . $b['air_at'], $b['created_by'], 'video', 'KOL ' . ($b['kol'] ?: '') . ' lên sóng lúc ' . $fmt($b['air_at']) . ': ' . $b['title'] . '. Kiểm tra mẫu, link sản phẩm, mã giảm giá.', url('ql', ['e' => 'kol_bookings', 'id' => $b['id']]));
         }
+        // Việc sắp tới hạn trong 2 giờ, chưa xong => nhắc người làm 1 lần (bỏ hạn 00:00 / 23:59 = chỉ ghi ngày, đã có tin buổi sáng)
+        foreach (Records::query("SELECT id, title, assignee, deadline, status FROM ka_tasks WHERE deadline > ? AND deadline <= ? AND status NOT IN ('Hoàn thành', 'Tạm dừng', 'Chờ duyệt')
+            AND assignee IS NOT NULL AND assignee <> '' AND TIME(deadline) NOT IN ('00:00:00', '23:59:00', '23:59:59') LIMIT 200", [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 2 * 3600)]) as $t) {
+            $send('tk:' . $t['id'] . ':' . $t['deadline'], (string) $t['assignee'], 'tasks', 'Còn dưới 2 giờ tới hạn ' . $fmt((string) $t['deadline']) . ': "' . $t['title'] . '" (' . $t['status'] . '). Xong thì chuyển Chờ duyệt / Hoàn thành; không kịp thì báo người giao.', url('ql', ['e' => 'tasks', 'id' => $t['id']]));
+        }
         // Nội dung đã lên lịch, sắp tới giờ đăng (1 giờ) => nhắc người phụ trách đăng đúng giờ, đăng xong dán link
         foreach (Records::query("SELECT id, title, channel, publish_at, owner, created_by FROM ka_contents WHERE publish_at > ? AND publish_at <= ? AND stage = 'Đã lên lịch'",
             [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 3600)]) as $c) {
