@@ -116,6 +116,18 @@ if ($other) {
     $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     $pdo->exec("DELETE FROM ka_approvals WHERE title = 'UP test phép 2'");
+    $pdo->prepare("INSERT INTO ka_employees (code, name, username, status) VALUES ('UPT03', 'UP test KPI', ?, 'Chính thức')")->execute([$other['username']]);
+    $pdo->prepare("INSERT INTO ka_kpis (employee_id, period, metric, target, actual, unit, source) VALUES (?, ?, 'UP test chỉ tiêu', 100, 10, 'đơn', 'Nhập tay')")->execute([(int) $pdo->lastInsertId(), date('Y-m')]);
+    $a = (string) AiOffline::answer('KPI tháng này', true);
+    $ok(str_contains($a, 'UP test KPI – UP test chỉ tiêu: 10/100 đơn'), 'AI lists company KPIs this month');
+    $_SESSION = ['user' => ['username' => $other['username'], 'name' => (string) $other['name'], 'role' => 'staff', 'initials' => 'O']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    $a = (string) AiOffline::answer('KPI của tôi', true);
+    $ok(str_contains($a, 'của anh/chị') && str_contains($a, 'UP test chỉ tiêu: 10/100 đơn'), 'AI shows my KPI with pace');
+    $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    $pdo->exec("DELETE FROM ka_kpis WHERE metric = 'UP test chỉ tiêu'");
+    $pdo->exec("DELETE FROM ka_employees WHERE code = 'UPT03'");
     $pdo->exec("DELETE FROM ka_employees WHERE code = 'UPT02'");
     $pdo->exec("DELETE FROM ka_customers WHERE name = 'UP test khách SN'");
     $pdo->exec("DELETE FROM ka_recruitments WHERE position = 'UP test vị trí'");
