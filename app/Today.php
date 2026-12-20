@@ -71,6 +71,19 @@ final class Today
             $na = count(array_filter($r, static fn ($t) => $t['assignee'] === ''));
             return $r ? ['icon' => 'headset', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' yêu cầu hỗ trợ quá hạn xử lý', 'detail' => ($na ? num($na) . ' chưa giao người · ' : '') . mb_strimwidth($r[0]['title'], 0, 50, '…'), 'link' => url('ql', ['e' => 'tickets'])] : null;
         });
+        $add('bao-cao', static function () use ($now): ?array {
+            // Vướng mắc / đề xuất nhân sự gửi lên mà chưa ai xử lý > 1 ngày, hoặc đã quá "cần xử lý trước ngày"
+            $r = Records::query("SELECT COUNT(*) n, SUM(due_date IS NOT NULL AND due_date < ?) late FROM ka_work_reports
+                WHERE status IN ('Mới', 'Đã xem', 'Đang xử lý') AND (kind IN ('Vướng mắc cần hỗ trợ', 'Đề xuất') OR due_date IS NOT NULL)
+                AND (created_at < ? OR (due_date IS NOT NULL AND due_date < ?))", [date('Y-m-d', $now), date('Y-m-d H:i:s', $now - 86400), date('Y-m-d', $now)])[0] ?? [];
+            $n = (int) ($r['n'] ?? 0);
+            if (!$n) {
+                return null;
+            }
+            $late = (int) ($r['late'] ?? 0);
+            return ['icon' => 'file', 'tone' => $late ? 'red' : 'gold', 'n' => $n, 'label' => num($n) . ' vướng mắc / đề xuất nhân sự gửi chưa được xử lý',
+                'detail' => ($late ? num($late) . ' đã quá hạn cần xử lý · ' : '') . 'phản hồi rồi chuyển "Đã xử lý"', 'link' => url('ql', ['e' => 'work_reports'])];
+        });
         $add('het-han', static function () use ($now): ?array {
             $r = array_filter(Expiry::lots(30, $now), static fn ($l) => $l['days'] <= 30);
             $x = count(array_filter($r, static fn ($l) => $l['days'] < 0));
