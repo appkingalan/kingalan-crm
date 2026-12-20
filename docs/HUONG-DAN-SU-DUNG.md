@@ -621,6 +621,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Báo cáo tự liệt kê chiến dịch đang lỗ (ROAS < 1) và chiến dịch thiếu số liệu.
 - Người thiết kế được báo khi được giao yêu cầu, khi bị trả về "Cần chỉnh sửa" (mở thẳng phần bình luận), khi được duyệt xong hoặc bị huỷ. Giao chiến dịch / dự án cho người khác thì người đó được báo kèm hạn.
 - Hỏi KA AI "thiết kế nào đang trễ" hoặc "thiết kế của tôi": ra yêu cầu thiết kế chưa xong (người thiết kế, hạn, QUÁ HẠN, mức ưu tiên); người không thuộc Marketing chỉ thấy yêu cầu giao cho mình.
+- Khi "Đã chi" của chiến dịch chạm 80% ngân sách và khi vượt ngân sách, người phụ trách + quản trị được báo (mỗi mốc 1 lần, kèm ROAS) để xem lại hiệu quả trước khi chi tiếp.
 - Hỏi KA AI "chiến dịch nào vượt ngân sách" hoặc "hiệu quả các chiến dịch": ra chiến dịch đang chạy / lên kế hoạch với đã chi / ngân sách, ROAS, CPA, đánh dấu VƯỢT NGÂN SÁCH và chiến dịch đã qua ngày kết thúc.
 - Yêu cầu thiết kế mới hoặc đổi trạng thái → báo người thiết kế và người yêu cầu.
 

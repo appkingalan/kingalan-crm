@@ -46,6 +46,14 @@ $pid = Records::save('projects', ['name' => 'TRV dự án', 'owner' => $real, 's
 $ok($gotR('%giao anh/chị phụ trách dự án "TRV dự án" · hạn%') === 1, 'project owner told on assignment');
 Records::save('campaigns', ['name' => 'TRV chiến dịch', 'owner' => $real, 'status' => 'Lên kế hoạch']);
 $ok($gotR('%phụ trách chiến dịch "TRV chiến dịch"%') === 1, 'campaign owner told on assignment');
+[$cid] = Records::save('campaigns', ['name' => 'TRV cd chi', 'owner' => $real, 'status' => 'Đang chạy', 'budget' => '1000000', 'spend' => '500000']);
+$ok($gotR('%TRV cd chi%ngân sách%') === 0, 'spend under 80%: no alert');
+Records::setField('campaigns', $cid, 'spend', '850000', 'cập nhật');
+$ok($gotR('%"TRV cd chi" đã chi 85% ngân sách%') === 1, '80% budget alert');
+Records::setField('campaigns', $cid, 'spend', '900000', 'cập nhật');
+$ok($gotR('%"TRV cd chi"%ngân sách%') === 1, 'no repeat at same level');
+Records::setField('campaigns', $cid, 'spend', '1200000', 'cập nhật');
+$ok($gotR('%"TRV cd chi" đã chi VƯỢT ngân sách%') === 1, 'over budget alert');
 $as($real);
 Records::save('campaigns', ['name' => 'TRV chiến dịch tôi', 'owner' => $real, 'status' => 'Lên kế hoạch']);
 $ok($gotR('%TRV chiến dịch tôi%') === 0, 'self assignment: no notice');
