@@ -769,6 +769,21 @@ final class Hooks
                 if ($old && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
                     Notify::send($new['created_by'], 'star', $me['name'] . ' cập nhật thiết kế "' . $new['title'] . '": ' . $new['status'], $link);
                 }
+                // Người yêu cầu / quản lý trả về "Cần chỉnh sửa" hoặc duyệt "Hoàn thành" => báo người thiết kế
+                if ($old && $old['status'] !== $new['status'] && in_array($new['status'], ['Cần chỉnh sửa', 'Hoàn thành', 'Huỷ'], true)
+                    && $new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) === $new['assignee']) {
+                    Notify::send($new['assignee'], 'star', $me['name'] . ($new['status'] === 'Cần chỉnh sửa' ? ' trả về cần chỉnh sửa' : ($new['status'] === 'Hoàn thành' ? ' đã duyệt xong' : ' đã huỷ')) . ' thiết kế "' . $new['title'] . '"'
+                        . ($new['status'] === 'Cần chỉnh sửa' ? ' · xem bình luận để sửa' : ''), $link . ($new['status'] === 'Cần chỉnh sửa' ? '#binh-luan' : ''));
+                }
+                break;
+            case 'projects': // giao người phụ trách mới => báo
+            case 'campaigns':
+                if ($new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
+                    $isP = $key === 'projects';
+                    $dl = $isP ? ($new['deadline'] ?? null) : ($new['end_date'] ?? null);
+                    Notify::send($new['owner'], $isP ? 'layers' : 'megaphone', $me['name'] . ' giao anh/chị phụ trách ' . ($isP ? 'dự án' : 'chiến dịch') . ' "' . $new['name'] . '"'
+                        . ($dl ? ' · ' . ($isP ? 'hạn ' : 'kết thúc ') . date('d/m', strtotime((string) $dl)) : ''), $isP ? url('du-an', ['id' => $id]) : $link);
+                }
                 break;
             case 'tickets':
                 if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {
