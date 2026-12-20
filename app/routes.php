@@ -652,14 +652,25 @@ switch ($page) {
             flash('rec', 'bad|Chọn ít nhất 1 dòng và trường cần đổi.');
             redirect($back);
         }
-        $okN = 0; $errs = [];
-        foreach ($ids as $rid) {
-            $row = Records::find($e, $rid);
-            if (!$row || !Perm::canEdit($def, $row)) {
-                continue;
+        $okN = 0; $errs = []; $moved = 0;
+        $val = (string) ($_POST['value'] ?? '');
+        Notify::$mute = true; // không gửi N thông báo cho N dòng
+        try {
+            foreach ($ids as $rid) {
+                $row = Records::find($e, $rid);
+                if (!$row || !Perm::canEdit($def, $row)) {
+                    continue;
+                }
+                $err = Records::setField($e, $rid, $field, $val);
+                $err === null ? $okN++ : $errs[$err] = true;
+                $moved += $err === null && (string) ($row[$field] ?? '') !== $val ? 1 : 0;
             }
-            $err = Records::setField($e, $rid, $field, (string) ($_POST['value'] ?? ''));
-            $err === null ? $okN++ : $errs[$err] = true;
+        } finally {
+            Notify::$mute = false;
+        }
+        // Giao hàng loạt cho 1 người => 1 tin tổng hợp
+        if ($moved && ($def['fields'][$field]['type'] ?? '') === 'user' && $val !== '' && $val !== (Perm::me()['username'] ?? '')) {
+            Notify::send($val, 'assign', Perm::me()['name'] . ' giao ' . $moved . ' ' . $def['one'] . ' cho anh/chị (' . Records::colLabel($def, $field) . ')', url('ql', ['e' => $e, $field => $val]));
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
         redirect($back);

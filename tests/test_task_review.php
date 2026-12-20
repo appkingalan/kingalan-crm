@@ -84,6 +84,23 @@ $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username 
 $as('trv_sep');
 $pdo->exec("DELETE FROM ka_cskh_cases WHERE title LIKE 'TRV %'");
 Settings::set('up_sent', null);
+// Cơ hội: giao người khác => báo; chốt hợp đồng => báo quản trị. Khách: đổi người phụ trách => báo người nhận
+$pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'TRV %'");
+[$dl] = Records::save('deals', ['name' => 'TRV đại lý Cần Thơ', 'value' => '50000000', 'stage' => 'Đàm phán', 'owner' => $real]);
+$ok($gotR('%giao anh/chị cơ hội "TRV đại lý Cần Thơ"%') === 1, 'deal owner told');
+Records::setField('deals', $dl, 'stage', 'Chốt hợp đồng');
+$ok(!$admins || (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%chốt hợp đồng \"TRV đại lý Cần Thơ\"%'", [$admins[0]]) === 1, 'won deal tells admins');
+$pdo->exec("DELETE FROM ka_deals WHERE name LIKE 'TRV %'");
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'TRV khách chuyển'");
+[$cu] = Records::save('customers', ['name' => 'TRV khách chuyển', 'type' => 'Khách lẻ', 'owner' => 'trv_sep']);
+$ok($gotR('%TRV khách chuyển%') === 0, 'new customer: no transfer notice');
+[, $er] = Records::save('customers', ['name' => 'TRV khách chuyển', 'type' => 'Khách lẻ', 'owner' => $real], $cu);
+$ok($gotR('%chuyển khách "TRV khách chuyển" cho anh/chị%') === 1, 'customer transfer tells new owner' . ($er ? ' (' . $er . ')' : ''));
+Notify::$mute = true;
+Notify::send($real, 'x', 'TRV muted');
+Notify::$mute = false;
+$ok($gotR('TRV muted') === 0, 'mute blocks notices');
+$pdo->exec("DELETE FROM ka_customers WHERE name = 'TRV khách chuyển'");
 $as($real);
 Records::save('campaigns', ['name' => 'TRV chiến dịch tôi', 'owner' => $real, 'status' => 'Lên kế hoạch']);
 $ok($gotR('%TRV chiến dịch tôi%') === 0, 'self assignment: no notice');

@@ -856,6 +856,25 @@ final class Hooks
                         . ($dl ? ' · ' . ($isP ? 'hạn ' : 'kết thúc ') . date('d/m', strtotime((string) $dl)) : ''), $isP ? url('du-an', ['id' => $id]) : $link);
                 }
                 break;
+            case 'deals': // giao cơ hội cho người khác => báo; chốt hợp đồng => báo quản trị
+                if ($new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
+                    Notify::send((string) $new['owner'], 'target', $me['name'] . ' giao anh/chị cơ hội "' . $new['name'] . '"'
+                        . ((float) $new['value'] > 0 ? ' · ' . money_short((float) $new['value']) : '') . ($new['expected_date'] ? ' · dự kiến chốt ' . date('d/m', strtotime((string) $new['expected_date'])) : ''), $link);
+                }
+                if ($old && $old['stage'] !== 'Chốt hợp đồng' && $new['stage'] === 'Chốt hợp đồng') {
+                    $by = Users::names()[(string) $new['owner']] ?? $me['name'];
+                    foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                        if ($u['username'] !== $me['username']) {
+                            Notify::send($u['username'], 'target', $by . ' chốt hợp đồng "' . $new['name'] . '"' . ((float) $new['value'] > 0 ? ' · ' . money_short((float) $new['value']) : ''), $link);
+                        }
+                    }
+                }
+                break;
+            case 'customers': // đổi nhân viên phụ trách => báo người nhận khách
+                if ($old && $new['owner'] && $new['owner'] !== $me['username'] && ($old['owner'] ?? null) !== $new['owner']) {
+                    Notify::send((string) $new['owner'], 'users', $me['name'] . ' chuyển khách "' . $new['name'] . '" cho anh/chị phụ trách' . (!empty($new['phone']) ? ' · ' . $new['phone'] : ''), $link);
+                }
+                break;
             case 'cskh_cases':
                 $who = trim(($new['customer_name'] ? $new['customer_name'] . ', ' : '') . (string) $new['channel'], ', ');
                 if ($new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) !== $new['assignee']) {

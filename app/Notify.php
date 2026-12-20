@@ -4,8 +4,14 @@ declare(strict_types=1);
 /** Thông báo trong hệ thống (chuông trên thanh trên cùng + trang Thông báo). */
 final class Notify
 {
+    /** Đổi hàng loạt: tắt thông báo từng dòng (route gửi 1 tin tổng hợp thay vì N tin). */
+    public static bool $mute = false;
+
     public static function send(string $username, string $icon, string $body, string $link = ''): void
     {
+        if (self::$mute) {
+            return;
+        }
         $body = mb_substr($body, 0, 500);
         try {
             $pdo = Records::pdo();
