@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -391,6 +391,31 @@ final class AiOffline
             $l[] = '• ' . $x['why'] . ': ' . implode(', ', array_map(static fn ($r) => $r['name'] . ' (' . num((int) $r['orders']) . ' đơn)', $x['rows']));
         }
         $l[] = 'Gộp tại: ' . url('khach-trung');
+        return implode("\n", $l);
+    }
+
+    /** "vướng mắc nào chưa xử lý" / "đề xuất của nhân viên" (quản lý: tất cả; nhân viên: báo cáo gửi cho mình). */
+    private static function reports(string $n): ?string
+    {
+        if (!preg_match('/vuong mac|de xuat (cua )?(nhan vien|nhan su|anh em)|bao cao (cong viec )?(chua|can) (xu ly|xem|phan hoi)|bao cao (gui|cho) (toi|em|minh)/', $n)) {
+            return null;
+        }
+        self::$used[] = 'work_reports';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $all = Perm::isManager();
+        $r = Records::query("SELECT id, title, kind, created_by, due_date, status, created_at FROM ka_work_reports WHERE status <> 'Đã xử lý'"
+            . ($all ? " AND (kind IN ('Vướng mắc cần hỗ trợ', 'Đề xuất') OR receiver = ? OR due_date IS NOT NULL)" : ' AND receiver = ?')
+            . ' ORDER BY due_date IS NULL, due_date, created_at LIMIT 15', [$me]);
+        if (!$r) {
+            return $all ? 'Không có vướng mắc / đề xuất nào đang chờ xử lý.' : 'Không có báo cáo nào gửi anh/chị đang chờ xử lý.';
+        }
+        $nm = Users::names();
+        $l = [($all ? 'Vướng mắc / đề xuất / báo cáo chờ xử lý' : 'Báo cáo gửi anh/chị chờ xử lý') . ' (' . count($r) . (count($r) === 15 ? '+' : '') . '):'];
+        foreach ($r as $x) {
+            $l[] = '• ' . ($nm[$x['created_by']] ?? $x['created_by']) . ' · ' . $x['kind'] . ': ' . $x['title'] . ' (' . $x['status']
+                . ($x['due_date'] ? ', hạn ' . date('d/m', strtotime((string) $x['due_date'])) . ($x['due_date'] < date('Y-m-d') ? ' — QUÁ HẠN' : '') : ', gửi ' . date('d/m', strtotime((string) $x['created_at']))) . ')';
+        }
+        $l[] = 'Xử lý tại: ' . url('ql', ['e' => 'work_reports']);
         return implode("\n", $l);
     }
 
