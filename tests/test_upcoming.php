@@ -33,6 +33,16 @@ if ($other) {
     $m2 = Upcoming::cron($now);
     $ok(count(array_filter($m2, static fn ($l) => str_starts_with($l, $other['username'] . ': ') && str_contains($l, 'UP test tham dự'))) === 1
         && count(array_filter($m2, static fn ($l) => str_starts_with($l, $admin . ': ') && str_contains($l, 'UP test tham dự'))) === 1, 'creator and attendee both reminded once');
+    $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
+    $inv = static fn (): int => (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%UP test mời%'", [$other['username']]);
+    $start = date('Y-m-d', time() + 2 * 86400) . 'T09:00';
+    [$evId] = Records::save('events', ['title' => 'UP test mời', 'start_at' => $start, 'kind' => 'Họp', 'attendees' => (string) $other['name']]);
+    $ok($evId && $inv() === 1, 'attendee invited on save');
+    Records::save('events', ['title' => 'UP test mời', 'start_at' => $start, 'kind' => 'Họp', 'attendees' => (string) $other['name'], 'note' => 'x'], $evId);
+    $ok($inv() === 1, 'no repeat invite on unrelated edit');
+    Records::save('events', ['title' => 'UP test mời', 'start_at' => date('Y-m-d', time() + 3 * 86400) . 'T10:00', 'kind' => 'Họp', 'attendees' => (string) $other['name']], $evId);
+    $ok($inv() === 2, 'time change told to attendee');
+    $_SESSION = [];
     if ($d = (int) $other['department_id']) {
         $dn = (string) Records::query('SELECT name FROM ka_departments WHERE id = ?', [$d])[0]['name'];
         $ok(in_array($other['username'], Upcoming::attendees('Cả ' . $dn), true), 'department name brings its members');
