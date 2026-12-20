@@ -80,6 +80,8 @@ $ok($th && $th['n'] >= 1 && str_contains($th['link'], 'hen=1'), 'manager Today p
 $ai = AiTools::customer('RM test hẹn hôm nay');
 $set = AiTools::data('hen_lien_he_khach', ['khach' => 'RM test hẹn mai', 'ngay' => date('Y-m-d', strtotime('+5 day', $now))]);
 $ok(($set['da_luu'] ?? false) && (Records::query("SELECT next_contact FROM ka_customers WHERE name = 'RM test hẹn mai'")[0]['next_contact'] ?? '') === date('Y-m-d', strtotime('+5 day', $now)), 'AI tool sets follow-up date');
+$hid = (int) Records::query("SELECT id FROM ka_customers WHERE name = 'RM test hẹn mai'")[0]['id'];
+$ok(isset(Records::bulkFields(Records::def('customers'))['next_contact']) && Records::setField('customers', $hid, 'next_contact', '') === null && Records::query('SELECT next_contact IS NULL z FROM ka_customers WHERE id = ?', [$hid])[0]['z'] == 1, 'bulk edit can clear / set follow-up date');
 $bad = AiTools::run('hen_lien_he_khach', ['khach' => 'RM test hẹn', 'ngay' => date('Y-m-d', strtotime('+1 day', $now))]);
 $ok($bad[1] === true && str_contains($bad[0], 'khách khớp'), 'AI tool refuses ambiguous customer');
 $ok(str_contains((string) ($ai['khach'][0]['hen_lien_he_lai'] ?? ''), 'đã tới hẹn'), 'AI customer lookup shows follow-up date');
