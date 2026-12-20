@@ -135,6 +135,13 @@ if ($other) {
     $a = (string) AiOffline::answer('chi nhiều nhất vào đâu tháng này', true);
     $ok(str_contains($a, 'Số dư hiện tại') && str_contains($a, 'UP test khoản chi: 987.654.000'), 'AI cashflow: balances + top spending categories');
     $pdo->exec("DELETE FROM ka_transactions WHERE code = 'UPTEST-TX'");
+    $pdo->prepare("INSERT INTO ka_tasks (title, assignee, deadline, status, created_by) VALUES ('UP test việc trễ', ?, ?, 'Đang làm', ?)")->execute([$other['username'], date('Y-m-d H:i:s', strtotime('-2 days')), $admin]);
+    $a = (string) AiOffline::answer('việc nào quá hạn', true);
+    $ok(str_contains($a, 'UP test việc trễ') && str_contains($a, 'QUÁ HẠN'), 'AI (manager) lists overdue tasks across the company');
+    $a = (string) AiOffline::answer('việc của ' . mb_strtolower((string) $other['name']), true);
+    $ok(str_contains($a, 'UP test việc trễ') && str_contains($a, '(' . $other['name'] . ')'), 'AI lists tasks of a named person');
+    $ok(str_contains((string) AiOffline::answer('công việc của phòng không có thật', true), 'Không tìm thấy phòng'), 'unknown department is said, not my own tasks');
+    $pdo->exec("DELETE FROM ka_tasks WHERE title = 'UP test việc trễ'");
     // "KA AI hỏi được gì": mọi câu hỏi mẫu đều phải có câu trả lời từ số liệu thật
     preg_match_all('/"([^"]+)"/', (string) AiOffline::answer('KA AI hỏi được những gì?', true), $mm);
     $miss = array_values(array_filter($mm[1], static fn ($q) => AiOffline::answer($q, true) === null));

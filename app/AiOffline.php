@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -799,7 +799,7 @@ final class AiOffline
         $g = [];
         $g['Việc của tôi'] = ['Việc của tôi hôm nay?', 'Có gì cần tôi phê duyệt?', 'Lịch của tôi hôm nay', 'Tôi còn mấy ngày phép?', 'KPI của tôi', 'Tài sản của tôi', 'Sđt của chị Thu'];
         if ($mgr) {
-            $g['Quản lý'] = ['Hôm nay có gì cần xử lý?', 'Doanh thu hôm nay thế nào?', 'Ai nghỉ phép tuần này?', 'Sinh nhật tuần này'];
+            $g['Quản lý'] = ['Hôm nay có gì cần xử lý?', 'Việc nào quá hạn?', 'Doanh thu hôm nay thế nào?', 'Ai nghỉ phép tuần này?', 'Sinh nhật tuần này'];
         }
         if (Perm::can('kinh-doanh')) {
             $g['Kinh doanh'] = ['Doanh số của tôi tháng này?', 'Khách nào đang nợ quá hạn?', 'Khách nào lâu chưa liên hệ?', 'Đang có khuyến mãi gì?', 'Đơn nào chưa giao?'];
@@ -892,6 +892,63 @@ final class AiOffline
         if (count($ops) < count(CashBook::ACCOUNTS)) {
             $l[] = 'Khai số dư đầu cho tài khoản còn thiếu ở Tài chính › Sổ quỹ để số dư chính xác.';
         }
+        return implode("\n", $l);
+    }
+
+    /** (quản lý) "việc nào quá hạn / ai trễ việc nhiều nhất / việc của phòng X / việc của <tên>" => việc đang mở theo phòng / người, quá hạn lên đầu + xếp hạng người trễ. */
+    private static function teamTasks(string $n): ?string
+    {
+        if (!Perm::isManager() || !preg_match('/viec (nao )?(qua han|tre han|bi tre)|(ai|nguoi nao|nhan vien nao) (tre|cham|nhieu) viec|tre viec|(cong )?viec cua (phong|bo phan|team|nhom|ca cong ty|moi nguoi|nhan vien)|tien do cong viec|(cong )?viec cua [a-z]{2,}/', $n)
+            || preg_match('/viec cua (toi|em|minh|anh|chi)\b(?! [a-z])/', $n)) {
+            return null;
+        }
+        $where = "t.status NOT IN ('Hoàn thành', 'Tạm dừng')";
+        $args = [];
+        $scope = 'cả công ty';
+        foreach (Records::query('SELECT id, name FROM ka_departments ORDER BY CHAR_LENGTH(name) DESC') as $d) {
+            if (($p = self::plain((string) $d['name'])) !== '' && str_contains($n, $p)) {
+                $where .= ' AND t.department_id = ?';
+                $args[] = (int) $d['id'];
+                $scope = 'phòng ' . $d['name'];
+                break;
+            }
+        }
+        $nm = Users::names();
+        if ($scope === 'cả công ty' && preg_match('/viec cua (.+)$/', $n, $m)) {
+            $who = trim((string) preg_replace('/^(anh|chi|em|ban|co|chu|a|c|e) /', '', trim($m[1]) . ' '));
+            $hit = null;
+            foreach ($nm as $u => $name) {
+                $pn = self::plain((string) $name);
+                if ($who !== '' && ($pn === $who || str_ends_with($pn, ' ' . $who) || str_starts_with($who, $pn))) {
+                    $hit = $u;
+                    break;
+                }
+            }
+            if ($hit === null) {
+                return preg_match('/^(phong|bo phan|team|nhom) /', $who . ' ') ? 'Không tìm thấy phòng "' . preg_replace('/^(phong|bo phan|team|nhom) /', '', $who) . '". Các phòng hiện có: ' . implode(', ', array_column(Records::query('SELECT name FROM ka_departments ORDER BY name'), 'name')) . '.' : null;
+            }
+            $where .= ' AND t.assignee = ?';
+            $args[] = $hit;
+            $scope = $nm[$hit];
+        }
+        self::$used[] = 'tasks';
+        $now = date('Y-m-d H:i:s');
+        $r = Records::query("SELECT t.title, t.assignee, t.deadline, t.status, t.priority FROM ka_tasks t WHERE $where ORDER BY (t.deadline IS NOT NULL AND t.deadline < ?) DESC, t.deadline IS NULL, t.deadline LIMIT 15", [...$args, $now]);
+        $c = Records::query("SELECT COUNT(*) n, SUM(t.deadline IS NOT NULL AND t.deadline < ?) late FROM ka_tasks t WHERE $where", [$now, ...$args])[0] ?? [];
+        if (!$r) {
+            return 'Không có việc nào đang mở (' . $scope . ').';
+        }
+        $l = ['Việc đang mở (' . $scope . '): ' . (int) $c['n'] . ' việc, ' . (int) $c['late'] . ' QUÁ HẠN.'];
+        foreach ($r as $x) {
+            $l[] = '• ' . $x['title'] . ' · ' . ($x['assignee'] ? ($nm[$x['assignee']] ?? $x['assignee']) : 'chưa giao ai') . ' · ' . $x['status']
+                . ($x['deadline'] ? ' · hạn ' . date('H:i d/m', strtotime((string) $x['deadline'])) . ($x['deadline'] < $now ? ' — QUÁ HẠN' : '') : '')
+                . (in_array($x['priority'], ['Cao', 'Khẩn cấp'], true) ? ' · ' . $x['priority'] : '');
+        }
+        $rank = Records::query("SELECT t.assignee, COUNT(*) late FROM ka_tasks t WHERE $where AND t.deadline < ? AND t.assignee IS NOT NULL AND t.assignee <> '' GROUP BY t.assignee ORDER BY late DESC LIMIT 5", [...$args, $now]);
+        if (count($rank) > 1) {
+            $l[] = 'Trễ nhiều nhất: ' . implode(', ', array_map(static fn ($x) => ($nm[$x['assignee']] ?? $x['assignee']) . ' ' . (int) $x['late'], $rank)) . '.';
+        }
+        $l[] = 'Xem tại: ' . url('ql', ['e' => 'tasks']);
         return implode("\n", $l);
     }
 
@@ -1210,13 +1267,13 @@ final class AiOffline
 
     private static function myTasks(string $n): ?string
     {
-        if (!preg_match('/viec cua (toi|em|minh|anh|chi)|viec can lam|cong viec cua|task cua|viec dang mo|viec qua han/', $n)) {
+        if (!preg_match('/viec cua (toi|em|minh)\b|viec cua (anh|chi)\s*(hom nay|tuan nay|thang nay|dang mo|con lai|\?|$)|viec can lam|task cua (toi|em|minh)|viec dang mo|viec qua han/', $n)) {
             return null;
         }
         $me = Perm::me();
         $t = Records::query("SELECT title, deadline FROM ka_tasks WHERE assignee = ? AND status NOT IN ('Hoàn thành','Tạm dừng') ORDER BY deadline IS NULL, deadline LIMIT 15", [$me['username']]);
         self::$used[] = 'tasks';
-        return $t ? 'Việc của anh/chị đang mở (' . count($t) . "):\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['title'] . ($x['deadline'] ? ' · hạn ' . date('H:i d/m', strtotime($x['deadline'])) : ''), $t))
+        return $t ? 'Việc của anh/chị đang mở (' . count($t) . "):\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['title'] . ($x['deadline'] ? ' · hạn ' . date('H:i d/m', strtotime($x['deadline'])) . ($x['deadline'] < date('Y-m-d H:i:s') ? ' — QUÁ HẠN' : '') : ''), $t))
             : 'Anh/chị không có việc nào đang mở.';
     }
 
