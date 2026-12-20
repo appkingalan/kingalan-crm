@@ -44,6 +44,10 @@ $ok(AiOffline::answer('tạm ứng lương') === null || !str_contains((string) 
 $ok(str_contains((string) AiOffline::answer('đơn TikTok hôm nay'), 'hôm nay') && !str_contains((string) AiOffline::answer('đơn TikTok hôm nay'), 'Theo thông tin trong hệ thống'), 'AI: marketplace orders today intent');
 $tc = (string) AiOffline::answer('khách nào mua nhiều nhất');
 $ok(str_contains($tc, 'Top khách') || str_contains($tc, 'Chưa có đơn hàng'), 'AI: top customers intent');
+$ok(!str_contains((string) AiOffline::answer('hôm nay ai nghỉ'), 'Theo thông tin trong hệ thống'), 'AI: who is off today -> leave intent');
+$ok(str_contains((string) AiOffline::answer('có bao nhiêu nhân viên'), 'Nhân sự đang làm') || str_contains((string) AiOffline::answer('có bao nhiêu nhân viên'), 'Chưa có hồ sơ'), 'AI: headcount intent');
+$cn = (string) $pdo->query("SELECT name FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
+$ok($cn === '' || str_contains((string) AiOffline::answer('khách ' . $cn . ' còn nợ bao nhiêu'), $cn), 'AI: one customer debt');
 $pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = $pid");
 $cu = (int) $pdo->query("SELECT id FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, created_at, updated_at) VALUES ('DQTO1', $cu, 'Mới', 100000, 150000, NOW(), NOW()), ('DQTO2', $cu, 'Mới', 0, 0, NOW(), NOW()), ('DQTO3', $cu, 'Đã huỷ', 0, 0, NOW(), NOW())");

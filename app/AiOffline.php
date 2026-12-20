@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'headcount', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -316,6 +316,21 @@ final class AiOffline
             $l[] = ($i + 1) . '. ' . $c['name'] . ': ' . vnd((float) $c['v']) . ' · ' . (int) $c['k'] . ' đơn — ' . url('ql', ['e' => 'customers', 'id' => $c['id']]);
         }
         return implode("\n", $l);
+    }
+
+    /** "có bao nhiêu nhân viên / quân số" => số nhân sự đang làm theo phòng ban. */
+    private static function headcount(string $n): ?string
+    {
+        if (!preg_match('/bao nhieu (nhan vien|nhan su|nguoi lam)|so (luong )?(nhan vien|nhan su)|tong (so )?nhan (vien|su)|quan so|nhan su hien (co|tai)/', $n) || (!Perm::isManager() && !Perm::can('nhan-su'))) {
+            return null;
+        }
+        self::$used[] = 'headcount';
+        $r = Records::query("SELECT COALESCE(d.name, 'Chưa xếp phòng') dep, COUNT(*) c FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id WHERE COALESCE(e.status, '') <> 'Nghỉ việc' GROUP BY dep ORDER BY c DESC");
+        $tot = array_sum(array_map('intval', array_column($r, 'c')));
+        if (!$tot) {
+            return 'Chưa có hồ sơ nhân sự nào đang làm. Thêm tại: ' . url('ql', ['e' => 'employees', 'new' => 1]);
+        }
+        return 'Nhân sự đang làm: ' . $tot . ' người' . "\n" . implode("\n", array_map(static fn ($x) => '• ' . $x['dep'] . ': ' . (int) $x['c'], $r)) . "\nXem tại: " . url('nhan-su');
     }
 
     private static function stale(string $n): ?string
@@ -780,7 +795,7 @@ final class AiOffline
     private static function leave(string $n): ?string
     {
         $own = (bool) preg_match('/(con|het) (bao nhieu|may|bn) (ngay )?phep|phep (nam )?(cua (toi|em|minh) )?con (bao nhieu|may|lai)|so ngay phep|ngay phep con/', $n);
-        $list = !$own && preg_match('/(ai|nhung ai|ai dang) nghi phep|lich nghi phep|nghi phep (hom nay|ngay mai|tuan nay|tuan sau|sap toi)|don nghi phep (nao|dang)/', $n);
+        $list = !$own && preg_match('/(ai|nhung ai|ai dang) nghi phep|lich nghi phep|nghi phep (hom nay|ngay mai|tuan nay|tuan sau|sap toi)|don nghi phep (nao|dang)|(hom nay|ngay mai|tuan nay) ai nghi(?! viec)|ai (dang |se )?nghi (hom nay|ngay mai|tuan nay)/', $n);
         if (!$own && !$list) {
             return null;
         }
@@ -1310,8 +1325,21 @@ final class AiOffline
 
     private static function debts(string $n): ?string
     {
-        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|no (nha cung cap|ncc)|ai dang no|hoa don|xuat hd/', $n)) {
+        if (!preg_match('/cong no|no qua han|phai thu|phai tra|khach (nao )?(dang )?no|no nhieu|tra ncc|tra nha cung cap|no (nha cung cap|ncc)|ai dang no|hoa don|xuat hd|con no/', $n)) {
             return null;
+        }
+        // "khách / đại lý X còn nợ bao nhiêu" => nợ của đúng khách đó
+        if (preg_match('/(?:khach( hang)?|dai ly|npp) (.{2,40}?) (?:con |dang )?no\b/', $n, $m) && Perm::can('kinh-doanh') && !preg_match('/^(nao|dang|nhieu)/', $m[2])) {
+            $hits = [];
+            foreach (Records::query("SELECT c.id, c.name, COALESCE(SUM(CASE WHEN o.status <> 'Đã huỷ' THEN o.total - COALESCE(o.paid, 0) END), 0) owe, COUNT(CASE WHEN o.status <> 'Đã huỷ' AND o.total > COALESCE(o.paid, 0) THEN 1 END) k FROM ka_customers c LEFT JOIN ka_orders o ON o.customer_id = c.id GROUP BY c.id, c.name") as $c) {
+                if (str_contains(self::plain((string) $c['name']), trim($m[2]))) {
+                    $hits[] = $c;
+                }
+            }
+            if ($hits && count($hits) <= 5) {
+                self::$used[] = 'debts';
+                return implode("\n", array_map(static fn ($c) => $c['name'] . ': ' . ((float) $c['owe'] > 0 ? 'còn nợ ' . vnd((float) $c['owe']) . ' (' . (int) $c['k'] . ' đơn)' : 'không còn nợ') . ' — ' . url('ql', ['e' => 'customers', 'id' => $c['id']]), $hits));
+            }
         }
         $r = AiTools::debts();
         self::$used[] = 'debts';
