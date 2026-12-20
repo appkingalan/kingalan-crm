@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['order', 'stale', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -750,6 +750,42 @@ final class AiOffline
             }
         }
         $l[] = 'Xem tại: ' . url('nhan-su');
+        return implode("\n", $l);
+    }
+
+    /** "KPI của tôi" => KPI tháng này của mình (cá nhân + phòng); quyền Nhân sự: "KPI tháng này / KPI nào chậm" => cả công ty, chậm nhất lên đầu. */
+    private static function kpi(string $n): ?string
+    {
+        if (!preg_match('/\bkpi\b/', $n)) {
+            return null;
+        }
+        self::$used[] = 'kpis';
+        $me = (string) (Perm::me()['username'] ?? '');
+        $mine = (bool) preg_match('/cua (toi|em|minh)|toi dat|em dat/', $n) || !Perm::can('nhan-su');
+        $sql = 'SELECT k.*, e.name emp, e.username, d.name dept FROM ka_kpis k LEFT JOIN ka_employees e ON e.id = k.employee_id LEFT JOIN ka_departments d ON d.id = k.department_id WHERE k.period = ?';
+        $args = [date('Y-m')];
+        if ($mine) {
+            $sql .= ' AND (e.username = ? OR (k.employee_id IS NULL AND k.department_id = (SELECT department_id FROM users WHERE username = ?)))';
+            array_push($args, $me, $me);
+        }
+        $rows = [];
+        foreach (Records::query($sql, $args) as $k) {
+            $rows[] = $k + ['pace' => KpiAuto::pace($k)];
+        }
+        if (!$rows) {
+            return ($mine ? 'Anh/chị chưa được giao KPI' : 'Chưa có KPI nào') . ' cho tháng ' . date('m/Y') . '.' . ($mine ? '' : ' Giao KPI tại: ' . url('ql', ['e' => 'kpis']));
+        }
+        usort($rows, static fn ($a, $b) => ($a['pace']['forecast'] ?? 999) <=> ($b['pace']['forecast'] ?? 999));
+        $st = ['done' => 'ĐÃ ĐẠT', 'ok' => 'kịp', 'warn' => 'hơi chậm', 'bad' => 'CHẬM', 'early' => 'mới đầu tháng'];
+        $f = [KpiAuto::class, 'fmt'];
+        $l = [($mine ? 'KPI tháng ' . date('m/Y') . ' của anh/chị' : 'KPI tháng ' . date('m/Y')) . ' (' . count($rows) . '):'];
+        foreach (array_slice($rows, 0, 20) as $k) {
+            $p = $k['pace'];
+            $u = trim((string) ($k['unit'] ?? ''));
+            $l[] = '• ' . (!$mine || !$k['employee_id'] ? ($k['emp'] ?: ($k['dept'] ?: 'Công ty')) . ' – ' : '') . $k['metric'] . ': ' . $f((float) $k['actual']) . '/' . $f((float) $k['target']) . ($u ? ' ' . $u : '')
+                . ($p ? ' = ' . $f($p['rate']) . '% · dự báo ' . $f($p['forecast']) . '% · ' . $st[$p['state']] . ($p['state'] !== 'done' && $p['left'] > 0 && in_array($p['state'], ['warn', 'bad'], true) ? ' · cần ~' . $f($p['per_day']) . ($u ? ' ' . $u : '') . '/ngày' : '') : '');
+        }
+        $l[] = 'Xem tại: ' . ($mine ? url('ho-so', ['u' => $me]) : url('ql', ['e' => 'kpis']));
         return implode("\n", $l);
     }
 
