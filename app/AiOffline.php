@@ -16,7 +16,7 @@ final class AiOffline
         'tim', 'tra', 'cuu', 'thong', 'tin', 'noi', 'ke', 'liet', 'danh', 'sach', 'tat', 'ca', 'top'];
 
     /** Chỉ các câu hỏi số liệu (doanh thu, live, đơn, tồn kho, việc...) — dùng cho ô tìm có trả lời nhanh như Thư viện Prompt. */
-    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
+    public const DATA_INTENTS = ['help', 'order', 'stale', 'rebuy', 'payroll', 'topCustomers', 'board', 'region', 'source', 'dealOutcome', 'dataGaps', 'skipped', 'dupes', 'handover', 'reports', 'projects', 'campaigns', 'design', 'contents', 'assets', 'hiring', 'phone', 'birthdays', 'leave', 'staffDates', 'kpi', 'pendingOrders', 'cashflow', 'teamTasks', 'incoming', 'goals', 'cskh', 'tickets', 'supplier', 'customer', 'promo', 'price', 'attendance', 'ops', 'debts', 'approvals', 'calendar', 'myTasks', 'topProducts', 'live', 'kol', 'inbox', 'sales', 'stock'];
 
     public static function answer(string $q, bool $dataOnly = false): ?string
     {
@@ -270,6 +270,51 @@ final class AiOffline
             $l[] = '• ' . $c['name'] . ($c['phone'] !== '' ? ' (' . $c['phone'] . ')' : '') . ': ' . (string) ($c['rhythm']['note'] ?? '') . ($c['owner'] !== '' ? ' · ' . ($nm[$c['owner']] ?? $c['owner']) : '') . ' — ' . url('ql', ['e' => 'customers', 'id' => $c['id']]);
         }
         $l[] = 'Xem tất cả: ' . url('kinh-doanh') . '#khach-mua-lai';
+        return implode("\n", $l);
+    }
+
+    /** "lương tháng này bao nhiêu / bảng lương": người xem bảng lương => tổng cả công ty; nhân viên => phiếu tạm tính của chính mình. */
+    private static function payroll(string $n): ?string
+    {
+        if (!preg_match('/(\bluong\b (thang|cua|bao nhieu|toi|em|minh|ca cong ty|nhan vien)|bang luong|phieu luong|tong (quy )?luong|quy luong|luong (duoc )?(nhan|linh))/', $n) || preg_match('/tam ung|ung luong/', $n)) {
+            return null;
+        }
+        self::$used[] = 'payroll';
+        $ym = date('Y-m');
+        $rows = Payroll::month($ym);
+        $link = url('bang-luong');
+        if (Payroll::canSee() && !preg_match('/luong (cua )?(toi|em|minh)/', $n)) {
+            $tot = array_sum(array_column($rows, 'net'));
+            $lock = count(array_filter($rows, static fn ($r) => !empty($r['locked'])));
+            return 'Bảng lương tháng ' . date('m/Y') . ': ' . count($rows) . ' người, tổng thực lĩnh ' . ($lock ? '' : 'tạm tính ') . vnd($tot) . ($lock ? ' (đã chốt ' . $lock . ' người)' : ' (chưa chốt, số đổi theo chấm công đến cuối tháng)') . '. Xem chi tiết: ' . $link;
+        }
+        $me = (string) Perm::me()['username'];
+        $mine = array_values(array_filter($rows, static fn ($r) => (string) ($r['user'] ?? '') === $me))[0] ?? null;
+        if (!$mine) {
+            return 'Chưa có dữ liệu lương tháng ' . date('m/Y') . ' của anh/chị (hồ sơ nhân sự chưa gắn tài khoản hoặc chưa có lương cơ bản). Phiếu lương đã chốt xem ở: ' . $link;
+        }
+        return 'Lương tháng ' . date('m/Y') . ' của anh/chị ' . (!empty($mine['locked']) ? '(đã chốt)' : '(tạm tính đến hôm nay)') . ': thực lĩnh ' . vnd((float) $mine['net'])
+            . ' = lương theo công ' . vnd((float) $mine['base']) . ' (' . $mine['paid_days'] . '/' . $mine['std'] . ' công)'
+            . ((float) $mine['commission'] ? ' + hoa hồng ' . vnd((float) $mine['commission']) : '') . ((float) $mine['allowance'] + (float) $mine['bonus'] ? ' + phụ cấp / thưởng ' . vnd((float) $mine['allowance'] + (float) $mine['bonus']) : '')
+            . ((float) $mine['late_fine'] ? ' − phạt đi trễ ' . vnd((float) $mine['late_fine']) : '') . ((float) $mine['deduction'] ? ' − khấu trừ ' . vnd((float) $mine['deduction']) : '') . ((float) $mine['advance'] ? ' − tạm ứng ' . vnd((float) $mine['advance']) : '') . '. Xem tại: ' . $link;
+    }
+
+    /** "khách nào mua nhiều nhất / top khách" => top khách theo doanh số đơn 30 ngày (hoặc 90 / 365 nếu hỏi). */
+    private static function topCustomers(string $n): ?string
+    {
+        if (!preg_match('/khach( hang)? (nao )?(mua|dat|chi tieu) nhieu nhat|top khach|khach (lon|vip|to) nhat|khach hang lon|dai ly (nao )?(lay|mua|dat) nhieu nhat/', $n) || !Perm::can('kinh-doanh')) {
+            return null;
+        }
+        self::$used[] = 'topCustomers';
+        $days = preg_match('/\bnam\b|12 thang/', $n) ? 365 : (preg_match('/quy|90 ngay|3 thang/', $n) ? 90 : 30);
+        $r = Records::query("SELECT c.id, c.name, SUM(o.total) v, COUNT(*) k FROM ka_orders o JOIN ka_customers c ON c.id = o.customer_id WHERE o.order_date >= ? AND o.status <> 'Đã huỷ' GROUP BY c.id, c.name ORDER BY v DESC LIMIT 10", [date('Y-m-d', strtotime('-' . $days . ' days'))]);
+        if (!$r) {
+            return 'Chưa có đơn hàng (bán tay / sỉ) nào trong ' . $days . ' ngày qua. Đơn sàn TikTok / Shopee không gắn khách hàng CRM nên không xếp hạng ở đây.';
+        }
+        $l = ['Top khách theo doanh số đơn ' . $days . ' ngày (bán tay / sỉ, không tính đơn huỷ):'];
+        foreach ($r as $i => $c) {
+            $l[] = ($i + 1) . '. ' . $c['name'] . ': ' . vnd((float) $c['v']) . ' · ' . (int) $c['k'] . ' đơn — ' . url('ql', ['e' => 'customers', 'id' => $c['id']]);
+        }
         return implode("\n", $l);
     }
 
@@ -1468,7 +1513,7 @@ final class AiOffline
     private static function sales(string $n): ?string
     {
         $isProfit = (bool) preg_match('/loi nhuan|\blai (thang|tuan|hom|nam|quy|bao|gop|rong|lo|\d)|\blai$|tien lai|lai lo|\blo lai/', $n);
-        if (!$isProfit && !preg_match('/doanh thu|doanh so|ban duoc|\bgmv\b|don hang|bao nhieu don|so don|tien ve|ve vi|chi phi quang cao|tien quang cao|\bads\b|\broas\b|ket qua ban|ban hang|thuc nhan|thuc te nhan|hoan huy/', $n)) {
+        if (!$isProfit && !preg_match('/doanh thu|doanh so|ban duoc|\bgmv\b|don hang|bao nhieu don|so don|tien ve|ve vi|chi phi quang cao|tien quang cao|\bads\b|\broas\b|ket qua ban|ban hang|thuc nhan|thuc te nhan|hoan huy|don (tiktok|shopee|san|tmdt)/', $n)) {
             return null;
         }
         $ps = self::periods($n);

@@ -39,6 +39,11 @@ $ok(str_contains($aa, 'Cần kiểm tra:') && str_contains($aa, 'thieu=ton_am') 
 $ok(!str_contains((string) AiOffline::answer('nhân viên nào sắp hết hợp đồng'), 'tồn tối thiểu'), 'AI: contract question not routed to stock');
 $ok(str_contains((string) AiOffline::answer('hàng nào sắp hết hạn sử dụng'), 'hạn sử dụng') && !str_contains((string) AiOffline::answer('sản phẩm nào sắp hết hàng'), 'hạn sử dụng'), 'AI: expiry vs out-of-stock questions');
 $ok(!str_contains((string) AiOffline::answer('khách nào lâu chưa mua'), 'Theo thông tin trong hệ thống') && str_contains((string) AiOffline::answer('khách ngủ đông'), 'ngủ đông'), 'AI: rebuy / dormant customer intents');
+$ok(str_contains((string) AiOffline::answer('lương tháng này bao nhiêu'), 'Bảng lương tháng') || str_contains((string) AiOffline::answer('lương tháng này bao nhiêu'), 'Lương tháng'), 'AI: payroll intent');
+$ok(AiOffline::answer('tạm ứng lương') === null || !str_contains((string) AiOffline::answer('tạm ứng lương'), 'Bảng lương tháng'), 'AI: advance not routed to payroll');
+$ok(str_contains((string) AiOffline::answer('đơn TikTok hôm nay'), 'hôm nay') && !str_contains((string) AiOffline::answer('đơn TikTok hôm nay'), 'Theo thông tin trong hệ thống'), 'AI: marketplace orders today intent');
+$tc = (string) AiOffline::answer('khách nào mua nhiều nhất');
+$ok(str_contains($tc, 'Top khách') || str_contains($tc, 'Chưa có đơn hàng'), 'AI: top customers intent');
 $pdo->exec("DELETE FROM ka_stock_moves WHERE product_id = $pid");
 $cu = (int) $pdo->query("SELECT id FROM ka_customers WHERE name LIKE 'DQT %' LIMIT 1")->fetchColumn();
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, created_at, updated_at) VALUES ('DQTO1', $cu, 'Mới', 100000, 150000, NOW(), NOW()), ('DQTO2', $cu, 'Mới', 0, 0, NOW(), NOW()), ('DQTO3', $cu, 'Đã huỷ', 0, 0, NOW(), NOW())");
