@@ -86,7 +86,7 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
         $urgent = count(array_filter($today, static fn ($i) => ($i['tone'] ?? '') === 'red'));
         $showN = max(8, $urgent); // luôn hiện đủ mục gấp, phần còn lại gập lại cho gọn
         $todayLi = static function (array $i): string {
-            return '<li><span class="su-ic td-' . e($i['tone']) . '">' . icon($i['icon']) . '</span><div><b>' . e($i['label']) . '</b><small>' . e($i['detail']) . '</small></div><a class="btn-ghost sm" href="' . e($i['link']) . '">Xử lý ' . icon('chevron-right', 'ico sm') . '</a></li>';
+            return '<li><span class="su-ic td-' . e($i['tone']) . '">' . icon($i['icon']) . '</span><div><b>' . e($i['label']) . '</b><small>' . e($i['detail']) . '</small></div><a class="btn-ghost sm" href="' . e($i['link']) . '" aria-label="Xử lý"><span class="td-go">Xử lý </span>' . icon('chevron-right', 'ico sm') . '</a></li>';
         }; ?>
     <section class="panel today-list" id="viec-hom-nay">
         <?= ph('flag', 'Việc cần xử lý hôm nay', '<span class="pill red">' . num(count($today)) . ' điểm nghẽn' . ($urgent ? ' · ' . num($urgent) . ' gấp' : '') . '</span>', '(cả công ty, tự cập nhật, mục nào xong tự ẩn; mục gấp lên đầu)') ?>
