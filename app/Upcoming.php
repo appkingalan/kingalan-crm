@@ -36,6 +36,11 @@ final class Upcoming
             WHERE b.air_at > ? AND b.air_at <= ? AND b.status <> 'Đã huỷ'", $win2) as $b) {
             $send('kb:' . $b['id'] . ':' . $b['air_at'], $b['created_by'], 'video', 'KOL ' . ($b['kol'] ?: '') . ' lên sóng lúc ' . $fmt($b['air_at']) . ': ' . $b['title'] . '. Kiểm tra mẫu, link sản phẩm, mã giảm giá.', url('ql', ['e' => 'kol_bookings', 'id' => $b['id']]));
         }
+        // Nội dung đã lên lịch, sắp tới giờ đăng (1 giờ) => nhắc người phụ trách đăng đúng giờ, đăng xong dán link
+        foreach (Records::query("SELECT id, title, channel, publish_at, owner, created_by FROM ka_contents WHERE publish_at > ? AND publish_at <= ? AND stage = 'Đã lên lịch'",
+            [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 3600)]) as $c) {
+            $send('ct:' . $c['id'] . ':' . $c['publish_at'], $c['owner'] ?: $c['created_by'], 'video', 'Đến giờ đăng lúc ' . $fmt($c['publish_at']) . ' (' . $c['channel'] . '): "' . $c['title'] . '". Đăng xong chuyển "Đã đăng" và dán link bài.', url('ql', ['e' => 'contents', 'id' => $c['id']]));
+        }
         foreach (Records::query("SELECT c.id, c.name, c.phone, c.interview_at, c.owner, c.created_by, r.owner r_owner, r.position FROM ka_candidates c LEFT JOIN ka_recruitments r ON r.id = c.recruitment_id
             WHERE c.interview_at > ? AND c.interview_at <= ? AND c.stage IN ('Mới', 'Đã liên hệ', 'Hẹn phỏng vấn')", [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 3600)]) as $c) {
             $send('pv:' . $c['id'] . ':' . $c['interview_at'], $c['owner'] ?: ($c['r_owner'] ?: $c['created_by']), 'user-plus', 'Phỏng vấn ' . $c['name'] . ($c['position'] ? ' (' . $c['position'] . ')' : '') . ' lúc ' . $fmt($c['interview_at']) . ($c['phone'] ? ' · ' . $c['phone'] : '') . '. Xem CV và ghi đánh giá sau buổi.', url('ql', ['e' => 'candidates', 'id' => $c['id']]));

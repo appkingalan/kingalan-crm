@@ -16,11 +16,15 @@ $kid = (int) $pdo->lastInsertId();
 $b = $pdo->prepare("INSERT INTO ka_kol_bookings (kol_id, title, air_at, status, created_by) VALUES (?, ?, ?, ?, ?)");
 $b->execute([$kid, 'UP test live sắp', date('Y-m-d H:i:s', $now + 90 * 60), 'Đã xác nhận', $admin]);
 $b->execute([$kid, 'UP test live qua', date('Y-m-d H:i:s', $now - 2 * 86400), 'Đã xác nhận', $admin]);
+$pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'UP test%'");
+$pdo->prepare("INSERT INTO ka_contents (title, channel, stage, publish_at, owner, created_by) VALUES ('UP test đăng sắp', 'TikTok', 'Đã lên lịch', ?, ?, ?), ('UP test đăng chưa duyệt', 'TikTok', 'Chờ duyệt', ?, ?, ?)")
+    ->execute([date('Y-m-d H:i:s', $now + 40 * 60), $admin, $admin, date('Y-m-d H:i:s', $now + 30 * 60), $admin, $admin]);
 Settings::set('up_sent', null);
 $m = implode("\n", Upcoming::cron($now));
 $ok(str_contains($m, 'UP test họp') && !str_contains($m, 'UP test xa'), 'event 30 min ahead only');
 $ok(str_contains($m, 'UP test live sắp') && str_contains($m, 'UP KOL'), 'KOL airing within 2h');
 $ok(str_contains($m, 'Nhập kết quả buổi KOL UP KOL "UP test live qua"'), 'asks to fill KOL results after airing');
+$ok(str_contains($m, 'Đến giờ đăng') && str_contains($m, 'UP test đăng sắp') && !str_contains($m, 'UP test đăng chưa duyệt'), 'scheduled content reminds owner before publish time');
 $ok(Upcoming::cron($now + 300) === [], 'each reminder once');
 $pdo->prepare("INSERT INTO ka_work_reports (report_date, kind, title, status, due_date, receiver, created_by) VALUES (?, 'Vướng mắc cần hỗ trợ', 'UP test vướng', 'Mới', ?, ?, ?)")->execute([date('Y-m-d', $now), date('Y-m-d', $now), $admin, $admin]);
 $m3 = implode("\n", Upcoming::cron($now + 600));
@@ -61,6 +65,19 @@ if ($other) {
     $ok(str_contains($a, 'UP test của tôi') && !str_contains($a, 'UP test người khác'), 'AI "lịch của tôi" = events I attend or created');
     $a = (string) AiOffline::answer('lịch hôm nay', true);
     $ok(str_contains($a, 'UP test người khác'), 'AI "lịch hôm nay" still lists all');
+    // Nội dung: nhân viên gửi duyệt => quản trị biết; quản trị duyệt / trả về => báo người phụ trách
+    $pdo->prepare("INSERT INTO ka_contents (title, channel, stage, publish_at, owner, created_by) VALUES ('UP test duyệt bài', 'TikTok', 'Dựng / hoàn thiện', ?, ?, ?)")
+        ->execute([date('Y-m-d H:i:s', time() + 86400), $other['username'], $other['username']]);
+    $cid = (int) $pdo->lastInsertId();
+    Records::setField('contents', $cid, 'stage', 'Chờ duyệt');
+    $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%gửi duyệt nội dung \"UP test duyệt bài\"%'", [$admin]) === 1, 'content sent for review notifies admins');
+    $_SESSION = ['user' => ['username' => $admin, 'name' => 'UP Admin', 'role' => 'admin', 'initials' => 'U']];
+    (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
+    Records::setField('contents', $cid, 'stage', 'Quay / thiết kế');
+    $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%trả về \"Quay / thiết kế\" nội dung \"UP test duyệt bài\"%'", [$other['username']]) === 1, 'content sent back tells the owner');
+    Records::setField('contents', $cid, 'stage', 'Chờ duyệt');
+    Records::setField('contents', $cid, 'stage', 'Đã lên lịch');
+    $ok((int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND body LIKE '%đã duyệt nội dung \"UP test duyệt bài\"%'", [$other['username']]) === 1, 'content approved tells the owner');
     $_SESSION = [];
     (new ReflectionProperty(Perm::class, 'me'))->setValue(null, null);
     if ($d = (int) $other['department_id']) {
@@ -74,6 +91,7 @@ if ($other) {
 $pdo->exec("DELETE FROM ka_events WHERE title LIKE 'UP test%'");
 $pdo->exec("DELETE FROM ka_kol_bookings WHERE title LIKE 'UP test%'");
 $pdo->exec("DELETE FROM ka_kols WHERE name = 'UP KOL'");
+$pdo->exec("DELETE FROM ka_contents WHERE title LIKE 'UP test%'");
 $pdo->exec("DELETE FROM ka_notifications WHERE body LIKE '%UP test%'");
 Settings::set('up_sent', null);
 echo $fails ? "UPCOMING FAIL\n" : "UPCOMING OK\n";
