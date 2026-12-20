@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -695,6 +695,42 @@ switch ($page) {
             Notify::send($val, 'assign', Perm::me()['name'] . ' giao ' . $moved . ' ' . $def['one'] . ' cho anh/chị (' . Records::colLabel($def, $field) . ')', url('ql', ['e' => $e, $field => $val]));
         }
         flash('rec', ($errs ? 'warn|' : 'ok|') . 'Đã cập nhật ' . $okN . '/' . count($ids) . ' ' . $def['one'] . ' (' . Records::colLabel($def, $field) . ').' . ($errs ? ' Lỗi: ' . implode(' ', array_keys($errs)) : ''));
+        redirect($back);
+
+    case 'ql-doi-han-nhanh': // mục quá hạn: dời hạn nhanh +1 / +3 / +7 ngày tính từ hôm nay (giữ giờ nếu hạn có giờ)
+        $id = (int) ($_POST['id'] ?? 0);
+        $back = safe_back($_POST['back'] ?? null, url('ql', ['e' => $e, 'id' => $id]));
+        $o = $def['overdue'] ?? null;
+        $row = $o && $method === 'POST' ? Records::find($e, $id) : null;
+        $days = (int) ($_POST['days'] ?? 0);
+        if (!$row || !Perm::can($def['module']) || !Perm::canEdit($def, $row) || !in_array($days, [1, 3, 7], true)) {
+            deny($shared, 'Không dời hạn được.');
+        }
+        $me = (string) (Perm::me()['username'] ?? '');
+        if ($e === 'tasks' && ($row['assignee'] ?? '') === $me && ($row['created_by'] ?? '') !== $me && !Perm::isManager()) {
+            flash('rec', 'warn|Việc người khác giao: bấm "Xin dời hạn" để người giao đồng ý.');
+            redirect($back);
+        }
+        $col = $o['col'];
+        $isDt = ($def['fields'][$col]['type'] ?? '') === 'datetime';
+        $old = (string) ($row[$col] ?? '');
+        $new = date('Y-m-d', strtotime('+' . $days . ' day')) . ($isDt ? 'T' . ($old !== '' && date('H:i', strtotime($old)) !== '00:00' ? date('H:i', strtotime($old)) : '17:00') : '');
+        Notify::$mute = true;
+        try {
+            $err = Records::setField($e, $id, $col, $new, 'dời hạn nhanh +' . $days . ' ngày');
+        } finally {
+            Notify::$mute = false;
+        }
+        if ($err !== null) {
+            flash('rec', 'bad|' . $err);
+            redirect($back);
+        }
+        $when = date(($isDt ? 'H:i ' : '') . 'd/m/Y', strtotime(str_replace('T', ' ', $new)));
+        $who = (string) ($row[$o['who']] ?? '');
+        if ($who !== '' && $who !== $me) {
+            Notify::send($who, 'clock', Perm::me()['name'] . ' dời ' . mb_strtolower(Records::colLabel($def, $col)) . ' ' . $def['one'] . ' "' . mb_strimwidth((string) ($row[$def['label']] ?? ''), 0, 60, '…') . '" sang ' . $when . '.', url('ql', ['e' => $e, 'id' => $id]));
+        }
+        flash('rec', 'ok|Đã dời ' . mb_strtolower(Records::colLabel($def, $col)) . ' sang ' . $when . '.');
         redirect($back);
 
     case 'ql-nhap-mau': // tệp CSV mẫu (dòng tiêu đề) để điền rồi nhập lại
