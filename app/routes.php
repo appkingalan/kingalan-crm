@@ -1402,7 +1402,9 @@ switch ($page) {
         $st = (string) ($_POST['status'] ?? '');
         $val = $cur !== '' ? Records::parse(['type' => 'number'], $cur) : $g['current'];
         $st = in_array($st, ['Đúng tiến độ', 'Chậm tiến độ', 'Hoàn thành', 'Tạm dừng'], true) ? $st : $g['status'];
+        $st = Hooks::goalStatus($g['target'], $val, $st);
         Records::pdo()->prepare('UPDATE ka_goals SET current = ?, status = ? WHERE id = ?')->execute([$val, $st, $id]);
+        Hooks::goalReached($id, ['current' => $val, 'status' => $st] + $g, $g['status']);
         Records::log('sua', 'goals', $id, 'Cập nhật mục tiêu "' . $g['name'] . '": hiện đạt ' . num((float) $val) . ($g['target'] ? '/' . num((float) $g['target']) : '') . ' · ' . $st);
         flash('rec', 'ok|Đã cập nhật mục tiêu "' . $g['name'] . '".');
         redirect(url('quan-tri-chien-luoc'));

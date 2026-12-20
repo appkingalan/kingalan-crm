@@ -49,6 +49,19 @@ $ok($gotR('%phụ trách chiến dịch "TRV chiến dịch"%') === 1, 'campaign
 $as($real);
 Records::save('campaigns', ['name' => 'TRV chiến dịch tôi', 'owner' => $real, 'status' => 'Lên kế hoạch']);
 $ok($gotR('%TRV chiến dịch tôi%') === 0, 'self assignment: no notice');
+// Mục tiêu: hiện đạt ≥ chỉ tiêu => tự Hoàn thành + báo người phụ trách; dự án Hoàn thành => tiến độ 100%
+$as('trv_sep');
+$pdo->exec("DELETE FROM ka_goals WHERE name LIKE 'TRV %'");
+[$gid] = Records::save('goals', ['name' => 'TRV mục tiêu', 'owner' => $real, 'target' => '100', 'current' => '40', 'status' => 'Đúng tiến độ']);
+$ok(Records::find('goals', $gid)['status'] === 'Đúng tiến độ' && $gotR('%TRV mục tiêu%') === 0, 'goal below target stays');
+Records::setField('goals', $gid, 'current', '120', 'cập nhật');
+$ok(Records::find('goals', $gid)['status'] === 'Hoàn thành', 'goal reaching target auto-completes');
+$ok($gotR('%Đạt mục tiêu chiến lược "TRV mục tiêu": 120/100%') === 1, 'owner told goal reached');
+[$g2] = Records::save('goals', ['name' => 'TRV mục tiêu dừng', 'target' => '10', 'current' => '20', 'status' => 'Tạm dừng']);
+$ok(Records::find('goals', $g2)['status'] === 'Tạm dừng', 'paused goal not auto-completed');
+$pdo->exec("DELETE FROM ka_goals WHERE name LIKE 'TRV %'");
+Records::setField('projects', (int) $pid[0], 'status', 'Hoàn thành');
+$ok((int) Records::find('projects', (int) $pid[0])['progress'] === 100, 'completed project = 100%');
 $pdo->exec("DELETE FROM ka_design_requests WHERE title LIKE 'TRV %'");
 $pdo->exec("DELETE FROM ka_projects WHERE name LIKE 'TRV %'");
 $pdo->exec("DELETE FROM ka_campaigns WHERE name LIKE 'TRV %'");
