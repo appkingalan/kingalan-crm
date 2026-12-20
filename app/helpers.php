@@ -116,6 +116,7 @@ function ai_suggestions(bool $agent = false): array
     if ($mgr) {
         $list[] = ['Cần xử lý hôm nay', 'Hôm nay có gì cần xử lý?'];
         $list[] = ['Ai đang trễ hạn', 'Ai đang trễ hạn nhiều nhất, trễ những gì?'];
+        $list[] = ['Dữ liệu cần sửa', 'Dữ liệu nào còn thiếu hoặc nhập sai cần sửa?'];
         $list[] = ['Doanh thu hôm nay', 'Doanh thu hôm nay thế nào?'];
         $list[] = ['Lãi tháng này', 'Tháng này doanh thu, chi phí quảng cáo và lãi các sàn thế nào? So với tháng trước?'];
         if ($ks) {
