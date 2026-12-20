@@ -183,7 +183,7 @@ final class Today
                 $parts[] = num($ended) . ' chiến dịch hết hạn vẫn "Đang chạy"';
             }
             return ['icon' => 'megaphone', 'tone' => $over ? 'red' : 'gold', 'n' => $ended + $over, 'label' => implode(' · ', $parts),
-                'detail' => 'Tắt quảng cáo hoặc tăng ngân sách có duyệt; xong thì chuyển "Hoàn thành" + nhập doanh thu mang về', 'link' => url('ql', ['e' => 'campaigns'])];
+                'detail' => 'Tắt quảng cáo hoặc tăng ngân sách có duyệt; xong thì chuyển "Hoàn thành" + nhập doanh thu mang về', 'link' => $over ? url('marketing') . '#cd-xem-lai' : url('ql', ['e' => 'campaigns', 'qua_han' => '1'])];
         });
         $add('muc-tieu', static function () use ($now): ?array {
             if (!Perm::can('chien-luoc')) {
