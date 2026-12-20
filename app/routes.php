@@ -566,6 +566,9 @@ switch ($page) {
             $extra = Records::andWhere($extra, ['where' => '(t.cost IS NULL OR t.cost = 0) AND ' . $def['virtual']['sold30']['sql'] . ' > 0']);
         }
         $extra = Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere($extra, Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)), Regions::where($def, $_GET)), DataQuality::where($def, $_GET)); // tỉnh / thiếu dữ liệu / khách lâu chưa liên hệ / việc quá hạn / đơn còn nợ
+        if ($def['key'] === 'employees' && ($_GET['hd'] ?? '') === '1') { // lọc hợp đồng sắp hết hạn => hiện cột ngày hết hạn, gần nhất trước
+            array_splice($def['list'], max(0, count($def['list']) - 1), 0, ['contract_type', 'contract_end']);
+        }
         $uc = $def['unpaid']['col'] ?? null; // lọc "Còn nợ" theo cột tính => hiện cột đó (VD Công nợ khách)
         if ($uc && ($_GET['con_no'] ?? '') === '1' && !in_array($uc, $def['list'], true)) {
             $at = array_search('status', $def['list'], true);
@@ -575,6 +578,9 @@ switch ($page) {
         $range = Records::dateRange($def, $_GET);
         $extra = Records::andWhere($extra, $range);
         $sort = $board ? [] : Records::sortBy($def, $_GET);
+        if ($def['key'] === 'employees' && ($_GET['hd'] ?? '') === '1' && !isset($sort['order'])) {
+            $sort['order'] = 't.contract_end ASC';
+        }
         $data = Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => $per, 'offset' => ($pg - 1) * $per] + $extra + (isset($sort['order']) ? ['order' => $sort['order']] : []));
         // Dòng "Tổng" cuối bảng: chỉ các cột tiền cộng được có nghĩa (entities 'sums'); 'sums_by' = chỉ cộng khi đã lọc cột đó (VD Thu – Chi phải lọc Thu hoặc Chi)
         $data['sums'] = !$board && $data['total'] > 1 && !empty($def['sums']) && (empty($def['sums_by']) || ($filters[$def['sums_by']] ?? '') !== '')

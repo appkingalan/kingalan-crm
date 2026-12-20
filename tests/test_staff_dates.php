@@ -22,6 +22,11 @@ $hd->execute(['SDT HĐ xa', 'Xác định thời hạn', '2027-03-01']);        
 $hd->execute(['SDT HĐ vô thời hạn', 'Không xác định thời hạn', '2026-12-20']); // không nhắc
 $c = array_column(array_filter(StaffDates::contracts(30, $now), static fn ($r) => str_starts_with($r['name'], 'SDT')), 'in', 'name');
 $ok($c === ['SDT HĐ sắp hết' => 5, 'SDT HĐ 20 ngày' => 20], 'contracts due in 30 days: ' . json_encode($c, JSON_UNESCAPED_UNICODE));
+$hd->execute(['SDT HĐ đã hết', 'Xác định thời hạn', date('Y-m-d', strtotime('-3 day'))]);
+$hd->execute(['SDT HĐ năm sau', 'Xác định thời hạn', date('Y-m-d', strtotime('+90 day'))]);
+$hw = Records::staleWhere(Records::def('employees'), ['hd' => '1'])['where'] ?? '';
+$hn = array_column(Records::query("SELECT t.name FROM ka_employees t WHERE t.name LIKE 'SDT HĐ%' AND $hw"), 'name');
+$ok(in_array('SDT HĐ đã hết', $hn, true) && !in_array('SDT HĐ năm sau', $hn, true) && !in_array('SDT HĐ vô thời hạn', $hn, true), 'list filter ?hd=1: expired / due contracts only: ' . json_encode($hn, JSON_UNESCAPED_UNICODE));
 $p = array_column(array_filter(StaffDates::probation(7, $now), static fn ($r) => str_starts_with($r['name'], 'SDT')), 'in', 'name');
 $ok($p === ['SDT Thử việc quá' => -19, 'SDT Thử việc sắp hết' => 4], 'probation due list ordered: ' . json_encode($p, JSON_UNESCAPED_UNICODE));
 $a = array_values(array_filter(StaffDates::anniversaries(7, $now), static fn ($r) => str_starts_with($r['name'], 'SDT')));
