@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -943,6 +943,16 @@ switch ($page) {
         flash('rec', ($res['errors'] ? ($res['lines'] ? 'warn|' : 'bad|') : 'ok|') . ($res['lines'] ? 'Đã chuyển ' . $res['lines'] . ' SKU (' . StockCount::n($res['qty']) . ' sản phẩm), chứng từ ' . $res['ref'] . '.' : ($res['errors'] ? '' : 'Chưa nhập số lượng nào.'))
             . ($res['errors'] ? ' ' . implode('; ', array_slice($res['errors'], 0, 5)) : ''));
         redirect($back);
+
+    case 'kiem-ke-in': // phiếu đếm kiểm kê in giấy (mặc định đếm mù: ẩn tồn hệ thống)
+        if (!Perm::can('kho')) {
+            deny($shared, 'Bạn không có quyền kho.');
+        }
+        $whs = Records::options('warehouses');
+        $wh = (int) ($_GET['kho'] ?? 0);
+        $wh = isset($whs[$wh]) ? $wh : 0;
+        echo view('records/print-count', ['rows' => StockCount::rows($wh ?: null), 'co' => OrderPrint::company(), 'wn' => $wh ? (string) $whs[$wh] : 'Tất cả kho', 'blind' => empty($_GET['ton']), 'wh' => $wh]);
+        exit;
 
     case 'kiem-ke-luu': // ghi kết quả kiểm kê => phiếu điều chỉnh cho phần chênh lệch
         $wh = (int) ($_POST['kho'] ?? 0);
