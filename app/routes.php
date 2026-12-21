@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -395,6 +395,21 @@ switch ($page) {
         $bRows = Records::query("SELECT id, sku, name, brand, unit, price, wholesale_price, barcode, image FROM ka_products
             WHERE (status IS NULL OR status = 'Đang bán') AND (COALESCE(price, 0) > 0 OR COALESCE(wholesale_price, 0) > 0)" . ($bBrand !== '' ? ' AND brand = ?' : '') . ($bCat !== '' ? ' AND category = ?' : '') . ' ORDER BY brand, name', $bArgs);
         echo view('records/price-list', ['cats' => $bCats, 'cat' => $bCat, 'rows' => $bRows, 'co' => OrderPrint::company(), 'brand' => $bBrand, 'loai' => $bLoai, 'anh' => ($_GET['anh'] ?? '') === '1', 'brands' => $bBrands, 'ck' => $bCk, 'cap' => $bCap, 'tier' => $bCap !== '' ? PriceTier::conf()[$bCap] : null]);
+        exit;
+
+    case 'in-phieu': // phiếu thu / phiếu chi (mẫu 01-TT / 02-TT) in / PDF
+        $t = Records::find('transactions', $id);
+        if (!Perm::can('tai-chinh') || !$t) {
+            deny($shared, 'Không mở được phiếu thu/chi này.');
+        }
+        $who = trim((string) ($t['partner'] ?? ''));
+        $addr = '';
+        if ($t['customer_id'] && ($cu = Records::find('customers', (int) $t['customer_id']))) {
+            $who = $who !== '' ? $who : (string) $cu['name'];
+            $addr = trim(implode(', ', array_filter([(string) ($cu['address'] ?? ''), (string) ($cu['province'] ?? '')])));
+        }
+        Records::log('xem', 'transactions', $id, 'In phiếu ' . mb_strtolower((string) $t['kind']) . ' ' . $t['code']);
+        echo view('records/print-voucher', ['t' => $t, 'co' => OrderPrint::company(), 'who' => $who, 'addr' => $addr, 'maker' => (string) (Users::names()[$t['created_by'] ?? ''] ?? '')]);
         exit;
 
     case 'in-don-mua': // đơn đặt hàng gửi nhà cung cấp
