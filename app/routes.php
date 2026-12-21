@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -410,6 +410,27 @@ switch ($page) {
         }
         Records::log('xem', 'transactions', $id, 'In phiếu ' . mb_strtolower((string) $t['kind']) . ' ' . $t['code']);
         echo view('records/print-voucher', ['t' => $t, 'co' => OrderPrint::company(), 'who' => $who, 'addr' => $addr, 'maker' => (string) (Users::names()[$t['created_by'] ?? ''] ?? '')]);
+        exit;
+
+    case 'in-phieu-kho': // phiếu nhập / xuất kho (mẫu 01-VT / 02-VT): gom các dòng cùng số phiếu, ngày, kho
+        $m = Records::find('stock_moves', $id);
+        if (!Perm::can('kho') || !$m) {
+            deny($shared, 'Không mở được phiếu kho này.');
+        }
+        $money = Perm::isManager() || Perm::can('tai-chinh');
+        $out = $m['kind'] === 'Xuất' || (float) $m['qty'] < 0;
+        $lines = Records::query('SELECT m.id, m.qty, m.lot, m.expiry, COALESCE(' . ($out ? 'NULLIF(p.cost, 0), m.unit_cost' : 'm.unit_cost, p.cost') . ', 0) price, p.sku, p.name, p.unit
+            FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id
+            WHERE m.code = ? AND m.kind = ? AND m.move_date = ? AND m.warehouse_id <=> ? ORDER BY m.id', [$m['code'], $m['kind'], $m['move_date'], $m['warehouse_id']]);
+        $who = '';
+        if ($m['supplier_id']) {
+            $who = (string) (Records::query('SELECT name FROM ka_suppliers WHERE id = ?', [(int) $m['supplier_id']])[0]['name'] ?? '');
+        } elseif (trim((string) $m['ref_doc']) !== '') {
+            $who = (string) (Records::query('SELECT c.name FROM ka_orders o JOIN ka_customers c ON c.id = o.customer_id WHERE o.code = ? LIMIT 1', [(string) $m['ref_doc']])[0]['name'] ?? '');
+        }
+        Records::log('xem', 'stock_moves', $id, 'In phiếu kho ' . $m['code']);
+        echo view('records/print-stock', ['m' => $m, 'lines' => $lines, 'co' => OrderPrint::company(), 'who' => $who, 'money' => $money,
+            'wh' => $m['warehouse_id'] ? (string) (Records::options('warehouses')[(int) $m['warehouse_id']] ?? '') : '', 'maker' => (string) (Users::names()[$m['created_by'] ?? ''] ?? '')]);
         exit;
 
     case 'in-don-mua': // đơn đặt hàng gửi nhà cung cấp
