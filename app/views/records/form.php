@@ -157,6 +157,13 @@ $products = null;
                         </div>
                     </form>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'transactions' && Perm::can('tai-chinh')): ?>
+                    <section class="panel">
+                        <?= ph('file', 'In phiếu ' . mb_strtolower((string) $row['kind'])) ?>
+                        <p class="muted" style="margin-top:0">Phiếu <?= e(mb_strtolower((string) $row['kind'])) ?> theo mẫu <?= $row['kind'] === 'Thu' ? '01' : '02' ?>-TT (Thông tư 133), có số tiền bằng chữ và chỗ ký, khổ A5.</p>
+                        <a class="btn-ghost sm" href="<?= e(url('in-phieu', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In phiếu <?= e(mb_strtolower((string) $row['kind'])) ?></a>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'approvals' && Finance::isPayment($row)): ?>
                     <section class="panel">
                         <?= ph('wallet', 'Phân cấp duyệt chi') ?>
