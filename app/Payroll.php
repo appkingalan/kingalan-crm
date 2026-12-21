@@ -238,6 +238,17 @@ final class Payroll
         return null;
     }
 
+    /** Phiếu lương đã chốt của 1 người trong 1 tháng (để in), hoặc null. */
+    public static function slip(string $username, string $ym): ?array
+    {
+        foreach (self::slips($username, 36) as $s) {
+            if ($s['ym'] === $ym) {
+                return $s;
+            }
+        }
+        return null;
+    }
+
     /** Phiếu lương đã chốt của 1 người. @return list<array> */
     public static function slips(string $username, int $limit = 12): array
     {
