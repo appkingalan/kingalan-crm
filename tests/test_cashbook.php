@@ -41,6 +41,10 @@ $ok(str_contains($vh, 'PHIẾU THU') && str_contains($vh, 'Mẫu số 01 - TT') 
 $vc = view('records/print-voucher', ['t' => ['kind' => 'Chi', 'status' => 'Chờ duyệt'] + $vt, 'co' => OrderPrint::company(), 'who' => 'NCC A', 'addr' => '', 'maker' => '']);
 $ok(str_contains($vc, 'PHIẾU CHI') && str_contains($vc, 'Mẫu số 02 - TT') && str_contains($vc, 'Người nhận tiền') && str_contains($vc, 'Chờ duyệt'), 'payment voucher prints + pending warning');
 $ok(str_contains($src, "case 'in-phieu'") && str_contains($src, "case 'in-phieu-kho'"), 'voucher routes present');
+$cr = [['sku' => 'SKU1', 'name' => 'Bông A', 'unit' => 'Hộp', 'system' => 12.0]];
+$blindH = view('records/print-count', ['rows' => $cr, 'co' => OrderPrint::company(), 'wn' => 'Kho chính', 'blind' => true, 'wh' => 0]);
+$fullH = view('records/print-count', ['rows' => $cr, 'co' => OrderPrint::company(), 'wn' => 'Kho chính', 'blind' => false, 'wh' => 0]);
+$ok(str_contains($blindH, 'PHIẾU ĐẾM KIỂM KÊ') && !str_contains($blindH, '<th class="n">Tồn hệ thống') && str_contains($fullH, '<th class="n">Tồn hệ thống') && str_contains($fullH, '>12<'), 'count sheet: blind hides system qty');
 $sm = ['id' => 1, 'code' => 'PN-T1', 'move_date' => '2026-12-21', 'kind' => 'Nhập', 'qty' => 10, 'ref_doc' => 'DM01', 'note' => '', 'created_by' => ''];
 $sl = [['qty' => 10, 'lot' => 'L1', 'expiry' => '2027-06-30', 'price' => 25000, 'sku' => 'SKU1', 'name' => 'Bông A', 'unit' => 'Hộp'], ['qty' => 4, 'lot' => '', 'expiry' => null, 'price' => 30000, 'sku' => 'SKU2', 'name' => 'Bông B', 'unit' => 'Gói']];
 $sh = view('records/print-stock', ['m' => $sm, 'lines' => $sl, 'co' => OrderPrint::company(), 'who' => 'NCC A', 'money' => true, 'wh' => 'Kho chính', 'maker' => '']);

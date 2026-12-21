@@ -27,7 +27,7 @@ $wn = $wh ? $whs[$wh] : 'Tất cả kho';
     <?php $flash = flash('rec'); require APP_PATH . '/views/records/_flash.php'; ?>
     <?php if ($whs && !$wh): ?><p class="muted" style="margin:0">Đang xem tổng mọi kho. Nên chọn từng kho để kiểm kê đúng nơi đếm.</p><?php endif; ?>
     <section class="panel">
-        <?= ph('package', 'Phiếu kiểm kê · ' . $wn . ' · ' . date('d/m/Y'), '<span class="pill">' . count($rows) . ' SKU</span>') ?>
+        <?= ph('package', 'Phiếu kiểm kê · ' . $wn . ' · ' . date('d/m/Y'), '<span class="pill">' . count($rows) . ' SKU</span> <a class="more" href="' . e(url('kiem-ke-in', array_filter(['kho' => $wh ?: null]))) . '" target="_blank" rel="noopener" title="In phiếu đếm ra giấy (đếm mù: ẩn tồn hệ thống)">' . icon('file', 'ico xs') . ' In phiếu đếm</a>') ?>
         <?php if (!$rows): ?><p class="muted">Chưa có sản phẩm nào.</p><?php else: ?>
         <form method="post" action="<?= e(url('kiem-ke-luu')) ?>" id="kkForm">
             <?= csrf_field() ?><input type="hidden" name="kho" value="<?= $wh ?>">
