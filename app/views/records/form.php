@@ -157,6 +157,13 @@ $products = null;
                         </div>
                     </form>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'stock_moves' && Perm::can('kho') && $row['kind'] !== 'Điều chỉnh'): $pk = $row['kind'] === 'Nhập' ? 'nhập kho' : 'xuất kho'; ?>
+                    <section class="panel">
+                        <?= ph('file', 'In phiếu ' . $pk) ?>
+                        <p class="muted" style="margin-top:0">Phiếu <?= $pk ?> theo mẫu <?= $row['kind'] === 'Nhập' ? '01' : '02' ?>-VT (Thông tư 133), gồm mọi dòng cùng số phiếu <?= e((string) $row['code']) ?>, có chỗ ký thủ kho.</p>
+                        <a class="btn-ghost sm" href="<?= e(url('in-phieu-kho', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In phiếu <?= $pk ?></a>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'transactions' && Perm::can('tai-chinh')): ?>
                     <section class="panel">
                         <?= ph('file', 'In phiếu ' . mb_strtolower((string) $row['kind'])) ?>

@@ -40,7 +40,13 @@ $vh = view('records/print-voucher', ['t' => $vt, 'co' => OrderPrint::company(), 
 $ok(str_contains($vh, 'PHIẾU THU') && str_contains($vh, 'Mẫu số 01 - TT') && str_contains($vh, 'Một triệu hai trăm năm mươi nghìn đồng') && str_contains($vh, 'Ngày 05 tháng 12 năm 2026') && !str_contains($vh, 'trạng thái'), 'receipt voucher prints');
 $vc = view('records/print-voucher', ['t' => ['kind' => 'Chi', 'status' => 'Chờ duyệt'] + $vt, 'co' => OrderPrint::company(), 'who' => 'NCC A', 'addr' => '', 'maker' => '']);
 $ok(str_contains($vc, 'PHIẾU CHI') && str_contains($vc, 'Mẫu số 02 - TT') && str_contains($vc, 'Người nhận tiền') && str_contains($vc, 'Chờ duyệt'), 'payment voucher prints + pending warning');
-$ok(str_contains($src, "case 'in-phieu'"), 'voucher route present');
+$ok(str_contains($src, "case 'in-phieu'") && str_contains($src, "case 'in-phieu-kho'"), 'voucher routes present');
+$sm = ['id' => 1, 'code' => 'PN-T1', 'move_date' => '2026-12-21', 'kind' => 'Nhập', 'qty' => 10, 'ref_doc' => 'DM01', 'note' => '', 'created_by' => ''];
+$sl = [['qty' => 10, 'lot' => 'L1', 'expiry' => '2027-06-30', 'price' => 25000, 'sku' => 'SKU1', 'name' => 'Bông A', 'unit' => 'Hộp'], ['qty' => 4, 'lot' => '', 'expiry' => null, 'price' => 30000, 'sku' => 'SKU2', 'name' => 'Bông B', 'unit' => 'Gói']];
+$sh = view('records/print-stock', ['m' => $sm, 'lines' => $sl, 'co' => OrderPrint::company(), 'who' => 'NCC A', 'money' => true, 'wh' => 'Kho chính', 'maker' => '']);
+$ok(str_contains($sh, 'PHIẾU NHẬP KHO') && str_contains($sh, 'Mẫu số 01 - VT') && str_contains($sh, '370.000') && str_contains($sh, 'Ba trăm bảy mươi nghìn đồng') && str_contains($sh, 'L1 · 30/06/2027'), 'stock-in voucher prints lines, total, words');
+$sx = view('records/print-stock', ['m' => ['kind' => 'Xuất', 'qty' => -3] + $sm, 'lines' => [['qty' => -3] + $sl[0]], 'co' => OrderPrint::company(), 'who' => '', 'money' => false, 'wh' => '', 'maker' => '']);
+$ok(str_contains($sx, 'PHIẾU XUẤT KHO') && str_contains($sx, 'Mẫu số 02 - VT') && !str_contains($sx, 'Đơn giá') && str_contains($sx, '>3<'), 'stock-out voucher hides money without permission');
 $clean();
 Settings::set('cash_opening', $keep);
 echo $fails ? "CASHBOOK FAIL\n" : "CASHBOOK OK\n";
