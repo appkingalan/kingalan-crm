@@ -71,6 +71,7 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
                     <td><?php if ($lk): ?>
                         <span class="pill green" title="Chốt lúc <?= e(date('d/m H:i', strtotime($r['locked_at']))) ?>">Đã chốt</span>
                         <?php if ($r['tx_id']): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'transactions', 'id' => $r['tx_id']])) ?>">Phiếu chi</a><?php endif; ?>
+                        <a class="btn-ghost sm" href="<?= e(url('in-phieu-luong', ['thang' => $ym, 'u' => $r['user']])) ?>" target="_blank" rel="noopener" title="In phiếu lương gửi nhân viên">In phiếu</a>
                         <form method="post" action="<?= e(url('bang-luong-mo')) ?>" style="display:inline"><?= csrf_field() ?><input type="hidden" name="thang" value="<?= e($ym) ?>"><input type="hidden" name="nguoi" value="<?= $u ?>"><button class="btn-ghost sm" type="submit" title="Huỷ phiếu chi chưa trả và sửa lại">Mở lại</button></form>
                     <?php else: ?><span class="muted">Chưa chốt</span><?php endif; ?></td>
                 </tr>
@@ -115,6 +116,7 @@ $mv = static fn ($v) => (float) $v ? number_format((float) $v, 0, ',', '.') : ''
                     <?php if ($s['note']): ?><dt>Ghi chú</dt><dd><?= e($s['note']) ?></dd><?php endif; ?>
                     <dt><b>Thực nhận</b></dt><dd><b class="gold"><?= e(vnd($s['net'])) ?></b></dd>
                 </dl>
+                <a class="btn-ghost sm" href="<?= e(url('in-phieu-luong', ['thang' => $s['ym']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In / lưu PDF</a>
             </details>
         <?php endforeach; ?>
         </div>
