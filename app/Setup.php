@@ -66,6 +66,20 @@ final class Setup
         $add('budget', 'target', 'Ngân sách chi tháng', $bud !== [],
             $bud ? num(count($bud)) . ' khoản mục có ngân sách, CRM tự cảnh báo khi chạm 80% / vượt.' : 'Chưa đặt ngân sách chi theo khoản mục: CRM chưa cảnh báo được chi vượt.', url('tai-chinh') . '#ngan-sach');
 
+        $comm = Commission::active();
+        $add('comm', 'coins', 'Tỉ lệ hoa hồng bán hàng', $comm,
+            $comm ? 'Đã đặt cách tính hoa hồng, Bảng lương tự cộng hoa hồng.' : 'Chưa đặt % hoa hồng: cột Hoa hồng ở Thành tích bán hàng và Bảng lương đang trống.', url('kinh-doanh') . '#thanh-tich');
+
+        $debtC = $n("SELECT COUNT(DISTINCT o.customer_id) FROM ka_orders o JOIN ka_customers c ON c.id = o.customer_id WHERE o.status <> 'Đã huỷ' AND o.total > COALESCE(o.paid, 0) AND c.credit_limit IS NULL AND COALESCE(c.pay_days, 0) <= 0");
+        $add('credit', 'shield', 'Hạn mức + hạn thanh toán cho khách nợ', $debtC === 0,
+            $debtC > 0 ? num($debtC) . ' khách đang nợ chưa có "Hạn thanh toán" / "Hạn mức công nợ": CRM chưa biết khi nào là nợ quá hạn để nhắc.' : 'Khách đang nợ đều đã có hạn mức hoặc hạn thanh toán.',
+            url('ql', ['e' => 'customers', 'sort' => 'debt', 'dir' => 'desc']));
+
+        $ncc = $n("SELECT COUNT(DISTINCT p.supplier_id) FROM ka_purchase_orders p JOIN ka_suppliers s ON s.id = p.supplier_id WHERE p.status IN ('Đã đặt', 'Đã nhận') AND p.total > COALESCE(p.paid, 0) AND COALESCE(s.pay_days, 0) <= 0");
+        $add('ncc', 'calendar', 'Hạn thanh toán nhà cung cấp', $ncc === 0,
+            $ncc > 0 ? num($ncc) . ' NCC còn nợ chưa có "Hạn thanh toán": dự báo dòng tiền coi như phải trả ngay.' : 'Các NCC còn nợ đều đã có hạn thanh toán.',
+            url('ql', ['e' => 'suppliers']));
+
         $tt = $n('SELECT COUNT(*) FROM tiktok_shops');
         $add('tiktok', 'cart', 'Kết nối TikTok Shop', $tt > 0, $tt > 0 ? num($tt) . ' shop đã uỷ quyền, đơn tự đồng bộ 10 phút/lần.' : 'Chưa uỷ quyền shop TikTok.', url('tiktok'));
 
@@ -74,6 +88,16 @@ final class Setup
 
         $sp = $n('SELECT COUNT(*) FROM shopee_shops');
         $add('shopee', 'cart', 'Kết nối Shopee', $sp > 0, $sp > 0 ? num($sp) . ' shop đã uỷ quyền.' : 'Chờ Shopee duyệt tài khoản nhà phát triển, sau đó bấm Kết nối shop.', url('shopee'));
+
+        $fb = 0;
+        $zl = 0;
+        try {
+            $fb = (int) Facebook::db()->query('SELECT COUNT(*) FROM fb_pages')->fetchColumn();
+            $zl = (int) Zalo::db()->query('SELECT COUNT(*) FROM zalo_oas')->fetchColumn();
+        } catch (Throwable) {
+        }
+        $add('fb', 'chat', 'Kết nối Fanpage Facebook', $fb > 0, $fb > 0 ? num($fb) . ' fanpage đã kết nối, tin nhắn khách về CRM.' : 'Chưa kết nối fanpage: tin nhắn Facebook chưa về Tin nhắn khách hàng.', url('tin-nhan-kh'));
+        $add('zalo', 'chat', 'Kết nối Zalo OA', $zl > 0, $zl > 0 ? num($zl) . ' Zalo OA đã kết nối.' : (Zalo::configured() ? 'Bấm "Kết nối Zalo OA" ở Tin nhắn khách hàng (tab Zalo).' : 'Cần tạo app trên developers.zalo.me và khai báo ZALO_APP_ID / ZALO_APP_SECRET trên máy chủ (xem Hướng dẫn).'), url('tin-nhan-kh'));
 
         $ai = env('ANTHROPIC_API_KEY') !== null || env('OPENAI_API_KEY') !== null;
         $add('ai', 'bulb', 'KA AI trả lời bằng dữ liệu thật', $ai, $ai ? 'Đã cấu hình khoá AI trên máy chủ.' : 'Thiếu khoá AI trong .env của máy chủ.', url('ka-ai'));

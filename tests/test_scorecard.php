@@ -37,7 +37,17 @@ $pdo->exec("INSERT INTO ka_products (sku, name, status, cost) VALUES ('SU-TEST',
 TikTokShop::ensureStatsTable($pdo);
 $pdo->exec("REPLACE INTO tiktok_sku_stats (sku, qty30, rev30, orders30) VALUES ('SU-TEST', 5, 500000, 5)");
 $su = array_column(Setup::items(), null, 'key');
-$ok(count($su) === 14 && isset($su['salary'], $su['company'], $su['cash'], $su['budget']) && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
+$ok(count($su) === 19 && isset($su['comm'], $su['credit'], $su['ncc'], $su['fb'], $su['zalo'], $su['salary'], $su['company'], $su['cash'], $su['budget']) && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
+$pdo->exec("INSERT INTO ka_customers (name, status) VALUES ('SU nợ test', 'Đang hoạt động')");
+$suc = (int) $pdo->lastInsertId();
+$pdo->exec("INSERT INTO ka_orders (code, customer_id, order_date, total, paid, status) VALUES ('SUO1', $suc, CURDATE(), 300000, 0, 'Mới')");
+$su2 = array_column(Setup::items(), null, 'key');
+$ok(!$su2['credit']['done'] && str_contains($su2['credit']['detail'], 'khách đang nợ'), 'setup flags debtor without pay terms: ' . $su2['credit']['detail']);
+$pdo->exec("UPDATE ka_customers SET pay_days = 30 WHERE id = $suc");
+$su3 = array_column(Setup::items(), null, 'key');
+$ok(!str_contains($su3['credit']['detail'], (string) $su2['credit']['detail']) || $su3['credit']['done'], 'debtor with pay_days no longer counted');
+$pdo->exec("DELETE FROM ka_orders WHERE code = 'SUO1'");
+$pdo->exec("DELETE FROM ka_customers WHERE id = $suc");
 $pdo->exec("DELETE FROM ka_products WHERE sku = 'SU-TEST'");
 $pdo->exec("DELETE FROM tiktok_sku_stats WHERE sku = 'SU-TEST'");
 // Tuổi nợ phải thu: đơn 70 ngày chưa thu đủ rơi vào nhóm 61–90, đơn huỷ không tính.
