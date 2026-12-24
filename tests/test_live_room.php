@@ -17,6 +17,14 @@ $ok($s === [[480, 660], [840, 1020], [1380, 1560]], 'parse slots incl. overnight
 try { LiveRoom::parseSlots('abc'); $ok(false, 'bad slot rejected'); } catch (InvalidArgumentException) { $ok(true, 'bad slot rejected'); }
 $ok(LiveRoom::slotLabel(1380, 1560) === '23h – 02h', 'slot label overnight');
 
+$ok(LiveRoom::parseWatch("@Shop.A, https://www.tiktok.com/@shop_b/live?x=1\nshop.a") === ['shop.a', 'shop_b'], 'watch accounts parsed + deduped');
+foreach (['https://evil.com/@a', 'a"onclick=1', 'javascript:alert(1)'] as $badW) {
+    try { LiveRoom::parseWatch($badW); $ok(false, 'bad watch account rejected'); } catch (InvalidArgumentException) { $ok(true, 'bad watch account rejected'); }
+}
+Settings::set('live_watch', json_encode(['shop.a']));
+$ok(LiveRoom::watchAccounts() === ['shop.a'] && LiveRoom::watchUrl('shop.a') === 'https://www.tiktok.com/@shop.a/live', 'watch accounts from settings + url');
+Settings::set('live_watch', null);
+
 $pdo->exec("INSERT IGNORE INTO tiktok_shops (shop_id, shop_name, access_token, refresh_token) VALUES ('LIVE1', 'Shop Live Test', 'x', 'y')");
 $ok(isset(LiveRoom::channels()['tiktok:LIVE1']), 'channel list from connected shops');
 

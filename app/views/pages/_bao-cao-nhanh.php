@@ -62,8 +62,12 @@ $qUpd = $qRows("SELECT * FROM (
 
 // Nhắc nhở: việc đến hạn hôm nay / quá hạn, lịch hôm nay, đề xuất chờ duyệt, phiếu CSKH đến hạn
 $qRem = [];
-foreach ($qRows("SELECT t.id, t.title, t.deadline, t.assignee, t.priority FROM ka_tasks t WHERE t.status NOT IN ('Hoàn thành','Tạm dừng')
-        AND t.deadline IS NOT NULL AND t.deadline < CURDATE() + INTERVAL 1 DAY AND $qTaskScope ORDER BY t.deadline LIMIT 12", $qTaskP) as $r) {
+// Lấy riêng việc quá hạn và việc đến hạn hôm nay, để nhiều việc quá hạn không đẩy mất việc hôm nay khỏi danh sách.
+$qDue = "SELECT t.id, t.title, t.deadline, t.assignee, t.priority FROM ka_tasks t WHERE t.status NOT IN ('Hoàn thành','Tạm dừng') AND $qTaskScope";
+foreach (array_merge(
+    $qRows("$qDue AND t.deadline < CURDATE() ORDER BY t.deadline LIMIT 8", $qTaskP),
+    $qRows("$qDue AND t.deadline >= CURDATE() AND t.deadline < CURDATE() + INTERVAL 1 DAY ORDER BY t.deadline LIMIT 8", $qTaskP)
+) as $r) {
     $late = strtotime((string) $r['deadline']) < time();
     $qRem[] = ['tag' => $late ? 'Quá hạn' : 'Hạn hôm nay', 'cls' => $late ? 'bad' : 'warn', 'title' => $r['title'], 'sub' => $qWho($r['assignee']) . ' · hạn ' . date('H:i d/m', strtotime((string) $r['deadline'])), 'url' => url('ql', ['e' => 'tasks', 'id' => $r['id']]), 'sort' => $late ? 0 : 1];
 }

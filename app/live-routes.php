@@ -84,7 +84,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     }
 
     $op = (string) ($_POST['op'] ?? '');
-    $tab = ['start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
+    $tab = ['start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
         'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live', 'kpi' => 'nguoi-live',
         'rule' => 'vi-pham', 'delete-rule' => 'vi-pham', 'violation' => 'vi-pham', 'delete-violation' => 'vi-pham'][$op] ?? 'hoat-dong';
     $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
@@ -123,6 +123,15 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 Settings::set('live_channel', $c);
                 Records::log('update', 'live_runs', 0, 'Đổi kênh tính doanh thu live: ' . LiveRoom::channelName($c));
                 flash('live', 'ok|Đã đổi kênh tính doanh thu: ' . LiveRoom::channelName($c) . '.');
+                break;
+            case 'watch':
+                if (!Perm::isManager()) {
+                    throw new InvalidArgumentException('Chỉ quản lý cài được tài khoản xem live.');
+                }
+                $w = LiveRoom::parseWatch((string) ($_POST['accounts'] ?? ''));
+                Settings::set('live_watch', $w ? json_encode($w) : null);
+                Records::log('update', 'live_runs', 0, 'Cài tài khoản xem live: ' . ($w ? '@' . implode(', @', $w) : 'tự động'));
+                flash('live', 'ok|' . ($w ? 'Đã lưu ' . count($w) . ' tài khoản xem live.' : 'Đã chuyển về tự động: lấy các tài khoản shop đã live 90 ngày qua.'));
                 break;
             case 'register':
                 $slot = (string) ($_POST['slot'] ?? '');
