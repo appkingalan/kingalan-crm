@@ -7,7 +7,7 @@ $lwBack = url(($_GET['p'] ?? '') === 'studio-live' ? 'studio-live' : 'phong-live
     <div class="live-watch-t"><b><?= icon('video', 'ico sm') ?> Xem live</b><small class="muted">Mở cửa sổ riêng cạnh CRM. Tài khoản chưa live thì TikTok tự báo.</small></div>
     <div class="live-watch-b">
         <?php foreach ($lwList as $lwU): ?>
-            <a class="btn-gold sm" data-live-pop="<?= e($lwU) ?>" data-w="460" href="<?= e(LiveRoom::watchUrl($lwU)) ?>" target="_blank" rel="noopener">@<?= e($lwU) ?></a>
+            <a class="btn-gold sm" data-live-pop="<?= e($lwU) ?>" data-w="1000" href="<?= e(LiveRoom::watchUrl($lwU)) ?>" target="_blank" rel="noopener">@<?= e($lwU) ?></a>
         <?php endforeach; ?>
         <?php if (!$lwList): ?><span class="muted">Chưa có tài khoản TikTok nào<?= Perm::isManager() ? ', bấm "Cài tài khoản" để thêm.' : ', nhờ quản lý thêm.' ?></span><?php endif; ?>
         <a class="btn-ghost sm" data-live-pop="dashboard" data-w="1200" href="<?= e(LiveRoom::LIVE_MANAGER_URL) ?>" target="_blank" rel="noopener" title="Mở Seller Center, bấm Trình quản lý LIVE rồi chọn phiên đang chạy (cần đăng nhập kênh TikTok đang live)"><?= icon('chart', 'ico sm') ?> LIVE Dashboard</a>
