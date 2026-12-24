@@ -172,6 +172,20 @@
       b.setAttribute('aria-expanded', open ? 'true' : 'false');
       save();
     }));
+    // Ghi lại nhóm vừa bấm, các nhóm đang mở và vị trí cuộn; layout.php dùng lại để menu đứng yên khi sang trang mới.
+    const bar = document.getElementById('sidebar');
+    const remember = () => {
+      const open = Array.from(navEl.querySelectorAll('.nav-group.open'), (g) => g.dataset.group);
+      try { sessionStorage.setItem('ka_nav_state', JSON.stringify({ top: bar.scrollTop, open })); } catch (e) { /* trình duyệt chặn lưu */ }
+    };
+    const markGroup = (e) => {
+      const a = e.target.closest('a');
+      const g = a && a.closest('.nav-group');
+      if (g) document.cookie = 'ka_nav=' + encodeURIComponent(g.dataset.group) + '; path=/; SameSite=Lax';
+    };
+    navEl.addEventListener('click', markGroup);
+    navEl.addEventListener('auxclick', markGroup);
+    window.addEventListener('pagehide', remember);
   }
 })();
 
