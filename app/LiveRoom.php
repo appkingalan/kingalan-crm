@@ -363,8 +363,11 @@ final class LiveRoom
 
     // ---------- Xem live (mở cửa sổ riêng, hình đi thẳng từ TikTok về máy người xem) ----------
 
-    /** LIVE Manager của TikTok Shop: vào LIVE Dashboard có hình + bình luận theo thời gian thực. */
-    public const LIVE_MANAGER_URL = 'https://shop.tiktok.com/streamer/welcome';
+    /**
+     * Trang "Bán hàng qua LIVE" trong Seller Center, từ đây vào "Trình quản lý LIVE" (LIVE Dashboard).
+     * Không trỏ thẳng shop.tiktok.com/streamer: máy chưa đăng nhập kênh TikTok sẽ bị chuyển sang trang giới thiệu của Mỹ.
+     */
+    public const LIVE_MANAGER_URL = 'https://seller-vn.tiktok.com/live-selling';
 
     /** Đọc danh sách tài khoản TikTok từ chữ nhập: @ten, ten hoặc link tiktok.com/@ten, cách nhau bằng dấu phẩy / xuống dòng. */
     public static function parseWatch(string $text): array
