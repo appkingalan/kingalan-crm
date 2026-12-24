@@ -597,7 +597,7 @@ return [
             'file' => $f('Tệp đính kèm', 'file'),
             'link' => $f('Hoặc đường link', 'text'),
             'content' => $f('Nội dung', 'textarea', ['rows' => 12]),
-            'access' => $f('Quyền xem', 'select', ['options' => ['Nội bộ', 'Hạn chế (CEO/quản lý)'], 'default' => 'Nội bộ', 'hint' => 'Hạn chế = chỉ Quản trị / Quản lý xem được, KA AI cũng chỉ đọc cho họ']),
+            'access' => $f('Quyền xem', 'select', ['options' => ['Nội bộ', 'Hạn chế (CEO/quản lý)', 'Riêng tôi'], 'default' => 'Nội bộ', 'hint' => 'Hạn chế = chỉ Quản trị / Quản lý xem được, KA AI cũng chỉ đọc cho họ. Riêng tôi = chỉ người tạo xem được']),
             'review' => $f('Trạng thái duyệt', 'select', ['options' => ['Đã duyệt', 'Chờ duyệt'], 'default' => 'Đã duyệt', 'hint' => 'Chờ duyệt = KA AI vẫn đọc nhưng báo là thông tin chưa được duyệt']),
             'source' => $f('Nguồn / phiên bản', 'text'),
             'code' => $f('Mã tài liệu', 'text', ['hint' => 'Dùng khi nhập bộ tri thức: nhập lại cùng mã thì cập nhật, không tạo trùng']),
@@ -606,6 +606,8 @@ return [
         'filters' => ['category', 'access', 'review', 'project_id'], 'search' => ['title', 'content', 'code'],
         // Nhân viên không thấy tài liệu Hạn chế (danh sách, chi tiết, CSV, KA AI)
         'restrict' => "(t.access IS NULL OR t.access <> 'Hạn chế (CEO/quản lý)')",
+        // Tài liệu "Riêng tôi": chỉ người tạo thấy, kể cả Quản trị khác cũng không (? = tài khoản đang xem)
+        'personal' => ['col' => 'access', 'value' => 'Riêng tôi', 'sql' => "(t.access IS NULL OR t.access <> 'Riêng tôi' OR t.created_by = ?)"],
         // Quy định CEO 12/12: nhân viên xem hết tri thức, trừ số liệu doanh số/doanh thu, quảng cáo, giá vốn => ẩn các dòng đó
         'redact' => ['content'],
     ],

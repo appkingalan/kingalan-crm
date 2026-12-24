@@ -351,7 +351,7 @@ final class Playbooks
         if (!Records::ready()) {
             return [];
         }
-        $rows = Records::query("SELECT id, title, content FROM ka_docs WHERE category = ? ORDER BY updated_at DESC LIMIT 60", [self::CATEGORY]);
+        $rows = Records::query("SELECT id, title, content FROM ka_docs WHERE category = ? AND (access IS NULL OR access <> 'Riêng tôi') ORDER BY updated_at DESC LIMIT 60", [self::CATEGORY]);
         $words = array_filter(array_unique(explode(' ', preg_replace('/[^a-z0-9 ]/', ' ', self::plain($text)))), static fn ($w) => strlen($w) >= 3);
         $stop = ['cho', 'cua', 'voi', 'nhung', 'trong', 'mot', 'cac', 'lam', 'thang', 'nam', 'ngay', 'can', 'khong', 'duoc', 'nay', 'the', 'hay', 'anh', 'em', 'chi'];
         $words = array_diff($words, $stop);

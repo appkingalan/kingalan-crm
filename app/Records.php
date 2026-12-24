@@ -523,6 +523,9 @@ final class Records
         if (!empty($d['restrict']) && !Perm::isManager()) {
             $w[] = $d['restrict'];
         }
+        if (!empty($d['personal'])) {
+            $w[] = $d['personal']['sql']; $p[] = Perm::me()['username'];
+        }
         return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
     }
 
@@ -534,10 +537,17 @@ final class Records
             return null;
         }
         $restrict = !empty($d['restrict']) && !Perm::isManager() ? ' AND ' . $d['restrict'] : '';
-        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?' . $restrict);
-        $st->execute([$id]);
+        $personal = !empty($d['personal']) ? ' AND ' . $d['personal']['sql'] : '';
+        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?' . $restrict . $personal);
+        $st->execute($personal ? [$id, Perm::me()['username']] : [$id]);
         $row = $st->fetch();
         return $row ? self::redactRow($d, $row) : null;
+    }
+
+    /** Tên bản ghi để ghi Nhật ký / Thùng rác (người khác đọc được): mục "Riêng tôi" không lộ tên. */
+    private static function logName(array $d, ?array $row): string
+    {
+        return !empty($d['personal']) && ($row[$d['personal']['col']] ?? null) === $d['personal']['value'] ? '(riêng tư)' : (string) ($row[$d['label']] ?? '');
     }
 
     /** Ẩn dòng số liệu nhạy cảm (doanh thu, quảng cáo, giá vốn) với nhân viên, trừ bản ghi do chính họ tạo (để sửa không mất dữ liệu). */
@@ -784,10 +794,10 @@ final class Records
         $new = self::find($key, $id);
         Hooks::after($key, $id, $old, $new);
         $changed = $old ? array_keys(array_filter($data, static fn ($v, $k) => (string) ($old[$k] ?? '') !== (string) $v, ARRAY_FILTER_USE_BOTH)) : [];
-        self::log($old ? 'sua' : 'tao', $key, $id, ($old ? 'Sửa ' : 'Tạo ') . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '"'
+        self::log($old ? 'sua' : 'tao', $key, $id, ($old ? 'Sửa ' : 'Tạo ') . $d['one'] . ' "' . self::logName($d, $new) . '"'
             . ($changed ? ': ' . implode(', ', array_map(static fn ($c) => self::changeText($d, $c, $old, $new), $changed)) : ''));
         if ($sk = Hooks::takeSkipped()) { // người dùng bấm "Lưu thêm lần nữa" vượt cảnh báo => quản lý xem lại ở Nhật ký
-            self::log('bo-qua', $key, $id, 'Vẫn lưu ' . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '" dù cảnh báo: ' . implode(', ', $sk));
+            self::log('bo-qua', $key, $id, 'Vẫn lưu ' . $d['one'] . ' "' . self::logName($d, $new) . '" dù cảnh báo: ' . implode(', ', $sk));
         }
         return [$id, null];
     }
@@ -832,7 +842,7 @@ final class Records
         self::pdo()->prepare("UPDATE {$d['table']} SET `$field` = ? WHERE id = ?")->execute([$val, $id]);
         $new = self::find($key, $id);
         Hooks::after($key, $id, $old, $new);
-        self::log('sua', $key, $id, 'Sửa ' . $d['one'] . ' "' . ($new[$d['label']] ?? '') . '" (' . ($why ?? 'hàng loạt') . '): ' . self::changeText($d, $field, $old, $new));
+        self::log('sua', $key, $id, 'Sửa ' . $d['one'] . ' "' . self::logName($d, $new) . '" (' . ($why ?? 'hàng loạt') . '): ' . self::changeText($d, $field, $old, $new));
         return null;
     }
 
@@ -943,7 +953,7 @@ final class Records
         $row = self::find($key, $id) ?? $raw;
         $st = $pdo->prepare('SELECT * FROM ka_comments WHERE entity = ? AND record_id = ?');
         $st->execute([$key, $id]);
-        $label = (string) ($raw[$d['label']] ?? '');
+        $label = self::logName($d, $raw);
         $pdo->prepare('INSERT INTO ka_trash (entity, record_id, label, data, comments, deleted_by) VALUES (?, ?, ?, ?, ?, ?)')
             ->execute([$key, $id, mb_substr($label, 0, 255), json_encode($raw, JSON_UNESCAPED_UNICODE), json_encode($st->fetchAll(), JSON_UNESCAPED_UNICODE), Perm::me()['username'] ?: null]);
         $pdo->prepare("DELETE FROM {$d['table']} WHERE id = ?")->execute([$id]);
