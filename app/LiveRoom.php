@@ -361,6 +361,48 @@ final class LiveRoom
         return null;
     }
 
+    // ---------- Xem live (mở cửa sổ riêng, hình đi thẳng từ TikTok về máy người xem) ----------
+
+    /** LIVE Manager của TikTok Shop: vào LIVE Dashboard có hình + bình luận theo thời gian thực. */
+    public const LIVE_MANAGER_URL = 'https://shop.tiktok.com/streamer/welcome';
+
+    /** Đọc danh sách tài khoản TikTok từ chữ nhập: @ten, ten hoặc link tiktok.com/@ten, cách nhau bằng dấu phẩy / xuống dòng. */
+    public static function parseWatch(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/[\s,;]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) as $t) {
+            $h = preg_match('~^(?:https?://)?(?:www\.|m\.)?tiktok\.com/@([^/?#]+)~i', $t, $m) ? $m[1] : ltrim($t, '@');
+            if (!preg_match('/^[A-Za-z0-9_.]{2,24}$/', $h)) {
+                throw new InvalidArgumentException('Tài khoản TikTok không hợp lệ: ' . mb_substr($t, 0, 60) . '. Nhập dạng @tentaikhoan hoặc link trang TikTok.');
+            }
+            $out[strtolower($h)] = strtolower($h);
+        }
+        if (count($out) > 12) {
+            throw new InvalidArgumentException('Tối đa 12 tài khoản.');
+        }
+        return array_values($out);
+    }
+
+    /** Tài khoản để bấm Xem live: quản lý đã cài, chưa cài thì lấy các tài khoản shop đã live 90 ngày qua. */
+    public static function watchAccounts(): array
+    {
+        $s = json_decode((string) Settings::get('live_watch', ''), true);
+        if (is_array($s) && $s) {
+            return $s;
+        }
+        try {
+            $names = array_unique(array_map(static fn ($r) => strtolower((string) $r['username']), TikTokLive::recent(90)));
+        } catch (Throwable) {
+            return [];
+        }
+        return array_slice(array_values(array_filter($names, static fn ($u) => (bool) preg_match('/^[a-z0-9_.]{2,24}$/', $u))), 0, 12);
+    }
+
+    public static function watchUrl(string $handle): string
+    {
+        return 'https://www.tiktok.com/@' . rawurlencode($handle) . '/live';
+    }
+
     // ---------- Kênh tính doanh thu ----------
 
     /** Kênh = shop đã kết nối: ['tiktok:<shop_id>' => 'TikTok · Tên shop', ...]. */

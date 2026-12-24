@@ -57,6 +57,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $vio = LiveRoom::violations(30, $mgr ? null : ($me ? (int) $me['id'] : -1));
     $rules = LiveRoom::rules();
 ?>
+    <?php require __DIR__ . '/../partials/live-watch.php'; ?>
     <div class="lr-live-grid">
     <?php foreach ($runs as $r): $h = $hosts[(int) $r['host_id']] ?? null; $m = LiveRoom::metrics($r); $see = $canSee((int) $r['host_id']); ?>
         <section class="panel lr-now" data-run="<?= (int) $r['id'] ?>" data-start="<?= (int) $r['started_at'] ?>">

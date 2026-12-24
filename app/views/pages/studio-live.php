@@ -97,6 +97,9 @@ $mgr = Perm::isManager();
         </div>
     </section>
 
+    <?php $slFl = flash('live'); if ($slFl): [$slT, $slM] = explode('|', $slFl, 2) + [1 => '']; ?><p class="<?= $slT === 'ok' ? '' : 'bad' ?>" style="margin:0<?= $slT === 'ok' ? ';color:var(--ok)' : '' ?>"><?= e($slM) ?></p><?php endif; ?>
+    <?php require __DIR__ . '/../partials/live-watch.php'; ?>
+
     <?= kpi_row([
         ['Phiên live 30 ngày', num($sess['n']), num($sess['min'] / 60, 1) . ' giờ live', ''],
         ['Doanh thu live 30 ngày', $mgr ? vnd($sess['rev']) : '—', $mgr ? num($sess['orders']) . ' đơn' : 'Chỉ CEO / quản lý xem doanh thu', ''],

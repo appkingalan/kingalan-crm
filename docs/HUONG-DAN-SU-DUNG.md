@@ -286,10 +286,11 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Quản lý mở tab Người live: thêm tên, ảnh, lương / giờ, % hoa hồng và gắn tài khoản đăng nhập (để người live tự bấm Bắt đầu / Kết thúc và tự đăng ký ca).
 2. Tab Lịch live: chọn người, ngày, khung giờ (Cố định theo khung đã cài, hoặc Tuỳ chọn giờ bất kỳ) rồi bấm Đăng ký; hoặc bấm ô "Ca trống" trên lịch tuần. Một khung giờ / ngày chỉ một người. "Copy ca trống" chép danh sách ca còn trống để gửi nhóm. Quản lý bấm "Cài đặt khung giờ" để đổi khung (VD 08:00-11:00, 23:00-02:00).
 3. Tab Đang live: chọn người live + kênh tính doanh thu, bấm "Bắt đầu live". Trang hiện đồng hồ, tổng đơn, doanh thu, đơn huỷ và tự làm mới 30 giây / lần. Xuống live bấm "Kết thúc live".
-4. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
-5. Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.
-6. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
-7. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
+4. Khung "Xem live" (tab Đang live, có cả ở Studio Live KA): bấm tên tài khoản để mở live TikTok ở cửa sổ nhỏ cạnh CRM; bấm "LIVE Dashboard" để vào LIVE Manager của TikTok Shop, chọn phiên đang chạy để xem hình, bình luận và số liệu theo thời gian thực (cần đăng nhập Seller Center). Quản lý bấm "Cài tài khoản" để thêm / bớt tài khoản.
+5. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
+6. Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.
+7. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
+8. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
 
 ### Hệ thống tự làm
 
@@ -316,8 +317,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Các bước
 
 1. Mở Kinh doanh > Studio Live KA. Khối "Lịch ca mỗi ngày" và biểu đồ "Khung giờ vàng" (vàng = giờ đang live, đỏ = giờ hot) cho biết ca nào live lúc nào và cần mấy bạn tương tác.
-2. Sau mỗi ca bấm "Ghi phiên live": ngày, ca, chủ đề, host, các bạn tương tác, thời lượng, lượt xem, người xem cao nhất, thời gian xem TB, số đơn (doanh thu do quản lý nhập). Khối "Hiệu quả theo ca" và "Xếp hạng host" tự tính 30 ngày.
-3. CEO / quản lý bấm "Chỉnh phương án (AI)" (hoặc AI AGENT KA > Setup team Live) để đổi số ca, số tiếng mỗi ca, quỹ lương, lương leader, số tương tác giờ hot, số đêm sale, phụ cấp, lương tối thiểu vùng, phần lương KPI rồi bấm "Chạy agent": hệ thống tính lại lịch ca, số người, lương từng vị trí, KPI và lưu thông số; có khoá AI thì AI nhận xét thêm và so lương thị trường.
+2. Muốn xem phiên đang chạy: bấm tên tài khoản ở khung "Xem live", live mở ở cửa sổ riêng, hình đi thẳng từ TikTok về máy nên không làm chậm CRM.
+3. Sau mỗi ca bấm "Ghi phiên live": ngày, ca, chủ đề, host, các bạn tương tác, thời lượng, lượt xem, người xem cao nhất, thời gian xem TB, số đơn (doanh thu do quản lý nhập). Khối "Hiệu quả theo ca" và "Xếp hạng host" tự tính 30 ngày.
+4. CEO / quản lý bấm "Chỉnh phương án (AI)" (hoặc AI AGENT KA > Setup team Live) để đổi số ca, số tiếng mỗi ca, quỹ lương, lương leader, số tương tác giờ hot, số đêm sale, phụ cấp, lương tối thiểu vùng, phần lương KPI rồi bấm "Chạy agent": hệ thống tính lại lịch ca, số người, lương từng vị trí, KPI và lưu thông số; có khoá AI thì AI nhận xét thêm và so lương thị trường.
 
 ### Hệ thống tự làm
 
