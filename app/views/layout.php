@@ -142,6 +142,8 @@ unset($navItem);
         $curP = (string) ($curQuery['p'] ?? '');
         unset($curQuery['p']);
         // Menu con đang xem: chọn đúng một mục khớp nhất (trang + tham số), để chỉ một nhóm sáng/mở dù trang được dùng ở nhiều nhóm.
+        // Trang nằm ở nhiều nhóm (Phê duyệt, Lịch làm việc, Danh bạ...): ưu tiên nhóm người dùng vừa bấm (cookie ka_nav, ghi ở app.js).
+        $clickedGroup = is_string($_COOKIE['ka_nav'] ?? null) ? $_COOKIE['ka_nav'] : '';
         $hereKey = null;
         $best = -1;
         foreach ($nav['sidebar'] as $gi => $item) {
@@ -150,7 +152,8 @@ unset($navItem);
                 $q = $s['q'] ?? [];
                 if ($q != array_intersect_key($curQuery, $q)) { continue; }
                 if (!$q && array_intersect_key($curQuery, ['tab' => 1, 'bxh' => 1, 'e' => 1])) { continue; }
-                $score = count($q) + ($s['page'] === $curP ? 10 : 0) + ($item['page'] === $active ? 1 : 0);
+                // Nhóm vừa bấm (11) thắng nhóm mặc định của trang (10) nhưng thua mục mặc định khớp thêm một tham số (20).
+                $score = 10 * count($q) + ($s['page'] === $curP ? 100 : 0) + ($item['page'] === $active ? 10 : 0) + ($item['page'] === $clickedGroup ? 11 : 0);
                 if ($score > $best) { $best = $score; $hereKey = $gi . '.' . $si; }
             }
         }
@@ -170,7 +173,7 @@ unset($navItem);
                 <?php if ($section !== null && $section !== $lastSection): $lastSection = $section; ?>
                     <div class="nav-section"><?= e($section) ?></div>
                 <?php endif; ?>
-                <div class="nav-group<?= $open ? ' open' : '' ?><?= !empty($item['feature']) ? ' feature' : '' ?>" data-group="<?= e($item['page']) ?>">
+                <div class="nav-group<?= $open ? ' open' : '' ?><?= !empty($item['feature']) ? ' feature' : '' ?>" data-group="<?= e($item['page']) ?>"<?= $gi === $activeGroup ? ' data-current' : '' ?>>
                     <div class="nav-row">
                         <a href="<?= e(url($item['page'])) ?>" class="<?= $gi === $activeGroup && $item['page'] === $active ? 'active' : '' ?>">
                             <?= icon($item['icon']) ?><span><?= e($item['label']) ?></span>
@@ -196,6 +199,29 @@ unset($navItem);
                 </div>
             <?php endforeach; ?>
         </nav>
+        <script>
+        // Giữ nguyên menu trái khi chuyển trang: đúng các nhóm đang mở và đúng vị trí cuộn (chạy ngay tại đây để không nháy).
+        (function () {
+            var bar = document.getElementById('sidebar'), st = null;
+            try { st = JSON.parse(sessionStorage.getItem('ka_nav_state')); } catch (e) {}
+            if (st && Array.isArray(st.open)) {
+                bar.querySelectorAll('.nav-group').forEach(function (g) {
+                    var b = g.querySelector('[data-nav-toggle]');
+                    if (!b) { return; }
+                    var on = st.open.indexOf(g.dataset.group) >= 0 || g.hasAttribute('data-current');
+                    g.classList.toggle('open', on);
+                    b.setAttribute('aria-expanded', on ? 'true' : 'false');
+                });
+                bar.scrollTop = st.top || 0;
+                return;
+            }
+            var cur = bar.querySelector('.nav-sub a.here, .nav-row > a.active');
+            if (cur) {
+                var c = cur.getBoundingClientRect(), v = bar.getBoundingClientRect();
+                if (c.bottom > v.bottom) { bar.scrollTop += c.top - v.top - bar.clientHeight / 2; }
+            }
+        })();
+        </script>
     </aside>
     <div class="sidebar-backdrop" data-toggle-sidebar></div>
 
