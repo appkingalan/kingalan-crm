@@ -611,6 +611,10 @@ final class AiTools
         if (!empty($d['restrict']) && !Perm::isManager()) {
             $where[] = $d['restrict'];
         }
+        if (!empty($d['personal'])) {
+            $where[] = $d['personal']['sql'];
+            $params[] = Perm::me()['username'];
+        }
         $sql = 'SELECT ' . ($group !== '' ? $expr($group) . ' g, ' : '') . 'COUNT(*) n' . ($sum !== '' ? ', COALESCE(SUM(' . $expr($sum) . '),0) s' : '')
             . ' FROM ' . $d['table'] . ' t' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ($group !== '' ? ' GROUP BY g' : '');
         $st = $pdo->prepare($sql);

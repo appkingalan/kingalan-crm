@@ -248,7 +248,7 @@ final class Today
                 return null;
             }
             // Tài liệu "Chờ duyệt" (AI soạn / nhân viên nhập) => KA AI vẫn đọc nhưng báo chưa duyệt; cũ hơn 1 ngày thì nhắc duyệt
-            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_docs WHERE review = 'Chờ duyệt' AND created_at < ?", [date('Y-m-d H:i:s', $now - 86400)]);
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_docs WHERE review = 'Chờ duyệt' AND (access IS NULL OR access <> 'Riêng tôi') AND created_at < ?", [date('Y-m-d H:i:s', $now - 86400)]);
             if (!$n) {
                 return null;
             }

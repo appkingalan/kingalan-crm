@@ -43,6 +43,10 @@ final class Hooks
         if (($_POST['e'] ?? '') === $key && ($warn = self::futureDateCheck($d, $data, $old)) !== null) {
             return $warn;
         }
+        // Chỉ người tạo mới chuyển mục sang "Riêng tôi" (kẻo người khác giấu mất tài liệu chung)
+        if ($old && !empty($d['personal']) && ($data[$d['personal']['col']] ?? null) === $d['personal']['value'] && ($old['created_by'] ?? null) !== Perm::me()['username']) {
+            return 'Chỉ người tạo mới đặt "' . $d['personal']['value'] . '" được.';
+        }
         switch ($key) {
             case 'customers':
                 if (array_key_exists('province', $data) && $data['province'] !== null) {

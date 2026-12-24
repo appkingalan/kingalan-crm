@@ -618,10 +618,10 @@ return [
         'for' => 'Mọi người dùng',
         'what' => 'Lưu quy trình, chính sách, tài liệu sản phẩm, tài liệu đào tạo, hồ sơ kế hoạch dự án.',
         'steps' => [
-            'Bấm "Thêm tài liệu", chọn danh mục, viết nội dung hoặc đính kèm tệp / dán link.',
+            'Bấm "Thêm tài liệu", chọn danh mục, viết nội dung hoặc đính kèm tệp / dán link. Tài liệu có link: mở tài liệu rồi bấm "Mở link", trang mở ở tab mới.',
             'Tìm tài liệu bằng ô tìm kiếm ở đầu trang; bấm vào ô danh mục để lọc.',
             'Nhập cả bộ tri thức (Quản trị / Quản lý): ở khung "Nhập bộ tri thức cho KA AI" chọn tệp .zip (gồm nhiều tệp .md) hoặc từng tệp .md / .txt rồi bấm "Nhập vào Kho tri thức". Mỗi tệp thành một tài liệu; tệp manifest.json trong gói (nếu có) quyết định quyền xem (restricted = Hạn chế) và trạng thái duyệt.',
-            'Trường "Quyền xem": Nội bộ = mọi người có quyền Kho tri thức xem được; Hạn chế (CEO/quản lý) = chỉ Quản trị / Quản lý xem được (chỉ dùng cho tài liệu bí mật hẳn). Trường "Trạng thái duyệt": đổi sang "Đã duyệt" khi nội dung đã được kiểm tra.',
+            'Trường "Quyền xem": Nội bộ = mọi người có quyền Kho tri thức xem được; Hạn chế (CEO/quản lý) = chỉ Quản trị / Quản lý xem được (chỉ dùng cho tài liệu bí mật hẳn); Riêng tôi = chỉ người tạo xem được, kể cả quản lý khác cũng không thấy. Trường "Trạng thái duyệt": đổi sang "Đã duyệt" khi nội dung đã được kiểm tra.',
         ],
         'auto' => ['Kế hoạch dự án được CEO duyệt tự lưu thành tài liệu "Kế hoạch dự án".', 'Quy định CEO: mọi người xem được toàn bộ tri thức, trừ số liệu doanh số / doanh thu, quảng cáo và giá vốn. Với nhân viên, dòng nào chứa các số liệu này tự hiện "[Ẩn: ...]" (trong trang tài liệu, KA AI và xuất CSV); CEO / quản lý xem đầy đủ. Tài liệu do chính nhân viên tạo thì không bị ẩn.', 'KA AI đọc tài liệu trong Kho tri thức để trả lời, đúng quyền người hỏi: nhân viên không bao giờ thấy tài liệu Hạn chế (cả trong danh sách, chi tiết, thống kê và KA AI).', 'Gói tri thức cũng có thể nhập tự động khi deploy: gói .zip được mã hoá bằng khoá công khai của server (bin/kb-encrypt.php) rồi đặt vào data/kb/; chỉ server có khoá riêng để giải mã và nhập (bin/kb-import.php), nội dung không lộ trên GitHub.', 'Nhập lại cùng gói: tài liệu cùng mã được cập nhật, không tạo trùng; tài liệu đã đổi sang "Đã duyệt" thì giữ nguyên.'],
         'note' => [],

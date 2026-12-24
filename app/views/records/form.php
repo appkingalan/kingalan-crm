@@ -139,6 +139,13 @@ $products = null;
 
         <?php if ($row): ?>
             <aside class="rec-side">
+                <?php if ($def['key'] === 'docs' && preg_match('#^https?://#i', trim((string) $row['link']))): ?>
+                    <section class="panel">
+                        <?= ph('book', 'Mở tài liệu') ?>
+                        <p class="muted" style="margin-top:0">Trang mở ở tab mới, CRM vẫn giữ nguyên ở tab này.</p>
+                        <a class="btn-gold" href="<?= e(trim((string) $row['link'])) ?>" target="_blank" rel="noopener noreferrer"><?= icon('arrow-right', 'ico sm') ?> Mở link</a>
+                    </section>
+                <?php endif; ?>
                 <?php if ($def['key'] === 'prompts' && !empty($row['content'])): ?>
                     <section class="panel">
                         <?= ph('sparkles', 'Dùng prompt này') ?>

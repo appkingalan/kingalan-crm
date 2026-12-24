@@ -952,10 +952,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Bấm "Thêm tài liệu", chọn danh mục, viết nội dung hoặc đính kèm tệp / dán link.
+1. Bấm "Thêm tài liệu", chọn danh mục, viết nội dung hoặc đính kèm tệp / dán link. Tài liệu có link: mở tài liệu rồi bấm "Mở link", trang mở ở tab mới.
 2. Tìm tài liệu bằng ô tìm kiếm ở đầu trang; bấm vào ô danh mục để lọc.
 3. Nhập cả bộ tri thức (Quản trị / Quản lý): ở khung "Nhập bộ tri thức cho KA AI" chọn tệp .zip (gồm nhiều tệp .md) hoặc từng tệp .md / .txt rồi bấm "Nhập vào Kho tri thức". Mỗi tệp thành một tài liệu; tệp manifest.json trong gói (nếu có) quyết định quyền xem (restricted = Hạn chế) và trạng thái duyệt.
-4. Trường "Quyền xem": Nội bộ = mọi người có quyền Kho tri thức xem được; Hạn chế (CEO/quản lý) = chỉ Quản trị / Quản lý xem được (chỉ dùng cho tài liệu bí mật hẳn). Trường "Trạng thái duyệt": đổi sang "Đã duyệt" khi nội dung đã được kiểm tra.
+4. Trường "Quyền xem": Nội bộ = mọi người có quyền Kho tri thức xem được; Hạn chế (CEO/quản lý) = chỉ Quản trị / Quản lý xem được (chỉ dùng cho tài liệu bí mật hẳn); Riêng tôi = chỉ người tạo xem được, kể cả quản lý khác cũng không thấy. Trường "Trạng thái duyệt": đổi sang "Đã duyệt" khi nội dung đã được kiểm tra.
 
 ### Hệ thống tự làm
 
