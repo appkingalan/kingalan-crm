@@ -30,6 +30,10 @@ unset($navItem);
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <title><?= e($title) ?> · KING ALAN AI OS</title>
     <link rel="icon" type="image/png" href="<?= e(asset('img/ka-mark.png')) ?>">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="<?= e(asset('img/app/icon-180.png')) ?>">
+    <meta name="theme-color" content="#060b18">
+    <meta name="apple-mobile-web-app-title" content="KING ALAN">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -38,6 +42,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/security.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/records.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
 <div class="app">
@@ -94,13 +99,13 @@ unset($navItem);
             <?php endif; ?>
             <a class="icon-btn" href="<?= e(url('tim')) ?>" data-ks-open aria-label="Tìm nhanh (Ctrl + K)" title="Tìm nhanh (Ctrl + K)"><?= icon('search') ?></a>
             <div class="dropdown">
-                <button class="icon-btn" type="button" data-dropdown aria-label="Thông báo">
+                <button class="icon-btn" type="button" data-dropdown data-bell aria-label="Thông báo">
                     <?= icon('bell') ?><?php if ($unread): ?><span class="badge"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?>
                 </button>
                 <div class="dropdown-menu notif-menu">
                     <div class="dropdown-head">Thông báo <a href="<?= e(url('thong-bao')) ?>">Xem tất cả</a></div>
                     <?php foreach ($notifs as $n): ?>
-                        <a class="<?= $n['read_at'] ? '' : 'unread' ?>" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><?= e($n['body']) ?><small><?= e(Notify::ago($n['created_at'])) ?></small></a>
+                        <a class="<?= $n['read_at'] ? '' : 'unread' ?>" data-n="<?= (int) $n['id'] ?>" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><?= e($n['body']) ?><small><?= e(Notify::ago($n['created_at'])) ?></small></a>
                     <?php endforeach; ?>
                     <?php if (!$notifs): ?><a href="<?= e(url('thong-bao')) ?>">Chưa có thông báo mới<small>Khi được giao việc, có đề xuất cần duyệt hay bình luận, thông báo sẽ hiện ở đây.</small></a><?php endif; ?>
                 </div>
@@ -272,6 +277,7 @@ unset($navItem);
     </form>
 </aside>
 
+<?php if ($live): ?><div class="ntf" id="ntf" data-user="<?= e($user['username'] ?? '') ?>" data-key="<?= e(WebPush::publicKey()) ?>" aria-live="polite"></div><?php endif; ?>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <dialog class="avatar-dlg" id="avatar-dlg" data-api="<?= e(url('anh-dai-dien-luu')) ?>">
@@ -292,6 +298,7 @@ unset($navItem);
     </form>
 </dialog>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('js/notify.js')) ?>" defer></script>
 <script src="<?= e(asset('js/avatar.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>
 <script src="<?= e(asset('js/search.js')) ?>" defer></script>

@@ -229,6 +229,7 @@ $cell = static function (string $cell): string {
             return $d === date('Y-m-d') ? 'Hôm nay' : ($d === date('Y-m-d', strtotime('-1 day')) ? 'Hôm qua' : vn_weekday(strtotime($d)) . ' ' . date('d/m/Y', strtotime($d)));
         };
         $lastDay = null; ?>
+        <div class="card push-panel" data-push-panel hidden></div>
         <div class="hero-btns" style="margin-top:-4px;flex-wrap:wrap;gap:8px">
             <span class="seg-mini" role="group" aria-label="Lọc thông báo"><a class="btn-ghost sm<?= $onlyNew ? '' : ' on' ?>" href="<?= e(url('thong-bao', array_filter(['q' => $nq]))) ?>">Tất cả</a><a class="btn-ghost sm<?= $onlyNew ? ' on' : '' ?>" href="<?= e(url('thong-bao', array_filter(['loc' => 'chua-doc', 'q' => $nq]))) ?>">Chưa đọc<?= $nunread ? ' (' . num($nunread) . ')' : '' ?></a></span>
             <form method="get" action="<?= e(url('thong-bao')) ?>" class="notif-search"><input type="hidden" name="p" value="thong-bao"><?php if ($onlyNew): ?><input type="hidden" name="loc" value="chua-doc"><?php endif; ?><input type="search" name="q" value="<?= e($nq) ?>" placeholder="Tìm trong thông báo…" aria-label="Tìm trong thông báo"></form>
