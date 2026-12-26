@@ -28,10 +28,16 @@ function approval_decide(array $row, string $decision, ?string $note, array $use
     return null;
 }
 
-/** Người này có quyền duyệt đề xuất? */
+/** Người này có quyền duyệt đề xuất? Không ai (trừ quản trị) được tự duyệt đề xuất của chính mình. */
 function approval_can(array $row, array $user): bool
 {
-    return Perm::isAdmin() || $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager());
+    if (Perm::isAdmin()) {
+        return true;
+    }
+    if (($row['created_by'] ?? null) === $user['username']) {
+        return false;
+    }
+    return $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager());
 }
 
 function safe_back(?string $to, string $fallback): string
@@ -119,6 +125,9 @@ if ($method === 'POST' && !csrf_valid()) {
     }
     flash('rec', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
     redirect(safe_back($_POST['back'] ?? null, url('du-lieu')));
+}
+if ($method === 'POST' && in_array($page, ['ql-save', 'don-thu-tien', 'don-mua-tra', 'don-tra-hang', 'don-mua-tra-hang', 'chuyen-kho-luu', 'kiem-ke-luu', 'kh-goi', 'ql-comment'], true)) {
+    dup_guard($page);
 }
 
 switch ($page) {
@@ -225,7 +234,7 @@ switch ($page) {
         $qAmt = (float) Records::parse(['type' => 'money'], $_POST['so_du'] ?? '');
         $old = CashBook::openings()[$qAcc] ?? null;
         if (!CashBook::setOpening($qAcc, $qDate, $qAmt)) {
-            flash('rec', 'err|Chọn tài khoản và ngày hợp lệ.');
+            flash('rec', 'bad|Chọn tài khoản và ngày hợp lệ.');
         } else {
             Records::log('sua', 'settings', 0, 'Số dư đầu ' . $qAcc . ': ' . ($old ? vnd($old['amount']) . ' ngày ' . date('d/m/Y', strtotime($old['date'])) . ' → ' : '') . vnd($qAmt) . ' ngày ' . date('d/m/Y', strtotime($qDate)));
             flash('rec', 'ok|Đã khai số dư đầu ' . $qAcc . ': ' . vnd($qAmt) . ' ngày ' . date('d/m/Y', strtotime($qDate)) . '.');
@@ -534,7 +543,7 @@ switch ($page) {
         $names = Users::names();
         $t = ['title' => 'Nhật ký hoạt động' . ($ent !== '' ? ': ' . Records::def($ent)['title'] : '') . ' (' . num($total) . ' thao tác, trang ' . $pg . ')', 'real' => true, 'cols' => ['Thời gian', 'Người thực hiện', 'Thao tác', 'Nội dung'],
             'rows' => array_map(static fn ($l) => [date('d/m/Y H:i', strtotime($l['created_at'])), $names[$l['username']] ?? $l['username'],
-                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục', 'zalo' => 'info|Zalo', 'nhac' => 'warn|Nhắc', 'doi-han' => 'warn|Dời hạn', 'goi' => 'info|Gọi', 'bo-qua' => 'warn|Vượt cảnh báo'][$l['action']] ?? $l['action']), $l['summary']], $logs),
+                (['tao' => 'ok|Tạo', 'sua' => 'info|Sửa', 'xoa' => 'bad|Xoá', 'moi' => 'warn|Mời', 'ai' => 'info|KA AI', 'trien-khai' => 'ok|Triển khai', 'khoi-phuc' => 'ok|Khôi phục', 'zalo' => 'info|Zalo', 'xuat' => 'warn|Xuất Excel', 'xem' => 'info|Xem / in', 'nhac' => 'warn|Nhắc', 'doi-han' => 'warn|Dời hạn', 'goi' => 'info|Gọi', 'bo-qua' => 'warn|Vượt cảnh báo'][$l['action']] ?? $l['action']), $l['summary']], $logs),
             'links' => array_map(static fn ($l) => Records::def($l['entity']) && $l['action'] !== 'xoa' ? url('ql', ['e' => $l['entity'], 'id' => $l['record_id']]) : '', $logs),
             'empty' => 'Chưa có thao tác nào.'];
         $ents = Records::query('SELECT DISTINCT entity FROM ka_activity ORDER BY entity');
@@ -1101,6 +1110,11 @@ switch ($page) {
         if ($row && !Perm::canEdit($def, $row)) {
             deny($shared, 'Bạn chỉ sửa được dữ liệu do mình tạo hoặc được giao.');
         }
+        if ($row && isset($_POST['_ver']) && ($chg = Records::changedSince($e, $id, (int) $_POST['_ver']))) { // người khác vừa sửa trong lúc mình đang mở: báo trước, không đè âm thầm
+            flash('rec', 'bad|' . $chg . ' Bên dưới vẫn là nội dung bạn đang gõ: bấm Lưu lần nữa để dùng bản của bạn, hoặc mở lại mục này để xem bản mới.');
+            $_SESSION['_old_input'] = $_POST;
+            redirect(url('ql', ['e' => $e, 'id' => $id, 'sua' => 1, 'back' => $_POST['back'] ?? '']));
+        }
         try {
             [$newId, $err] = Records::save($e, $_POST, $row ? $id : null, $_FILES);
         } catch (Throwable $ex) {
@@ -1303,7 +1317,13 @@ switch ($page) {
         if (($_GET['mine'] ?? '') === '1') {
             $filters[$def['own'][0] ?? $def['overdue']['who'] ?? 'created_by'] = $user['username'];
         }
-        $rows = Records::rows($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)), Regions::where($def, $_GET)), DataQuality::where($def, $_GET)));
+        $csvWhere = ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1000] + Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::andWhere(Records::dateRange($def, $_GET), Records::staleWhere($def, $_GET)), Records::overdueWhere($def, $_GET)), Records::unpaidWhere($def, $_GET)), Regions::where($def, $_GET)), DataQuality::where($def, $_GET));
+        $rows = [];
+        do { // đọc từng 1000 dòng tới hết (trước đây chỉ xuất 1000 dòng đầu mà không báo)
+            $part = Records::rows($e, ['offset' => count($rows)] + $csvWhere);
+            array_push($rows, ...$part);
+        } while (count($part) === 1000 && count($rows) < 100000);
+        Records::log('xuat', $e, 0, 'Xuất Excel ' . $def['title'] . ': ' . num(count($rows)) . ' dòng');
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
         $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
         header('Content-Type: text/csv; charset=utf-8');
@@ -1314,7 +1334,7 @@ switch ($page) {
         fputcsv($out, array_merge(array_map(static fn ($c) => Records::colLabel($def, $c), $cols), $od ? ['Số ngày trễ'] : []));
         foreach ($rows as $r) {
             $late = $od && Records::isOverdue($def, $r) ? [(string) max(0, (int) floor((strtotime('today') - strtotime(date('Y-m-d', strtotime((string) $r[$od['col']])))) / 86400))] : ($od ? [''] : []);
-            fputcsv($out, array_merge(array_map(static fn ($c) => Records::plain($def, $c, $r), $cols), $late));
+            fputcsv($out, array_map('csv_safe', array_merge(array_map(static fn ($c) => Records::plain($def, $c, $r), $cols), $late)));
         }
         exit;
 

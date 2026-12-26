@@ -181,6 +181,9 @@ final class Hooks
                     return $err;
                 }
                 $data['total'] = (int) round($sum - (int) ($data['discount'] ?? 0) + (int) ($data['shipping'] ?? 0));
+                if ($data['total'] < 0) {
+                    return 'Chiết khấu (' . vnd((float) ($data['discount'] ?? 0)) . ') lớn hơn tiền hàng (' . vnd((float) $sum) . '), kiểm tra lại.';
+                }
                 // Vừa nhập mã vận đơn cho đơn chưa giao => tự chuyển "Đang giao"
                 $trk = trim((string) ($data['tracking_no'] ?? ''));
                 if ($trk !== '' && $trk !== trim((string) ($old['tracking_no'] ?? '')) && in_array($data['status'] ?? 'Mới', ['Mới', 'Đã xác nhận'], true) && ($data['status'] ?? '') === ($old['status'] ?? $data['status'] ?? '')) {
@@ -292,6 +295,14 @@ final class Hooks
                 }
                 break;
             case 'approvals':
+                // Đã duyệt / từ chối rồi thì khoá nội dung chính: kẻo duyệt 1 triệu xong sửa thành 50 triệu vẫn là "Đã duyệt"
+                if ($old && in_array($old['status'] ?? '', ['Đã duyệt', 'Từ chối'], true)) {
+                    foreach (['title', 'kind', 'amount', 'approver', 'leave_from', 'leave_to', 'description'] as $lk) {
+                        if (array_key_exists($lk, $data) && (string) ($data[$lk] ?? '') !== (string) ($old[$lk] ?? '')) {
+                            return 'Đề xuất ' . mb_strtolower((string) $old['status']) . ' rồi nên không sửa nội dung được. Tạo đề xuất mới, hoặc nhờ người duyệt chuyển về "Chờ duyệt" trước.';
+                        }
+                    }
+                }
                 if ($err = Leave::prepare($data)) {
                     return $err;
                 }

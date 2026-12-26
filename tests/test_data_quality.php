@@ -57,6 +57,9 @@ $cu = (int) $pdo->query("SELECT id FROM ka_customers WHERE name LIKE 'DQT %' LIM
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, status, total, paid, created_at, updated_at) VALUES ('DQTO1', $cu, 'Mới', 100000, 150000, NOW(), NOW()), ('DQTO2', $cu, 'Mới', 0, 0, NOW(), NOW()), ('DQTO3', $cu, 'Đã huỷ', 0, 0, NOW(), NOW())");
 $co = static fn (string $k) => (int) $pdo->query("SELECT COUNT(*) FROM ka_orders t WHERE t.code LIKE 'DQTO%' AND " . DataQuality::where(Records::def('orders'), ['thieu' => $k])['where'])->fetchColumn();
 $ok($co('tra_thua') === 1 && $co('tong_0') === 1, 'order overpaid / zero total checks: ' . $co('tra_thua') . '/' . $co('tong_0'));
+$pdo->exec("UPDATE ka_orders SET items = '[{\"product_id\":1,\"qty\":1.5,\"price\":1000}]' WHERE code = 'DQTO1'");
+$pdo->exec("UPDATE ka_orders SET items = '[{\"product_id\":1,\"qty\":1500,\"price\":1000},{\"product_id\":2,\"qty\":2.0,\"price\":1.5}]' WHERE code = 'DQTO2'");
+$ok($co('sl_le') === 1, 'order with fractional quantity flagged, whole quantities not: ' . $co('sl_le'));
 $pdo->exec("DELETE FROM ka_orders WHERE code LIKE 'DQTO%'");
 $po = static fn (string $k) => DataQuality::where(Records::def('purchase_orders'), ['thieu' => $k])['where'] ?? '';
 $ok(str_contains($po('tra_thua'), 't.paid > t.total') && str_contains($po('huy_da_tra'), "t.status = 'Đã huỷ'"), 'purchase order money checks');

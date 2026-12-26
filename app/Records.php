@@ -321,6 +321,20 @@ final class Records
         }
     }
 
+    /** Mốc nhật ký mới nhất của một bản ghi (gắn vào biểu mẫu để biết có ai sửa trong lúc đang mở). */
+    public static function version(string $entity, int $id): int
+    {
+        return (int) self::scalar('SELECT COALESCE(MAX(id), 0) FROM ka_activity WHERE entity = ? AND record_id = ?', [$entity, $id]);
+    }
+
+    /** Có người KHÁC sửa bản ghi sau mốc $ver không: câu báo "ai, lúc nào", hoặc null. */
+    public static function changedSince(string $entity, int $id, int $ver): ?string
+    {
+        $r = self::query("SELECT username, created_at FROM ka_activity WHERE entity = ? AND record_id = ? AND id > ? AND action IN ('sua', 'update') AND username NOT IN (?, 'he-thong') ORDER BY id DESC LIMIT 1",
+            [$entity, $id, $ver, Perm::me()['username']])[0] ?? null;
+        return $r ? (Users::names()[$r['username']] ?? $r['username']) . ' vừa sửa mục này lúc ' . date('H:i d/m', strtotime((string) $r['created_at'])) . '.' : null;
+    }
+
     // ------------------------------------------------------------------ Đọc
 
     /** Câu SELECT có kèm các cột tính toán (virtual). */
@@ -515,7 +529,7 @@ final class Records
         if ($q !== '') {
             $or = [];
             foreach ($d['search'] ?? [$d['label']] as $col) {
-                $or[] = "t.`$col` LIKE ?"; $p[] = '%' . $q . '%';
+                $or[] = "t.`$col` LIKE ?"; $p[] = '%' . addcslashes($q, '%_\\') . '%';
             }
             $w[] = '(' . implode(' OR ', $or) . ')';
         }
@@ -616,6 +630,19 @@ final class Records
         return self::$optCache[$key] = $out;
     }
 
+    /** Nhãn của 1 mục tham chiếu, kể cả khi nằm ngoài 2000 mục tải sẵn ở options(). */
+    public static function refLabel(string $key, int $id): string
+    {
+        $opts = self::options($key);
+        if (!isset($opts[$id]) && ($d = self::def($key)) && count($opts) >= 2000) {
+            $r = self::query('SELECT `' . $d['label'] . '` l' . ($key === 'products' ? ', sku' : '') . ' FROM ' . $d['table'] . ' WHERE id = ?', [$id])[0] ?? null;
+            if ($r) {
+                self::$optCache[$key][$id] = ($key === 'products' ? $r['sku'] . ' · ' : '') . $r['l'];
+            }
+        }
+        return self::$optCache[$key][$id] ?? ('#' . $id);
+    }
+
     // ------------------------------------------------------------------ Hiển thị
 
     /** Nhãn của một cột (kể cả cột hệ thống / tính toán). */
@@ -660,7 +687,7 @@ final class Records
             case 'user':
                 return e(Users::names()[$v] ?? $v);
             case 'ref':
-                return e(self::options($f['ref'])[(int) $v] ?? ('#' . $v));
+                return e(self::refLabel($f['ref'], (int) $v));
             case 'select':
                 $tone = self::tone((string) $v);
                 return $tone ? cell_html($tone . '|' . $v) : e($v);
@@ -693,7 +720,7 @@ final class Records
         $f = $d['fields'][$col] ?? [];
         return match (self::colType($d, $col)) {
             'user' => Users::names()[$v] ?? (string) $v,
-            'ref' => self::options($f['ref'])[(int) $v] ?? (string) $v,
+            'ref' => self::refLabel($f['ref'], (int) $v),
             'lines' => implode('; ', array_map(static fn ($i) => ($i['name'] ?? '') . ' x' . ($i['qty'] ?? 0), json_decode((string) $v, true) ?: [])),
             'money', 'number' => (string) (float) $v,
             default => (string) $v,
@@ -752,6 +779,12 @@ final class Records
             }
             $raw = $in[$name] ?? null;
             $val = self::parse($f, $raw);
+            if ($f['type'] === 'select' && $val === null && is_string($raw) && $raw !== '' && $old && (string) ($old[$name] ?? '') === $raw) {
+                $val = $raw; // lựa chọn cũ không còn trong danh sách: giữ nguyên, không tự xoá khi lưu
+            }
+            if ($val === null && isset($in['_ver']) && in_array($f['type'], ['money', 'number', 'percent'], true) && is_string($raw) && trim($raw) !== '') {
+                return [$id, '"' . $f['label'] . '" phải là số, bạn đang nhập: ' . mb_substr(trim($raw), 0, 40) . '.'];
+            }
             if (!empty($f['required']) && ($val === null || $val === '')) {
                 return [$id, 'Vui lòng nhập "' . $f['label'] . '".'];
             }
@@ -886,6 +919,9 @@ final class Records
             case 'money':
             case 'number':
             case 'percent':
+                if (is_int($raw) || is_float($raw)) { // số từ code (kiểm kê, chuyển kho...), không phải chữ người dùng gõ
+                    return $f['type'] === 'money' ? (int) round($raw) : (float) $raw;
+                }
                 $s = trim((string) $raw);
                 if ($s === '') {
                     return null;
@@ -896,22 +932,21 @@ final class Records
                 $s = preg_replace('/[^\d,.\-]/', '', $s);
                 if ($f['type'] === 'money' && $mult === 1) {
                     $s = str_replace([',', '.'], '', $s);
-                } elseif (substr_count($s, '.') > 1 || (str_contains($s, '.') && str_contains($s, ','))) {
-                    $s = str_replace(',', '.', str_replace('.', '', $s));
+                    $n = is_numeric($s) ? (float) $s : null;
                 } else {
-                    $s = str_replace(',', '.', $s);
+                    $n = vn_number($s);
                 }
-                if (!is_numeric($s)) {
+                if ($n === null) {
                     return null;
                 }
-                $n = (float) $s * $mult;
+                $n *= $mult;
                 return $f['type'] === 'money' ? (int) round($n) : $n;
             case 'date':
                 $s = trim((string) $raw);
-                return preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) ? $s : null;
+                return valid_date($s) ? $s : null;
             case 'datetime':
                 $s = trim((string) $raw);
-                return preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $s) ? str_replace('T', ' ', substr($s, 0, 16)) . ':00' : null;
+                return preg_match('/^\d{4}-\d{2}-\d{2}[T ]([01]\d|2[0-3]):[0-5]\d/', $s) && valid_date(substr($s, 0, 10)) ? str_replace('T', ' ', substr($s, 0, 16)) . ':00' : null;
             case 'ref':
                 $n = (int) $raw;
                 return $n > 0 ? $n : null;
@@ -925,11 +960,11 @@ final class Records
                 $items = [];
                 $rows = is_array($raw) ? $raw : [];
                 foreach ($rows['product_id'] ?? [] as $i => $pid) {
-                    $qty = (float) str_replace(',', '.', (string) ($rows['qty'][$i] ?? 0));
+                    $qty = vn_number((string) ($rows['qty'][$i] ?? '')) ?? 0.0;
                     $price = (int) preg_replace('/\D/', '', (string) ($rows['price'][$i] ?? 0));
                     $pid = (int) $pid;
                     if ($pid > 0 && $qty > 0) {
-                        $items[] = ['product_id' => $pid, 'name' => self::options('products')[$pid] ?? ('#' . $pid), 'qty' => $qty, 'price' => $price];
+                        $items[] = ['product_id' => $pid, 'name' => self::refLabel('products', $pid), 'qty' => $qty, 'price' => $price];
                     }
                 }
                 return $items ? json_encode($items, JSON_UNESCAPED_UNICODE) : null;

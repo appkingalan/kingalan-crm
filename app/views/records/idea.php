@@ -13,7 +13,7 @@ $prog = Ideas::progress($idea);
 $here = url('y-tuong', ['id' => $idea['id']]);
 $approval = $idea['approval_id'] ? Records::find('approvals', (int) $idea['approval_id']) : null;
 $canApprove = $approval && $approval['status'] === 'Chờ duyệt'
-    && (Perm::isAdmin() || $approval['approver'] === $user['username'] || (!$approval['approver'] && Perm::isManager()));
+    && approval_can($approval, $user);
 $tasks = $plan['tasks'] ?: [['phase' => '', 'title' => '', 'department_id' => $idea['department_id'], 'assignee' => null, 'due' => null, 'priority' => 'Bình thường', 'description' => '', 'suggest' => '']];
 $idea['status'] = $idea['status'] ?: 'Mới';
 $tone = Records::tone((string) $idea['status']) ?? 'info';

@@ -44,7 +44,7 @@ final class StockTransfer
                 $res['errors'][] = $p['name'] . ': chỉ còn ' . StockCount::n($p['stock']) . ' ở ' . $whs[$from];
                 continue;
             }
-            $base = ['move_date' => date('Y-m-d'), 'product_id' => (string) $p['id'], 'qty' => (string) $q, 'unit_cost' => $p['cost'] > 0 ? (string) round($p['cost']) : '', 'ref_doc' => $ref];
+            $base = ['move_date' => date('Y-m-d'), 'product_id' => (string) $p['id'], 'qty' => $q, 'unit_cost' => $p['cost'] > 0 ? (string) round($p['cost']) : '', 'ref_doc' => $ref];
             $pdo->beginTransaction();
             [, $e1] = Records::save('stock_moves', $base + ['kind' => 'Xuất', 'warehouse_id' => (string) $from, 'note' => 'Chuyển sang ' . $whs[$to] . ($note !== '' ? '. ' . $note : '')]);
             [, $e2] = $e1 ? [null, null] : Records::save('stock_moves', $base + ['kind' => 'Nhập', 'warehouse_id' => (string) $to, 'note' => 'Nhận từ ' . $whs[$from] . ($note !== '' ? '. ' . $note : '')]);

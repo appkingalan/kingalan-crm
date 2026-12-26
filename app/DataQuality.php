@@ -10,6 +10,9 @@ final class DataQuality
 
     private const BAD_PHONE = "t.phone IS NOT NULL AND t.phone <> '' AND NOT (CHAR_LENGTH(REGEXP_REPLACE(t.phone, '[^0-9]', '')) BETWEEN 9 AND 11 OR (REGEXP_REPLACE(t.phone, '[^0-9]', '') LIKE '84%' AND CHAR_LENGTH(REGEXP_REPLACE(t.phone, '[^0-9]', '')) = 12))";
 
+    /** Dòng hàng có số lượng lẻ trong JSON items: "qty":1.5 (2.0 vẫn là số chẵn). */
+    private const ODD_QTY = "t.items REGEXP '\"qty\": ?-?[0-9]+[.][0-9]*[1-9]'";
+
     /** entity => cột (hoặc mã kiểm tra) => [nhãn, điều kiện thêm, điều kiện lỗi riêng (tuỳ chọn, mặc định = ô trống)] */
     public const CHECKS = [
         'customers' => [
@@ -29,10 +32,18 @@ final class DataQuality
             'gia_lo' => ['Sản phẩm đang bán có giá bán lẻ thấp hơn giá vốn (mỗi đơn đều lỗ, kiểm tra lại giá)', "t.status = 'Đang bán'", 't.price > 0 AND t.cost > t.price'],
             'si_cao' => ['Sản phẩm có giá sỉ / đại lý cao hơn giá bán lẻ (thường do nhập nhầm)', "t.status = 'Đang bán'", 't.price > 0 AND t.wholesale_price > t.price'],
             'ton_am' => ['Sản phẩm đang tồn âm (xuất nhiều hơn nhập: thiếu phiếu nhập hoặc nhập sai, nên kiểm kê lại)', '1 = 1', '(SELECT COALESCE(SUM(m.qty), 0) FROM ka_stock_moves m WHERE m.product_id = t.id) < 0'],
+            'min_le' => ['Sản phẩm có tồn tối thiểu lẻ, vd 1,5 (có thể 1.500 bị đọc nhầm khi lưu lại: kiểm tra lại)', '1 = 1', 't.min_stock <> ROUND(t.min_stock)'],
             'category' => ['Sản phẩm đang bán chưa có danh mục (báo cáo theo danh mục bị thiếu)', "t.status = 'Đang bán'"],
             'sku_trung' => ['Sản phẩm có mã SKU / SKU TikTok / SKU Shopee trùng mã của sản phẩm khác (đơn sàn, tồn kho khớp nhầm hàng)', '1 = 1', "EXISTS (SELECT 1 FROM ka_products o WHERE o.id <> t.id AND (LOWER(TRIM(t.sku)) IN (LOWER(TRIM(o.sku)), LOWER(TRIM(COALESCE(o.tiktok_sku, ''))), LOWER(TRIM(COALESCE(o.shopee_sku, '')))) OR (t.tiktok_sku IS NOT NULL AND TRIM(t.tiktok_sku) <> '' AND LOWER(TRIM(t.tiktok_sku)) IN (LOWER(TRIM(o.sku)), LOWER(TRIM(COALESCE(o.tiktok_sku, ''))), LOWER(TRIM(COALESCE(o.shopee_sku, ''))))) OR (t.shopee_sku IS NOT NULL AND TRIM(t.shopee_sku) <> '' AND LOWER(TRIM(t.shopee_sku)) IN (LOWER(TRIM(o.sku)), LOWER(TRIM(COALESCE(o.tiktok_sku, ''))), LOWER(TRIM(COALESCE(o.shopee_sku, '')))))))"],
         ],
+        'approvals' => [
+            'tu_duyet' => ['Đề xuất do chính người gửi tự duyệt (từ 27/12/2026 CRM đã chặn, xem lại các mục cũ)', '1 = 1', "t.status = 'Đã duyệt' AND t.approver = t.created_by AND t.created_by IN (SELECT username FROM users WHERE level <> 'admin')"],
+        ],
+        'stock_moves' => [
+            'sl_le' => ['Phiếu kho có số lượng lẻ, vd 1,5 (trước 27/12/2026 CRM có lúc đọc nhầm 1.500 thành 1,5: kiểm tra lại tồn)', '1 = 1', 't.qty <> ROUND(t.qty)'],
+        ],
         'orders' => [
+            'sl_le' => ['Đơn hàng có dòng số lượng lẻ, vd 1,5 (có thể 1.500 bị đọc nhầm khi lưu lại đơn: kiểm tra lại)', "t.status <> 'Đã huỷ'", self::ODD_QTY],
             'owner' => ['Đơn hàng chưa có nhân viên bán', "t.status <> 'Đã huỷ'"],
             'tra_thua' => ['Đơn hàng ghi đã thu nhiều hơn tổng tiền (nhập sai hoặc phải trả lại tiền thừa cho khách)', "t.status <> 'Đã huỷ'", 't.paid > t.total AND t.total > 0'],
             'tong_0' => ['Đơn hàng chưa huỷ nhưng tổng tiền bằng 0 (thiếu dòng hàng / giá)', "t.status <> 'Đã huỷ'", 'COALESCE(t.total, 0) = 0'],
@@ -64,6 +75,7 @@ final class DataQuality
             'qly_nghi' => ['Nhân viên báo cáo cho quản lý đã nghỉ việc (đổi "Quản lý trực tiếp")', "(t.status IS NULL OR t.status <> 'Nghỉ việc')", "t.manager_id IN (SELECT id FROM ka_employees WHERE status = 'Nghỉ việc')"],
         ],
         'purchase_orders' => [
+            'sl_le' => ['Đơn mua có dòng số lượng lẻ, vd 1,5 (có thể 1.500 bị đọc nhầm khi lưu lại đơn: kiểm tra lại)', "t.status <> 'Đã huỷ'", self::ODD_QTY],
             'tra_thua' => ['Đơn mua đã trả NCC nhiều hơn tổng tiền (nhập sai hoặc NCC còn nợ lại mình)', "t.status <> 'Đã huỷ'", 't.paid > t.total AND t.total > 0'],
             'huy_da_tra' => ['Đơn mua đã huỷ nhưng vẫn ghi đã trả NCC (cần đòi lại tiền hoặc sửa số)', "t.status = 'Đã huỷ'", 't.paid > 0'],
         ],

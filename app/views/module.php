@@ -273,7 +273,7 @@ $cell = static function (string $cell): string {
                             </form>
                         <?php endif; ?>
                         <div class="ap-list">
-                        <?php foreach ($pend as $ap): $can = Perm::isAdmin() || $ap['approver'] === $meU || (!$ap['approver'] && Perm::isManager()); $back = url('phe-duyet'); ?>
+                        <?php foreach ($pend as $ap): $can = approval_can($ap, $user); $back = url('phe-duyet'); ?>
                             <div class="ap-item lv-<?= e(mb_strtolower(str_replace(' ', '-', (string) $ap['level']))) ?>">
                                 <div class="ap-main">
                                     <div class="ap-title"><?php if ($bulkN > 1 && $can && !Finance::blocks($ap, $meU)): ?><input class="ap-pick" type="checkbox" name="ids[]" value="<?= (int) $ap['id'] ?>" form="apBulk" aria-label="Chọn đề xuất này"><?php endif; ?><a href="<?= e(url('ql', ['e' => 'approvals', 'id' => $ap['id']])) ?>"><strong><?= e($ap['title']) ?></strong></a></div>

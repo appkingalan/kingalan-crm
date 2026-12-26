@@ -53,12 +53,14 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 6. Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.
 7. Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.
 8. Gợi ý khi nhập: các ô chữ hay lặp lại (danh mục và đơn vị sản phẩm, đối tượng thu chi, chức vụ, giai đoạn dự án, chỉ tiêu KPI, lĩnh vực KOL, vị trí tài sản...) tự gợi ý các giá trị đã dùng, hay dùng nhất lên đầu. Gõ vài chữ rồi chọn để cả công ty ghi thống nhất, báo cáo không bị tách nhóm vì viết khác nhau.
-9. Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.
-10. Trong khung "Trao đổi" của mỗi bản ghi, gõ @ rồi chọn tên đồng nghiệp (mũi tên lên / xuống, Enter) để nhắc người đó: họ nhận thông báo riêng kèm nội dung, kể cả khi chưa tham gia việc / khách / đơn đó.
-11. Dạng thẻ: ở Cơ hội bán hàng, Công việc, Phiếu CSKH, Ứng viên, Yêu cầu thiết kế, Chiến dịch Marketing (cột tổng ngân sách), Tuyển dụng, Dự án, Yêu cầu hỗ trợ, Mục tiêu chiến lược, Ý tưởng CEO (cột trạng thái / giai đoạn) và Nội dung (cột giai đoạn: Ý tưởng → Đã đăng) bấm "Dạng thẻ" cạnh nút Lọc để xem theo cột giai đoạn / trạng thái (cơ hội có tổng giá trị mỗi cột). Kéo thẻ sang cột khác để đổi ngay; CRM ghi nhật ký và báo lỗi nếu bạn không có quyền sửa thẻ đó. Bấm vào thẻ để mở chi tiết. Trên điện thoại (không kéo thả được) mỗi thẻ có ô "Chuyển sang…": chọn cột là đổi ngay.
-12. Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).
-13. Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).
-14. Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.
+9. Gõ số kiểu Việt Nam: 1.500 là một nghìn năm trăm, 1,5 là một phẩy năm. Tiền gõ được 1.500.000 hoặc 1,5tr. Gõ chữ vào ô số thì CRM báo, không tự xoá.
+10. Hai người cùng mở một mục: người lưu sau được báo "ai vừa sửa lúc mấy giờ" trước khi ghi đè. Bấm đúp nút Lưu / Thu tiền chỉ ghi một lần.
+11. Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.
+12. Trong khung "Trao đổi" của mỗi bản ghi, gõ @ rồi chọn tên đồng nghiệp (mũi tên lên / xuống, Enter) để nhắc người đó: họ nhận thông báo riêng kèm nội dung, kể cả khi chưa tham gia việc / khách / đơn đó.
+13. Dạng thẻ: ở Cơ hội bán hàng, Công việc, Phiếu CSKH, Ứng viên, Yêu cầu thiết kế, Chiến dịch Marketing (cột tổng ngân sách), Tuyển dụng, Dự án, Yêu cầu hỗ trợ, Mục tiêu chiến lược, Ý tưởng CEO (cột trạng thái / giai đoạn) và Nội dung (cột giai đoạn: Ý tưởng → Đã đăng) bấm "Dạng thẻ" cạnh nút Lọc để xem theo cột giai đoạn / trạng thái (cơ hội có tổng giá trị mỗi cột). Kéo thẻ sang cột khác để đổi ngay; CRM ghi nhật ký và báo lỗi nếu bạn không có quyền sửa thẻ đó. Bấm vào thẻ để mở chi tiết. Trên điện thoại (không kéo thả được) mỗi thẻ có ô "Chuyển sang…": chọn cột là đổi ngay.
+14. Bấm "Xuất Excel" để tải danh sách đang lọc về máy (file CSV mở bằng Excel).
+15. Bấm vào biểu tượng chuông để xem thông báo (được giao việc, có đề xuất cần duyệt...).
+16. Mỗi sáng (8h–12h) mỗi người nhận 1 thông báo gộp: số việc đến hạn hôm nay, việc quá hạn, phiếu CSKH quá hạn, đề xuất chờ mình duyệt quá 1 ngày và khách mình phụ trách đến hạn mua lại; bấm vào để mở "Việc của tôi". Quản trị viên nhận thêm số phiếu CSKH quá hạn toàn công ty.
 
 ### Hệ thống tự làm
 
@@ -860,8 +862,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 6. Lập phiếu thu/chi: ngày, loại (Thu/Chi), hạng mục, số tiền, tài khoản, chứng từ đính kèm.
 7. CEO đặt hạn mức CFO tự duyệt ở trang Tài chính (ô "Hạn mức").
 8. Đề xuất thanh toán/mua hàng gửi ở Phê duyệt; khoản trong hạn mức đi thẳng tới CFO, vượt hạn mức lên CEO.
-9. Trang Phê duyệt: duyệt / từ chối từng đề xuất ngay tại chỗ. Khi có từ 2 đề xuất bạn duyệt được, tích ô bên trái từng mục (hoặc "Chọn tất cả") rồi bấm "Duyệt N mục đã chọn" để duyệt một lượt; khoản vượt hạn mức của bạn không hiện ô chọn.
-10. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
+9. Không ai tự duyệt đề xuất của chính mình (trừ quản trị). Đề xuất đã duyệt / từ chối thì khoá nội dung và số tiền, muốn đổi thì gửi đề xuất mới.
+10. Trang Phê duyệt: duyệt / từ chối từng đề xuất ngay tại chỗ. Khi có từ 2 đề xuất bạn duyệt được, tích ô bên trái từng mục (hoặc "Chọn tất cả") rồi bấm "Duyệt N mục đã chọn" để duyệt một lượt; khoản vượt hạn mức của bạn không hiện ô chọn.
+11. Đối soát TMĐT: bấm "Thêm kỳ đối soát", chọn sàn, từ ngày, đến ngày, nhập phí sàn và tiền sàn thực trả; để trống ô doanh thu để hệ thống tự cộng.
 
 ### Hệ thống tự làm
 

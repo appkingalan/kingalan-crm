@@ -29,7 +29,7 @@ if (!empty($byPillar['Chưa phân loại'])) {
     $pillars[] = ['target', 'Chưa phân loại'];
 }
 $toneOf = static fn (float $v) => $v >= 70 ? 'green' : ($v >= 40 ? 'yellow' : 'red');
-$canDecide = static fn (array $a) => Perm::isAdmin() || $a['approver'] === $user['username'] || (!$a['approver'] && Perm::isManager());
+$canDecide = static fn (array $a) => approval_can($a, $user);
 ?>
 <div class="dash">
     <?= hero('target', 'Quản trị chiến lược', 'Ý tưởng CEO → Bộ nhớ dự án + KA AI → Kế hoạch → Phân công → CEO duyệt → Triển khai → Theo dõi → Báo cáo → Tối ưu', ['cl-hero.jpg'],

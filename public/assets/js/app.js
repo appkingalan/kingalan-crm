@@ -221,3 +221,19 @@ document.addEventListener('click', (ev) => {
   const pre = document.querySelector('.agent-out');
   if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(() => { b.textContent = 'Đã sao chép'; });
 });
+
+// Gửi biểu mẫu: khoá nút vài giây để không bấm đúp (máy chủ cũng tự bỏ lần gửi trùng); quay lại trang bằng nút Back thì mở khoá ngay
+document.addEventListener('submit', (ev) => {
+  const f = ev.target;
+  if (ev.defaultPrevented || (f.method || '').toLowerCase() !== 'post' || (f.target && f.target !== '_self')) return;
+  setTimeout(() => { // chờ trình duyệt lấy xong dữ liệu (cả tên nút vừa bấm) rồi mới khoá
+    const bs = Array.from(f.querySelectorAll('button:not([type="button"]):not(:disabled)'));
+    bs.forEach((b) => { b.disabled = true; b.dataset.sending = '1'; });
+    if (ev.submitter) ev.submitter.classList.add('is-sending');
+    setTimeout(unlockForms, 8000);
+  }, 0);
+});
+function unlockForms() {
+  document.querySelectorAll('[data-sending]').forEach((b) => { b.disabled = false; delete b.dataset.sending; b.classList.remove('is-sending'); });
+}
+window.addEventListener('pageshow', unlockForms);

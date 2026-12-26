@@ -44,7 +44,7 @@ final class StockCount
             }
             [, $err] = Records::save('stock_moves', [
                 'move_date' => date('Y-m-d'), 'kind' => 'Điều chỉnh', 'product_id' => (string) $p['id'], 'warehouse_id' => $warehouse ? (string) $warehouse : '',
-                'qty' => (string) $diff, 'unit_cost' => $p['cost'] > 0 ? (string) round($p['cost']) : '', 'ref_doc' => $ref,
+                'qty' => $diff, 'unit_cost' => $p['cost'] > 0 ? (string) round($p['cost']) : '', 'ref_doc' => $ref,
                 'note' => 'Kiểm kê: hệ thống ' . self::n($p['system']) . ', đếm thực tế ' . self::n((float) $real) . ($note !== '' ? '. ' . $note : ''),
             ]);
             if ($err) {

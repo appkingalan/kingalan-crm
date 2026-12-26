@@ -12,6 +12,13 @@
     return (Number(s.replace(/\./g, '').replace(',', '.')) || 0) * m;
   };
 
+  // Số lượng kiểu Việt: "1.500" = 1500, "1,5" = 1.5 (giống vn_number ở máy chủ)
+  const qnum = (s) => {
+    s = String(s || '').replace(/\s+/g, '');
+    if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s) || (s.match(/\./g) || []).length > 1 || (s.includes('.') && s.includes(','))) s = s.replace(/\./g, '');
+    return Number(s.replace(',', '.')) || 0;
+  };
+
   // Bấm cả dòng để mở
   $$('tr[data-href]').forEach((tr) => tr.addEventListener('click', (e) => {
     if (e.target.closest('a,button,input,select,label')) return;
@@ -74,7 +81,7 @@
     const calc = () => {
       let total = 0;
       $$('[data-line]', body).forEach((tr) => {
-        const q = Number(String(tr.querySelector('[name="items[qty][]"]').value).replace(',', '.')) || 0;
+        const q = qnum(tr.querySelector('[name="items[qty][]"]').value);
         const p = parse(tr.querySelector('[name="items[price][]"]').value);
         const t = q * p;
         total += t;
