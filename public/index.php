@@ -24,7 +24,9 @@ if ($page === 'login') {
         } elseif (Auth::lockedFor() > 0) {
             $error = 'Bạn nhập sai quá nhiều lần. Thử lại sau ' . ceil(Auth::lockedFor() / 60) . ' phút.';
         } elseif (Auth::attempt((string) ($_POST['username'] ?? ''), (string) ($_POST['password'] ?? ''))) {
-            redirect(url());
+            $next = (string) ($_SESSION['_next'] ?? ''); // bấm thông báo khi đã hết phiên => đăng nhập xong mở đúng việc đó
+            unset($_SESSION['_next']);
+            redirect($next !== '' ? $next : url());
         } elseif (Auth::$device === 'pending') {
             redirect(url('cho-xac-nhan'));
         } elseif (Auth::$device === 'blocked') {
@@ -144,6 +146,9 @@ if ($page === 'logout') {
 }
 
 if (!Auth::check()) {
+    if ($method === 'GET' && in_array($page, ['thong-bao-mo', 'ql', 'du-an', 'giao-viec', 'thong-bao'], true) && preg_match('#^/\?[^\s]*$#', (string) ($_SERVER['REQUEST_URI'] ?? ''))) {
+        $_SESSION['_next'] = (string) $_SERVER['REQUEST_URI'];
+    }
     redirect(url('login'));
 }
 
@@ -161,6 +166,23 @@ if (Users::pdo() && Perm::me()['active'] === 0) { // tài khoản bị khoá gi�
     redirect(url('login'));
 }
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
+
+// ---- Hỏi thông báo mới (trang đang mở hỏi 20 giây / lần): trả nhanh, không giữ khoá phiên ----
+if ($page === 'thong-bao-moi') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $dev = Security::deviceHash();
+    session_write_close();
+    $ready = Records::ready();
+    echo json_encode($ready ? [
+        'unread' => Notify::unread(),
+        'last' => (int) Records::scalar('SELECT COALESCE(MAX(id), 0) FROM ka_notifications WHERE username = ?', [$user['username']]),
+        'items' => Notify::fresh((int) ($_GET['sau'] ?? -1)),
+        'push' => WebPush::has((string) $user['username'], $dev),
+    ] : ['unread' => 0, 'last' => 0, 'items' => [], 'push' => false], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 AutoSync::afterResponse(); // TikTok Shop + QC tự cập nhật nền mỗi 10 phút khi có người dùng CRM
 
 // ---- Lưu trạng thái mở/đóng nhóm menu trái theo tài khoản ----
