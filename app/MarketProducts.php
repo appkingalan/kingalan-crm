@@ -196,9 +196,9 @@ final class MarketProducts
             $p = &$out[$id];
             if ($p === null) {
                 [$tab, $label] = self::STATUS[$r['st']] ?? ['warn', $r['st'] !== '' ? (string) $r['st'] : 'Không rõ'];
-                $s = $sales['p'][$id] ?? ['qty' => 0, 'rev' => 0.0, 'cancel' => 0];
+                $s = $sales['p'][$id] ?? ['qty' => 0, 'rev' => 0.0, 'cancel' => 0, 'cancel_rev' => 0.0];
                 $p = ['id' => $id, 'title' => (string) $r['title'], 'tab' => $tab, 'status' => $label, 'update_time' => (int) $r['update_time'], 'img' => '', 'stock' => null,
-                    'qty' => $s['qty'], 'rev' => $s['rev'], 'cancel' => $s['cancel'], 'perf' => $perf[$id] ?? null, 'skus' => []];
+                    'qty' => $s['qty'], 'rev' => $s['rev'], 'cancel' => $s['cancel'], 'cancel_rev' => $s['cancel_rev'], 'perf' => $perf[$id] ?? null, 'skus' => []];
             }
             foreach (['img', 'img2'] as $k) {
                 if ($p['img'] === '' && str_starts_with((string) $r[$k], 'http')) {
@@ -217,13 +217,13 @@ final class MarketProducts
         }
         unset($p);
         foreach ($out as &$p) { // đủ bán mấy ngày theo tốc độ 28 ngày
-            $p['days'] = $p['stock'] !== null && $p['qty'] > 0 ? (int) floor($p['stock'] / ($p['qty'] / self::DAYS)) : null;
+            $p['days'] = $p['stock'] !== null && $p['qty'] > $p['cancel'] ? (int) floor($p['stock'] / (($p['qty'] - $p['cancel']) / self::DAYS)) : null;
         }
         unset($p);
         return array_values($out);
     }
 
-    /** Số bán theo sản phẩm và SKU từ đơn thật, 28 ngày tính đến hết hôm qua, bỏ đơn huỷ và chưa thanh toán. */
+    /** Số bán theo sản phẩm và SKU từ đơn thật, 28 ngày tính đến hết hôm qua. Như Seller Center: tính cả đơn huỷ, bỏ đơn chưa thanh toán; phần huỷ để riêng ở cancel / cancel_rev. */
     private static function sales(array $shop): array
     {
         $tt = $shop['platform'] === 'tiktok';
@@ -239,7 +239,7 @@ final class MarketProducts
                 $sid = (string) ($i['sku_id'] ?? '');
                 $q = (int) ($i['qty'] ?? 0);
                 $price = (float) ($i['price'] ?? 0);
-                $P[$pid] ??= ['qty' => 0, 'rev' => 0.0, 'cancel' => 0];
+                $P[$pid] ??= ['qty' => 0, 'rev' => 0.0, 'cancel' => 0, 'cancel_rev' => 0.0];
                 $S[$sid] ??= ['qty' => 0, 'rev' => 0.0, 'price' => null];
                 if (!$bad && $price > 0 && $t >= $today - 6 * 86400) {
                     $prices[$sid][(string) $price] = ($prices[$sid][(string) $price] ?? 0) + $q;
@@ -249,7 +249,7 @@ final class MarketProducts
                 }
                 if ($bad) {
                     $P[$pid]['cancel'] += $q;
-                    continue;
+                    $P[$pid]['cancel_rev'] += $price * $q;
                 }
                 $P[$pid]['qty'] += $q;
                 $P[$pid]['rev'] += $price * $q;

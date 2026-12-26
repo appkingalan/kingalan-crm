@@ -23,7 +23,7 @@ $shop = FlashSale::shop('tiktok:MP');
 $ok(MarketProducts::syncPerf($shop) === 2, 'performance paged, falls back to an older API version');
 $P = array_column(MarketProducts::products($shop), null, 'id');
 $a = $P['9001'];
-$ok($a['qty'] === 4 && $a['rev'] === 312000.0 && $a['cancel'] === 7, '28-day units and revenue: no cancelled, unpaid, today or old orders');
+$ok($a['qty'] === 11 && $a['rev'] === 865000.0 && $a['cancel'] === 7 && $a['cancel_rev'] === 553000.0, '28-day units and revenue like Seller Center: cancelled included and split out, no unpaid, today or old orders');
 $ok($a['tab'] === 'on' && $P['9002']['tab'] === 'warn' && $a['stock'] === 55 && $a['days'] === 385, 'status tabs, stock and days of cover');
 $ok($a['skus'][0]['promo'] === 79000.0 && $a['skus'][1]['promo'] === 150000.0 && $a['skus'][0]['price'] === 100000.0, 'most common paid price shown next to list price');
 $ok((int) $a['perf']['views'] === 12000 && (int) $a['perf']['clicks'] === 600, 'impressions and clicks from TikTok');
