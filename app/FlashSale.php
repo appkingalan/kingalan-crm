@@ -24,6 +24,8 @@ final class FlashSale
         'ONGOING' => ['Đang chạy', 'ok'], 'NOT_START' => ['Sắp chạy', 'info'], 'DRAFT' => ['Nháp', 'warn'], 'EXPIRED' => ['Đã kết thúc', ''],
         'DEACTIVATED' => ['Đã dừng', 'bad'], 'NOT_EFFECTIVE' => ['Sàn đã chặn', 'bad'],
     ];
+    /** Dòng trạng thái dưới nút của mỗi chiến dịch trên Seller Center. */
+    private const NOTE = '/^(Hết hạn|Đã |Không |Còn )/u';
     private static bool $ready = false;
 
     public static function db(): PDO
@@ -520,6 +522,7 @@ final class FlashSale
         $group = '';
         $begin = $end = 0;
         $buf = [];
+        $isNote = false;
         foreach ($lines as $n => $l) {
             if (preg_match('~^Thời gian diễn ra.*?(\d+/\d+/\d{4} \d+:\d+).*?-\s*(\d+/\d+/\d{4} \d+:\d+)~u', $l, $m)) {
                 $group = (string) ($lines[$n - 1] ?? '');
@@ -534,13 +537,13 @@ final class FlashSale
                 continue;
             }
             if (!in_array($l, ['Đăng ký ngay', 'Xem lại', 'Quản lý', 'Xem chi tiết'], true)) {
-                if (preg_match('/^(Hết hạn đăng ký|Đã xét duyệt|Đã đăng ký$|Không đủ điều kiện)/u', $l)) {
-                    $buf = [];
-                } else {
+                if (!$isNote || !preg_match(self::NOTE, $l)) { // dòng trạng thái ngay sau nút không phải tên chiến dịch kế tiếp
                     $buf[] = $l;
                 }
+                $isNote = false;
                 continue;
             }
+            $isNote = true;
             if (!$buf) {
                 continue;
             }
@@ -548,6 +551,7 @@ final class FlashSale
             $deadline = preg_match('/^Hết hạn đăng ký sau (\d+) (ngày|giờ|phút)/u', $note, $m) ? $now + (int) $m[1] * ['ngày' => 86400, 'giờ' => 3600, 'phút' => 60][$m[2]] : 0;
             $state = match (true) {
                 str_starts_with($note, 'Không đủ điều kiện') => 'no',
+                str_starts_with($note, 'Đã đóng') => 'closed',
                 $l === 'Quản lý' || $note === 'Đã đăng ký' => 'joined',
                 $l === 'Xem lại' => 'review',
                 $l === 'Đăng ký ngay' => 'open',
@@ -565,7 +569,7 @@ final class FlashSale
             }
             $buf = [];
             $out[] = ['id' => sha1('tiktok|' . $group . '|' . $name), 'group_name' => mb_substr($group, 0, 255), 'name' => mb_substr($name, 0, 255), 'benefit' => mb_substr($benefit, 0, 255),
-                'tags' => mb_substr(implode(' · ', $tags), 0, 255), 'state' => $state, 'note' => preg_match('/^(Hết hạn|Đã |Không )/u', $note) ? mb_substr($note, 0, 120) : '',
+                'tags' => mb_substr(implode(' · ', $tags), 0, 255), 'state' => $state, 'note' => preg_match(self::NOTE, $note) ? mb_substr($note, 0, 120) : '',
                 'begin_time' => $begin, 'end_time' => $end, 'deadline' => $deadline, 'seen_at' => $now];
         }
         return $out;
@@ -591,7 +595,7 @@ final class FlashSale
     public static function programs(): array
     {
         $st = self::db()->prepare("SELECT * FROM mkt_programs WHERE (end_time = 0 OR end_time > ?) AND NOT (state = 'open' AND deadline > 0 AND deadline < ?)
-            ORDER BY FIELD(state, 'open', 'review', 'joined', 'no'), deadline = 0, deadline, name LIMIT 300");
+            ORDER BY FIELD(state, 'open', 'review', 'joined', 'no', 'closed'), deadline = 0, deadline, name LIMIT 300");
         $st->execute([time(), time()]);
         return $st->fetchAll();
     }

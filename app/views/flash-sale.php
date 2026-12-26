@@ -6,7 +6,7 @@
 [$flashTone, $flashMsg] = $flash ? (explode('|', $flash, 2) + [1 => '']) : [null, null];
 $pf = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee'];
 $tm = static fn (int $t): string => $t ? date('H:i d/m/Y', $t) : '—';
-$pstate = ['open' => ['Đăng ký được', 'ok'], 'review' => ['Chờ mình xét duyệt', 'warn'], 'joined' => ['Đã đăng ký', 'info'], 'no' => ['Không đủ điều kiện', '']];
+$pstate = ['open' => ['Đăng ký được', 'ok'], 'review' => ['Chờ mình xét duyệt', 'warn'], 'joined' => ['Đã đăng ký', 'info'], 'no' => ['Không đủ điều kiện', ''], 'closed' => ['Đã đóng đăng ký', '']];
 $cnt = array_count_values(array_column($programs, 'state'));
 $seen = $programs ? max(array_map('intval', array_column($programs, 'seen_at'))) : 0;
 $key = $shop['key'] ?? '';
@@ -106,7 +106,7 @@ $key = $shop['key'] ?? '';
         <details class="tta-ins-box" id="dan" style="margin-bottom:12px" <?= $programs ? '' : 'open' ?>>
             <summary style="cursor:pointer"><b class="gold">Dán danh sách chiến dịch TikTok vào đây</b></summary>
             <ol class="tta-steps">
-                <li>Bấm <a class="gold" href="<?= e(FlashSale::TT_CAMPAIGN_URL) ?>" target="_blank" rel="noopener">Mở Chiến dịch TikTok</a>, chờ trang hiện đủ danh sách.</li>
+                <li>Bấm <a class="gold" href="<?= e(FlashSale::TT_CAMPAIGN_URL) ?>" target="_blank" rel="noopener">Mở Chiến dịch TikTok</a>, chờ trang hiện đủ danh sách. Muốn lấy cả chiến dịch con thì bấm <b>Xem tất cả chiến dịch phụ</b> ở từng khung.</li>
                 <li>Ở trang đó bấm <b>Ctrl+A</b> rồi <b>Ctrl+C</b> (copy nội dung trang, không phải copy đường link).</li>
                 <li>Quay lại đây, bấm vào ô dưới, <b>Ctrl+V</b> rồi bấm <b>Cập nhật danh sách</b>. Danh sách có nhiều trang thì làm lần lượt từng trang, CRM tự gộp.</li>
             </ol>
