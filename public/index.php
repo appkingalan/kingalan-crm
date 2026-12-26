@@ -710,6 +710,9 @@ require APP_PATH . '/market-products-routes.php';
 // ---- Phân tích từng sàn (số như Seller Center + số thực CRM) ----
 require APP_PATH . '/market-analytics-routes.php';
 
+// ---- Tình trạng tài khoản các shop Shopee ----
+require APP_PATH . '/shop-health-routes.php';
+
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 
