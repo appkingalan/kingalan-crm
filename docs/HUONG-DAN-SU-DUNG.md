@@ -716,16 +716,18 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 1. Mở trang TikTok Shop hoặc Shopee, bấm Kết nối và đăng nhập tài khoản người bán để cấp quyền.
 2. Sau khi kết nối, bấm Đồng bộ để lấy đơn và sản phẩm. Máy chủ tự đồng bộ định kỳ nếu đã cài lịch chạy (xem tài liệu triển khai).
 3. Tổng quan TMĐT: doanh thu 30 ngày, tỷ trọng theo sàn, trạng thái từng sàn.
-4. Trang TikTok Shop, ô Đơn hôm nay: GMV tính như Seller Center (tiền hàng sau mọi giảm giá, chưa gồm phí ship, gồm cả đơn huỷ sau khi đặt) và khách trả (không tính đơn huỷ).
-5. App tự đối chiếu mỗi giờ: so số đơn từng ngày (7 ngày qua + hôm nay) với TikTok, thiếu đơn thì tự tải lại cả ngày; vẫn lệch thì báo admin. Kết quả hiện ngay dưới các ô số trên trang TikTok Shop.
-6. Chăm sóc khách hàng: tạo yêu cầu hỗ trợ, giao cho nhân viên, cập nhật đến khi Đã xử lý.
-7. Quảng cáo TikTok (GMV Max): kết nối tài khoản quảng cáo, chọn khoảng ngày rồi bấm Xem. Bảng Chiến dịch so chi QC với đơn thực trong CRM; lọc Đang lỗ / Lãi mỏng / Lãi tốt / Nên tăng, bấm tiêu đề cột để sắp xếp.
-8. Sửa ngân sách ngày, ROI mục tiêu, Tạm dừng / Bật ngay trên bảng (quản lý trở lên, tối đa 6 lần mỗi chiến dịch mỗi ngày). Bảng Theo sản phẩm: chọn nhóm cho từng sản phẩm để chia doanh thu thực đúng chiến dịch.
-9. Bấm tên chiến dịch (hoặc "Phân tích & chỉnh") để mở trang chi tiết giống TikTok Ads Manager: chi phí, doanh thu gộp, ROI, chi phí/đơn, số video đang chạy / tổng, hiển thị, click, CTR, chuyển đổi; biểu đồ xu hướng theo ngày (theo giờ nếu xem 1 ngày).
-10. Trang chi tiết có 3 thẻ: Video (từng video: trạng thái, chi phí, doanh thu, ROI, hiển thị, click, tỉ lệ xem 2s/6s/hết; tích chọn để Loại khỏi QC hoặc Thêm lại), Sản phẩm (từng sản phẩm trong chiến dịch), Lịch sử sửa (ai sửa gì, lúc nào).
-11. Ô Chỉnh quảng cáo: đổi ngân sách ngày, ROI mục tiêu, tên chiến dịch, tạm dừng / bật lại. Mọi thay đổi tiền đều hỏi xác nhận trước khi gửi lên TikTok và ghi vào Nhật ký thao tác. Nếu hiện thông báo "Chưa sửa được quảng cáo từ CRM" thì bấm Kết nối lại và tích tất cả quyền.
-12. Flash sale & chương trình sàn: bấm Tạo flash sale, chọn giờ, tích SKU, nhập giá flash (hoặc giảm nhanh theo %), xem lãi ước tính rồi bấm Tạo. CRM gửi thẳng lên sàn; chỉ quản lý trở lên được tạo hoặc dừng. Nút Tạo lại chép sản phẩm và giá từ đợt cũ.
-13. Chiến dịch do sàn tổ chức: sàn chưa mở API nên cần mở trang Chiến dịch trong Seller Center, bấm Ctrl+A, Ctrl+C rồi dán vào CRM. CRM liệt kê ưu đãi, hạn đăng ký, tình trạng; bấm Đăng ký để mở Seller Center.
+4. Phân tích từng sàn: ở Tổng quan bấm vào tên sàn (Xếp hạng cửa hàng hoặc bảng Kết quả sàn TMĐT). Khung Số liệu chính tính như Seller Center (GMV gồm cả đơn huỷ); khung Số thực CRM tính trừ đơn huỷ, hoàn tiền, phí sàn để ra tiền về ví và lãi. Bấm vào từng ô số để bật / tắt đường trên biểu đồ, chọn ngày hoặc khoảng ngày để so với kỳ liền trước, bấm Xuất CSV để tải về.
+5. Phân tích GMV: Theo nguồn đơn hàng khớp từng đơn với đơn affiliate của KOC; Theo loại nội dung (LIVE, Video, Thẻ sản phẩm) cần quyền TikTok Shop Analytics, chưa bật quyền thì để trống. Tiền hoàn chỉ biết chắc sau khi sàn quyết toán đơn.
+6. Trang TikTok Shop, ô Đơn hôm nay: GMV tính như Seller Center (tiền hàng sau mọi giảm giá, chưa gồm phí ship, gồm cả đơn huỷ sau khi đặt) và khách trả (không tính đơn huỷ).
+7. App tự đối chiếu mỗi giờ: so số đơn từng ngày (7 ngày qua + hôm nay) với TikTok, thiếu đơn thì tự tải lại cả ngày; vẫn lệch thì báo admin. Kết quả hiện ngay dưới các ô số trên trang TikTok Shop.
+8. Chăm sóc khách hàng: tạo yêu cầu hỗ trợ, giao cho nhân viên, cập nhật đến khi Đã xử lý.
+9. Quảng cáo TikTok (GMV Max): kết nối tài khoản quảng cáo, chọn khoảng ngày rồi bấm Xem. Bảng Chiến dịch so chi QC với đơn thực trong CRM; lọc Đang lỗ / Lãi mỏng / Lãi tốt / Nên tăng, bấm tiêu đề cột để sắp xếp.
+10. Sửa ngân sách ngày, ROI mục tiêu, Tạm dừng / Bật ngay trên bảng (quản lý trở lên, tối đa 6 lần mỗi chiến dịch mỗi ngày). Bảng Theo sản phẩm: chọn nhóm cho từng sản phẩm để chia doanh thu thực đúng chiến dịch.
+11. Bấm tên chiến dịch (hoặc "Phân tích & chỉnh") để mở trang chi tiết giống TikTok Ads Manager: chi phí, doanh thu gộp, ROI, chi phí/đơn, số video đang chạy / tổng, hiển thị, click, CTR, chuyển đổi; biểu đồ xu hướng theo ngày (theo giờ nếu xem 1 ngày).
+12. Trang chi tiết có 3 thẻ: Video (từng video: trạng thái, chi phí, doanh thu, ROI, hiển thị, click, tỉ lệ xem 2s/6s/hết; tích chọn để Loại khỏi QC hoặc Thêm lại), Sản phẩm (từng sản phẩm trong chiến dịch), Lịch sử sửa (ai sửa gì, lúc nào).
+13. Ô Chỉnh quảng cáo: đổi ngân sách ngày, ROI mục tiêu, tên chiến dịch, tạm dừng / bật lại. Mọi thay đổi tiền đều hỏi xác nhận trước khi gửi lên TikTok và ghi vào Nhật ký thao tác. Nếu hiện thông báo "Chưa sửa được quảng cáo từ CRM" thì bấm Kết nối lại và tích tất cả quyền.
+14. Flash sale & chương trình sàn: bấm Tạo flash sale, chọn giờ, tích SKU, nhập giá flash (hoặc giảm nhanh theo %), xem lãi ước tính rồi bấm Tạo. CRM gửi thẳng lên sàn; chỉ quản lý trở lên được tạo hoặc dừng. Nút Tạo lại chép sản phẩm và giá từ đợt cũ.
+15. Chiến dịch do sàn tổ chức: sàn chưa mở API nên cần mở trang Chiến dịch trong Seller Center, bấm Ctrl+A, Ctrl+C rồi dán vào CRM. CRM liệt kê ưu đãi, hạn đăng ký, tình trạng; bấm Đăng ký để mở Seller Center.
 
 ### Hệ thống tự làm
 
@@ -739,7 +741,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.
 - Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Tiền về ví cần quyền Finance Information của app TikTok Shop. Nhập VAT và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.
 
-**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee) · `/?p=flash-sale` (Flash sale)
+**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=phan-tich-san` (Phân tích từng sàn) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee) · `/?p=flash-sale` (Flash sale)
 
 <a id="noi-dung"></a>
 

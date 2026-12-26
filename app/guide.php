@@ -481,6 +481,8 @@ return [
             'Mở trang TikTok Shop hoặc Shopee, bấm Kết nối và đăng nhập tài khoản người bán để cấp quyền.',
             'Sau khi kết nối, bấm Đồng bộ để lấy đơn và sản phẩm. Máy chủ tự đồng bộ định kỳ nếu đã cài lịch chạy (xem tài liệu triển khai).',
             'Tổng quan TMĐT: doanh thu 30 ngày, tỷ trọng theo sàn, trạng thái từng sàn.',
+            'Phân tích từng sàn: ở Tổng quan bấm vào tên sàn (Xếp hạng cửa hàng hoặc bảng Kết quả sàn TMĐT). Khung Số liệu chính tính như Seller Center (GMV gồm cả đơn huỷ); khung Số thực CRM tính trừ đơn huỷ, hoàn tiền, phí sàn để ra tiền về ví và lãi. Bấm vào từng ô số để bật / tắt đường trên biểu đồ, chọn ngày hoặc khoảng ngày để so với kỳ liền trước, bấm Xuất CSV để tải về.',
+            'Phân tích GMV: Theo nguồn đơn hàng khớp từng đơn với đơn affiliate của KOC; Theo loại nội dung (LIVE, Video, Thẻ sản phẩm) cần quyền TikTok Shop Analytics, chưa bật quyền thì để trống. Tiền hoàn chỉ biết chắc sau khi sàn quyết toán đơn.',
             'Trang TikTok Shop, ô Đơn hôm nay: GMV tính như Seller Center (tiền hàng sau mọi giảm giá, chưa gồm phí ship, gồm cả đơn huỷ sau khi đặt) và khách trả (không tính đơn huỷ).',
             'App tự đối chiếu mỗi giờ: so số đơn từng ngày (7 ngày qua + hôm nay) với TikTok, thiếu đơn thì tự tải lại cả ngày; vẫn lệch thì báo admin. Kết quả hiện ngay dưới các ô số trên trang TikTok Shop.',
             'Chăm sóc khách hàng: tạo yêu cầu hỗ trợ, giao cho nhân viên, cập nhật đến khi Đã xử lý.',
@@ -494,7 +496,7 @@ return [
         ],
         'auto' => ['Yêu cầu hỗ trợ được giao → báo nhân viên nhận.', 'Gửi yêu cầu mà chưa chọn người xử lý → quản trị được báo để giao người. Quá hạn xử lý → chuông nhắc người xử lý (chưa giao thì quản trị), 1 lần. Chuyển "Đã xử lý" → người gửi được báo.', 'Yêu cầu hỗ trợ có hạn xử lý theo mức ưu tiên tính từ lúc tạo (Khẩn cấp 4 giờ, Cao 8 giờ, Bình thường 24 giờ, Thấp 72 giờ), hiện ở cột "Hạn xử lý"; quá hạn mà chưa "Đã xử lý" → báo người xử lý (chưa giao thì báo quản trị) một lần và hiện trong Việc cần xử lý hôm nay.', 'Quảng cáo TikTok: doanh thu thực = tiền về ví của đơn TikTok Shop (TikTok Shop Finance API: đơn đã quyết toán lấy số thật, đơn chưa quyết toán lấy số TikTok ước tính, đơn chưa có số thì tạm tính theo tỉ lệ tiền về ví thực trung bình 30 ngày), đã trừ phí sàn, affiliate, vận chuyển của từng đơn; chia cho chiến dịch theo tỉ lệ doanh thu TikTok báo của từng nhóm sản phẩm; giá vốn lấy từ Sản phẩm / SKU; lãi = tiền về ví − VAT − giá vốn − chi QC.'],
         'note' => ['Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.', 'Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Tiền về ví cần quyền Finance Information của app TikTok Shop. Nhập VAT và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.'],
-        'links' => [['Tổng quan TMĐT', 'tmdt', []], ['TikTok Shop', 'tiktok', []], ['Quảng cáo TikTok', 'tiktok-ads', []], ['Shopee', 'shopee', []], ['Flash sale', 'flash-sale', []]],
+        'links' => [['Tổng quan TMĐT', 'tmdt', []], ['Phân tích từng sàn', 'phan-tich-san', []], ['TikTok Shop', 'tiktok', []], ['Quảng cáo TikTok', 'tiktok-ads', []], ['Shopee', 'shopee', []], ['Flash sale', 'flash-sale', []]],
     ],
     'noi-dung' => [
         'title' => 'Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)',

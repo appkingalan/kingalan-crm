@@ -14,6 +14,7 @@ $ok($done && $n === 3, "finance sync done ($n rows)");
 $row = static fn (string $o) => $db->query("SELECT * FROM tiktok_settlements WHERE shop_id = 'FS' AND order_id = '$o'")->fetch();
 $f1 = $row('F1'); $f2 = $row('F2');
 $ok($f1 && $f1['status'] === 'SETTLED' && (float) $f1['settlement'] === 140000.0 && (float) $f1['affiliate'] === 12000.0 && (float) $f1['shipping'] === 8000.0, 'settled order keeps real statement amount');
+$ok((float) $f1['refund'] === 40000.0 && $f2['refund'] === null, 'refunded goods net of seller discount from the statement; unknown before settlement');
 $ok($f2 && $f2['status'] === 'UNSETTLED' && (float) $f2['settlement'] === 80000.0 && (float) $f2['fee_tax'] === 15000.0, 'unsettled order has TikTok estimate');
 $ok((int) $db->query("SELECT COUNT(*) FROM tiktok_settlements WHERE shop_id = 'FS' AND order_id = ''")->fetchColumn() === 0, 'adjustments not stored as orders');
 // Lần 2: số ước tính không ghi đè số đã quyết toán

@@ -131,6 +131,11 @@ final class AutoSync
             } catch (Throwable $e) {
                 $out[] = 'Hiệu suất sản phẩm LỖI: ' . $e->getMessage();
             }
+            try {
+                $out = array_merge($out, MarketAnalytics::auto($deadline)); // GMV theo LIVE / Video / Thẻ sản phẩm
+            } catch (Throwable $e) {
+                $out[] = 'Phân tích shop LỖI: ' . $e->getMessage();
+            }
             // Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) cho mục Chăm sóc khách hàng
             if (time() < $deadline - 15) {
                 try {

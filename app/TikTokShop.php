@@ -191,6 +191,11 @@ final class TikTokShop
                 // GMV như Seller Center = giá gốc sản phẩm - giảm giá của shop (chưa trừ giảm giá sàn, không gồm phí ship)
                 $pdo->exec('ALTER TABLE tiktok_orders ADD COLUMN gmv DECIMAL(15,2) NULL, ADD COLUMN platform_discount DECIMAL(15,2) NULL');
             }
+            if (!$pdo->query("SHOW COLUMNS FROM tiktok_settlements LIKE 'refund'")->fetch()) {
+                // Tiền hàng hoàn của đơn đã quyết toán (NULL = chưa biết); đọc lại các kỳ quyết toán 35 ngày để có số cho đơn cũ
+                $pdo->exec('ALTER TABLE tiktok_settlements ADD COLUMN refund DECIMAL(15,2) NULL');
+                $pdo->exec("UPDATE tiktok_finance_state SET state_json = NULL, since_ts = LEAST(since_ts, UNIX_TIMESTAMP() - 35 * 86400) WHERE since_ts > 0");
+            }
             self::$tablesReady = true;
         }
         return $pdo;
@@ -731,12 +736,23 @@ final class TikTokShop
         }
     }
 
+    /** Tiền hàng hoàn trong 1 giao dịch quyết toán = giá gốc hàng hoàn - phần giảm giá của shop; null nếu TikTok không trả chi tiết. */
+    private static function refundOf(array $t): ?float
+    {
+        $b = $t['revenue_breakdown'] ?? [];
+        if (isset($b['refund_subtotal_before_discount_amount'])) {
+            return max(0.0, abs((float) $b['refund_subtotal_before_discount_amount']) - abs((float) ($b['seller_discount_refund_amount'] ?? 0)));
+        }
+        $c = $t['supplementary_component']['customer_refund_amount'] ?? null;
+        return $c === null ? null : abs((float) $c);
+    }
+
     /** Lưu giao dịch tài chính theo đơn. Số đã quyết toán không bị số ước tính ghi đè. */
     private static function saveSettlements(string $shopId, array $rows, bool $settled): int
     {
-        $sql = 'INSERT INTO tiktok_settlements (shop_id, order_id, status, revenue, fee_tax, affiliate, shipping, settlement, currency, order_create_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE ';
-        $cols = ['status', 'revenue', 'fee_tax', 'affiliate', 'shipping', 'settlement', 'currency', 'order_create_time'];
+        $sql = 'INSERT INTO tiktok_settlements (shop_id, order_id, status, revenue, fee_tax, affiliate, shipping, settlement, currency, order_create_time, refund)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE ';
+        $cols = ['status', 'revenue', 'fee_tax', 'affiliate', 'shipping', 'settlement', 'currency', 'order_create_time', 'refund'];
         $sql .= implode(', ', array_map(static fn ($c) => $settled ? "$c = VALUES($c)" : "$c = IF(status = 'SETTLED', $c, VALUES($c))", $cols));
         $st = self::db()->prepare($sql);
         $num = static fn ($v): float => (float) (is_numeric($v) ? $v : 0);
@@ -755,7 +771,7 @@ final class TikTokShop
             $st->execute([$shopId, $oid, $settled ? 'SETTLED' : 'UNSETTLED',
                 $num($t[$p . 'revenue_amount'] ?? 0), abs($num($t[$p . 'fee_tax_amount'] ?? 0)), $aff,
                 abs($num($t[$p . 'shipping_cost_amount'] ?? 0)), $num($t[$p . 'settlement_amount'] ?? 0),
-                (string) ($t['currency'] ?? 'VND'), (int) ($t['order_create_time'] ?? 0)]);
+                (string) ($t['currency'] ?? 'VND'), (int) ($t['order_create_time'] ?? 0), $settled ? self::refundOf($t) : null]);
             $n++;
         }
         return $n;

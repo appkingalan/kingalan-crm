@@ -535,7 +535,7 @@ final class Metrics
                 }
                 $d = date('Y-m-d', $t);
                 if (isset($res['days'][$d])) { $res['days'][$d]['rev'] += $v; $res['days'][$d]['orders']++; $res['days'][$d]['units'] += $u; }
-                $res['shopRank'][$key] ??= ['name' => $res['shops'][$key]['name'] ?? $key, 'channel' => $ch, 'label' => $short, 'rev' => 0.0, 'orders' => 0, 'rev_p' => 0.0, 'orders_p' => 0];
+                $res['shopRank'][$key] ??= ['name' => $res['shops'][$key]['name'] ?? $key, 'channel' => $ch, 'id' => (string) $o['shop_id'], 'label' => $short, 'rev' => 0.0, 'orders' => 0, 'rev_p' => 0.0, 'orders_p' => 0];
                 $off = $t - $day0;
                 $period = $off >= 0 ? 'T' : ($off >= -86400 ? 'Y' : '');
                 if ($period === 'T') {

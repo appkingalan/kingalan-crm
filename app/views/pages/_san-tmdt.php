@@ -80,9 +80,9 @@ foreach ($chs as $c) {
                 <th class="num">Sàn báo (QC)</th><th class="num">Chi QC</th><th class="num">Giá vốn</th><th class="num">Lãi</th>
             </tr></thead>
             <tbody>
-            <?php foreach ($chs as $c): [$tone, $tag] = $stateTag[$c['state']]; ?>
+            <?php foreach ($chs as $ck => $c): [$tone, $tag] = $stateTag[$c['state']]; ?>
                 <tr>
-                    <td><a class="gold" href="<?= e(url($c['page'])) ?>"><b><?= e($c['name']) ?></b></a> <span class="pill <?= $tone === 'ok' ? 'green' : ($tone === 'bad' ? 'red' : 'gold') ?>"><?= e($tag) ?></span></td>
+                    <td><a class="gold" href="<?= e(url('phan-tich-san', ['san' => $ck] + $range)) ?>" title="Xem số liệu phân tích"><b><?= e($c['name']) ?></b> <?= icon('chevron-right', 'ico xs') ?></a> <span class="pill <?= $tone === 'ok' ? 'green' : ($tone === 'bad' ? 'red' : 'gold') ?>"><?= e($tag) ?></span></td>
                     <?php if ($c['state'] === 'live'): ?>
                         <td class="num"><?= num($c['orders']) ?><small> · <?= num($c['cancelled']) ?></small></td>
                         <td class="num"><?= e($money($c['rev'])) ?></td>

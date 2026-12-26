@@ -30,6 +30,7 @@ $nowH = $isToday ? (int) date('G') : 23;
 $cum = []; $run = 0.0;
 foreach ($lv['hourT'] as $h => $v) { $run += $v; $cum[] = $h <= $nowH ? $run : null; }
 $keep = static fn (array $over): string => url('tong-quan', array_filter(['bh_date' => $bhDate !== date('Y-m-d') ? $bhDate : '', 'bh_pf' => $bhPf, 'bh_shop' => $bhShop, 'bh_brand' => $bhBrand] + $over, static fn ($v) => $v !== ''));
+$pts = static fn (string $san, string $shop = ''): string => url('phan-tich-san', array_filter(['san' => $san, 'shop' => $shop, 'from' => $bhDate, 'to' => $bhDate])); // bấm vào sàn => trang phân tích cùng ngày
 $colors = KA_COLORS;
 $rank = array_values($lv['shopRank']);
 ?>
@@ -75,18 +76,18 @@ $rank = array_values($lv['shopRank']);
                         'options' => ['plugins' => ['legend' => ['display' => false]]]], 210) ?>
                     <ol class="bh-rank">
                         <?php foreach ($rank as $i => $r): $share = $tot > 0 ? 100 * $r[$k] / $tot : 0; ?>
-                            <li><span class="no">No.<?= $i + 1 ?></span><span class="nm"><i class="pf <?= e($r['channel']) ?>"></i><?= e($r['label'] . ' ' . $r['name']) ?></span>
+                            <li><span class="no">No.<?= $i + 1 ?></span><a class="nm" href="<?= e($pts($r['channel'], $r['id'])) ?>" title="Xem số liệu phân tích"><i class="pf <?= e($r['channel']) ?>"></i><?= e($r['label'] . ' ' . $r['name']) ?> <?= icon('chevron-right', 'ico xs') ?></a>
                                 <b><?= $tab === 'rev' ? $vnd($r[$k]) : num($r[$k]) ?></b><?= $chg((float) $r[$k], (float) $r[$kp]) ?>
                                 <span class="bar"><i style="width:<?= round($share, 1) ?>%;background:<?= $colors[$i % count($colors)] ?>"></i></span></li>
                         <?php endforeach; ?>
                         <?php foreach ($lv['channels'] as $ck => $c): if ($c['connected']) { continue; } ?>
-                            <li class="wait"><span class="no">—</span><span class="nm"><i class="pf <?= e($ck) ?>"></i><?= e($c['name']) ?></span><span class="muted">Chờ kết nối</span></li>
+                            <li class="wait"><span class="no">—</span><a class="nm" href="<?= e($pts($ck)) ?>"><i class="pf <?= e($ck) ?>"></i><?= e($c['name']) ?> <?= icon('chevron-right', 'ico xs') ?></a><span class="muted">Chờ kết nối</span></li>
                         <?php endforeach; ?>
                         <?php if (!$rank): ?><li class="muted">Chưa có đơn trong ngày.</li><?php endif; ?>
                     </ol>
                 </div>
             <?php endforeach; ?>
-            <small class="muted">% so với <?= e(mb_strtolower($prevWord)) ?>.</small>
+            <small class="muted">Bấm vào sàn để xem số liệu phân tích. % so với <?= e(mb_strtolower($prevWord)) ?>.</small>
             <?php
             $aov = $T['orders'] > 0 ? $T['rev'] / $T['orders'] : 0.0; $aovY = $Y['orders'] > 0 ? $Y['rev'] / $Y['orders'] : 0.0;
             $upo = $T['orders'] > 0 ? $T['units'] / $T['orders'] : 0.0; $upoY = $Y['orders'] > 0 ? $Y['units'] / $Y['orders'] : 0.0;
