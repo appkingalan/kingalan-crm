@@ -10,7 +10,7 @@ cj.clear(); h=get('?p=login'); post('?p=login',{'username':'hoang','password':'m
 h=get('?p=thuong-hieu'); ok('san-pham-san' in h and not bad(h),'link on brand page')
 B='san=tiktok&shop=MP'
 h=get('?p=san-pham-san&'+B)
-ok('Bông quản lý' in h and '4 món bán ra' in h and '312.000' in h and '12.000' in h and 'Serum bị gỡ' not in h and not bad(h),'TikTok list like Seller Center')
+ok('Bông quản lý' in h and '11 món bán ra' in h and '865.000' in h and '312.000' in h and '12.000' in h and 'Serum bị gỡ' not in h and not bad(h),'TikTok list like Seller Center')
 h2=get('?p=san-pham-san&'+B+'&tt=warn'); ok('Serum bị gỡ' in h2 and 'Bị sàn gỡ' in h2 and 'Bông quản lý' not in h2,'needs-attention tab')
 ok('Bông quản lý' in get('?p=san-pham-san&'+B+'&q=mp-b') and 'Không có sản phẩm nào khớp' in get('?p=san-pham-san&'+B+'&q=zzz'),'search by SKU')
 ok('Product Edit' not in h and 'Analytics' in get('?p=san-pham-san&san=tiktok&shop=MN'),'permission steps only when missing')

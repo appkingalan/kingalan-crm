@@ -99,8 +99,8 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
 
     <div class="tta-kpis spm-kpis">
         <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('package', 'ico sm') ?></span><small>Đang trên kệ</small><strong><?= num(count($on)) ?></strong><em><?= num(array_sum(array_map(static fn ($p) => count($p['skus']), $on))) ?> SKU</em></div>
-        <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('cart', 'ico sm') ?></span><small>Món bán ra <?= MarketProducts::DAYS ?> ngày</small><strong><?= num($sum('qty')) ?></strong><em>không tính <?= num($sum('cancel')) ?> món ở đơn huỷ</em></div>
-        <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('coins', 'ico sm') ?></span><small>Doanh số <?= MarketProducts::DAYS ?> ngày</small><strong><?= e(money_short($sum('rev'))) ?></strong><em>tiền khách trả cho sản phẩm</em></div>
+        <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('cart', 'ico sm') ?></span><small>Món bán ra <?= MarketProducts::DAYS ?> ngày</small><strong><?= num($sum('qty')) ?></strong><em>trừ đơn huỷ còn <?= num($sum('qty') - $sum('cancel')) ?></em></div>
+        <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('coins', 'ico sm') ?></span><small>Doanh số <?= MarketProducts::DAYS ?> ngày</small><strong><?= e(money_short($sum('rev'))) ?></strong><em>trừ đơn huỷ còn <?= e(money_short($sum('rev') - $sum('cancel_rev'))) ?></em></div>
         <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('eye', 'ico sm') ?></span><small><?= $tt ? 'Lượt hiển thị ' . MarketProducts::DAYS . ' ngày' : 'Lượt xem từ trước tới nay' ?></small><strong><?= $hasPerf ? num($views) : '—' ?></strong><em><?= $hasPerf ? 'sàn trả về' : ($needPerf ? 'cần bật quyền' : 'chưa có số') ?></em></div>
         <?php $low = count(array_filter($on, $isLow)); $out = count(array_filter($on, $isOut)); ?>
         <a class="tta-kpi<?= $low || $out ? ' neg' : '' ?>" href="<?= e($link(['tt' => null, 'sort' => 'het', 'het' => null, 'q' => null])) ?>"><span class="tta-kpi-ico"><?= icon('bell', 'ico sm') ?></span><small>Sắp hết hàng</small><strong><?= num($low) ?></strong><em>còn dưới 14 ngày bán<?= $out ? ' · ' . num($out) . ' có SKU hết hàng' : '' ?></em></a>
@@ -145,7 +145,7 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
                                     <small><?= num((int) $pf1['likes']) ?> thích · <?= $pf1['comments'] > 0 ? num((float) $pf1['rating'], 1) . '★ (' . num((int) $pf1['comments']) . ' đánh giá)' : 'chưa có đánh giá' ?></small>
                                 <?php endif; ?>
                             <?php endif; ?>
-                            <?php if ($p['cancel'] > 0): ?><small>Đơn huỷ: <?= num($p['cancel']) ?> món</small><?php endif; ?>
+                            <?php if ($p['cancel'] > 0): ?><small>Trừ đơn huỷ còn: <?= num($p['qty'] - $p['cancel']) ?> món · <?= e(vnd($p['rev'] - $p['cancel_rev'])) ?></small><?php endif; ?>
                         </td>
                         <td data-l="Trạng thái"><span class="pill <?= $tone[$p['tab']] ?>"><?= e($p['status']) ?></span><?= $p['update_time'] ? '<small class="spm-sub">' . e(date('H:i, d/m/Y', $p['update_time'])) . '</small>' : '' ?></td>
                         <td data-l="Hàng có sẵn" class="num"><b class="<?= $isOut($p) || $isLow($p) ? 'bad-t' : '' ?>"><?= $p['stock'] === null ? '—' : num($p['stock']) ?></b><?php if ($p['stock'] === 0): ?><small class="bad-t">Hết hàng</small><?php elseif ($p['days'] !== null): ?><small>đủ bán <?= $p['days'] > 365 ? 'trên 1 năm' : 'khoảng ' . num($p['days']) . ' ngày' ?></small><?php endif; ?></td>
@@ -175,7 +175,7 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
         <?php if ($pages > 1): ?>
             <nav class="tta-presets spm-pages" aria-label="Trang"><?php for ($i = 1; $i <= $pages; $i++): ?><a class="<?= $i === $pg ? 'on' : '' ?>" href="<?= e($link(['trang' => $i > 1 ? $i : null])) ?>"><?= $i ?></a><?php endfor; ?></nav>
         <?php endif; ?>
-        <p class="muted" style="margin:10px 0 0;font-size:12.5px">Tổng số: <?= num($total) ?> sản phẩm. Món bán ra và doanh số tính từ đơn thật đến hết hôm qua, bỏ đơn huỷ và đơn chưa thanh toán.</p>
+        <p class="muted" style="margin:10px 0 0;font-size:12.5px">Tổng số: <?= num($total) ?> sản phẩm. Món bán ra và doanh số tính từ đơn thật đến hết hôm qua, cách tính như Seller Center: gồm cả đơn huỷ, bỏ đơn chưa thanh toán. Seller Center cập nhật chậm hơn nên có thể lệch vài món.</p>
     </section>
 
     <?php if ($canEdit): foreach ($rows as $p): if ($p['tab'] === 'deleted') { continue; } ?>
