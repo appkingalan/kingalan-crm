@@ -22,6 +22,15 @@ TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 60);
 $ok((float) $row('F1')['settlement'] === 140000.0 && $row('F1')['status'] === 'SETTLED', 'estimate never overwrites settled amount');
 $fs = TikTokShop::finance('FS');
 $ok($fs['synced_at'] > 0 && $fs['last_error'] === null && $fs['since_ts'] > time() - 5 * 86400, 'finance state saved');
+// Đơn quyết toán từ trước khi có cột tiền hoàn: đọc lại 1 lần dù mốc đã tới hôm nay, lần sau không đọc lại nữa
+$db->exec("UPDATE tiktok_settlements SET refund = NULL WHERE shop_id = 'FS'");
+$db->exec("UPDATE tiktok_finance_state SET since_ts = " . time() . ", state_json = NULL WHERE shop_id = 'FS'");
+Settings::set('tt_refund_from_FS', null);
+TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 3);
+$since = TikTokShop::finance('FS')['since_ts'];
+$ok($since < time() - 90 * 86400, 'old statements read again for refunds');
+TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 60);
+$ok((float) $row('F1')['refund'] === 40000.0 && TikTokShop::finance('FS')['since_ts'] > time() - 5 * 86400, 'refund filled in, then back to recent statements only');
 // Hết giờ giữa chừng => lưu trạng thái, lần sau chạy tiếp
 $db->exec("DELETE FROM tiktok_finance_state WHERE shop_id = 'FS'");
 [, $d2] = TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 4);
