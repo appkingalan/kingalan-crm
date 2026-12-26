@@ -732,6 +732,8 @@ require APP_PATH . '/market-products-routes.php';
 // ---- Phân tích từng sàn (số như Seller Center + số thực CRM) ----
 require APP_PATH . '/market-analytics-routes.php';
 
+// ---- In đơn sàn (nhãn vận chuyển theo kho, theo nhóm sản phẩm giống nhau) ----
+require APP_PATH . '/ship-print-routes.php';
 // ---- Tình trạng tài khoản các shop Shopee ----
 require APP_PATH . '/shop-health-routes.php';
 

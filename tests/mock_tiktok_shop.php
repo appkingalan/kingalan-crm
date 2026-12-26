@@ -6,6 +6,17 @@ if (str_starts_with($path, '/img/')) { // ảnh giả (PNG 40x40)
     header('Content-Type: image/png');
     echo base64_decode('iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAACXBIWXMAAA7EAAAOxAGVKw4bAAABcklEQVRYhcXNLTzdYQDF8Z9/VJSVlVsUZUVRLFiYQCAQCBO24IYtTJhAIBAsEI5AIGyBQNgCgTDBiqIoyimKoiiKsI99vNzr/l+e53HKOSd922gfO5ZJnuxYfluvvQAM/JHfJbezf3Ug96e1s/9rTx5MaGf3zy95OJWdPfo78mgS+zEMbMnj8e0GMPBDnohsN4aBDflTTLspDKzJ9Wj2czAg+UscuwUMLMtTEezWMLAkT4e2c8HAgjwb1M4LA3PyfDi7AAzMyIuB7GIw8E3+HsIuDANf5ZXKdhkY+CyvVrNLwsCkvF7BLg8DH+XNsnYlGPgg/yxlV4WBMXm7uB0ABkbk3YJ2GBgYkn8XsYPBwIC8n9sOCQPv5cN8dmAY6JOPctjhYaBX/tvKjgIDPfLJs3YsGOiWT5vbEWHgjXzWxI4LA13yeSM7Ogx0yn5ip4CBmnzx0E4EA6/ly3t2Ohh4JV/d2UlhoEO+rtdeAAba5Zt67Ra4tHi34n9HXAAAAABJRU5ErkJggg=='); exit;
 }
+if (preg_match('~^/img-nhan/(\w+)\.pdf$~', $path, $mm)) { // nhãn A6 giả, 1 trang ghi mã kiện
+    $c = 'BT /F1 28 Tf 30 340 Td (' . $mm[1] . ') Tj ET';
+    header('Content-Type: application/pdf');
+    $o = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 298 420] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        '<< /Length ' . strlen($c) . " >>\nstream\n$c\nendstream", '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+    $pdf = "%PDF-1.4\n"; $pos = [];
+    foreach ($o as $i => $b) { $pos[] = strlen($pdf); $pdf .= ($i + 1) . " 0 obj\n$b\nendobj\n"; }
+    $x = strlen($pdf);
+    echo $pdf . "xref\n0 6\n0000000000 65535 f \n" . implode('', array_map(static fn ($p) => sprintf("%010d 00000 n \n", $p), $pos)) . "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n$x\n%%EOF";
+    exit;
+}
 header('Content-Type: application/json');
 $out = static function (array $data, int $code = 0, string $msg = 'Success'): never {
     echo json_encode(['code' => $code, 'message' => $msg, 'data' => $data]);
@@ -255,9 +266,26 @@ switch ($path) {
             ['id' => 'IK1', 'seller_sku' => 'IMG-1', 'sales_attributes' => [['name' => 'Loại', 'value_name' => 'Gói', 'sku_img' => $img('goi')]]],
             ['id' => 'IK2', 'seller_sku' => 'IMG-2', 'sales_attributes' => [['name' => 'Loại', 'value_name' => 'Hộp']]],
         ]]);
+    // ---- In đơn sàn: đơn chờ giao (lọc theo order_status), kho, chuẩn bị hàng, nhãn PDF ----
+    case '/logistics/202309/warehouses':
+        $out(['warehouses' => [['id' => 'W1', 'name' => 'Kho Bình Tân', 'type' => 'SALES_WAREHOUSE'], ['id' => 'W2', 'name' => 'Kho Hà Nội', 'type' => 'SALES_WAREHOUSE']]]);
+    case '/fulfillment/202309/packages/search':
+        $out(['packages' => [], 'next_page_token' => '', 'total_count' => 0]);
+    case '/fulfillment/202309/packages/ship':
+        file_put_contents('/tmp/ka_mock_ship.json', json_encode($body) . "\n", FILE_APPEND);
+        $errs = [];
+        foreach ($body['packages'] ?? [] as $p) {
+            if ($p['id'] === 'PK3') { $errs[] = ['code' => 21011001, 'message' => 'package status not allowed', 'detail' => ['package_id' => 'PK3']]; }
+        }
+        $out($errs ? ['errors' => $errs] : []);
     case '/order/202309/orders/search': // đối chiếu: TikTok có 2 đơn hôm qua (CK1, CK2)
         $all = [['id' => 'CK1', 'status' => 'COMPLETED', 'create_time' => strtotime('yesterday 10:00'), 'payment' => ['original_total_product_price' => '50000', 'seller_discount' => '0', 'platform_discount' => '0', 'total_amount' => '50000'], 'line_items' => []],
             ['id' => 'CK2', 'status' => 'COMPLETED', 'create_time' => strtotime('yesterday 11:00'), 'payment' => ['original_total_product_price' => '60000', 'seller_discount' => '0', 'platform_discount' => '0', 'total_amount' => '60000'], 'line_items' => []]];
+        if (isset($body['order_status'])) {
+            $list = ($q['shop_cipher'] ?? '') === 'cph-in' ? array_values(array_filter(require __DIR__ . '/fixtures/ship_orders.php', static fn ($o) => $o['status'] === $body['order_status'])) : [];
+            $p2 = ($q['page_token'] ?? '') === 's2'; // 2 trang
+            $out(['orders' => $p2 ? array_slice($list, 2) : array_slice($list, 0, 2), 'total_count' => count($list), 'next_page_token' => !$p2 && count($list) > 2 ? 's2' : '']);
+        }
         $in = array_values(array_filter($all, static fn ($o) => $o['create_time'] >= (int) ($body['create_time_ge'] ?? 0) && $o['create_time'] < (int) ($body['create_time_lt'] ?? PHP_INT_MAX)));
         $out(['orders' => array_slice($in, 0, (int) ($q['page_size'] ?? 100)), 'total_count' => count($in), 'next_page_token' => '']);
     case '/order/202309/orders': // chi tiết đơn (lấy GMV): G3 coi như TikTok không trả
@@ -282,6 +310,10 @@ switch ($path) {
         $out(['statements' => [['id' => 'ST1', 'statement_time' => time() - 3600]], 'next_page_token' => '']);
     case '/finance/202501/statements/ST1/statement_transactions':
         $out(['transactions' => [$tx('F1', '', 200000, 40000, 12000, 8000, 140000) + ['revenue_breakdown' => ['subtotal_before_discount_amount' => '260000', 'seller_discount_amount' => '-20000', 'refund_subtotal_before_discount_amount' => '-50000', 'seller_discount_refund_amount' => '10000']]], 'next_page_token' => '']);
+}
+if (preg_match('~^/fulfillment/202309/packages/(\w+)/shipping_documents$~', $path, $mm)) {
+    if (!in_array($q['document_type'] ?? '', ['SHIPPING_LABEL', 'SHIPPING_LABEL_AND_PACKING_SLIP'], true) || !in_array($q['document_size'] ?? '', ['A6', 'A5'], true)) { $out([], 36009004, 'document_type / document_size invalid'); }
+    $out(['doc_url' => 'http://127.0.0.1:8092/img-nhan/' . $mm[1] . '.pdf', 'tracking_number' => 'VN' . $mm[1]]);
 }
 if (preg_match('~^/promotion/202309/activities/(\d+)(/products|/deactivate)?$~', $path, $mm)) {
     $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];

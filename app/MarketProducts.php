@@ -69,6 +69,7 @@ final class MarketProducts
     {
         if (is_array($scopes) && $scopes) {
             Settings::set('mkt_write_tiktok:' . $shopId, preg_match('/product\.(write|edit)/', implode(' ', $scopes)) ? '1' : '0');
+            ShipPrint::rememberScopes($shopId, array_map('strval', $scopes));
         }
     }
 

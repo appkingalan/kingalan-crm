@@ -18,6 +18,7 @@ $orders = [
     'SO1' => ['COMPLETED', [$item(101, 1011, 'Bông tẩy trang Q.P', 'Combo 2 hộp', 'QP-BONG-2H', 1, 80000)]],
     'SO2' => ['COMPLETED', [$item(101, 1011, 'Bông tẩy trang Q.P', 'Combo 2 hộp', 'QP-BONG-2H', 1, 80000)]],
     'SO3' => ['READY_TO_SHIP', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 1, 200000)]],
+    'SP5' => ['PROCESSED', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 2, 200000)]],
     'SO4' => ['CANCELLED', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 1, 200000)]],
 ];
 switch ($path) {
@@ -75,16 +76,36 @@ switch ($path) {
     case '/api/v2/auth/access_token/get':
         $out(['access_token' => 'new-tok', 'refresh_token' => 'new-ref', 'expire_in' => 14400]);
     case '/api/v2/order/get_order_list':
-        $out(['response' => ['order_list' => array_map(static fn ($sn) => ['order_sn' => $sn], array_keys($orders)), 'more' => false, 'next_cursor' => '']]);
+        if (isset($q['order_status'])) { // In đơn sàn: hỏi theo trạng thái, tối đa 15 ngày
+            if ($q['time_to'] - $q['time_from'] > 15 * 86400) { echo json_encode(['error' => 'error_param', 'message' => 'time range too long']); exit; }
+            $now = $q['time_to'] >= time() - 3600;
+            $out(['response' => ['order_list' => $now ? [['order_sn' => $q['order_status'] === 'PROCESSED' ? 'SP5' : 'SO3']] : [], 'more' => false, 'next_cursor' => '']]);
+        }
+        $out(['response' => ['order_list' => array_map(static fn ($sn) => ['order_sn' => $sn], array_values(array_diff(array_keys($orders), ['SP5']))), 'more' => false, 'next_cursor' => '']]);
     case '/api/v2/order/get_order_detail':
         $list = [];
         foreach (explode(',', (string) $q['order_sn_list']) as $sn) {
             [$st, $items] = $orders[$sn];
             $list[] = ['order_sn' => $sn, 'order_status' => $st, 'currency' => 'VND', 'buyer_username' => 'khach_' . $sn, 'create_time' => $t, 'update_time' => $t,
-                'pay_time' => $t, 'shipping_carrier' => 'SPX', 'item_list' => $items,
+                'pay_time' => $t, 'shipping_carrier' => 'SPX', 'item_list' => $items, 'package_list' => [['package_number' => 'PN' . $sn, 'shipping_carrier' => 'SPX', 'item_list' => array_map(static fn ($i) => ['item_id' => $i['item_id'], 'model_id' => $i['model_id'], 'model_quantity' => $i['model_quantity_purchased'], 'product_location_id' => 'VNZ1'], $items)]],
                 'total_amount' => array_sum(array_map(static fn ($i) => $i['model_discounted_price'] * $i['model_quantity_purchased'], $items))];
         }
         $out(['response' => ['order_list' => $list]]);
+    case '/api/v2/shop/get_warehouse_detail':
+        $out(['response' => [['warehouse_id' => 1, 'warehouse_name' => 'Kho Shopee HCM', 'location_id' => 'VNZ1']]]);
+    case '/api/v2/logistics/get_tracking_number':
+        $out(['response' => ['tracking_number' => 'SPX' . $q['order_sn']]]);
+    case '/api/v2/logistics/get_shipping_document_parameter':
+        $out(['response' => ['result_list' => [['order_sn' => $body['order_list'][0]['order_sn'], 'suggest_shipping_document_type' => 'NORMAL_AIR_WAYBILL', 'selectable_shipping_document_type' => ['NORMAL_AIR_WAYBILL', 'THERMAL_AIR_WAYBILL']]]]]);
+    case '/api/v2/logistics/create_shipping_document':
+        $o = $body['order_list'][0];
+        $out(['response' => ['result_list' => [($o['tracking_number'] ?? '') !== '' && $o['shipping_document_type'] === 'THERMAL_AIR_WAYBILL' ? ['order_sn' => $o['order_sn']] : ['order_sn' => $o['order_sn'], 'fail_error' => 'x', 'fail_message' => 'bad request']]]]);
+    case '/api/v2/logistics/get_shipping_document_result':
+        $out(['response' => ['result_list' => [['order_sn' => $body['order_list'][0]['order_sn'], 'status' => 'READY']]]]);
+    case '/api/v2/logistics/download_shipping_document':
+        header('Content-Type: application/pdf');
+        echo "%PDF-1.4\n% nhan " . $body['order_list'][0]['order_sn'] . ' ' . $body['order_list'][0]['package_number'];
+        exit;
     case '/api/v2/product/get_item_list':
         $out(['response' => ['item' => [['item_id' => 101], ['item_id' => 102]], 'has_next_page' => false, 'total_count' => 2]]);
     case '/api/v2/product/get_item_base_info':
