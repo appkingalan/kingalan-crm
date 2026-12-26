@@ -625,7 +625,8 @@ final class TikTokShop
                 $trace['finance'] = time() - $tf;
                 $done = $fDone;
             } catch (TikTokShopError $e) {
-                self::finState($shopId, ['last_error' => $e->getMessage(), 'state_json' => null]);
+                self::finFail($shopId, $e->getMessage());
+                $trace['finance_error'] = mb_substr($e->getMessage(), 0, 200);
             }
         }
         // Affiliate (creator KOL/KOC, đơn affiliate, mẫu thử): lỗi (VD chưa có quyền Affiliate) ghi riêng, không làm hỏng phần khác.
@@ -898,6 +899,23 @@ final class TikTokShop
     }
 
     /**
+     * Lỗi giữa chừng: giữ chỗ đang tải để lượt sau chạy tiếp (tải lại 95 ngày cần nhiều lượt, TikTok thỉnh thoảng báo lỗi).
+     * Lỗi liền 3 lượt: đọc lại từ đầu danh sách đang đọc (mã trang có thể đã hết hạn). Liền 6 lượt: làm lại cả vòng.
+     */
+    public static function finFail(string $shopId, string $error): void
+    {
+        $state = json_decode((string) self::finance($shopId)['state_json'], true);
+        if (is_array($state)) {
+            $state['err'] = (int) ($state['err'] ?? 0) + 1;
+            if ($state['err'] === 3) {
+                $state['token'] = '';
+                $state['stmts'] = $state['phase'] === 'statements' ? [] : $state['stmts'];
+            }
+        }
+        self::finState($shopId, ['last_error' => $error, 'state_json' => is_array($state) && $state['err'] < 6 ? json_encode($state) : null]);
+    }
+
+    /**
      * Lấy tiền về ví từng đơn: (1) đơn chưa quyết toán (TikTok ước tính), (2) các kỳ quyết toán (số thật).
      * Chạy tiếp được nếu bị ngắt giữa chừng (lưu trạng thái sau mỗi trang).
      * @return array{0:int,1:bool}
@@ -918,6 +936,7 @@ final class TikTokShop
         $since = $fs['since_ts'] > 0 ? $fs['since_ts'] : $now - 35 * 86400;
         $n = 0;
         $save = function () use (&$state, $shopId): void {
+            unset($state['err']);
             self::finState($shopId, ['state_json' => json_encode($state), 'last_error' => null]); // gọi được API => xoá lỗi cũ
         };
         while (true) {

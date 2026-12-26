@@ -35,8 +35,17 @@ $ok((float) $row('F1')['refund'] === 40000.0 && TikTokShop::finance('FS')['since
 $db->exec("DELETE FROM tiktok_finance_state WHERE shop_id = 'FS'");
 [, $d2] = TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 4);
 $ok(!$d2 && TikTokShop::finance('FS')['state_json'] !== null, 'resumable state when out of time');
+$db->exec("UPDATE tiktok_finance_state SET state_json = '" . json_encode(['phase' => 'stmt_tx', 'token' => 'x', 'stmts' => ['ST1'], 'start' => time()]) . "' WHERE shop_id = 'FS'");
+$stt = static fn () => json_decode((string) TikTokShop::finance('FS')['state_json'], true);
+TikTokShop::finFail('FS', 'lỗi tạm');
+$ok($stt()['stmts'] === ['ST1'] && $stt()['token'] === 'x' && TikTokShop::finance('FS')['last_error'] === 'lỗi tạm', 'one error keeps the place');
+TikTokShop::finFail('FS', 'e'); TikTokShop::finFail('FS', 'e');
+$ok($stt()['stmts'] === ['ST1'] && $stt()['token'] === '', 'third error in a row reads the current list again');
 [, $d3] = TikTokShop::syncFinance(TikTokShop::shop('FS'), time() + 60);
 $ok($d3 && TikTokShop::finance('FS')['state_json'] === null, 'resume finishes');
+$db->exec("UPDATE tiktok_finance_state SET state_json = '{\"phase\":\"stmt_tx\",\"token\":\"\",\"stmts\":[\"ST1\"],\"start\":1,\"err\":5}' WHERE shop_id = 'FS'");
+TikTokShop::finFail('FS', 'e');
+$ok(TikTokShop::finance('FS')['state_json'] === null, 'six errors in a row start over');
 // Lỗi quyền => báo rõ cần tích Finance Information
 $db->exec("UPDATE tiktok_shops SET access_token = 'bad' WHERE shop_id = 'FS'");
 $db->exec("DELETE FROM tiktok_settlements WHERE shop_id = 'FS'");
