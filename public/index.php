@@ -707,6 +707,9 @@ require APP_PATH . '/flash-routes.php';
 // ---- Quản lý sản phẩm trên sàn (tồn, giá, hiệu suất) ----
 require APP_PATH . '/market-products-routes.php';
 
+// ---- Phân tích từng sàn (số như Seller Center + số thực CRM) ----
+require APP_PATH . '/market-analytics-routes.php';
+
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 

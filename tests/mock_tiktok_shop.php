@@ -102,6 +102,13 @@ switch ($path) {
     case '/analytics/202509/shop_products/performance':
         $out(['products' => [['id' => ($q['page_token'] ?? '') === 'p2' ? '9002' : '9001', 'total_performance' => ['gmv' => $m('900000'), 'items_sold' => 9, 'product_impressions' => 12000, 'product_clicks' => 600, 'add_cart_count' => 40]]],
             'next_page_token' => ($q['page_token'] ?? '') === 'p2' ? '' : 'p2']);
+    case '/analytics/202405/shop/performance': // 1 dòng / ngày, hôm nay chưa chốt
+        $rows = [];
+        for ($t = strtotime($q['start_date_ge']); $t < strtotime($q['end_date_lt']); $t += 86400) {
+            $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'gmv' => $m('1000000'), 'gmv_breakdowns' => [$m('250000') + ['type' => 'LIVE'], $m('600000') + ['type' => 'VIDEO'], $m('150000') + ['type' => 'PRODUCT_CARD']],
+                'orders' => 9, 'units_sold' => 10, 'buyers' => 8, 'product_impressions' => 5000, 'product_page_views' => 700];
+        }
+        $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-1 day'))]);
     case '/analytics/202509/shop_lives/performance':
         $out([], 36009009, 'API not found'); // giả lập phiên bản cũ không còn => CRM thử bản khác
     case '/analytics/202609/shop_lives/performance':
@@ -274,7 +281,7 @@ switch ($path) {
     case '/finance/202309/statements':
         $out(['statements' => [['id' => 'ST1', 'statement_time' => time() - 3600]], 'next_page_token' => '']);
     case '/finance/202501/statements/ST1/statement_transactions':
-        $out(['transactions' => [$tx('F1', '', 200000, 40000, 12000, 8000, 140000)], 'next_page_token' => '']);
+        $out(['transactions' => [$tx('F1', '', 200000, 40000, 12000, 8000, 140000) + ['revenue_breakdown' => ['subtotal_before_discount_amount' => '260000', 'seller_discount_amount' => '-20000', 'refund_subtotal_before_discount_amount' => '-50000', 'seller_discount_refund_amount' => '10000']]], 'next_page_token' => '']);
 }
 if (preg_match('~^/promotion/202309/activities/(\d+)(/products|/deactivate)?$~', $path, $mm)) {
     $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];

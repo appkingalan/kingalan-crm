@@ -72,6 +72,7 @@ return [
             ]],
             ['page' => 'tmdt', 'label' => 'Thương mại điện tử', 'icon' => 'cart', 'sub' => [
                 ['label' => 'Tổng quan', 'page' => 'tmdt'],
+                ['label' => 'Phân tích từng sàn', 'page' => 'phan-tich-san'],
                 ['label' => 'TikTok Shop', 'page' => 'tiktok'],
                 ['label' => 'Quảng cáo TikTok (GMV Max)', 'page' => 'tiktok-ads'],
                 ['label' => 'Shopee', 'page' => 'shopee'],
