@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * Phân tích từng sàn (?p=phan-tich-san): số liệu như trang Phân tích dữ liệu của Seller Center + số thực CRM tính.
- * - GMV sàn = giá gốc - giảm giá của shop, tính cả đơn huỷ, bỏ đơn chưa thanh toán (đúng cách Seller Center tính).
+ * - GMV sàn = giá bán sau mọi giảm giá (shop + sàn), tính cả đơn huỷ và đơn chờ thanh toán, bỏ đơn 0đ (hàng mẫu).
+ *   Đối chiếu Seller Center 27/12/2026: GMV trong ngày khớp từng đồng, số đơn / món ngày 26/12 khớp đúng.
  * - Số thực: trừ đơn huỷ, khách trả, tiền về ví từng đơn, tiền hoàn trong kỳ quyết toán. Cùng định nghĩa với trang Quảng cáo.
  * - Nguồn đơn: khớp từng đơn với đơn affiliate TikTok trả về. LIVE / Video / Thẻ sản phẩm toàn shop: Analytics API,
  *   cần quyền data.shop_analytics.public.read; chưa có quyền thì để trống, không ước đoán.
@@ -12,7 +13,7 @@ final class MarketAnalytics
 {
     public const MAX_DAYS = 92;
     private const PERF_DAYS = 35;
-    private const KEYS = ['gmv', 'units', 'sku_orders', 'orders', 'rev', 'payout', 'cancel', 'cancel_gmv'];
+    private const KEYS = ['gmv', 'units', 'sku_orders', 'orders', 'rev', 'payout', 'cancel', 'cancel_gmv', 'unpaid_gmv'];
     public const CONTENT = ['LIVE' => 'LIVE', 'VIDEO' => 'Video', 'PRODUCT_CARD' => 'Thẻ sản phẩm'];
     private static bool $ready = false;
 
@@ -159,7 +160,7 @@ final class MarketAnalytics
         for ($i = 0, $m = $hourly ? 24 : self::days($from, $to); $i < $m; $i++) {
             $s[$hourly ? $i : date('Y-m-d', strtotime("$from +$i day"))] = $zero + ['refund' => 0.0];
         }
-        $out = ['t' => $zero, 'full' => $zero, 's' => $s, 'products' => [], 'status' => [], 'aff' => [], 'approx' => 0,
+        $out = ['t' => $zero, 'full' => $zero, 's' => $s, 'products' => [], 'status' => [], 'aff' => [], 'unpaid' => 0, 'free' => 0,
             'fin' => ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0, 'settled_amt' => 0.0, 'est_amt' => 0.0, 'avg_amt' => 0.0],
             'fee' => ['fee' => 0.0, 'affiliate' => 0.0, 'shipping' => 0.0], 'refund' => ['orders' => 0, 'amount' => 0.0, 'known' => 0]];
 
@@ -180,7 +181,7 @@ final class MarketAnalytics
                 $aff[$r['order_id'] . '|' . $r['sku_id']] = (string) $r['content_type'];
             }
         }
-        $st = $db->prepare("SELECT $id oid, order_status, create_time, items_json, " . ($tt ? 'gmv' : 'NULL gmv') . ' FROM ' . ($tt ? 'tiktok_orders' : 'shopee_orders') . " WHERE shop_id = ? AND create_time >= ? AND create_time < ? AND order_status <> 'UNPAID'");
+        $st = $db->prepare("SELECT $id oid, order_status, create_time, items_json FROM " . ($tt ? 'tiktok_orders' : 'shopee_orders') . ' WHERE shop_id = ? AND create_time >= ? AND create_time < ?');
         $st->execute([$shop['id'], $a, $b]);
         while ($o = $st->fetch()) {
             $ts = (int) $o['create_time'];
@@ -191,16 +192,15 @@ final class MarketAnalytics
                 $value += (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 1);
                 $units += (int) ($it['qty'] ?? 1);
             }
-            $gmv = (float) $o['gmv'];
-            $noGmv = $tt && $gmv <= 0 && $value > 0; // đơn cũ chưa có giá gốc: tạm dùng tiền khách trả
-            if (!$tt || $noGmv) {
-                $gmv = $value;
-            }
             $cancel = in_array($o['order_status'], ['CANCELLED', 'IN_CANCEL'], true);
+            $unpaid = $o['order_status'] === 'UNPAID';
+            $lost = $cancel || $unpaid; // chưa / không thu được tiền
+            $one = $value > 0 ? 1 : 0; // đơn 0đ (hàng mẫu): sàn không đếm, nhưng phí của nó vẫn trừ vào ví
             $f = $fin[(string) $o['oid']] ?? null;
-            $payout = $cancel ? 0.0 : ($f ? (float) $f['settlement'] : $value * ($ratio ?? 1.0));
-            $v = ['gmv' => $gmv, 'units' => $units, 'sku_orders' => count($items), 'orders' => 1, 'rev' => $cancel ? 0.0 : $value, 'payout' => $payout, 'cancel' => $cancel ? 1 : 0, 'cancel_gmv' => $cancel ? $gmv : 0.0];
-            $refund = $cancel ? 0.0 : ($tt ? (float) ($f['refund'] ?? 0) : ($o['order_status'] === 'TO_RETURN' ? $value : 0.0));
+            $payout = $lost ? 0.0 : ($f ? (float) $f['settlement'] : $value * ($ratio ?? 1.0));
+            $v = ['gmv' => $value, 'units' => $units * $one, 'sku_orders' => count($items) * $one, 'orders' => $one, 'rev' => $lost ? 0.0 : $value, 'payout' => $payout,
+                'cancel' => $cancel ? $one : 0, 'cancel_gmv' => $cancel ? $value : 0.0, 'unpaid_gmv' => $unpaid ? $value : 0.0];
+            $refund = $lost ? 0.0 : ($tt ? (float) ($f['refund'] ?? 0) : ($o['order_status'] === 'TO_RETURN' ? $value : 0.0));
             $slot = $hourly ? (int) date('G', $ts) : date('Y-m-d', $ts);
             foreach ($v as $k => $x) {
                 $out['full'][$k] += $x;
@@ -213,9 +213,12 @@ final class MarketAnalytics
             foreach ($v as $k => $x) {
                 $out['t'][$k] += $x;
             }
-            $out['approx'] += $noGmv ? 1 : 0;
-            $out['status'][$o['order_status']] = ($out['status'][$o['order_status']] ?? 0) + 1;
-            if (!$cancel) {
+            $out['free'] += 1 - $one;
+            $out['unpaid'] += $unpaid ? $one : 0;
+            if ($one) {
+                $out['status'][$o['order_status']] = ($out['status'][$o['order_status']] ?? 0) + 1;
+            }
+            if (!$lost) {
                 $kind = $f ? ($f['status'] === 'SETTLED' ? 'settled' : 'est') : ($ratio !== null ? 'avg' : 'none');
                 $out['fin'][$kind]++;
                 if ($kind !== 'none') {
@@ -234,17 +237,19 @@ final class MarketAnalytics
                     $out['refund']['amount'] += $refund;
                 }
             }
+            if (!$one) {
+                continue;
+            }
             $seen = [];
             foreach ($items as $it) {
                 $q = (int) ($it['qty'] ?? 1);
                 $line = (float) ($it['price'] ?? 0) * $q;
-                $g = $value > 0 ? $gmv * $line / $value : ($units > 0 ? $gmv * $q / $units : 0.0);
                 $pid = (string) ($it['product_id'] ?? $it['item_id'] ?? '');
                 $out['products'][$pid] ??= ['id' => $pid, 'name' => (string) ($it['name'] ?? ''), 'gmv' => 0.0, 'units' => 0, 'orders' => 0, 'cancel' => 0, 'rev' => 0.0];
                 $p = &$out['products'][$pid];
-                $p['gmv'] += $g;
+                $p['gmv'] += $line;
                 $p['units'] += $q;
-                $p['rev'] += $cancel ? 0.0 : $line;
+                $p['rev'] += $lost ? 0.0 : $line;
                 if (!isset($seen[$pid])) {
                     $p['orders']++;
                     $p['cancel'] += $cancel ? 1 : 0;
@@ -253,7 +258,7 @@ final class MarketAnalytics
                 unset($p);
                 $type = $aff[$o['oid'] . '|' . ($it['sku_id'] ?? '')] ?? null;
                 if ($type !== null) {
-                    $out['aff'][$type] = ($out['aff'][$type] ?? 0) + $g;
+                    $out['aff'][$type] = ($out['aff'][$type] ?? 0) + $line;
                 }
             }
         }
