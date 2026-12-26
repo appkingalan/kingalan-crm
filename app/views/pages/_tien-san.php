@@ -32,7 +32,7 @@ $span = $ts['from'] === $ts['to'] ? date('d/m/Y', strtotime($ts['from'])) : date
             <?php foreach ([
                 'vi' => ['Tiền trong ví', $W['balance'] === null ? 'Chưa có số' : $tsVnd($W['balance']), $W['balance'] === null ? ($tt ? 'Cần nhập số dư 1 lần' : 'Chưa có giao dịch ví') : 'Rút được về ngân hàng', '#f2c351'],
                 'se' => ['Sẽ quyết toán', $P['check'] ? $tsVnd($P['sum']) : 'Đang tải', $P['check'] ? num($P['count']) . ' đơn, số sàn ước tính' : 'Lần đầu mất vài phút', '#35d0c8'],
-                'da' => ['Đã quyết toán', $tsVnd($S['sum']), 'Từ ' . $span, '#3ecf8e'],
+                'da' => ['Đã quyết toán', $W['at'] || $S['rows'] ? $tsVnd($S['sum']) : 'Đang tải', 'Từ ' . $span, '#3ecf8e'],
             ] as $k => [$lb, $v, $note, $cl]): ?>
                 <a class="tsan-card<?= $ts['tab'] === $k ? ' on' : '' ?>" style="--c:<?= $cl ?>" href="<?= e($tsUrl(['xem' => $k])) ?>"<?= $ts['tab'] === $k ? ' aria-current="true"' : '' ?>>
                     <span><?= e($lb) ?></span><strong><?= e($v) ?></strong><small><?= e($note) ?></small>
@@ -98,7 +98,8 @@ $span = $ts['from'] === $ts['to'] ? date('d/m/Y', strtotime($ts['from'])) : date
                 <div class="minus"><dt>Vận chuyển</dt><dd><?= $tsVnd($S['shipping']) ?></dd></div>
                 <?php if (abs($S['adjustment']) >= 1): ?><div><dt>Điều chỉnh, bồi hoàn</dt><dd><?= $tsVnd($S['adjustment']) ?></dd></div><?php endif; ?>
                 <div class="sum gold"><dt>Đã quyết toán <small><?= num(count($S['rows'])) ?> kỳ, từ <?= e($span) ?></small></dt><dd><?= $tsVnd($S['sum']) ?></dd></div>
-                <?php if ($S['ads'] < 0): ?><div class="minus"><dt>TikTok trừ tiền quảng cáo từ ví <small>GMV Pay, không nằm trong số trên</small></dt><dd><?= $tsVnd($S['ads']) ?></dd></div><?php endif; ?>
+                <?php if ($S['ads'] < 0): ?><div class="minus"><dt>TikTok trừ tiền quảng cáo từ ví <small>GMV Pay, không nằm trong số trên</small></dt><dd><?= $tsVnd($S['ads']) ?></dd></div>
+                    <div class="sum"><dt>Còn lại sau quảng cáo <small>số “Tổng số tiền quyết toán” trên Seller Center</small></dt><dd><?= $tsVnd($S['sum'] + $S['ads']) ?></dd></div><?php endif; ?>
             </dl>
             <?php if ($S['open'] > 0): ?><p class="muted tsan-note">Trong đó <?= $tsVnd($S['open']) ?> là kỳ mới nhất, sàn còn đang tính nên có thể thay đổi.</p><?php endif; ?>
             <?php if ($S['rows']): ?>

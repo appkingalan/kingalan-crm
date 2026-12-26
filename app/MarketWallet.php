@@ -340,8 +340,10 @@ final class MarketWallet
     /** Đã quyết toán trong khoảng ngày. ads = trừ quảng cáo vào ví; open = kỳ sàn còn đang tính. */
     public static function settled(array $shop, string $from, string $to): array
     {
+        // Khoản trừ quảng cáo tính theo lúc tiền rời ví (ptime): kỳ ghi cuối tháng nhưng trừ sang đầu tháng sau thì thuộc tháng sau, như Seller Center
+        $when = 'IF(' . self::ADS . ' AND ptime > 0, ptime, stime)';
         $q = self::db()->prepare('SELECT id, stime, status, revenue, fee, shipping, adjustment, settlement, lines_at, ' . self::ADS . " ads FROM mkt_fin_statements
-            WHERE platform = ? AND shop_id = ? AND stime >= ? AND stime < ? AND (settlement <> 0 OR revenue <> 0 OR fee <> 0) ORDER BY stime DESC, id DESC");
+            WHERE platform = ? AND shop_id = ? AND $when >= ? AND $when < ? AND (settlement <> 0 OR revenue <> 0 OR fee <> 0) ORDER BY stime DESC, id DESC");
         $q->execute([$shop['platform'], $shop['id'], strtotime($from), strtotime($to . ' +1 day')]);
         $out = ['sum' => 0.0, 'revenue' => 0.0, 'fee' => 0.0, 'shipping' => 0.0, 'adjustment' => 0.0, 'ads' => 0.0, 'open' => 0.0, 'missing' => 0, 'rows' => []];
         foreach ($q->fetchAll() as $r) {
