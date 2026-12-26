@@ -44,6 +44,10 @@ $ok($s['sum'] === 140000.0 && $s['ads'] === -30000.0 && count($s['rows']) === 1 
 $ok(abs($s['revenue'] + $s['fee'] + $s['shipping'] + $s['adjustment'] - $s['sum']) < 0.01, 'revenue + fee + shipping + adjustment = settlement');
 $l = MarketWallet::lines($shop, ['state' => 'S', 'from' => $yest, 'to' => $today, 'stmt' => 'ST1', 'q' => '']);
 $ok($l['total'] === 1 && $l['sum'] === $s['sum'] && $l['rows'][0]['order_id'] === 'F1' && (float) $l['rows'][0]['affiliate'] === -12000.0, 'orders of the statement add up to the statement');
+$db->prepare("INSERT INTO mkt_fin_statements (platform, shop_id, id, stime, ptime, status, settlement) VALUES ('tiktok', 'WS', 'ADSX', ?, ?, 'SETTLED', -7000)")->execute([strtotime('-10 day 00:00'), strtotime('-9 day 04:15')]);
+[$d10, $d9] = [date('Y-m-d', strtotime('-10 day')), date('Y-m-d', strtotime('-9 day'))];
+$ok(MarketWallet::settled($shop, $d10, $d10)['ads'] === 0.0 && MarketWallet::settled($shop, $d9, $d9)['ads'] === -7000.0, 'GMV Pay counts on the day the money left the wallet, like Seller Center');
+$db->exec("DELETE FROM mkt_fin_statements WHERE id = 'ADSX'");
 
 // Ví: chưa có mốc thì không có số; có mốc thì cộng trừ khoản sau mốc
 $ok(MarketWallet::wallet($shop)['balance'] === null, 'no wallet figure before the balance is entered');
