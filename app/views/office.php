@@ -175,4 +175,5 @@ $artMode = ($_GET['view'] ?? '') === 'anh';
         'logUrl'  => url('nhat-ky'),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </section>
+<script src="<?= e(asset('js/season.js')) ?>" defer></script>
 <script src="<?= e(asset($artMode ? 'js/office-art.js' : 'js/office.js')) ?>" defer></script>

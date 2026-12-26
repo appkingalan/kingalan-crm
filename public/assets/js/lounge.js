@@ -508,8 +508,7 @@
     item(21.4 + 17.0, (g) => umbrella(g, 21.4, 17.0, '#ff6b6b', '#fff6ea'));
     item(20.6 + 17.6 + 1.2, (g) => lounger(g, 20.6, 17.6, '#3fa3b8'));
     item(21.4 + 19.6 + 0.6, (g) => umbrella(g, 21.4, 19.6, '#e7b64a', '#fff6ea'));
-    const dec = new Date().getMonth() === 11;
-    if (dec) [[9, 12.6], [13, 12.6]].forEach(([x, y]) => item(x + y, (g) => xmasTree(g, x, y)));
+    if (window.KASeason.current().kind === 'noel') [[9, 12.6], [13, 12.6]].forEach(([x, y]) => item(x + y, (g) => xmasTree(g, x, y)));
     [[8.6, 9.4], [13.4, 9.4], [8.6, 13.2], [13.4, 13.2], [16, 16], [20.6, 20.6]].forEach(([x, y]) => item(x + y, (g) => lantern(g, x, y, 1)));
     { const p = planeZ(L.floor, 18, 19.4, 0.01); el('rect', { x: 0, y: 0, width: 200, height: 110, rx: 10, fill: '#0b0b0f', stroke: '#e7b64a', 'stroke-width': 4 }, p); txt(p, 100, 68, 'KA', { 'text-anchor': 'middle', 'font-size': 52, 'font-weight': 900, fill: '#ffd76a' }); }
     [[17, 16.4], [19.6, 16.4]].forEach(([x, y]) => item(x + y + 0.4, (g) => { box(g, x, y, 0, 1.6, 0.45, 0.3, '#6b4429', { top: '#c9973a' }); }));

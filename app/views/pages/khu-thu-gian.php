@@ -244,4 +244,5 @@ $rec = static fn (string $g) => isset($stats[$g]) ? "Tháº¯ng {$stats[$g]['w']} Â
 <script src="<?= e(asset('js/game-more.js')) ?>" defer></script>
 <script src="<?= e(asset('js/game.js')) ?>" defer></script>
 <script type="application/json" id="lounge-data"><?= json_encode(['api' => url('lounge-api'), 'csrf' => csrf_token(), 'db' => $db, 'zone' => $zone0, 'state' => $lstate, 'zones' => Lounge::ZONES, 'snacks' => Lounge::SNACKS, 'drinks' => Lounge::DRINKS, 'teas' => Lounge::TEAS, 'plants' => Lounge::PLANTS, 'fish' => Lounge::FISH, 'emotes' => Lounge::EMOTES, 'stages' => Lounge::STAGES], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
+<script src="<?= e(asset('js/season.js')) ?>" defer></script>
 <script src="<?= e(asset('js/lounge.js')) ?>" defer></script>
