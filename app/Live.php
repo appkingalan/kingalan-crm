@@ -193,13 +193,13 @@ final class Live
         $wait = self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND $mineWhere", [$me]);
         $urgent = self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Chờ duyệt' AND level = 'Khẩn cấp' AND $mineWhere", [$me]);
         $recent = Records::rows('approvals', ['where' => "t.status <> 'Chờ duyệt'", 'order' => 'updated_at DESC', 'limit' => 5]);
-        $d = Records::def('approvals');
+        $sc = Perm::rowScope(Records::def('approvals')) ?? ['1 = 1', []]; // nhân viên: chỉ đếm đề xuất của mình
         return [
             'stats' => [
                 self::stat('Chờ tôi duyệt', num($wait), $urgent ? num($urgent) . ' khẩn' : ''),
-                self::stat('Đã duyệt 7 ngày', num(self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Đã duyệt' AND updated_at >= NOW() - INTERVAL 7 DAY"))),
-                self::stat('Từ chối 7 ngày', num(self::n("SELECT COUNT(*) FROM ka_approvals WHERE status = 'Từ chối' AND updated_at >= NOW() - INTERVAL 7 DAY"))),
-                self::stat('Giá trị đang chờ', money_short(self::n("SELECT COALESCE(SUM(amount),0) FROM ka_approvals WHERE status = 'Chờ duyệt'"))),
+                self::stat('Đã duyệt 7 ngày', num(self::n("SELECT COUNT(*) FROM ka_approvals t WHERE status = 'Đã duyệt' AND updated_at >= NOW() - INTERVAL 7 DAY AND {$sc[0]}", $sc[1]))),
+                self::stat('Từ chối 7 ngày', num(self::n("SELECT COUNT(*) FROM ka_approvals t WHERE status = 'Từ chối' AND updated_at >= NOW() - INTERVAL 7 DAY AND {$sc[0]}", $sc[1]))),
+                self::stat('Giá trị đang chờ', money_short(self::n("SELECT COALESCE(SUM(amount),0) FROM ka_approvals t WHERE status = 'Chờ duyệt' AND {$sc[0]}", $sc[1]))),
             ],
             'table' => self::table('approvals', 'Đề xuất chờ duyệt', ['title', 'created_by', 'amount', 'created_at', 'level'], ['where' => "t.status = 'Chờ duyệt'", 'limit' => 20]),
             'side' => self::side('Vừa xử lý', array_map(static fn ($r) => [$r['title'], $r['status'] . ' · ' . (Users::names()[$r['approver']] ?? '—')], $recent),

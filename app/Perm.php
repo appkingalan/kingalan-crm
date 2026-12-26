@@ -146,6 +146,16 @@ final class Perm
         return false;
     }
 
+    /** Phân hệ chỉ cho nhân viên thấy bản ghi liên quan tới mình ('scope' ở entities.php): điều kiện SQL + tham số, null = thấy hết. @return ?array{string, list<string>} */
+    public static function rowScope(array $def): ?array
+    {
+        if (empty($def['scope']) || self::isManager() || array_filter($def['scope']['all'] ?? [], static fn ($m) => self::can($m))) {
+            return null;
+        }
+        $cols = $def['scope']['cols'];
+        return ['(' . implode(' OR ', array_map(static fn ($c) => "t.`$c` = ?", $cols)) . ')', array_fill(0, count($cols), self::me()['username'])];
+    }
+
     public static function canEdit(array $def, array $row): bool
     {
         return self::can($def['module']) && (self::isManager() || self::owns($def, $row));

@@ -116,6 +116,8 @@ return [
         'order' => "status <> 'Chờ duyệt', created_at DESC", 'filters' => ['status', 'kind'], 'search' => ['title', 'description'],
         'own' => ['approver'],
         'hidden' => ['leave_days' => 'DECIMAL(5,1) NULL'],
+        // Đề xuất có lương, tạm ứng, khoản chi: nhân viên chỉ thấy mục mình gửi / mình duyệt; quản lý, tài chính, chiến lược thấy hết
+        'scope' => ['cols' => ['created_by', 'approver'], 'all' => ['tai-chinh', 'chien-luoc']],
     ],
     'tickets' => [
         'title' => 'Yêu cầu hỗ trợ', 'one' => 'yêu cầu', 'icon' => 'headset', 'module' => 'cong-viec', 'page' => 'ho-tro', 'label' => 'title',
