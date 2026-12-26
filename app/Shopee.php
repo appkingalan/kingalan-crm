@@ -200,6 +200,21 @@ final class Shopee
      */
     public static function call(string $path, array $query = [], ?array $shop = null, ?array $body = null): array
     {
+        return self::decode(self::raw($path, $query, $shop, $body));
+    }
+
+    /** Tải tệp (nhãn PDF): sàn trả tệp khi được, trả JSON khi lỗi. */
+    public static function download(string $path, array $body, array $shop): string
+    {
+        $raw = self::raw($path, [], $shop, $body);
+        if (str_starts_with(ltrim($raw), '{')) {
+            self::decode($raw);
+        }
+        return $raw;
+    }
+
+    private static function raw(string $path, array $query, ?array $shop, ?array $body): string
+    {
         $ts = time();
         $common = ['partner_id' => self::partnerId(), 'timestamp' => $ts];
         if ($shop) {
@@ -217,7 +232,11 @@ final class Shopee
         }
         $url = self::host() . $path . '?' . implode('&', $parts);
 
-        $raw = self::http($url, $body === null ? null : json_encode($body, JSON_UNESCAPED_UNICODE));
+        return self::http($url, $body === null ? null : json_encode($body, JSON_UNESCAPED_UNICODE));
+    }
+
+    private static function decode(string $raw): array
+    {
         $data = json_decode($raw, true);
         if (!is_array($data)) {
             throw new ShopeeError('Shopee trả về dữ liệu không đọc được: ' . mb_substr(strip_tags($raw), 0, 160));
@@ -440,7 +459,7 @@ final class Shopee
     {
         $res = self::call('/api/v2/order/get_order_detail', [
             'order_sn_list' => implode(',', $sns),
-            'response_optional_fields' => 'buyer_username,total_amount,item_list,pay_time,shipping_carrier',
+            'response_optional_fields' => 'buyer_username,total_amount,item_list,pay_time,shipping_carrier,package_list,fulfillment_flag',
         ], $shop);
         $st = self::db()->prepare('INSERT INTO shopee_orders
                 (shop_id, order_sn, order_status, total_amount, currency, buyer_username, shipping_carrier, item_count, items_json, create_time, update_time, pay_time)
@@ -469,9 +488,42 @@ final class Shopee
                 array_sum(array_column($items, 'qty')), json_encode($items, JSON_UNESCAPED_UNICODE),
                 (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['pay_time'] ?? 0),
             ]);
+            ShipPrint::remember('shopee', (string) $shopId, $o);
             $n++;
         }
         return $n;
+    }
+
+    /** Mọi đơn đang chờ giao / chờ ĐVVC lấy đặt trong 30 ngày (trang In đơn sàn). @return array{0:list<string>,1:bool} */
+    public static function openOrders(int $shopId, int $deadline): array
+    {
+        $shop = self::freshShop($shopId);
+        $ids = [];
+        foreach (['READY_TO_SHIP', 'PROCESSED'] as $status) {
+            foreach ([0, 1] as $w) { // Shopee chỉ cho hỏi mỗi lần tối đa 15 ngày
+                $to = time() - $w * self::ORDER_WINDOW;
+                $cursor = '';
+                do {
+                    if (time() > $deadline) {
+                        return [$ids, false];
+                    }
+                    $r = self::call('/api/v2/order/get_order_list', ['time_range_field' => 'create_time', 'time_from' => $to - self::ORDER_WINDOW + 1, 'time_to' => $to, 'page_size' => 100, 'cursor' => $cursor, 'order_status' => $status], $shop)['response'] ?? [];
+                    $sns = array_map('strval', array_column($r['order_list'] ?? [], 'order_sn'));
+                    foreach (array_chunk($sns, 50) as $chunk) {
+                        self::saveOrders($shopId, $chunk, $shop);
+                    }
+                    $ids = array_merge($ids, $sns);
+                    $cursor = (string) ($r['next_cursor'] ?? '');
+                } while (!empty($r['more']) && $cursor !== '');
+            }
+        }
+        return [$ids, true];
+    }
+
+    /** Tải lại đúng các đơn này (tối đa 50). */
+    public static function reloadOrders(int $shopId, array $sns): int
+    {
+        return self::saveOrders($shopId, $sns, self::freshShop($shopId));
     }
 
     /** Tải lại ngay sản phẩm, tồn, giá của 1 shop (nút "Tải lại từ sàn"). */

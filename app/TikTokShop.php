@@ -1055,6 +1055,32 @@ final class TikTokShop
         return [$count, true];
     }
 
+    /** Mọi đơn đang chờ giao / chờ ĐVVC lấy (trang In đơn sàn). @return array{0:list<string>,1:bool} mã đơn, đã tải hết chưa */
+    public static function openOrders(string $shopId, int $deadline): array
+    {
+        $shop = self::freshShop($shopId);
+        $ids = [];
+        foreach (['AWAITING_SHIPMENT', 'PARTIALLY_SHIPPING', 'AWAITING_COLLECTION'] as $status) {
+            $token = '';
+            do {
+                if (time() > $deadline) {
+                    return [$ids, false];
+                }
+                $r = self::shopCall($shop, 'POST', '/order/' . self::VERSION . '/orders/search', ['page_size' => 100, 'sort_field' => 'create_time', 'sort_order' => 'ASC'] + ($token !== '' ? ['page_token' => $token] : []), ['order_status' => $status]);
+                self::saveOrders($shopId, $r['orders'] ?? []);
+                $ids = array_merge($ids, array_map('strval', array_column($r['orders'] ?? [], 'id')));
+                $token = (string) ($r['next_page_token'] ?? '');
+            } while ($token !== '' && !empty($r['orders']));
+        }
+        return [$ids, true];
+    }
+
+    /** Tải lại đúng các đơn này (tối đa 50). */
+    public static function reloadOrders(string $shopId, array $ids): int
+    {
+        return self::saveOrders($shopId, self::shopCall(self::freshShop($shopId), 'GET', '/order/' . self::VERSION . '/orders', ['ids' => implode(',', $ids)])['orders'] ?? []);
+    }
+
     /**
      * Tự đối chiếu với TikTok (mỗi giờ 1 lần): so số đơn từng ngày (7 ngày qua + hôm nay) trong CRM với số TikTok
      * trả về; lệch thì tải lại cả ngày đó; vẫn lệch thì báo admin. Kết quả lưu ka_settings tt_check (trang TikTok Shop hiện).
@@ -1221,6 +1247,7 @@ final class TikTokShop
                 (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['paid_time'] ?? 0),
                 ...self::gmvOf($o),
             ]);
+            ShipPrint::remember('tiktok', $shopId, $o);
             $n++;
         }
         return $n;
