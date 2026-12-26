@@ -14,7 +14,7 @@ final class FlashSaleError extends RuntimeException
  */
 final class FlashSale
 {
-    public const TT_CAMPAIGN_URL = 'https://seller-vn.tiktok.com/promotion/campaign-tools?shop_region=VN';
+    public const TT_CAMPAIGN_URL = 'https://seller-vn.tiktok.com/promotion/campaign-tools/all?page_index=1&page_size=50&shop_region=VN';
     public const SP_CAMPAIGN_URL = 'https://banhang.shopee.vn/portal/marketing';
     private const API = '/promotion/202309/activities';
     private const SP = '/api/v2/shop_flash_sale/';

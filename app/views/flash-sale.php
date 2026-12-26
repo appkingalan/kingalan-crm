@@ -108,7 +108,7 @@ $key = $shop['key'] ?? '';
             <ol class="tta-steps">
                 <li>Bấm <a class="gold" href="<?= e(FlashSale::TT_CAMPAIGN_URL) ?>" target="_blank" rel="noopener">Mở Chiến dịch TikTok</a>, chờ trang hiện đủ danh sách. Muốn lấy cả chiến dịch con thì bấm <b>Xem tất cả chiến dịch phụ</b> ở từng khung.</li>
                 <li>Ở trang đó bấm <b>Ctrl+A</b> rồi <b>Ctrl+C</b> (copy nội dung trang, không phải copy đường link).</li>
-                <li>Quay lại đây, bấm vào ô dưới, <b>Ctrl+V</b> rồi bấm <b>Cập nhật danh sách</b>. Danh sách có nhiều trang thì làm lần lượt từng trang, CRM tự gộp.</li>
+                <li>Quay lại đây, bấm vào ô dưới, <b>Ctrl+V</b> rồi bấm <b>Cập nhật danh sách</b>.</li>
             </ol>
             <form method="post" action="<?= e(url('flash-sale-ct')) ?>">
                 <?= csrf_field() ?><input type="hidden" name="shop" value="<?= e($key) ?>">
