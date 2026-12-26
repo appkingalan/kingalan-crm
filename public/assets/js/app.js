@@ -237,3 +237,39 @@ function unlockForms() {
   document.querySelectorAll('[data-sending]').forEach((b) => { b.disabled = false; delete b.dataset.sending; b.classList.remove('is-sending'); });
 }
 window.addEventListener('pageshow', unlockForms);
+
+// Điện thoại: banner giữ 2 nút chính, phần còn lại sau nút "⋯"; bộ lọc danh sách mở bằng nút "Lọc"; tab đang xem tự cuộn vào tầm mắt
+(() => {
+  document.querySelectorAll('.hero-btns').forEach((box) => {
+    const items = Array.from(box.children).filter((c) => !c.matches('.data-tag, input, p'));
+    if (items.length < 4) return;
+    const keep = (items[0].textContent.trim() + items[1].textContent.trim()).length <= 26 ? 2 : 1; // hai nút đầu dài quá thì chỉ giữ một
+    items.slice(keep).forEach((c) => c.classList.add('is-extra'));
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-ghost hero-more'; b.textContent = '⋯'; b.setAttribute('aria-label', 'Thêm ' + (items.length - keep) + ' nút'); b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', () => { const on = box.classList.toggle('open'); b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Thu gọn' : '⋯'; });
+    box.classList.add('fold');
+    box.append(b);
+  });
+  document.querySelectorAll('[data-flt]').forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-expanded', String(b.closest('form').classList.toggle('open')))));
+  document.querySelectorAll('.tabs .on').forEach((on) => { const t = on.closest('.tabs'); if (t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2; });
+})();
+
+// Vạch vàng báo đang mở trang (chỉ hiện khi chờ quá 0,15 giây)
+(() => {
+  const bar = document.createElement('div');
+  bar.className = 'ka-load';
+  document.body.append(bar);
+  let t = 0, off = 0;
+  const stop = () => { clearTimeout(t); clearTimeout(off); bar.classList.remove('on'); };
+  const start = () => { stop(); t = setTimeout(() => bar.classList.add('on'), 150); off = setTimeout(stop, 12000); };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || (u.hash && u.pathname + u.search === location.pathname + location.search) || /csv|tep|tai-|xuat/.test(u.searchParams.get('p') || '')) return;
+    start();
+  });
+  document.addEventListener('submit', (e) => { if (!e.defaultPrevented && e.target.target !== '_blank') start(); });
+  window.addEventListener('pageshow', stop);
+})();

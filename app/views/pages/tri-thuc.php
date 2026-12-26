@@ -7,7 +7,7 @@
         <form class="panel kb-import" method="post" action="<?= e(url('tri-thuc-nhap')) ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <div><b><?= icon('upload', 'ico sm') ?> Nhập bộ tri thức cho KA AI</b><br><small class="muted">Tải gói .zip (nhiều tệp .md) hoặc từng tệp .md / .txt. Mỗi tệp thành 1 tài liệu; manifest.json (nếu có) quyết định quyền xem. Nhập lại cùng gói thì cập nhật, không tạo trùng.</small></div>
-            <input type="file" name="goi[]" accept=".zip,.md,.txt,.json" multiple required>
+            <input type="file" aria-label="Chọn tệp gói dự án" name="goi[]" accept=".zip,.md,.txt,.json" multiple required>
             <button class="btn-gold" type="submit"><?= icon('upload', 'ico sm') ?>Nhập vào Kho tri thức</button>
         </form>
     <?php endif; ?>

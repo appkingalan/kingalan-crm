@@ -3,7 +3,7 @@
     <?= hero_deco('package', 'Kho & Cung ứng', 'Tồn kho · Nhập xuất · Nhà cung cấp', hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['coins', 'package', 'download', 'clock']) ?>
     <?php if ($sku !== null): ?>
-        <a class="panel" href="<?= e(url('tmdt')) ?>" style="display:flex;gap:14px;align-items:center;padding:12px 18px"><?= icon('cart') ?><b>SKU đang bán trên sàn: <?= num($sku) ?></b><span class="muted">Tồn kho theo từng sàn xem ở trang TikTok Shop / Shopee</span><?= data_tag(true) ?></a>
+        <a class="panel" href="<?= e(url('tmdt')) ?>" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 18px"><?= icon('cart') ?><b>SKU đang bán trên sàn: <?= num($sku) ?></b><span class="muted">Tồn kho theo từng sàn xem ở trang TikTok Shop / Shopee</span><?= data_tag(true) ?></a>
     <?php endif; ?>
     <div class="dash-grid">
         <div class="dash-col">

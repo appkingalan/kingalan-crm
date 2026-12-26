@@ -108,7 +108,7 @@ $canDecide = static fn (array $a) => approval_can($a, $user);
             <?php if (Perm::isManager() && Perm::can('tri-thuc')): ?>
                 <form class="cl-upload" method="post" action="<?= e(url('tri-thuc-nhap')) ?>" enctype="multipart/form-data">
                     <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($here) ?>">
-                    <input type="file" name="goi[]" accept=".zip,.md,.txt,.json" multiple required aria-label="Gói bộ nhớ dự án">
+                    <input type="file" aria-label="Chọn tệp gói dự án" name="goi[]" accept=".zip,.md,.txt,.json" multiple required aria-label="Gói bộ nhớ dự án">
                     <button class="btn-ghost sm"><?= icon('upload', 'ico sm') ?> Nạp vào bộ nhớ</button>
                 </form>
             <?php endif; ?>

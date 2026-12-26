@@ -62,7 +62,7 @@ $back = url('thu-ky-ceo');
                         <input type="hidden" name="assignee" value="<?= e($me) ?>"><input type="hidden" name="status" value="Cần làm"><input type="hidden" name="priority" value="Bình thường">
                         <input type="text" name="title" required placeholder="Việc cần nhắc (VD: Gọi NPP miền Trung)" style="width:100%;margin-bottom:8px;height:42px;border-radius:11px;border:1px solid rgba(231,182,74,.4);background:rgba(0,0,0,.3);padding:0 12px">
                         <textarea name="description" rows="4" placeholder="Chi tiết: người cần gọi, ý tưởng..."></textarea>
-                        <input type="datetime-local" name="deadline" style="width:100%;margin:8px 0;height:42px;border-radius:11px;border:1px solid rgba(231,182,74,.4);background:rgba(0,0,0,.3);padding:0 12px">
+                        <input type="datetime-local" name="deadline" aria-label="Hạn chót" style="width:100%;margin:8px 0;height:42px;border-radius:11px;border:1px solid rgba(231,182,74,.4);background:rgba(0,0,0,.3);padding:0 12px">
                         <button class="btn-gold" type="submit"><?= icon('check', 'ico sm') ?>Lưu ghi chú</button>
                     </form>
                 </section>

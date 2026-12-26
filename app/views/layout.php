@@ -41,8 +41,12 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/call.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
+    <?php if ($active !== 'office'): // trang chủ 3D nặng nên không chụp hiệu ứng chuyển trang ?><style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style><?php endif; ?>
+    <script>document.documentElement.classList.add('js')</script>
 </head>
-<body class="<?= e($bodyClass) ?>">
+<?php $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, ['chat', 'dung-video'], true); // chat và dựng video cần trọn màn hình ?>
+<body class="<?= e($bodyClass . ($mnav ? ' has-mnav' : '')) ?>">
 <div class="app">
     <header class="topbar">
         <button class="icon-btn only-mobile" type="button" data-toggle-sidebar aria-label="Mở menu"><?= icon('menu') ?></button>
@@ -262,6 +266,16 @@ unset($navItem);
         <?php endforeach; ?>
     </nav>
 </div>
+
+<?php if ($mnav): ?>
+<nav class="mnav" aria-label="Thanh nhanh trên điện thoại">
+    <a href="<?= e(url()) ?>"><?= icon('home') ?><span>Trang chủ</span></a>
+    <?php if (Perm::canPage('cong-viec')): ?><a class="<?= $isActive('cong-viec') ? 'active' : '' ?>" href="<?= e(url('cong-viec')) ?>"><?= icon('check') ?><span>Công việc</span></a><?php else: ?><a class="<?= $isActive('thong-bao') ? 'active' : '' ?>" href="<?= e(url('thong-bao')) ?>"><?= icon('bell') ?><span>Thông báo</span></a><?php endif; ?>
+    <a class="mnav-ai" href="<?= e(url('ka-ai')) ?>" data-open-ai><i><?= icon('bot') ?></i><span>KA AI</span></a>
+    <?php if (Perm::canPage('chat')): ?><a href="<?= e(url('chat')) ?>"><?= icon('chat') ?><span>Chat</span></a><?php else: ?><a href="<?= e(url('ung-dung')) ?>"><?= icon('apps') ?><span>Ứng dụng</span></a><?php endif; ?>
+    <button type="button" data-toggle-sidebar><?= icon('menu') ?><span>Menu</span></button>
+</nav>
+<?php endif; ?>
 
 <!-- Trợ lý KA AI (mở từ thẻ KA AI hoặc mọi nút data-open-ai) -->
 <aside class="ai-drawer" id="ai-drawer" aria-hidden="true">
