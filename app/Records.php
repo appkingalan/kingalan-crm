@@ -601,6 +601,24 @@ final class Records
         }
     }
 
+    /** Chạy lần lượt: lượt sau chờ lượt trước xong (tối đa 60 giây), để hai lượt không cùng tạo một dữ liệu. */
+    public static function locked(string $name, callable $do): mixed
+    {
+        $pdo = self::pdo();
+        if (!$pdo) {
+            return $do();
+        }
+        $key = $pdo->quote(substr('ka_' . env('DB_DATABASE') . '_' . $name, 0, 64));
+        if ((int) $pdo->query("SELECT GET_LOCK($key, 60)")->fetchColumn() !== 1) {
+            throw new RuntimeException('Đang có lượt khác chạy. Đợi một phút rồi thử lại.');
+        }
+        try {
+            return $do();
+        } finally {
+            $pdo->query("SELECT RELEASE_LOCK($key)")->fetchColumn();
+        }
+    }
+
     public static function query(string $sql, array $params = []): array
     {
         $pdo = self::pdo();
@@ -935,6 +953,10 @@ final class Records
                 if (preg_match('/(tỷ|ty)$/iu', $s)) { $mult = 1e9; } elseif (preg_match('/(tr|triệu|trieu)$/iu', $s)) { $mult = 1e6; } elseif (preg_match('/k$/i', $s)) { $mult = 1e3; }
                 $s = preg_replace('/[^\d,.\-]/', '', $s);
                 if ($f['type'] === 'money' && $mult === 1) {
+                    // Phần lẻ dán từ Excel ("500000.40", "1.250.000,50", "1,250,000.5") không phải thêm chữ số vào số tiền
+                    if (preg_match('/^(-?\d{4,}|-?\d{1,3}(?:\.\d{3})+(?=,)|-?\d{1,3}(?:,\d{3})+(?=\.))[.,](\d{1,2})$/', $s, $m)) {
+                        $s = (string) round((float) (str_replace([',', '.'], '', $m[1]) . '.' . $m[2]));
+                    }
                     $s = str_replace([',', '.'], '', $s);
                     $n = is_numeric($s) ? (float) $s : null;
                 } else {

@@ -13,8 +13,19 @@ foreach ([1500, 1234567, 12.5, 1.25, -2500] as $n) { // giá trị hiện trên 
     $ok(Records::parse($num, $shown) === (float) $n, 'round trip ' . $n . ' shown as ' . $shown);
 }
 $ok(Records::parse(['type' => 'money'], '1.500.000') === 1500000 && Records::parse(['type' => 'money'], '1,5tr') === 1500000, 'money formats');
+foreach (['500000.40' => 500000, '1500000.0' => 1500000, '1.250.000,50' => 1250001, '1,250,000.5' => 1250001, '1.250.000' => 1250000, '1,250,000' => 1250000, '1250000' => 1250000, '-15000,5' => -15001, '500' => 500] as $in => $want) {
+    $ok(Records::parse(['type' => 'money'], (string) $in) === $want, 'tiền "' . $in . '" = ' . $want);
+}
 $ok(valid_date('2026-02-28') && !valid_date('2026-02-31') && !valid_date('2026-13-01'), 'valid_date');
 $ok(str_starts_with(csv_safe('=HYPERLINK("x")'), "'") && csv_safe('Khách A') === 'Khách A' && csv_safe('-1500') === '-1500', 'csv_safe blocks formulas, keeps text and numbers');
 $ok(clean_query(['p' => 'ql', 'tu' => '2026-13-45', 'den' => '2026-12-01', 'tab' => ['x'], 'q' => '']) === ['p' => 'ql', 'den' => '2026-12-01', 'q' => ''], 'clean_query');
+$db = Users::pdo();
+$who = (string) $db->query('SELECT username FROM users ORDER BY id LIMIT 1')->fetchColumn();
+if ($who !== '') {
+    $n = Payroll::save('2001-01', [$who => ['allowance' => '1.500.000', 'bonus' => '500000.40', 'deduction' => '200k'], 'khong-co-ai' => ['bonus' => '1'], 0 => 'x']);
+    $r = $db->query("SELECT * FROM ka_payroll WHERE ym = '2001-01'")->fetchAll(PDO::FETCH_ASSOC);
+    $ok($n === 1 && count($r) === 1 && [(int) $r[0]['allowance'], (int) $r[0]['bonus'], (int) $r[0]['deduction']] === [1500000, 500000, 200000], 'bảng lương: đọc đúng số tiền, bỏ tài khoản không có thật');
+    $db->exec("DELETE FROM ka_payroll WHERE ym = '2001-01'");
+}
 echo $fails ? "FAIL\n" : "ALL OK\n";
 exit($fails ? 1 : 0);

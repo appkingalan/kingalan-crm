@@ -17,7 +17,7 @@ $throws = static function (callable $f): string {
 $db = Users::pdo();
 $other = env('DB_DATABASE') . '_kp';
 $db->exec('DROP TABLE IF EXISTS thu_sl, bak_thu_sl');
-$db->exec("CREATE TABLE thu_sl (id INT AUTO_INCREMENT PRIMARY KEY, t LONGTEXT NULL, b BLOB NULL, d DECIMAL(15,2) NULL, ts TIMESTAMP NULL, g INT AS (id * 2) VIRTUAL, c VARCHAR(20) DEFAULT 'a;\nb') DEFAULT CHARSET=utf8mb4 COMMENT='dòng 1\ndòng 2'");
+$db->exec("CREATE TABLE thu_sl (id INT AUTO_INCREMENT PRIMARY KEY, t LONGTEXT NULL, b BLOB NULL, d DECIMAL(15,2) NULL, ts TIMESTAMP NULL, g DECIMAL(16,2) AS (d * 2) VIRTUAL, c VARCHAR(20) DEFAULT 'a;\nb') DEFAULT CHARSET=utf8mb4 COMMENT='dòng 1\ndòng 2'");
 $db->exec('CREATE TABLE bak_thu_sl (id INT)');
 $ins = $db->prepare('INSERT INTO thu_sl (t, b, d, ts) VALUES (?, ?, ?, ?)');
 $long = str_repeat("Dòng dài 'nháy' \\ \"kép\";\n", 60000); // hơn 1 MB, dài hơn một lần đọc

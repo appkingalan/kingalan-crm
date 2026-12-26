@@ -150,7 +150,7 @@ final class OrderReturn
         $back = [];
         $value = 0.0;
         foreach ($items as $k => &$i) {
-            $q = (float) str_replace(',', '.', (string) ($qty[$k] ?? 0));
+            $q = vn_number(is_scalar($qty[$k] ?? null) ? (string) $qty[$k] : '') ?? 0.0;
             if ($q <= 0) {
                 continue;
             }
