@@ -67,7 +67,7 @@ function json_out(array $data, int $code = 200): never
 }
 
 $recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-wifi', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
-    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
+    'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec', 'giao-viec-api', 'thong-bao-api'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
 function redirect_then(string $to, callable $job): never
@@ -114,7 +114,7 @@ $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
 // POST nào cũng phải có mã chống giả mạo.
 if ($method === 'POST' && !csrf_valid()) {
-    if ($page === 'chat-api' || $page === 'ai-api' || $page === 'agent-cskh') {
+    if (in_array($page, ['giao-viec-api', 'thong-bao-api'], true) || $page === 'chat-api' || $page === 'ai-api' || $page === 'agent-cskh') {
         json_out(['error' => 'Phiên làm việc đã hết hạn, tải lại trang.'], 419);
     }
     flash('rec', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
@@ -586,6 +586,9 @@ switch ($page) {
             if ($id && !$row) {
                 flash('rec', 'bad|Không tìm thấy dữ liệu (có thể đã bị xoá).');
                 redirect(url('ql', ['e' => $e]));
+            }
+            if ($id) {
+                Notify::seen(url('ql', ['e' => $e, 'id' => $id]));
             }
             $prefill = [];
             foreach ($def['fields'] as $name => $f) {
@@ -1531,6 +1534,54 @@ switch ($page) {
             Notify::markRead();
         }
         redirect(url('thong-bao'));
+
+    case 'thong-bao-api': // khung thông báo trên màn hình + bật / tắt / gửi thử thông báo đẩy trên máy này
+        if ($method !== 'POST') {
+            json_out(['error' => 'Không hợp lệ.'], 405);
+        }
+        $me = (string) $user['username'];
+        switch ((string) ($_POST['op'] ?? '')) {
+            case 'doc':
+                Notify::markRead($id ?: null);
+                json_out(['ok' => true, 'unread' => Notify::unread()]);
+            case 'dang-ky':
+                $err = WebPush::subscribe($me, (string) ($_POST['endpoint'] ?? ''), (string) ($_POST['p256dh'] ?? ''), (string) ($_POST['auth'] ?? ''), Security::deviceHash(), Security::label((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')));
+                json_out($err === null ? ['ok' => true] : ['error' => $err], $err === null ? 200 : 422);
+            case 'huy':
+                WebPush::forget($me, Security::deviceHash());
+                json_out(['ok' => true]);
+            case 'thu':
+                if (time() - (int) ($_SESSION['push_test_at'] ?? 0) < 5) {
+                    json_out(['error' => 'Vừa gửi thử, đợi vài giây rồi bấm lại.'], 429);
+                }
+                $_SESSION['push_test_at'] = time();
+                Notify::send($me, 'bell', 'Thông báo thử lúc ' . date('H:i:s') . ': máy này nhận được là đã bật đúng.', url('thong-bao'));
+                $r = WebPush::flush();
+                json_out($r['sent'] ? ['ok' => true, 'sent' => $r['sent']] : ['error' => $r['errors'] ? 'Chưa gửi được: ' . $r['errors'][0] : 'Chưa có máy nào bật thông báo.'], $r['sent'] ? 200 : 422);
+        }
+        json_out(['error' => 'Thao tác không hợp lệ.'], 400);
+
+    case 'giao-viec-api': // bảng giao việc: giao mới (1 hoặc nhiều người), kéo thả chuyển người, người nhận bấm Nhận việc
+        if ($method !== 'POST') {
+            json_out(['error' => 'Không hợp lệ.'], 405);
+        }
+        switch ((string) ($_POST['op'] ?? '')) {
+            case 'giao':
+                [$names, $err] = AssignBoard::assign($_POST);
+                if ($err !== null && !$names) {
+                    json_out(['error' => $err], 422);
+                }
+                flash('rec', ($err !== null ? 'warn|' : 'ok|') . 'Đã giao việc "' . trim((string) $_POST['title']) . '" và gửi thông báo cho ' . implode(', ', $names) . '.' . ($err !== null ? ' Những người còn lại chưa giao được: ' . $err : ''));
+                json_out(['ok' => true]);
+            case 'chuyen':
+                $to = (string) ($_POST['to'] ?? '');
+                $err = AssignBoard::move($id, $to);
+                json_out($err === null ? ['ok' => true, 'msg' => 'Đã chuyển việc và báo cho ' . (Users::names()[$to] ?? $to) . '.'] : ['error' => $err], $err === null ? 200 : 422);
+            case 'nhan':
+                $err = AssignBoard::accept($id);
+                json_out($err === null ? ['ok' => true, 'unread' => Notify::unread()] : ['error' => $err], $err === null ? 200 : 422);
+        }
+        json_out(['error' => 'Thao tác không hợp lệ.'], 400);
 
     case 'thong-bao-mo':
         $n = Records::query('SELECT * FROM ka_notifications WHERE id = ? AND username = ?', [$id, $user['username']])[0] ?? null;

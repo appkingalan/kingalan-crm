@@ -75,7 +75,8 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
             </div>
             <?php if ($p['description']): ?><p class="pj-desc"><?= nl2br(e($p['description'])) ?></p><?php endif; ?>
             <div class="hero-btns">
-                <a class="btn-gold" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'project_id' => $pid, 'back' => $back])) ?>"><?= icon('plus', 'ico sm') ?> Thêm việc</a>
+                <button type="button" class="btn-gold" data-gv-new=""><?= icon('plus', 'ico sm') ?> Giao việc</button>
+                <a class="btn-ghost" href="#giao-viec"><?= icon('users', 'ico sm') ?> Xem theo người</a>
                 <?php if ($canEdit): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'projects', 'id' => $pid, 'sua' => 1, 'back' => $back])) ?>"><?= icon('settings', 'ico sm') ?> Sửa thông tin dự án</a><?php endif; ?>
                 <a class="btn-ghost" href="<?= e(url('ql', ['e' => 'docs', 'new' => 1, 'project_id' => $pid, 'category' => 'Kế hoạch dự án', 'back' => $back])) ?>"><?= icon('book', 'ico sm') ?> Thêm tài liệu</a>
                 <?php if ($product): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'products', 'id' => $product['id'], 'back' => $back])) ?>"><?= icon('package', 'ico sm') ?> Sản phẩm / SKU</a><?php endif; ?>
@@ -103,6 +104,8 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
+
+    <?= view('partials/assign-board', ['projectId' => $pid, 'phases' => array_values(array_diff(array_keys($phases), ['Việc khác']))]) ?>
 
     <div class="dash-grid">
         <div class="dash-col">
@@ -142,7 +145,7 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
                         </ul>
                     </div>
                 <?php endforeach; ?>
-                <?php if (!$tasks): ?><p class="muted"><?= $all ? 'Không có việc nào ở mục này.' : 'Dự án chưa có việc. Bấm "Thêm việc" để giao việc đầu tiên.' ?></p><?php endif; ?>
+                <?php if (!$tasks): ?><p class="muted"><?= $all ? 'Không có việc nào ở mục này.' : 'Dự án chưa có việc. Bấm "Giao việc" để giao việc đầu tiên.' ?></p><?php endif; ?>
             </section>
 
             <?php if ($docs): ?>

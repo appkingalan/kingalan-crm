@@ -103,6 +103,12 @@ final class Security
         return hash('sha256', self::token());
     }
 
+    /** Mã băm của máy đang dùng (gắn thông báo đẩy với đúng thiết bị). */
+    public static function deviceHash(): string
+    {
+        return self::hash();
+    }
+
     /** "iPhone · Safari", "Windows · Chrome"... từ User-Agent. */
     public static function label(string $ua): string
     {
@@ -293,6 +299,7 @@ final class Security
         }
         $me = Perm::me()['username'];
         if ($op === 'xoa') {
+            WebPush::forget((string) $d['username'], (string) $d['token_hash']);
             self::x('DELETE FROM ka_devices WHERE id = ?', [$id]);
             Records::log('delete', 'devices', $id, 'Xoá thiết bị ' . $d['label'] . ' của ' . $d['username'] . ' (lần sau đăng nhập phải xác nhận lại)');
             return 'Đã xoá thiết bị. Máy đó (nếu đang đăng nhập) bị đăng xuất, lần sau phải được xác nhận lại.';
@@ -300,6 +307,9 @@ final class Security
         $st = $op === 'cho-phep' ? 'trusted' : 'blocked';
         if ($st === 'blocked' && $d['username'] === $me && $d['token_hash'] === self::hash()) {
             throw new RuntimeException('Không thể chặn chính máy bạn đang dùng.');
+        }
+        if ($st === 'blocked') { // máy bị chặn => ngừng gửi thông báo tới máy đó
+            WebPush::forget((string) $d['username'], (string) $d['token_hash']);
         }
         self::x('UPDATE ka_devices SET status = ?, decided_by = ?, decided_at = NOW() WHERE id = ?', [$st, $me, $id]);
         self::x('UPDATE ka_security_events SET resolved_by = ?, resolved_at = NOW(), resolved_note = ? WHERE ref = ? AND resolved_at IS NULL', [$me, $st === 'trusted' ? 'Đã cho phép' : 'Đã chặn', 'dev-' . $id]);
