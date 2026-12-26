@@ -573,6 +573,9 @@ final class FlashSale
 
     public static function savePrograms(string $text): int
     {
+        if (preg_match('~^\s*https?://\S+\s*$~', $text)) {
+            throw new FlashSaleError('Ô này cần nội dung trang, không phải đường link. Mở link đó, bấm Ctrl+A rồi Ctrl+C để copy nội dung trang, sau đó dán lại vào ô này.');
+        }
         $rows = self::parsePrograms($text);
         if (!$rows) {
             throw new FlashSaleError('Không đọc được chiến dịch nào. Mở trang Chiến dịch trong Seller Center (tiếng Việt), bấm Ctrl+A rồi Ctrl+C và dán lại toàn bộ.');

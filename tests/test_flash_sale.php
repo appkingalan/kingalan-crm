@@ -74,6 +74,7 @@ $ok(array_column($pr, 'state') === ['review', 'open', 'open', 'joined', 'no'], '
 $ok($pr[1]['name'] === '【VN】Flash Sale Tháng 1/2027 - Dành Cho Nhà Bán Hàng Mall' && $pr[1]['tags'] === 'Flash Sale' && str_starts_with($pr[1]['benefit'], 'Voucher lên đến 22%') && $pr[1]['group_name'] === '【VN】ShopTab FlashSale Nomination Link', 'campaign fields');
 $ok($pr[2]['deadline'] === $t + 3 * 86400 && date('d/m/Y', $pr[2]['begin_time']) === '23/09/2026' && $pr[0]['note'] === 'Đã xét duyệt 0/7 sản phẩm', 'deadline and dates');
 $ok(str_contains($err(fn () => FlashSale::savePrograms('abc')), 'Không đọc được'), 'garbage refused');
+$ok(str_contains($err(fn () => FlashSale::savePrograms(FlashSale::TT_CAMPAIGN_URL)), 'không phải đường link'), 'pasted URL explained');
 FlashSale::db()->exec('DELETE FROM mkt_programs');
 FlashSale::savePrograms((string) file_get_contents(__DIR__ . '/fixtures/tiktok-chien-dich.txt'));
 $ok(count(FlashSale::programs()) === 5 && FlashSale::programs()[0]['name'] === 'Cổng CFV A', 'nearest deadline first');
