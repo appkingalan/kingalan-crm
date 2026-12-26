@@ -28,6 +28,11 @@ final class Setup
             $staff === 0 ? 'Chưa có nhân sự.' : ($noSal > 0 ? num($noSal) . ' nhân sự có tài khoản chưa điền "Lương cơ bản": Bảng lương tính ra 0đ.' : 'Đủ lương cơ bản, Bảng lương tự tính theo chấm công.'),
             url('bang-luong'));
 
+        $noBd = $n("SELECT COUNT(*) FROM ka_employees WHERE (status IS NULL OR status <> 'Nghỉ việc') AND (birthday IS NULL OR start_date IS NULL)");
+        $add('birthday', 'gift', 'Ngày sinh và ngày vào làm của nhân viên', $staff > 0 && $noBd === 0,
+            $staff === 0 ? 'Chưa có nhân sự.' : ($noBd > 0 ? num($noBd) . '/' . num($staff) . ' nhân viên còn thiếu: CRM chưa nhắc được sinh nhật, kỷ niệm ngày vào làm.' : 'Đủ ngày sinh và ngày vào làm, CRM tự nhắc và gửi lời chúc.'),
+            url('van-hoa', ['tab' => 'ho-so']));
+
         $prod = $n("SELECT COUNT(*) FROM ka_products WHERE $active");
         // Cùng điều kiện với bộ lọc "Đang bán, thiếu giá vốn" ở danh sách Sản phẩm (bán được trong 30 ngày).
         $sold = Records::def('products')['virtual']['sold30']['sql'] ?? null;

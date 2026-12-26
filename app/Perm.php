@@ -97,6 +97,9 @@ final class Perm
         if (in_array($page, ['tai-khoan', 'tiktok-check', 'shopee-check', 'tiktok-ads-check'], true)) {
             return self::isAdmin();
         }
+        if ($page === 'van-hoa' && ($q['tab'] ?? '') === 'ho-so') {
+            return self::isManager() && self::can('nhan-su');
+        }
         if ($page === 'nhat-ky') {
             return self::isManager();
         }

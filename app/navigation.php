@@ -53,6 +53,10 @@ return [
                 ['label' => 'Lịch làm việc', 'page' => 'lich-lam-viec'],
                 ['label' => 'Bộ não nội dung (AI tự tạo dự án)', 'page' => 'may-noi-dung'],
             ]],
+            ['page' => 'van-hoa', 'label' => 'Văn hóa công ty', 'icon' => 'gift', 'sub' => [
+                ['label' => 'Sinh nhật & lời chúc', 'page' => 'van-hoa'],
+                ['label' => 'Điền hồ sơ nhân viên', 'page' => 'van-hoa', 'q' => ['tab' => 'ho-so']],
+            ]],
             ['page' => 'chat', 'label' => 'Chat & Giao tiếp', 'icon' => 'chat', 'sub' => [
                 ['label' => 'Trò chuyện nội bộ', 'page' => 'chat'],
                 ['label' => 'Danh bạ', 'page' => 'danh-ba'],

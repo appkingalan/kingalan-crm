@@ -85,6 +85,11 @@ unset($navItem);
             if ($onAir): $h0 = LiveRoom::host((int) $onAir[0]['host_id']); ?>
                 <a class="top-live" href="<?= e(url('phong-live')) ?>" title="Đang live: <?= e(implode(', ', array_map(static fn ($r) => (LiveRoom::host((int) $r['host_id'])['name'] ?? '?') . ' · ' . LiveRoom::channelName((string) $r['channel']), $onAir))) ?>"><i></i><b>LIVE</b><span><?= e($h0['name'] ?? '') ?><?= count($onAir) > 1 ? ' +' . (count($onAir) - 1) : '' ?></span></a>
             <?php endif; ?>
+            <?php // Hôm nay có sinh nhật / kỷ niệm / thành viên mới => nút mở trang Văn hóa công ty để gửi lời chúc
+            try { $joy = Records::ready() ? Culture::moments(0) : []; } catch (Throwable) { $joy = []; }
+            if ($joy): ?>
+                <a class="top-joy" href="<?= e(url('van-hoa')) ?>#dip" title="<?= e(implode(' · ', array_map(static fn ($m) => Culture::title($m), $joy))) ?>"><?= icon('gift', 'ico sm') ?> <span><?= e(count($joy) > 1 ? count($joy) . ' dịp vui hôm nay' : Culture::title($joy[0])) ?></span></a>
+            <?php endif; ?>
             <?php // Chấm công: chưa vào ca => nút "Vào ca" 1 chạm; đã vào => giờ vào, bấm mở trang Chấm công để ra ca
             $att = null;
             if (!empty($user['username']) && Records::ready() && Perm::canPage('cham-cong')) {

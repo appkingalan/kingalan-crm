@@ -66,6 +66,14 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'Birthdays: ' . $e->getMessage() . "\n");
 }
+// Văn hóa công ty: chào thành viên mới, chúc ngày lễ / ngày của công ty, nhắc quản trị trước 7 ngày
+try {
+    foreach (Culture::cron() as $m) {
+        printf("[%s] Văn hóa công ty: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Culture: ' . $e->getMessage() . "\n");
+}
 // Hỏi thăm khách mua lần đầu 3–7 ngày sau khi giao: tạo việc cho người bán
 try {
     foreach (AfterSale::cron() as $m) {
