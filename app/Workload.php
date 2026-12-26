@@ -37,9 +37,15 @@ final class Workload
             $p[] = $w['late'] . ' trễ';
         }
         if ($w['leave']) {
-            $today = date('Y-m-d', $now ?? time());
-            $p[] = ($w['leave']['from'] <= $today ? 'đang nghỉ đến ' : 'nghỉ ') . ($w['leave']['from'] <= $today ? '' : date('d/m', strtotime($w['leave']['from'])) . '–') . date('d/m', strtotime($w['leave']['to']));
+            $p[] = self::leaveText($w['leave'], $now);
         }
         return implode(' · ', $p);
+    }
+
+    /** "đang nghỉ đến 23/12" hoặc "nghỉ 20/12–23/12". */
+    public static function leaveText(array $l, ?int $now = null): string
+    {
+        $to = date('d/m', strtotime($l['to']));
+        return $l['from'] <= date('Y-m-d', $now ?? time()) ? 'đang nghỉ đến ' . $to : 'nghỉ ' . date('d/m', strtotime($l['from'])) . '–' . $to;
     }
 }

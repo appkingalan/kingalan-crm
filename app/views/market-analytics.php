@@ -115,14 +115,12 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
             'y1' => ['position' => 'right', 'beginAtZero' => true, 'fmt' => 'num', 'display' => 'auto', 'grid' => ['display' => false], 'ticks' => ['precision' => 0, 'maxTicksLimit' => 6]],
         ]]], 300) ?>
         <p class="pts-legend" data-pts-legend><?php foreach ($cards as $k => [$lb]): ?><span data-k="<?= e($k) ?>"<?= in_array($k, $on, true) ? '' : ' hidden' ?>><i style="background:<?= $color[$k] ?>"></i><?= e($lb) ?><i style="background:<?= $color[$k] ?>55"></i>kỳ trước</span><?php endforeach; ?></p>
-        <small class="muted">GMV = giá bán sau giảm giá của shop, gồm cả đơn đặt rồi huỷ, không gồm đơn chưa thanh toán.<?= $C['approx'] + $P['approx'] > 0 ? ' ' . num($C['approx'] + $P['approx']) . ' đơn cũ chưa có giá gốc nên tạm tính bằng tiền khách trả.' : '' ?></small>
+        <small class="muted">GMV tính như Seller Center: giá bán sau giảm giá, gồm cả đơn đặt rồi huỷ và đơn chờ thanh toán.<?= $C['free'] ? ' Không đếm ' . num($C['free']) . ' đơn 0đ (hàng mẫu).' : '' ?> Đơn TikTok về CRM mỗi 10 phút.</small>
     </section>
 
     <?php if ($money):
-        $net = $t['gmv'] - $t['cancel_gmv'];
-        $sub = $net - $t['rev'];
         $gap = $t['rev'] - $t['payout'];
-        $F = $C['fin']; $R = $C['refund']; $sold = $t['orders'] - $t['cancel'];
+        $F = $C['fin']; $R = $C['refund']; $sold = $t['orders'] - $t['cancel'] - $C['unpaid'];
         $noFin = $F['none'];
     ?>
     <section class="panel tta-panel" id="so-thuc">
@@ -131,7 +129,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
             <dl class="pts-flow">
                 <div><dt>GMV sàn báo <small><?= num($t['orders']) ?> đơn</small></dt><dd><?= $vnd($t['gmv']) ?></dd></div>
                 <div class="minus"><dt>Đơn huỷ <small><?= num($t['cancel']) ?> đơn, <?= $pct($t['cancel'], $t['orders']) ?> số đơn</small></dt><dd><?= $t['cancel_gmv'] > 0 ? '−' : '' ?><?= $vnd($t['cancel_gmv']) ?></dd></div>
-                <?php if (abs($sub) >= 1): ?><div class="minus"><dt>Phần sàn giảm giá cho khách</dt><dd><?= $sub > 0 ? '−' : '+' ?><?= $vnd(abs($sub)) ?></dd></div><?php endif; ?>
+                <?php if ($C['unpaid']): ?><div class="minus"><dt>Đơn chờ thanh toán <small><?= num($C['unpaid']) ?> đơn</small></dt><dd>−<?= $vnd($t['unpaid_gmv']) ?></dd></div><?php endif; ?>
                 <div class="sum"><dt>Khách trả <small><?= num($sold) ?> đơn</small></dt><dd><?= $vnd($t['rev']) ?></dd></div>
                 <div class="minus"><dt>Phí sàn, affiliate, vận chuyển, hàng hoàn <small><?= $pct($gap, $t['rev']) ?> khách trả</small></dt><dd><?= $gap > 0 ? '−' : '' ?><?= $vnd($gap) ?></dd></div>
                 <div class="sum gold"><dt>Tiền về ví <small><?= $pct($t['payout'], $t['rev']) ?> khách trả</small></dt><dd><?= $vnd($t['payout']) ?></dd></div>
@@ -152,7 +150,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
                 </ul>
                 <h3>Hoàn tiền và phí sàn đã trừ</h3>
                 <ul>
-                    <li><span>Hàng hoàn, hoàn tiền <small><?= $R['known'] ? ($tt ? num($R['orders']) . ' đơn hoàn trong ' . num($R['known']) . ' đơn đã quyết toán' : num($R['orders']) . ' đơn đang trả hàng') : 'chưa có đơn nào quyết toán xong nên chưa biết số hoàn' ?></small></span><b><?= $R['known'] ? $vnd($R['amount']) : '—' ?></b></li>
+                    <li><span>Hàng hoàn, hoàn tiền <small><?= $R['known'] ? ($tt ? num($R['orders']) . ' đơn hoàn trong ' . num($R['known']) . ' đơn đã quyết toán' : num($R['orders']) . ' đơn đang trả hàng') : ($F['settled'] ? 'đang tải số hoàn của ' . num($F['settled']) . ' đơn đã quyết toán từ TikTok' : 'chưa có đơn nào quyết toán xong nên chưa biết số hoàn') ?></small></span><b><?= $R['known'] ? $vnd($R['amount']) : '—' ?></b></li>
                     <li><span>Phí sàn và thuế sàn thu</span><b><?= $vnd($C['fee']['fee']) ?></b></li>
                     <li><span>Hoa hồng affiliate</span><b><?= $vnd($C['fee']['affiliate']) ?></b></li>
                     <li><span>Vận chuyển</span><b><?= $vnd($C['fee']['shipping']) ?></b></li>
@@ -247,7 +245,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
                     <td class="num" data-l="Món"><?= num($x['units']) ?></td>
                     <td class="num" data-l="Đơn huỷ"><?= num($x['cancel']) ?><small><?= $vnd($x['cancel_gmv']) ?></small></td>
                     <td class="num" data-l="Khách trả"><?= $vnd($x['rev']) ?></td>
-                    <?php if ($money): ?><?php if ($tt): ?><td class="num" data-l="Hoàn đã quyết toán"><?= $vnd($x['refund']) ?></td><?php endif; ?><td class="num" data-l="Tiền về ví"><b><?= $vnd($x['payout']) ?></b></td><?php endif; ?>
+                    <?php if ($money): ?><?php if ($tt): ?><td class="num" data-l="Hoàn đã quyết toán"><?= $x['refund_known'] ? $vnd($x['refund']) : '—' ?></td><?php endif; ?><td class="num" data-l="Tiền về ví"><b><?= $vnd($x['payout']) ?></b></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?></tbody>
         </table></div>

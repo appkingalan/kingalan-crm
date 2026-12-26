@@ -19,6 +19,7 @@ require APP_PATH . '/Perm.php';
 require APP_PATH . '/Records.php';
 require APP_PATH . '/Hooks.php';
 require APP_PATH . '/Notify.php';
+require APP_PATH . '/WebPush.php';
 require APP_PATH . '/Chat.php';
 require APP_PATH . '/Live.php';
 require APP_PATH . '/Ai.php';
@@ -80,6 +81,7 @@ require APP_PATH . '/OrderDup.php';
 require APP_PATH . '/Onboarding.php';
 require APP_PATH . '/DataQuality.php';
 require APP_PATH . '/Workload.php';
+require APP_PATH . '/AssignBoard.php';
 require APP_PATH . '/LateBoard.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
@@ -119,7 +121,11 @@ require APP_PATH . '/CsFacebook.php';
 require APP_PATH . '/FlashSale.php';
 require APP_PATH . '/MarketProducts.php';
 require APP_PATH . '/MarketAnalytics.php';
+<<<<<<< HEAD
 require APP_PATH . '/ShipPrint.php';
+=======
+require APP_PATH . '/ShopHealth.php';
+>>>>>>> origin/main
 require APP_PATH . '/AutoSync.php';
 require APP_PATH . '/CostRules.php';
 require APP_PATH . '/ProductImages.php';

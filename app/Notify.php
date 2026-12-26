@@ -23,9 +23,11 @@ final class Notify
             $old->execute([$username, $body, date('Y-m-d H:i:s', time() - 12 * 3600)]);
             if ($oid = (int) $old->fetchColumn()) {
                 $pdo->prepare('UPDATE ka_notifications SET created_at = NOW(), link = ? WHERE id = ?')->execute([$link, $oid]);
+                WebPush::queue($username, $oid, $icon, $body);
                 return;
             }
             $pdo->prepare('INSERT INTO ka_notifications (username, icon, body, link) VALUES (?, ?, ?, ?)')->execute([$username, $icon, $body, $link]);
+            WebPush::queue($username, (int) $pdo->lastInsertId(), $icon, $body);
         } catch (Throwable) {
         }
     }
@@ -44,6 +46,33 @@ final class Notify
     {
         $sql = 'UPDATE ka_notifications SET read_at = NOW() WHERE username = ? AND read_at IS NULL' . ($id ? ' AND id = ?' : '');
         Records::pdo()?->prepare($sql)->execute($id ? [Perm::me()['username'], $id] : [Perm::me()['username']]);
+    }
+
+    /** Mở thẳng mục (không bấm qua chuông) cũng tính là đã xem các thông báo về mục đó. */
+    public static function seen(string $link): void
+    {
+        try {
+            Records::pdo()?->prepare('UPDATE ka_notifications SET read_at = NOW() WHERE username = ? AND read_at IS NULL AND link = ?')->execute([Perm::me()['username'], $link]);
+        } catch (Throwable) {
+        }
+    }
+
+    /**
+     * Thông báo chưa đọc mới hơn $after cho khung hiện ngay trên màn hình.
+     * $after < 0 (máy này mới mở lần đầu): chỉ lấy việc được giao trong 3 ngày qua, khỏi dội tin cũ.
+     * @return list<array{id:int,icon:string,body:string,ago:string,url:string,task:int}>
+     */
+    public static function fresh(int $after, int $limit = 5): array
+    {
+        $me = Perm::me()['username'];
+        $rows = $after >= 0
+            ? Records::query('SELECT * FROM ka_notifications WHERE username = ? AND read_at IS NULL AND id > ? ORDER BY id DESC LIMIT ' . $limit, [$me, $after])
+            : Records::query("SELECT * FROM ka_notifications WHERE username = ? AND read_at IS NULL AND icon = 'assign' AND created_at >= ? ORDER BY id DESC LIMIT " . $limit, [$me, date('Y-m-d H:i:s', time() - 3 * 86400)]);
+        return array_map(static function (array $n): array {
+            parse_str((string) parse_url((string) $n['link'], PHP_URL_QUERY), $q);
+            return ['id' => (int) $n['id'], 'icon' => (string) $n['icon'], 'body' => (string) $n['body'], 'ago' => self::ago((string) $n['created_at']), 'url' => url('thong-bao-mo', ['id' => $n['id']]),
+                'task' => $n['icon'] === 'assign' && ($q['e'] ?? '') === 'tasks' ? (int) ($q['id'] ?? 0) : 0];
+        }, $rows);
     }
 
     /** "5 phút trước", "Hôm qua 14:20"... */
