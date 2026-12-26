@@ -150,7 +150,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
                 </ul>
                 <h3>Hoàn tiền và phí sàn đã trừ</h3>
                 <ul>
-                    <li><span>Hàng hoàn, hoàn tiền <small><?= $R['known'] ? ($tt ? num($R['orders']) . ' đơn hoàn trong ' . num($R['known']) . ' đơn đã quyết toán' : num($R['orders']) . ' đơn đang trả hàng') : 'chưa có đơn nào quyết toán xong nên chưa biết số hoàn' ?></small></span><b><?= $R['known'] ? $vnd($R['amount']) : '—' ?></b></li>
+                    <li><span>Hàng hoàn, hoàn tiền <small><?= $R['known'] ? ($tt ? num($R['orders']) . ' đơn hoàn trong ' . num($R['known']) . ' đơn đã quyết toán' : num($R['orders']) . ' đơn đang trả hàng') : ($F['settled'] ? 'đang tải số hoàn của ' . num($F['settled']) . ' đơn đã quyết toán từ TikTok' : 'chưa có đơn nào quyết toán xong nên chưa biết số hoàn') ?></small></span><b><?= $R['known'] ? $vnd($R['amount']) : '—' ?></b></li>
                     <li><span>Phí sàn và thuế sàn thu</span><b><?= $vnd($C['fee']['fee']) ?></b></li>
                     <li><span>Hoa hồng affiliate</span><b><?= $vnd($C['fee']['affiliate']) ?></b></li>
                     <li><span>Vận chuyển</span><b><?= $vnd($C['fee']['shipping']) ?></b></li>
@@ -245,7 +245,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
                     <td class="num" data-l="Món"><?= num($x['units']) ?></td>
                     <td class="num" data-l="Đơn huỷ"><?= num($x['cancel']) ?><small><?= $vnd($x['cancel_gmv']) ?></small></td>
                     <td class="num" data-l="Khách trả"><?= $vnd($x['rev']) ?></td>
-                    <?php if ($money): ?><?php if ($tt): ?><td class="num" data-l="Hoàn đã quyết toán"><?= $vnd($x['refund']) ?></td><?php endif; ?><td class="num" data-l="Tiền về ví"><b><?= $vnd($x['payout']) ?></b></td><?php endif; ?>
+                    <?php if ($money): ?><?php if ($tt): ?><td class="num" data-l="Hoàn đã quyết toán"><?= $x['refund_known'] ? $vnd($x['refund']) : '—' ?></td><?php endif; ?><td class="num" data-l="Tiền về ví"><b><?= $vnd($x['payout']) ?></b></td><?php endif; ?>
                 </tr>
             <?php endforeach; ?></tbody>
         </table></div>

@@ -158,7 +158,7 @@ final class MarketAnalytics
         $zero = array_fill_keys(self::KEYS, 0.0);
         $s = [];
         for ($i = 0, $m = $hourly ? 24 : self::days($from, $to); $i < $m; $i++) {
-            $s[$hourly ? $i : date('Y-m-d', strtotime("$from +$i day"))] = $zero + ['refund' => 0.0];
+            $s[$hourly ? $i : date('Y-m-d', strtotime("$from +$i day"))] = $zero + ['refund' => 0.0, 'refund_known' => 0];
         }
         $out = ['t' => $zero, 'full' => $zero, 's' => $s, 'products' => [], 'status' => [], 'aff' => [], 'unpaid' => 0, 'free' => 0,
             'fin' => ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0, 'settled_amt' => 0.0, 'est_amt' => 0.0, 'avg_amt' => 0.0],
@@ -207,6 +207,7 @@ final class MarketAnalytics
                 $out['s'][$slot][$k] += $x;
             }
             $out['s'][$slot]['refund'] += $refund;
+            $out['s'][$slot]['refund_known'] += !$lost && $f && $f['refund'] !== null ? 1 : 0;
             if ($ts > $cut) {
                 continue;
             }
