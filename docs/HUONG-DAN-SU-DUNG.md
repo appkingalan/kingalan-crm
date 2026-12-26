@@ -226,7 +226,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Vào ca: bấm nút vàng "Vào ca" trên thanh trên cùng (hiện ở mọi trang vào ngày làm việc khi bạn chưa vào ca). Sau khi vào ca, nút đổi thành giờ vào (màu xanh); bấm vào để mở trang Chấm công.
+1. Vào ca: bấm nút vàng "Vào ca" trên thanh trên cùng (hiện ở mọi trang vào ngày làm việc khi bạn chưa vào ca). Sau khi vào ca, nút đổi thành giờ vào (màu xanh); bấm vào để mở trang Chấm công. Nhân viên và quản lý cũng có nút "Chấm công" in đậm ở thanh dưới màn hình văn phòng 3D (tài khoản quản trị / CEO thấy nút "Giao việc" ở vị trí này).
 2. Ra ca: ở trang Chấm công (Nhân sự & KPI › Chấm công) bấm "Ra ca". Bấm lại sau đó thì cập nhật giờ ra mới nhất.
 3. Chỉ chấm công được khi máy đang dùng wifi công ty (sau khi quản lý đã lưu wifi). Báo "chưa dùng wifi công ty" thì kết nối wifi công ty, tắt 4G/5G và VPN rồi bấm lại. Đi công tác, gặp khách thì nhờ quản lý bù giờ.
 4. Khung "Công của tôi" hiện lịch tháng: X đủ công, T đi trễ, S về sớm, P nghỉ phép, V vắng không phép; dấu ✎ là ngày quản lý đã chỉnh giờ (rê chuột để xem lý do).

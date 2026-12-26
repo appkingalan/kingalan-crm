@@ -16,6 +16,8 @@ ok('Văn phòng' in r or u.endswith('/'),'activated+logged in')
 h=get('?p=ung-dung'); ok('data-noperm' in h and 'href="/?p=nhan-su"' not in h and 'href="/?p=tmdt"' in h,'apps grid locks modules staff cannot open')
 h=get('?p=huong-dan'); ok('href="/?p=ql&amp;e=employees"' not in h,'guide links to locked entities are disabled')
 h=get('?p=office'); ok('group-brand" href="/"' in h,'brand link goes to office when no dashboard permission')
+dock=re.search(r'<nav class="dock".*?</nav>',h,re.S).group(0)
+ok('dock-strong" href="/?p=cham-cong"' in dock and 'Giao việc' not in dock,'staff dock shows bold Chấm công instead of Giao việc')
 h=get('?p=thong-bao'); ok('giao việc cho bạn' in h,'staff got assign notification')
 for p,expect in [('tai-chinh',403),('kinh-doanh',200),('nhan-su',403),('tai-khoan',403),('ql&e=transactions',403),('cong-viec',200)]:
     try: op.open(B+'?p='+p); code=200

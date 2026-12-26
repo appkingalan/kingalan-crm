@@ -5,6 +5,13 @@ $isActive = static fn (string $p): bool => $p === $active;
 $live = Records::ready();
 $notifs = $live ? Notify::latest(6) : [];
 $unread = $live ? Notify::unread() : 0;
+if (!Perm::isAdmin()) { // thanh dưới: CEO/quản trị thấy "Giao việc", mọi người khác thấy "Chấm công" nổi bật ở đúng chỗ đó
+    foreach ($nav['dock'] as $i => $d) {
+        if ($d['page'] === 'giao-viec') {
+            $nav['dock'][$i] = ['page' => 'cham-cong', 'label' => 'Chấm công', 'icon' => 'clock', 'strong' => true];
+        }
+    }
+}
 foreach (['top', 'sidebar', 'dock'] as $k) {
     $nav[$k] = array_values(array_filter($nav[$k], static fn ($i) => Perm::canPage($i['page'])));
 }
@@ -237,7 +244,7 @@ unset($navItem);
                     <span class="ai-bot" aria-hidden="true"><span class="ai-face"><i></i><i></i></span></span><b>KA AI</b>
                 </a>
             <?php else: ?>
-                <a class="dock-item <?= $isActive($item['page']) ? 'active' : '' ?>" href="<?= e(url($item['page'])) ?>">
+                <a class="dock-item<?= !empty($item['strong']) ? ' dock-strong' : '' ?><?= $isActive($item['page']) ? ' active' : '' ?>" href="<?= e(url($item['page'])) ?>">
                     <span class="dock-ico"><?= icon($item['icon']) ?><?php if (!empty($item['dot'])): ?><i class="dot"></i><?php endif; ?></span>
                     <span><?= e($item['label']) ?></span>
                 </a>
