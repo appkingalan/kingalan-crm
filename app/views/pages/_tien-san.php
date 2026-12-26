@@ -32,7 +32,7 @@ $span = $ts['from'] === $ts['to'] ? date('d/m/Y', strtotime($ts['from'])) : date
             <?php foreach ([
                 'vi' => ['Tiền trong ví', $W['balance'] === null ? 'Chưa có số' : $tsVnd($W['balance']), $W['balance'] === null ? ($tt ? 'Cần nhập số dư 1 lần' : 'Chưa có giao dịch ví') : 'Rút được về ngân hàng', '#f2c351'],
                 'se' => ['Sẽ quyết toán', $P['check'] ? $tsVnd($P['sum']) : 'Đang tải', $P['check'] ? num($P['count']) . ' đơn, số sàn ước tính' : 'Lần đầu mất vài phút', '#35d0c8'],
-                'da' => ['Đã quyết toán', $tsVnd($S['sum']), 'Từ ' . $span, '#3ecf8e'],
+                'da' => ['Đã quyết toán', $W['at'] || $S['rows'] ? $tsVnd($S['sum']) : 'Đang tải', 'Từ ' . $span, '#3ecf8e'],
             ] as $k => [$lb, $v, $note, $cl]): ?>
                 <a class="tsan-card<?= $ts['tab'] === $k ? ' on' : '' ?>" style="--c:<?= $cl ?>" href="<?= e($tsUrl(['xem' => $k])) ?>"<?= $ts['tab'] === $k ? ' aria-current="true"' : '' ?>>
                     <span><?= e($lb) ?></span><strong><?= e($v) ?></strong><small><?= e($note) ?></small>
