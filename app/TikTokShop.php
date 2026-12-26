@@ -922,14 +922,16 @@ final class TikTokShop
                 return [$n, false];
             }
             if ($state['phase'] === 'unsettled') {
-                $q = ['sort_field' => 'order_create_time', 'sort_order' => 'DESC', 'page_size' => 100, 'search_time_ge' => (int) $state['start'] - 35 * 86400, 'search_time_lt' => (int) $state['start']];
+                $q = ['sort_field' => 'order_create_time', 'sort_order' => 'DESC', 'page_size' => 100, 'search_time_lt' => (int) $state['start']]; // mọi đơn chưa trả tiền, kể cả đơn cũ đang khiếu nại
                 if ($state['token'] !== '') {
                     $q['page_token'] = $state['token'];
                 }
                 $res = self::call('GET', '/finance/202507/orders/unsettled', $q, $tok, $cipher);
                 $n += self::saveSettlements($shopId, $res['transactions'] ?? [], false);
+                MarketWallet::saveLines($shopId, $res['transactions'] ?? [], '', (int) $state['start']);
                 $state['token'] = (string) ($res['next_page_token'] ?? '');
                 if ($state['token'] === '' || !($res['transactions'] ?? [])) {
+                    MarketWallet::closeUnsettled('tiktok', $shopId, (int) $state['start'], is_numeric($res['sum_est_settlement_amount'] ?? null) ? (float) $res['sum_est_settlement_amount'] : null, isset($res['total_count']) ? (int) $res['total_count'] : null);
                     $state = ['phase' => 'statements', 'token' => '', 'stmts' => [], 'start' => $state['start']];
                 }
             } elseif ($state['phase'] === 'statements') {
@@ -938,6 +940,7 @@ final class TikTokShop
                     $q['page_token'] = $state['token'];
                 }
                 $res = self::call('GET', '/finance/202309/statements', $q, $tok, $cipher);
+                MarketWallet::saveStatements($shopId, $res['statements'] ?? []);
                 foreach ($res['statements'] ?? [] as $s) {
                     if (!empty($s['id'])) {
                         $state['stmts'][] = (string) $s['id'];
@@ -956,8 +959,10 @@ final class TikTokShop
                 }
                 $res = self::call('GET', '/finance/202501/statements/' . rawurlencode($sid) . '/statement_transactions', $q, $tok, $cipher);
                 $n += self::saveSettlements($shopId, $res['transactions'] ?? [], true);
+                MarketWallet::saveLines($shopId, $res['transactions'] ?? [], (string) $sid, (int) $state['start']);
                 $state['token'] = (string) ($res['next_page_token'] ?? '');
                 if ($state['token'] === '' || !($res['transactions'] ?? [])) {
+                    MarketWallet::closeStatement($shopId, (string) $sid, (int) $state['start']);
                     array_shift($state['stmts']);
                     $state['token'] = '';
                 }

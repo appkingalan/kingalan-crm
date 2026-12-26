@@ -749,6 +749,9 @@ require APP_PATH . '/ship-print-routes.php';
 // ---- Tình trạng tài khoản các shop Shopee ----
 require APP_PATH . '/shop-health-routes.php';
 
+// ---- Tiền trên các sàn: ví, sẽ quyết toán, đã quyết toán (khung trên trang Tài chính) ----
+require APP_PATH . '/market-wallet-routes.php';
+
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 

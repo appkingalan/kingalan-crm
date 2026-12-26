@@ -126,6 +126,13 @@ switch ($path) {
     case '/api/v2/product/update_stock':
         file_put_contents('/tmp/ka_mock_products.json', json_encode($body) . "\n", FILE_APPEND);
         $out(['response' => ['failure_list' => ($body['stock_list'][0]['model_id'] ?? 0) === 1011 ? [['model_id' => 1011, 'failed_reason' => 'stock below reserved promotion stock']] : [], 'success_list' => []]]);
+    case '/api/v2/payment/get_wallet_transaction_list':
+        if ((int) $_GET['create_time_to'] - (int) $_GET['create_time_from'] > 15 * 86400) { echo json_encode(['error' => 'error_param', 'message' => 'max 15 days']); exit; }
+        $rows = array_values(array_filter([
+            ['transaction_id' => 9002, 'transaction_type' => 'WITHDRAWAL_CREATED', 'status' => 'COMPLETED', 'amount' => -20000, 'current_balance' => 340000, 'order_sn' => '', 'create_time' => strtotime('today') - 40000],
+            ['transaction_id' => 9001, 'transaction_type' => 'ESCROW_VERIFIED_ADD', 'status' => 'COMPLETED', 'amount' => 60000, 'current_balance' => 360000, 'order_sn' => 'SO1', 'create_time' => strtotime('today') - 50000],
+        ], static fn ($r) => $r['create_time'] >= (int) $_GET['create_time_from'] && $r['create_time'] < (int) $_GET['create_time_to']));
+        $out(['response' => ['transaction_list' => $rows, 'more' => false]]);
     case '/api/v2/payment/get_escrow_detail_batch':
         $rows = [];
         foreach ($body['order_sn_list'] ?? [] as $sn) {

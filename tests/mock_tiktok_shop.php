@@ -228,9 +228,9 @@ switch ($path) {
         if (($q['sort_field'] ?? '') === '') { $out([], 36009004, 'sort_field required'); }
         // 2 trang: F2 (ước tính) ở trang 1, F1 ở trang 2 (F1 sau đó có số quyết toán thật, không bị ghi đè)
         if (($q['page_token'] ?? '') === '') {
-            $out(['transactions' => [$tx('F2', 'est_', 100000, 15000, 5000, 0, 80000), ['type' => 'PLATFORM_PENALTY', 'adjustment_id' => 'A1', 'est_adjustment_amount' => '-5000']], 'next_page_token' => 'p2']);
+            $out(['transactions' => [$tx('F2', 'est_', 100000, 15000, 5000, 0, 80000) + ['id' => 'U2', 'unsettled_reason' => 'WAITING_FOR_PACKAGE_DELIVERY', 'estimated_settlement' => 'Delivered + 1 days'], ['type' => 'PLATFORM_PENALTY', 'adjustment_id' => 'A1', 'est_adjustment_amount' => '-5000']], 'next_page_token' => 'p2']);
         }
-        $out(['transactions' => [$tx('F1', 'est_', 200000, 30000, 10000, 0, 160000)], 'next_page_token' => '']);
+        $out(['transactions' => [$tx('F1', 'est_', 200000, 30000, 10000, 0, 160000) + ['id' => 'U1', 'unsettled_reason' => 'ORDER_DELIVERED_AND_AWAITING_SETTLEMENT', 'estimated_settlement' => (string) strtotime('tomorrow')]], 'next_page_token' => '', 'sum_est_settlement_amount' => '235000', 'total_count' => 3]);
     case '/product/202309/products/BTT1': // bông tẩy trang: ngành Làm đẹp (601450) › Chăm sóc da (848648)
         $out(['id' => 'BTT1', 'category_chains' => [
             ['id' => '601450', 'parent_id' => '0', 'local_name' => 'Làm đẹp & Chăm sóc cá nhân', 'is_leaf' => false],
@@ -307,7 +307,13 @@ switch ($path) {
         $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];
         $out(['activities' => array_values(array_map(static function ($a) { unset($a['products']); return $a; }, $db)), 'next_page_token' => '', 'total_count' => count($db)]);
     case '/finance/202309/statements':
-        $out(['statements' => [['id' => 'ST1', 'statement_time' => time() - 3600]], 'next_page_token' => '']);
+        $out(['statements' => [['id' => 'ST1', 'statement_time' => time() - 3600, 'payment_time' => time() - 3600, 'payment_status' => 'SETTLED', 'revenue_amount' => '200000', 'fee_amount' => '-52000', 'shipping_cost_amount' => '-8000', 'adjustment_amount' => '0', 'settlement_amount' => '140000'],
+            ['id' => 'ADS1', 'statement_time' => time() - 3000, 'payment_time' => time() - 3000, 'payment_status' => 'SETTLED', 'revenue_amount' => '0', 'fee_amount' => '0', 'shipping_cost_amount' => '0', 'adjustment_amount' => '-30000', 'settlement_amount' => '-30000']], 'next_page_token' => '']);
+    case '/finance/202309/withdrawals':
+        if (($q['types'] ?? '') === '') { $out([], 36009004, 'types required'); }
+        $out(['withdrawals' => [['id' => 'W1', 'type' => 'WITHDRAW', 'amount' => '50000', 'status' => 'SUCCESS', 'create_time' => time() - 600], ['id' => 'W0', 'type' => 'SETTLE', 'amount' => '140000', 'status' => 'SUCCESS', 'create_time' => time() - 3500]], 'next_page_token' => '']);
+    case '/finance/202501/statements/ADS1/statement_transactions':
+        $out(['transactions' => [['id' => 'T9', 'type' => 'GMV_PAYMENT_FOR_TIKTOK_ADS', 'adjustment_id' => 'A9', 'adjustment_amount' => '-30000', 'settlement_amount' => '-30000']], 'next_page_token' => '']);
     case '/finance/202501/statements/ST1/statement_transactions':
         $out(['transactions' => [$tx('F1', '', 200000, 40000, 12000, 8000, 140000) + ['revenue_breakdown' => ['subtotal_before_discount_amount' => '260000', 'seller_discount_amount' => '-20000', 'refund_subtotal_before_discount_amount' => '-50000', 'seller_discount_refund_amount' => '10000']]], 'next_page_token' => '']);
 }
