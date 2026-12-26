@@ -418,12 +418,14 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 8. Trang Dự án hiện mỗi dự án là một thẻ (ảnh, tiến độ, số việc xong, việc trễ, hạn còn bao nhiêu ngày, việc tiếp theo); lọc Đang chạy / Chậm / Hoàn thành, tìm theo tên.
 9. Bấm thẻ để mở không gian dự án: các giai đoạn, việc nhóm theo giai đoạn (bấm ô vuông để đánh dấu xong hoặc mở lại), lọc Việc của tôi / Trễ hạn, kế hoạch và kịch bản đọc ngay trên trang, bài toán giá, đối tác live, bộ ảnh sản phẩm, trao đổi.
 10. Khi thêm việc cho dự án, ghi "Giai đoạn trong dự án" (VD: 1. Chuẩn bị) để việc được xếp đúng giai đoạn.
-11. Giao việc: bấm "Giao việc mới", chọn người nhận, hạn, mức ưu tiên, dự án (nếu có).
-12. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ. Việc ở Chờ duyệt quá 1 ngày: người giao được nhắc 1 lần, quản lý thấy trong Việc cần xử lý hôm nay; hỏi KA AI "có gì chờ tôi duyệt" để xem cả đề xuất lẫn việc báo xong đang chờ mình. Người giao chuyển Hoàn thành (duyệt) hoặc trả về trạng thái khác (trả lại) thì người làm nhận thông báo ngay. Quản lý hỏi KA AI "việc nào quá hạn", "việc của phòng Media" hoặc "việc của chị Thụy": danh sách việc đang mở theo cả công ty / phòng / người, việc quá hạn lên đầu, kèm người trễ nhiều nhất. Việc có giờ hạn cụ thể (VD 17:00) còn dưới 2 giờ mà chưa xong: người làm nhận 1 thông báo nhắc (việc chỉ ghi ngày thì đã có trong tin nhắc buổi sáng).
-13. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tháng. Lịch tự hiện thêm hạn chót công việc, ca livestream, đơn hẹn giao (người có quyền Kinh doanh; nhân viên thấy đơn của mình) và ngày nghỉ phép (quản lý thấy cả công ty, nhân viên thấy của mình), mỗi loại một màu.
-14. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
-15. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị). Vướng mắc / đề xuất để quá 1 ngày chưa xử lý, hoặc báo cáo đã quá "Cần xử lý trước ngày", hiện trong Việc cần xử lý hôm nay (Tổng quan) của quản lý; đúng ngày "Cần xử lý trước ngày" CRM nhắc người nhận (trống = quản trị) 1 lần từ 8h. Hỏi KA AI "vướng mắc nào chưa xử lý" để xem danh sách (quá hạn được đánh dấu); quản lý hỏi "ai chưa nộp báo cáo hôm nay" (hoặc hôm qua) để biết ai chưa gửi báo cáo, đã trừ người nghỉ phép.
-16. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
+11. Giao việc trực quan: trang Dự án có bảng "Giao việc cho nhân viên", mỗi người một ô gồm ảnh, số việc đang mở, việc trễ, ngày nghỉ và các việc đang làm. Bấm "Giao việc" ở đúng người (hoặc "Giao việc mới" rồi chọn 1 hay nhiều người, mỗi người nhận một việc riêng), chọn hạn, mức ưu tiên, dự án. Mở một dự án cũng có bảng này, chỉ gồm việc của dự án đó.
+12. Đổi người làm: trên máy tính, kéo thẻ việc thả sang ô người khác; trên điện thoại, bấm nút hai người ở góc thẻ rồi chọn. Người mới và người cũ đều được báo. Nhãn trên thẻ cho biết người nhận Chưa xem, Đã xem (kèm giờ) hay Đang làm.
+13. Nhận thông báo khi được giao việc: CRM đang mở thì khung "Việc mới được giao cho bạn" hiện ngay (chậm nhất khoảng 20 giây), bấm "Nhận việc" để báo lại người giao. Muốn nhận cả khi đóng CRM: vào Thông báo, bấm "Bật thông báo" trên từng điện thoại / máy tính, rồi "Gửi thử". iPhone: mở CRM bằng Safari, bấm Chia sẻ, chọn "Thêm vào MH chính", mở KING ALAN từ màn hình chính, đăng nhập rồi bấm "Bật thông báo". Đăng xuất thì máy đó ngừng nhận.
+14. Người nhận cập nhật trạng thái (Cần làm → Đang làm → Chờ duyệt → Hoàn thành) và % tiến độ. Việc ở Chờ duyệt quá 1 ngày: người giao được nhắc 1 lần, quản lý thấy trong Việc cần xử lý hôm nay; hỏi KA AI "có gì chờ tôi duyệt" để xem cả đề xuất lẫn việc báo xong đang chờ mình. Người giao chuyển Hoàn thành (duyệt) hoặc trả về trạng thái khác (trả lại) thì người làm nhận thông báo ngay. Quản lý hỏi KA AI "việc nào quá hạn", "việc của phòng Media" hoặc "việc của chị Thụy": danh sách việc đang mở theo cả công ty / phòng / người, việc quá hạn lên đầu, kèm người trễ nhiều nhất. Việc có giờ hạn cụ thể (VD 17:00) còn dưới 2 giờ mà chưa xong: người làm nhận 1 thông báo nhắc (việc chỉ ghi ngày thì đã có trong tin nhắc buổi sáng).
+15. Lịch làm việc: bấm "Tạo lịch" để thêm cuộc họp, sự kiện; xem lịch tháng. Lịch tự hiện thêm hạn chót công việc, ca livestream, đơn hẹn giao (người có quyền Kinh doanh; nhân viên thấy đơn của mình) và ngày nghỉ phép (quản lý thấy cả công ty, nhân viên thấy của mình), mỗi loại một màu.
+16. Bấm "Việc của tôi" để chỉ xem việc mình được giao.
+17. Báo cáo công việc: bấm "Gửi báo cáo / báo việc" (trang Báo cáo nhanh) hoặc mở danh sách Báo cáo công việc, chọn loại (Báo cáo cuối ngày, Báo việc / tiến độ, Vướng mắc cần hỗ trợ, Đề xuất, Nhắc việc), ghi nội dung, đã làm, vướng mắc, kế hoạch tiếp theo; chọn người nhận (để trống = gửi CEO / quản trị). Vướng mắc / đề xuất để quá 1 ngày chưa xử lý, hoặc báo cáo đã quá "Cần xử lý trước ngày", hiện trong Việc cần xử lý hôm nay (Tổng quan) của quản lý; đúng ngày "Cần xử lý trước ngày" CRM nhắc người nhận (trống = quản trị) 1 lần từ 8h. Hỏi KA AI "vướng mắc nào chưa xử lý" để xem danh sách (quá hạn được đánh dấu); quản lý hỏi "ai chưa nộp báo cáo hôm nay" (hoặc hôm qua) để biết ai chưa gửi báo cáo, đã trừ người nghỉ phép.
+18. Người nhận đổi trạng thái (Mới → Đã xem → Đang xử lý → Đã xử lý) và ghi phản hồi.
 
 ### Hệ thống tự làm
 
@@ -735,7 +737,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 12. Trang chi tiết có 3 thẻ: Video (từng video: trạng thái, chi phí, doanh thu, ROI, hiển thị, click, tỉ lệ xem 2s/6s/hết; tích chọn để Loại khỏi QC hoặc Thêm lại), Sản phẩm (từng sản phẩm trong chiến dịch), Lịch sử sửa (ai sửa gì, lúc nào).
 13. Ô Chỉnh quảng cáo: đổi ngân sách ngày, ROI mục tiêu, tên chiến dịch, tạm dừng / bật lại. Mọi thay đổi tiền đều hỏi xác nhận trước khi gửi lên TikTok và ghi vào Nhật ký thao tác. Nếu hiện thông báo "Chưa sửa được quảng cáo từ CRM" thì bấm Kết nối lại và tích tất cả quyền.
 14. Flash sale & chương trình sàn: bấm Tạo flash sale, chọn giờ, tích SKU, nhập giá flash (hoặc giảm nhanh theo %), xem lãi ước tính rồi bấm Tạo. CRM gửi thẳng lên sàn; chỉ quản lý trở lên được tạo hoặc dừng. Nút Tạo lại chép sản phẩm và giá từ đợt cũ.
-15. Chiến dịch do sàn tổ chức: sàn chưa mở API nên cần mở trang Chiến dịch trong Seller Center, bấm Ctrl+A, Ctrl+C rồi dán vào CRM. CRM liệt kê ưu đãi, hạn đăng ký, tình trạng; bấm Đăng ký để mở Seller Center.
+15. Tình trạng tài khoản Shopee: xem từng shop đang Tốt hay Kém, điểm phạt trong quý, chỉ tiêu chưa đạt, hình phạt đang áp dụng, đơn giao trễ và sản phẩm cần sửa. CRM tự tải lại mỗi 3 giờ, muốn lấy ngay thì bấm Tải lại từ Shopee.
+16. Chiến dịch do sàn tổ chức: sàn chưa mở API nên cần mở trang Chiến dịch trong Seller Center, bấm Ctrl+A, Ctrl+C rồi dán vào CRM. CRM liệt kê ưu đãi, hạn đăng ký, tình trạng; bấm Đăng ký để mở Seller Center.
 
 ### Hệ thống tự làm
 
@@ -749,7 +752,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.
 - Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Tiền về ví cần quyền Finance Information của app TikTok Shop. Nhập VAT và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.
 
-**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=phan-tich-san` (Phân tích từng sàn) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee) · `/?p=flash-sale` (Flash sale)
+**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=phan-tich-san` (Phân tích từng sàn) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee) · `/?p=flash-sale` (Flash sale) · `/?p=tinh-trang-shop` (Tình trạng tài khoản Shopee)
 
 <a id="noi-dung"></a>
 

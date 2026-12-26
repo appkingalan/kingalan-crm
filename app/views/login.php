@@ -10,6 +10,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="<?= e(asset('img/app/icon-180.png')) ?>">
 </head>
 <body class="login-page">
     <div class="login-glow" aria-hidden="true"></div>
