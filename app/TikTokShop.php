@@ -12,6 +12,8 @@ final class TikTokShopError extends RuntimeException
  *   TIKTOK_APP_KEY, TIKTOK_APP_SECRET  – partner.tiktokshop.com > App & Service > app của mình
  *   TIKTOK_SERVICE_ID                  – số ID hiện ngay dưới tên app (dùng để mở trang cấp quyền)
  *   TIKTOK_AUTH_URL=                   – (tuỳ chọn) dán nguyên "Authorization link" của app nếu TikTok cấp link khác
+ *   TIKTOK_NEW_APP_KEY / _APP_SECRET / _SERVICE_ID / _AUTH_URL – app mới đang chờ thay app cũ. Hai app chạy song song:
+ *       mỗi shop nhớ app của mình (tiktok_shops.app_key, rỗng = app chính), chỉ đổi khi app mới đủ quyền như app cũ.
  *
  * Luồng: CEO bấm "Kết nối TikTok Shop" -> đăng nhập TikTok Shop Seller Center, đồng ý cấp quyền ->
  * TikTok chuyển về /tiktok-callback.php kèm code + state -> đổi lấy access_token (khoảng 7 ngày)
@@ -28,6 +30,8 @@ final class TikTokShop
     private const FIRST_SYNC_DAYS = 30;
 
     private static bool $tablesReady = false;
+    /** @var array<string,string> access token => app key */
+    private static array $tokenApp = [];
 
     public static function configured(): bool
     {
@@ -59,25 +63,61 @@ final class TikTokShop
         return rtrim((string) env('TIKTOK_AUTH_HOST', self::AUTH_HOST), '/');
     }
 
-    /** Link mở trang TikTok Shop để chủ shop cấp quyền cho CRM. $state chống giả mạo. */
-    public static function authUrl(string $state): string
+    /** App mới (TIKTOK_NEW_*) chờ thay app chính; '' nếu chưa khai báo hoặc trùng app chính. */
+    public static function newAppKey(): string
     {
-        $custom = trim((string) env('TIKTOK_AUTH_URL', ''));
+        $k = trim((string) env('TIKTOK_NEW_APP_KEY', ''));
+        return $k !== '' && $k !== self::appKey() && trim((string) env('TIKTOK_NEW_APP_SECRET', '')) !== '' ? $k : '';
+    }
+
+    /** @return array{0:string,1:string} [app key, app secret]; $key rỗng = app chính */
+    private static function creds(string $key): array
+    {
+        if ($key === '' || $key === self::appKey()) {
+            return [self::appKey(), self::appSecret()];
+        }
+        if ($key === self::newAppKey()) {
+            return [$key, trim((string) env('TIKTOK_NEW_APP_SECRET', ''))];
+        }
+        throw new TikTokShopError('Shop đang dùng app TikTok ' . $key . ' nhưng file .env không còn khoá của app này.');
+    }
+
+    /** App đã cấp access token này (nhớ lúc đọc shop từ CSDL). Token không rõ nguồn = app chính. */
+    private static function appOfToken(string $token): string
+    {
+        return self::$tokenApp[$token] ?? '';
+    }
+
+    /** @param array<string,mixed> $row dòng tiktok_shops */
+    private static function remember(array $row): array
+    {
+        self::$tokenApp[(string) $row['access_token']] = (string) ($row['app_key'] ?? '');
+        return $row;
+    }
+
+    /** Link mở trang TikTok Shop để chủ shop cấp quyền cho CRM. $state chống giả mạo. $new = cấp quyền cho app mới. */
+    public static function authUrl(string $state, bool $new = false): string
+    {
+        if ($new && self::newAppKey() === '') {
+            throw new TikTokShopError('Chưa khai báo TIKTOK_NEW_APP_KEY / TIKTOK_NEW_APP_SECRET trong file .env trên server.');
+        }
+        $pre = $new ? 'TIKTOK_NEW_' : 'TIKTOK_';
+        $custom = trim((string) env($pre . 'AUTH_URL', ''));
         if ($custom !== '') {
             return $custom . (str_contains($custom, '?') ? '&' : '?') . 'state=' . rawurlencode($state);
         }
-        $serviceId = trim((string) env('TIKTOK_SERVICE_ID', ''));
+        $serviceId = trim((string) env($pre . 'SERVICE_ID', ''));
         if ($serviceId !== '') {
             return self::AUTHORIZE_URL . '?' . http_build_query(['service_id' => $serviceId, 'state' => $state]);
         }
-        return self::authHost() . '/oauth/authorize?' . http_build_query(['app_key' => self::appKey(), 'state' => $state]);
+        return self::authHost() . '/oauth/authorize?' . http_build_query(['app_key' => $new ? self::newAppKey() : self::appKey(), 'state' => $state]);
     }
 
     /**
      * Chữ ký TikTok Shop: bỏ sign/access_token, xếp tham số theo tên A-Z, nối {tên}{giá trị},
      * đặt path lên đầu, thêm body JSON (nếu có) vào cuối, kẹp app_secret 2 đầu, rồi HMAC-SHA256 bằng app_secret.
      */
-    public static function sign(string $path, array $query, string $body = ''): string
+    public static function sign(string $path, array $query, string $body = '', ?string $secret = null): string
     {
         unset($query['sign'], $query['access_token']);
         ksort($query, SORT_STRING);
@@ -86,7 +126,7 @@ final class TikTokShop
             $s .= $k . $v;
         }
         $s .= $body;
-        $secret = self::appSecret();
+        $secret ??= self::appSecret();
         return hash_hmac('sha256', $secret . $s . $secret, $secret);
     }
 
@@ -191,6 +231,10 @@ final class TikTokShop
                 // GMV như Seller Center = giá gốc sản phẩm - giảm giá của shop (chưa trừ giảm giá sàn, không gồm phí ship)
                 $pdo->exec('ALTER TABLE tiktok_orders ADD COLUMN gmv DECIMAL(15,2) NULL, ADD COLUMN platform_discount DECIMAL(15,2) NULL');
             }
+            if (!$pdo->query("SHOW COLUMNS FROM tiktok_shops LIKE 'app_key'")->fetch()) {
+                // app đã cấp token (rỗng = app chính trong .env) và kết nối cũ để quay lại được sau khi đổi app
+                $pdo->exec("ALTER TABLE tiktok_shops ADD COLUMN app_key VARCHAR(60) NOT NULL DEFAULT '', ADD COLUMN prev_json TEXT NULL");
+            }
             self::$tablesReady = true;
         }
         return $pdo;
@@ -199,14 +243,15 @@ final class TikTokShop
     /** @return list<array<string,mixed>> */
     public static function shops(): array
     {
-        return self::db()->query('SELECT * FROM tiktok_shops ORDER BY connected_at')->fetchAll();
+        return array_map(self::remember(...), self::db()->query('SELECT * FROM tiktok_shops ORDER BY connected_at')->fetchAll());
     }
 
     public static function shop(string $shopId): ?array
     {
         $st = self::db()->prepare('SELECT * FROM tiktok_shops WHERE shop_id = ?');
         $st->execute([$shopId]);
-        return $st->fetch() ?: null;
+        $row = $st->fetch();
+        return $row ? self::remember($row) : null;
     }
 
     public static function disconnect(string $shopId): void
@@ -227,14 +272,14 @@ final class TikTokShop
      */
     private static function call(string $method, string $path, array $query, string $token, ?string $cipher = null, ?array $body = null): array
     {
-        $query['app_key'] = self::appKey();
+        [$query['app_key'], $secret] = self::creds(self::appOfToken($token));
         $query['timestamp'] = (string) time();
         if ($cipher !== null && $cipher !== '') {
             $query['shop_cipher'] = $cipher;
         }
         $json = $body === null ? '' : ($body === [] ? '{}' : json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $query = array_map('strval', $query);
-        $query['sign'] = self::sign($path, $query, $method === 'GET' ? '' : $json);
+        $query['sign'] = self::sign($path, $query, $method === 'GET' ? '' : $json, $secret);
         $url = self::apiHost() . $path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
 
         $raw = self::http($method, $url, $method === 'GET' ? null : $json, ['x-tts-access-token: ' . $token]);
@@ -255,9 +300,10 @@ final class TikTokShop
     }
 
     /** Gọi máy chủ cấp token (auth.tiktok-shops.com). */
-    private static function authCall(string $path, array $query): array
+    private static function authCall(string $path, array $query, string $app = ''): array
     {
-        $query += ['app_key' => self::appKey(), 'app_secret' => self::appSecret()];
+        [$key, $secret] = self::creds($app);
+        $query += ['app_key' => $key, 'app_secret' => $secret];
         return self::unwrap(self::http('GET', self::authHost() . $path . '?' . http_build_query($query), null, []));
     }
 
@@ -350,7 +396,8 @@ final class TikTokShop
                 ON DUPLICATE KEY UPDATE shop_cipher = VALUES(shop_cipher), shop_code = VALUES(shop_code), shop_name = VALUES(shop_name),
                     region = VALUES(region), open_id = VALUES(open_id), seller_name = VALUES(seller_name),
                     access_token = VALUES(access_token), refresh_token = VALUES(refresh_token),
-                    token_expires_at = VALUES(token_expires_at), refresh_expires_at = VALUES(refresh_expires_at), last_error = NULL');
+                    token_expires_at = VALUES(token_expires_at), refresh_expires_at = VALUES(refresh_expires_at), last_error = NULL,
+                    app_key = \'\', prev_json = NULL');
         $names = [];
         foreach ($shops as $s) {
             $id = (string) ($s['id'] ?? '');
@@ -366,6 +413,109 @@ final class TikTokShop
             MarketProducts::rememberScopes($id, $tok['granted_scopes'] ?? null);
         }
         return $names;
+    }
+
+    // ------------------------------------------------------------------ Đổi sang app mới
+
+    /** Mọi shop đã chạy app mới: "Kết nối thêm shop" (cấp quyền lại) cũng phải đi qua app mới. */
+    public static function onNewApp(): bool
+    {
+        $app = self::newAppKey();
+        $shops = $app === '' ? [] : self::shops();
+        return $shops && !array_filter($shops, static fn ($s) => (string) $s['app_key'] !== $app);
+    }
+
+    /** Các cột kết nối đổi theo app (dữ liệu đơn, sản phẩm, mốc đồng bộ giữ nguyên). */
+    private const LINK_COLS = ['app_key', 'shop_cipher', 'open_id', 'seller_name', 'access_token', 'refresh_token', 'token_expires_at', 'refresh_expires_at'];
+
+    /**
+     * Chủ shop vừa cấp quyền cho app mới: so quyền với app cũ rồi mới đổi. App mới thiếu quyền thì shop vẫn chạy app cũ.
+     * @param bool $force vẫn đổi dù thiếu quyền
+     * @return array{shops:list<string>,missing:list<string>} missing khác rỗng và shops rỗng = chưa đổi
+     */
+    public static function switchApp(string $code, bool $force = false): array
+    {
+        $app = self::newAppKey();
+        if ($app === '') {
+            throw new TikTokShopError('Chưa khai báo TIKTOK_NEW_APP_KEY / TIKTOK_NEW_APP_SECRET trong file .env trên server.');
+        }
+        $tok = self::authCall('/api/v2/token/get', ['auth_code' => $code, 'grant_type' => 'authorized_code'], $app);
+        [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
+        self::$tokenApp[$access] = $app;
+        $moves = [];
+        foreach (self::call('GET', '/authorization/' . self::VERSION . '/shops', [], $access)['shops'] ?? [] as $s) {
+            $old = self::shop((string) ($s['id'] ?? ''));
+            if ($old) {
+                $moves[] = [$old, $s];
+            }
+        }
+        if (!$moves) {
+            throw new TikTokShopError('Tài khoản vừa cấp quyền không phải chủ của shop đang kết nối trong CRM. Shop vẫn dùng app cũ.');
+        }
+        $granted = array_map('strval', (array) ($tok['granted_scopes'] ?? []));
+        $missing = [];
+        foreach ($moves as [$old]) {
+            if (!$force && (string) $old['app_key'] !== $app) {
+                $missing = array_merge($missing, array_diff(self::currentScopes($old), $granted));
+            }
+        }
+        $missing = array_values(array_unique($missing));
+        if ($missing) {
+            return ['shops' => [], 'missing' => $missing];
+        }
+        $names = [];
+        foreach ($moves as [$old, $s]) {
+            $id = (string) $old['shop_id'];
+            // currentScopes() có thể vừa làm mới token cũ: đọc lại để bản lưu dùng được khi quay lại
+            $old = self::shop($id);
+            $prev = (string) $old['app_key'] === $app ? $old['prev_json'] : json_encode(array_intersect_key($old, array_flip(self::LINK_COLS)), JSON_UNESCAPED_UNICODE);
+            self::relink($id, [$app, (string) ($s['cipher'] ?? ''), (string) ($tok['open_id'] ?? ''), mb_substr((string) ($tok['seller_name'] ?? ''), 0, 190), $access, $refresh, $exp, $rexp], $prev);
+            MarketProducts::rememberScopes($id, $granted);
+            $names[] = (string) $old['shop_name'] ?: $id;
+        }
+        return ['shops' => $names, 'missing' => []];
+    }
+
+    /** Quay lại app cũ bằng kết nối đã lưu lúc đổi. */
+    public static function revertApp(string $shopId): void
+    {
+        $shop = self::shop($shopId) ?? throw new TikTokShopError('Không tìm thấy shop ' . $shopId);
+        $prev = json_decode((string) $shop['prev_json'], true);
+        if (!is_array($prev) || array_diff(self::LINK_COLS, array_keys($prev))) {
+            throw new TikTokShopError('Không còn kết nối app cũ để quay lại.');
+        }
+        self::creds((string) $prev['app_key']); // app cũ phải còn khoá trong .env
+        self::relink($shopId, array_map(static fn ($c) => $prev[$c], self::LINK_COLS), null);
+        self::freshShop($shopId, true);
+    }
+
+    /** @param list<mixed> $link giá trị theo thứ tự LINK_COLS */
+    private static function relink(string $shopId, array $link, ?string $prev): void
+    {
+        self::db()->prepare('UPDATE tiktok_shops SET ' . implode(' = ?, ', self::LINK_COLS) . ' = ?, prev_json = ?, last_error = NULL WHERE shop_id = ?')
+            ->execute([...$link, $prev, $shopId]);
+        // creator_open_id có thể khác nhau giữa các app: xoá để CRM tra lại khi cần nhắn / mời
+        try {
+            self::db()->exec("UPDATE tiktok_aff_creators SET open_id = ''");
+        } catch (PDOException) { // chưa dùng phần Affiliate nên chưa có bảng
+        }
+    }
+
+    /** Quyền TikTok đang cấp cho kết nối hiện tại; kết nối cũ đã hỏng thì không còn gì để so. @return list<string> */
+    private static function currentScopes(array $shop): array
+    {
+        try {
+            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token'], (string) $shop['app_key']);
+        } catch (TikTokShopError $e) {
+            if ((int) $shop['token_expires_at'] > time()) { // token cũ còn sống mà không hỏi được: đừng đổi mù
+                throw new TikTokShopError('Chưa so được quyền với app cũ nên shop vẫn dùng app cũ. ' . $e->getMessage());
+            }
+            return [];
+        }
+        [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
+        self::db()->prepare('UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE shop_id = ?')
+            ->execute([$access, $refresh, $exp, $rexp, $shop['shop_id']]);
+        return array_map('strval', (array) ($tok['granted_scopes'] ?? []));
     }
 
     /** @return array{0:string,1:string,2:int,3:int} */
@@ -401,7 +551,7 @@ final class TikTokShop
             return $shop;
         }
         try {
-            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token']);
+            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token'], (string) $shop['app_key']);
         } catch (TikTokShopError $e) {
             self::setError($shopId, 'Không làm mới được token, cần bấm "Kết nối TikTok Shop" lại. ' . $e->getMessage());
             throw $e;
@@ -410,8 +560,8 @@ final class TikTokShop
         MarketProducts::rememberScopes($shopId, $tok['granted_scopes'] ?? null);
         // 1 token dùng chung cho mọi shop của cùng tài khoản người bán.
         $where = $shop['open_id'] !== '' ? 'open_id = ?' : 'shop_id = ?';
-        self::db()->prepare("UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE {$where}")
-            ->execute([$access, $refresh, $exp, $rexp, $shop['open_id'] !== '' ? $shop['open_id'] : $shopId]);
+        self::db()->prepare("UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE app_key = ? AND {$where}")
+            ->execute([$access, $refresh, $exp, $rexp, (string) $shop['app_key'], $shop['open_id'] !== '' ? $shop['open_id'] : $shopId]);
         return self::shop($shopId);
     }
 
@@ -567,7 +717,7 @@ final class TikTokShop
         $shop = self::shop($shopId) ?? throw new TikTokShopError('Không có shop ' . $shopId);
         $out = ['shop' => $shop['shop_name'], 'token_updated' => $shop['updated_at'], 'token_expires' => date('Y-m-d H:i', (int) $shop['token_expires_at'])];
         try {
-            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token']);
+            $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token'], (string) $shop['app_key']);
             $out['granted_scopes'] = $tok['granted_scopes'] ?? null;
             MarketProducts::rememberScopes($shopId, $out['granted_scopes']);
             [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
