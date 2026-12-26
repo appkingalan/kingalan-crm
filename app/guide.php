@@ -20,6 +20,7 @@ return [
             'Tìm nhanh toàn CRM: bấm kính lúp trên thanh trên cùng, hoặc Ctrl + K (phím / cũng được) ở bất kỳ trang nào. Gõ tên khách, số điện thoại (gõ +84 hay có dấu cách đều ra), mã đơn, SKU, tên việc, dự án, nhân sự hoặc tên mục menu (không cần dấu). Dùng mũi tên lên/xuống rồi Enter để mở; Ctrl + Enter mở trang kết quả đầy đủ. Chỉ hiện những gì bạn được quyền xem.',
             'Trong danh sách: gõ vào ô tìm kiếm, chọn bộ lọc (trạng thái, người phụ trách...) rồi bấm Lọc. Danh sách chia trang, mỗi trang 50 dòng.',
             'Gợi ý khi nhập: các ô chữ hay lặp lại (danh mục và đơn vị sản phẩm, đối tượng thu chi, chức vụ, giai đoạn dự án, chỉ tiêu KPI, lĩnh vực KOL, vị trí tài sản...) tự gợi ý các giá trị đã dùng, hay dùng nhất lên đầu. Gõ vài chữ rồi chọn để cả công ty ghi thống nhất, báo cáo không bị tách nhóm vì viết khác nhau.',
+            'Trên điện thoại: thanh dưới có Trang chủ, Công việc, KA AI, Chat, Menu. Danh sách hiện dạng thẻ, bấm nút Lọc để mở bộ lọc, nút ⋯ để xem thêm nút (Xuất Excel, Nhập từ Excel, Nhật ký...), bấm tên cột ở hàng trên cùng để sắp xếp.',
             'Gõ số kiểu Việt Nam: 1.500 là một nghìn năm trăm, 1,5 là một phẩy năm. Tiền gõ được 1.500.000 hoặc 1,5tr. Gõ chữ vào ô số thì CRM báo, không tự xoá.',
             'Hai người cùng mở một mục: người lưu sau được báo "ai vừa sửa lúc mấy giờ" trước khi ghi đè. Bấm đúp nút Lưu / Thu tiền chỉ ghi một lần.',
             'Bấm "Thêm ..." để tạo mới, điền các ô có dấu * rồi bấm Lưu. Bấm vào một dòng để xem, sửa hoặc bình luận.',

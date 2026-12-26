@@ -46,7 +46,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                     <tbody><?php foreach ($crRows as [$k, $u, $c]): ?>
                         <tr><td><input name="ckey[]" value="<?= e((string) $k) ?>" placeholder="vd: sữa rửa mặt" style="width:100%"></td>
                             <td><input name="unit[]" value="<?= e((string) $u) ?>" size="6" placeholder="vd: chai"></td>
-                            <td><input name="unit_cost[]" value="<?= $c !== '' ? e(num((int) $c)) : '' ?>" size="9" inputmode="numeric"></td></tr>
+                            <td><input aria-label="Giá vốn mỗi đơn vị" name="unit_cost[]" value="<?= $c !== '' ? e(num((int) $c)) : '' ?>" size="9" inputmode="numeric"></td></tr>
                     <?php endforeach; ?></tbody>
                 </table></div>
                 <button class="btn-gold" type="submit" style="margin-top:8px">Lưu &amp; áp dụng</button>
@@ -71,6 +71,8 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
         <input type="hidden" name="p" value="ql"><input type="hidden" name="e" value="<?= e($def['key']) ?>">
         <?php if (($thieuL = DataQuality::label($def['key'], (string) ($_GET['thieu'] ?? ''))) !== null): $tq = $query; unset($tq['thieu']); ?><input type="hidden" name="thieu" value="<?= e((string) $_GET['thieu']) ?>"><a class="pill gold" href="<?= e(url('ql', $tq)) ?>" title="Bỏ lọc"><?= e($thieuL) ?> ×</a><?php endif; ?>
         <label class="rec-search"><?= icon('search', 'ico sm') ?><input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= $def['key'] === 'prompts' ? 'Tìm prompt hoặc hỏi số liệu, VD: doanh thu live tháng 11' : 'Tìm ' . e($def['one']) . '...' ?>"></label>
+        <?php $fltN = count(array_diff_key($query, ['e' => 1, 'q' => 1, 'xem' => 1])); ?>
+        <button type="button" class="btn-ghost sm flt-btn" data-flt aria-expanded="false"><?= icon('filter', 'ico sm') ?> Lọc<?= $fltN ? ' <b>' . $fltN . '</b>' : '' ?></button>
         <?php foreach ($def['filters'] ?? [] as $col): $f = $def['fields'][$col]; ?>
             <select name="<?= e($col) ?>" onchange="this.form.submit()" aria-label="<?= e($f['label']) ?>">
                 <option value=""><?= e($f['label']) ?>: tất cả</option>
@@ -224,7 +226,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                             <tr data-href="<?= e($link) ?>">
                                 <?php if ($bulk): ?><td class="rec-cb"><input type="checkbox" name="ids[]" value="<?= (int) $r['id'] ?>" form="recBulk" data-bulk-row aria-label="Chọn dòng"></td><?php endif; ?>
                                 <?php foreach ($cols as $i => $c): $t = Records::colType($def, $c); ?>
-                                    <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>">
+                                    <td class="<?= in_array($t, ['money', 'number', 'number1'], true) ? 'num' : '' ?>"<?= $i ? ' data-l="' . e(Records::colLabel($def, $c)) . '"' : '' ?>>
                                         <?php if ($i === 0): ?><a href="<?= e($link) ?>"><?= Records::display($def, $c, $r) ?></a><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?><?php elseif (($c === ($def['overdue']['col'] ?? null) && Records::isOverdue($def, $r)) || ($c === 'stock' && $def['key'] === 'products' && (float) ($r['min_stock'] ?? 0) > 0 && (float) $r['stock'] <= (float) $r['min_stock'] && in_array($r['status'] ?? 'Đang bán', [null, 'Đang bán'], true))): ?><?php $lateD = $c !== 'stock' ? (int) floor((strtotime('today') - strtotime(date('Y-m-d', strtotime((string) $r[$c])))) / 86400) : 0; ?><span class="late-cell" title="<?= $c === 'stock' ? e('Tồn ≤ mức tối thiểu ' . num((float) $r['min_stock'])) : 'Quá hạn' . ($lateD > 0 ? ' ' . $lateD . ' ngày' : '') ?>"><?= Records::display($def, $c, $r) ?><?php if ($lateD > 0): ?> <small class="late-d">trễ <?= num($lateD) ?> ngày</small><?php elseif ($c !== 'stock'): ?> <small class="late-d">quá giờ hôm nay</small><?php endif; ?></span><?php else: ?><?= Records::display($def, $c, $r) ?><?php endif; ?>
                                     </td>
                                 <?php endforeach; ?>

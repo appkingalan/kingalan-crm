@@ -35,4 +35,7 @@ r,u=post('?p=giao-viec-api',{'op':'chuyen','id':m.group(1),'to':'hoang'},h); ok(
 r,u=post('?p=giao-viec-api',{'op':'chuyen','id':m.group(1),'to':who},h); ok(json.loads(r).get('ok') is True,'move back')
 j=json.loads(get('?p=thong-bao-moi&sau=-1')); ok({'unread','last','items','push'}<=set(j),'poll returns new notifications')
 h=get('?p=thong-bao'); ok('data-push-panel' in h and not bad(h),'push panel on notifications page')
+# Điện thoại: thanh dưới, bộ lọc gấp gọn, danh sách dạng thẻ có nhãn cột
+h=get('?p=ql&e=orders'); ok('class="mnav"' in h and 'data-flt' in h and 'data-l="Khách hàng"' in h and 'css/vip.css' in h and not bad(h),'mobile bar, folded filters, card labels')
+h=get('?p=chat'); ok('class="mnav"' not in h,'chat keeps full screen on phones')
 print('FAIL' if FAILS else 'ALL OK'); sys.exit(1 if FAILS else 0)
