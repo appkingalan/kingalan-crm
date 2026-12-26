@@ -73,6 +73,9 @@ $pr = FlashSale::parsePrograms((string) file_get_contents(__DIR__ . '/fixtures/t
 $ok(array_column($pr, 'state') === ['review', 'closed', 'open', 'open', 'joined', 'no'], 'campaign states: ' . implode(',', array_column($pr, 'state')));
 $ok($pr[2]['name'] === '【VN】Flash Sale Tháng 1/2027 - Dành Cho Nhà Bán Hàng Mall' && $pr[2]['tags'] === 'Flash Sale' && str_starts_with($pr[2]['benefit'], 'Voucher lên đến 22%') && $pr[2]['group_name'] === '【VN】ShopTab FlashSale Nomination Link', 'campaign fields');
 $ok($pr[3]['deadline'] === $t + 3 * 86400 && date('d/m/Y', $pr[3]['begin_time']) === '23/09/2026' && $pr[0]['note'] === 'Đã xét duyệt 0/7 sản phẩm', 'deadline and dates');
+// Ctrl+C trên Chrome không copy chữ trên nút: kết quả phải y như có nút
+$noBtn = (string) preg_replace('/^(Đăng ký ngay|Xem lại|Quản lý|Xem chi tiết|Đăng ký tất cả|Xem tất cả.*)\R/mu', '', (string) file_get_contents(__DIR__ . '/fixtures/tiktok-chien-dich.txt'));
+$ok(!str_contains($noBtn, 'Xem lại') && FlashSale::parsePrograms($noBtn . "\nChào bạn, báo cáo hàng ngày đã sẵn sàng.", $t) === $pr, 'copy without button labels');
 $ok(str_contains($err(fn () => FlashSale::savePrograms('abc')), 'Không đọc được'), 'garbage refused');
 $ok(str_contains($err(fn () => FlashSale::savePrograms(FlashSale::TT_CAMPAIGN_URL)), 'không phải đường link'), 'pasted URL explained');
 FlashSale::db()->exec('DELETE FROM mkt_programs');

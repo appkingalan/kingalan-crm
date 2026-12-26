@@ -522,7 +522,7 @@ final class FlashSale
         $group = '';
         $begin = $end = 0;
         $buf = [];
-        $isNote = false;
+        $btn = '';
         foreach ($lines as $n => $l) {
             if (preg_match('~^Thời gian diễn ra.*?(\d+/\d+/\d{4} \d+:\d+).*?-\s*(\d+/\d+/\d{4} \d+:\d+)~u', $l, $m)) {
                 $group = (string) ($lines[$n - 1] ?? '');
@@ -536,25 +536,33 @@ final class FlashSale
                 $buf = [];
                 continue;
             }
-            if (!in_array($l, ['Đăng ký ngay', 'Xem lại', 'Quản lý', 'Xem chi tiết'], true)) {
-                if (!$isNote || !preg_match(self::NOTE, $l)) { // dòng trạng thái ngay sau nút không phải tên chiến dịch kế tiếp
+            // Ctrl+C trên Chrome bỏ mất chữ trên nút, nên mỗi chiến dịch kết thúc ở dòng trạng thái; nút chỉ giúp đoán trạng thái chắc hơn.
+            if (in_array($l, ['Đăng ký ngay', 'Xem lại', 'Quản lý', 'Xem chi tiết'], true)) {
+                $btn = $l;
+                if (preg_match(self::NOTE, (string) ($lines[$n + 1] ?? ''))) {
+                    continue;
+                }
+                $note = '';
+            } elseif ($buf && preg_match(self::NOTE, $l)) {
+                $note = $l;
+            } else {
+                if ($btn === '' || !preg_match(self::NOTE, $l)) {
                     $buf[] = $l;
                 }
-                $isNote = false;
+                $btn = '';
                 continue;
             }
-            $isNote = true;
             if (!$buf) {
+                $btn = '';
                 continue;
             }
-            $note = (string) ($lines[$n + 1] ?? '');
             $deadline = preg_match('/^Hết hạn đăng ký sau (\d+) (ngày|giờ|phút)/u', $note, $m) ? $now + (int) $m[1] * ['ngày' => 86400, 'giờ' => 3600, 'phút' => 60][$m[2]] : 0;
             $state = match (true) {
                 str_starts_with($note, 'Không đủ điều kiện') => 'no',
                 str_starts_with($note, 'Đã đóng') => 'closed',
-                $l === 'Quản lý' || $note === 'Đã đăng ký' => 'joined',
-                $l === 'Xem lại' => 'review',
-                $l === 'Đăng ký ngay' => 'open',
+                $btn === 'Quản lý' || $note === 'Đã đăng ký' => 'joined',
+                $btn === 'Xem lại' || ($btn === '' && str_starts_with($note, 'Đã xét duyệt')) => 'review',
+                $btn === 'Đăng ký ngay' || ($btn === '' && str_starts_with($note, 'Hết hạn đăng ký sau')) => 'open',
                 default => 'no',
             };
             $name = array_shift($buf);
@@ -568,8 +576,9 @@ final class FlashSale
                 }
             }
             $buf = [];
+            $btn = '';
             $out[] = ['id' => sha1('tiktok|' . $group . '|' . $name), 'group_name' => mb_substr($group, 0, 255), 'name' => mb_substr($name, 0, 255), 'benefit' => mb_substr($benefit, 0, 255),
-                'tags' => mb_substr(implode(' · ', $tags), 0, 255), 'state' => $state, 'note' => preg_match(self::NOTE, $note) ? mb_substr($note, 0, 120) : '',
+                'tags' => mb_substr(implode(' · ', $tags), 0, 255), 'state' => $state, 'note' => mb_substr($note, 0, 120),
                 'begin_time' => $begin, 'end_time' => $end, 'deadline' => $deadline, 'seen_at' => $now];
         }
         return $out;
