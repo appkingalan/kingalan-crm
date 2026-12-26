@@ -875,3 +875,38 @@ a[data-noperm] { opacity: .42; cursor: not-allowed; filter: grayscale(.6); }
 .top-att button:hover { background: rgba(242, 195, 81, .28); }
 @media (max-width: 760px) { .top-att span { display: none; } .top-att button, a.top-att { width: 32px; padding: 0; justify-content: center; } .top-live { padding: 0 8px; } .top-live b { display: none; } }
 a.top-att.on { background: rgba(46, 204, 113, .12); border-color: rgba(46, 204, 113, .45); color: #bff0d2; }
+
+/* ---------- Cài lên điện thoại như app (html.is-app = đang mở từ màn hình chính) ---------- */
+.app-back { display: none; }
+.is-app .not-in-app { display: none !important; }
+.install-link { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 11px; border-radius: 12px; border: 1px solid var(--line); color: var(--gold-2); font-weight: 600; font-size: 14px; }
+.install-link:hover { background: rgba(231, 182, 74, .1); }
+@media (max-width: 1180px) {
+  .is-app .is-module .app-back { display: inline-grid; } /* app không có nút quay lại của trình duyệt */
+}
+@media (max-width: 760px) { .is-app .is-module .brand img { display: none; } }
+/* iPhone tự phóng to trang khi bấm vào ô chữ nhỏ hơn 16px */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 760px) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; } }
+}
+.ia-wrap { width: min(560px, calc(100vw - 28px)); margin: 0 auto; padding: 28px 0 40px; position: relative; }
+.ia-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.ia-head img { width: 72px; height: 72px; border-radius: 17px; box-shadow: 0 0 0 1px var(--line), var(--shadow); flex: none; }
+.ia-head h1 { margin: 0; font-size: 23px; line-height: 1.25; }
+.ia-head p { margin: 5px 0 0; color: #cfd6e6; font-size: 14px; line-height: 1.5; }
+.ia-card { padding: 20px; margin-bottom: 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+.ia-card[hidden] { display: none; }
+.ia-card h2 { margin: 0 0 12px; font-size: 18px; color: var(--gold-2); }
+.ia-card p { margin: 0 0 12px; line-height: 1.55; font-size: 14.5px; }
+.ia-card p:last-child { margin-bottom: 0; }
+.ia-steps { list-style: none; counter-reset: ia; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ia-steps li { counter-increment: ia; display: grid; grid-template-columns: 30px 1fr; gap: 12px; line-height: 1.5; font-size: 15px; }
+.ia-steps li::before { content: counter(ia); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-grad); color: #171103; font-weight: 800; font-size: 14px; }
+.ia-steps small { display: block; margin-top: 3px; color: #b9c3d8; font-size: 13px; }
+.ia-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.ia-tabs button { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: #dfe4ef; font-weight: 600; font-size: 15px; }
+.ia-tabs button[aria-pressed=true] { background: rgba(231, 182, 74, .16); border-color: var(--gold); color: var(--gold-2); }
+.ia-qr { display: flex; gap: 18px; align-items: center; }
+.ia-qr img { width: 150px; height: 150px; border-radius: 12px; flex: none; }
+.ia-back { display: block; text-align: center; color: var(--gold-2); padding: 10px; }
+@media (max-width: 480px) { .ia-qr { flex-direction: column; text-align: center; } }

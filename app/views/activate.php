@@ -9,6 +9,7 @@
     <link rel="icon" type="image/png" href="<?= e(asset('img/ka-mark.png')) ?>">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+    <?= view('partials/app-head') ?>
 </head>
 <body class="login-page">
     <div class="login-glow" aria-hidden="true"></div>

@@ -10,8 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="<?= e(asset('img/app/icon-180.png')) ?>">
+    <?= view('partials/app-head') ?>
 </head>
 <body class="login-page">
     <div class="login-glow" aria-hidden="true"></div>
@@ -63,8 +62,10 @@
                 </label>
                 <button type="submit" class="btn-gold block">Vào văn phòng <?= icon('arrow-right', 'ico sm') ?></button>
             </form>
+            <a class="install-link not-in-app" href="<?= e(url('cai-app')) ?>" data-install><?= icon('phone', 'ico sm') ?> Cài app KING ALAN lên điện thoại</a>
             <p class="login-foot">CHANGE OR BE REPLACED.</p>
         </section>
     </main>
+<script src="<?= e(asset('js/install.js')) ?>" defer></script>
 </body>
 </html>

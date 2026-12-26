@@ -1,6 +1,24 @@
-/* KING ALAN AI OS – nhận thông báo đẩy khi CRM đang đóng. Không lưu trang nào vào bộ nhớ đệm nên không bao giờ hiện dữ liệu cũ. */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+/* KING ALAN AI OS – nhận thông báo đẩy khi CRM đang đóng + trang báo mất mạng khi mở app lúc không có Internet.
+   Chỉ lưu đúng trang báo mất mạng, KHÔNG lưu trang CRM nào nên không bao giờ hiện dữ liệu cũ. */
+const OFFLINE = 'ka-offline-1'; // sửa offline.html thì tăng số này
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  // Lưu không được (mạng chập chờn) vẫn cài tiếp để nhận thông báo đẩy
+  e.waitUntil(caches.open(OFFLINE).then((c) => c.addAll(['/offline.html', '/assets/img/app/icon-192.png'])).catch(() => {}));
+});
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  await Promise.all((await caches.keys()).filter((k) => k.startsWith('ka-offline-') && k !== OFFLINE).map((k) => caches.delete(k)));
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch', (e) => {
+  const r = e.request;
+  if (r.method === 'GET' && r.mode === 'navigate') {
+    e.respondWith(fetch(r).catch(async () => (await caches.match('/offline.html')) || Response.error()));
+  } else if (new URL(r.url).pathname === '/assets/img/app/icon-192.png') { // logo trên trang báo mất mạng
+    e.respondWith(fetch(r).catch(async () => (await caches.match('/assets/img/app/icon-192.png')) || Response.error()));
+  }
+});
 
 self.addEventListener('push', (e) => {
   let d = {};

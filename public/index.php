@@ -47,6 +47,12 @@ if ($page === 'login') {
     exit;
 }
 
+// ---- Hướng dẫn cài CRM lên điện thoại (mở được khi chưa đăng nhập để gửi link cho nhân viên; không có số liệu nào) ----
+if ($page === 'cai-app') {
+    echo view('install-app', ['in' => Auth::check()]);
+    exit;
+}
+
 // ---- Tạo tài khoản quản trị lần đầu (chỉ mở khi DB chưa có tài khoản nào) ----
 if ($page === 'setup') {
     if (!Auth::needsSetup()) {
