@@ -1472,7 +1472,9 @@ switch ($page) {
             json_out(['error' => 'Không tìm thấy cuộc trò chuyện'], 404);
         }
         if ($a === 'messages') {
-            json_out(['messages' => Chat::messages((int) $room['id'], (int) ($_GET['after'] ?? 0))]);
+            $meet = Meet::activeFor((int) $room['id']);
+            json_out(['messages' => Chat::messages((int) $room['id'], (int) ($_GET['after'] ?? 0)),
+                'meet' => $meet ? ['n' => $meet['n'], 'mode' => $meet['mode'], 'url' => url('hop', ['t' => $meet['token'], 'vao' => 1])] : null]);
         }
         if ($method !== 'POST') {
             json_out(['error' => 'Sai phương thức'], 405);

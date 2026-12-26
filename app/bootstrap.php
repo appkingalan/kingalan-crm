@@ -20,6 +20,7 @@ require APP_PATH . '/Records.php';
 require APP_PATH . '/Hooks.php';
 require APP_PATH . '/Notify.php';
 require APP_PATH . '/Chat.php';
+require APP_PATH . '/Meet.php';
 require APP_PATH . '/Live.php';
 require APP_PATH . '/Ai.php';
 require APP_PATH . '/AiTools.php';
