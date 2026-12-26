@@ -743,6 +743,7 @@ final class TikTokShop
             'order_tx_202309' => ['/finance/202309/orders/' . $oid . '/statement_transactions', []],
             'payments' => ['/finance/202309/payments', ['sort_field' => 'create_time', 'page_size' => 5, 'create_time_ge' => $now - 30 * 86400, 'create_time_lt' => $now]],
         ];
+        $out['wallet'] = self::diagnoseWallet($tk, $c);
         // Affiliate: xem nguyên dạng TikTok trả về (hội thoại, tin nhắn) để đọc đúng tên trường
         try {
             $conv = (string) (self::db()->query('SELECT id FROM tiktok_aff_convs ORDER BY last_time DESC LIMIT 1')->fetchColumn() ?: '');
@@ -790,6 +791,56 @@ final class TikTokShop
             $out['aff_state_errors'] = self::db()->query('SELECT errors_json FROM tiktok_aff_state')->fetchAll(PDO::FETCH_COLUMN);
             $out['sync_trace'] = json_decode((string) Settings::get('tt_sync_trace'), true);
         } catch (Throwable) {
+        }
+        return $out;
+    }
+
+    /** Sổ ví (Withdrawals API) + đơn chưa quyết toán: cộng theo loại / trạng thái để đối chiếu với trang Số tiền rút của Seller Center. */
+    private static function diagnoseWallet(string $tk, string $c): array
+    {
+        $out = [];
+        foreach (['WITHDRAW', 'SETTLE', 'TRANSFER', 'REVERSE'] as $type) {
+            try {
+                $sum = [];
+                $token = '';
+                $first = $last = null;
+                for ($i = 0; $i < 60; $i++) {
+                    $d = self::call('GET', '/finance/202309/withdrawals', ['types' => $type, 'page_size' => 100] + ($token !== '' ? ['page_token' => $token] : []), $tk, $c);
+                    foreach ($d['withdrawals'] ?? [] as $w) {
+                        $k = (string) ($w['status'] ?? '');
+                        $sum[$k] = [($sum[$k][0] ?? 0) + 1, ($sum[$k][1] ?? 0) + (float) ($w['amount'] ?? 0)];
+                        $first ??= $w;
+                        $last = $w;
+                    }
+                    $token = (string) ($d['next_page_token'] ?? '');
+                    if ($token === '' || !($d['withdrawals'] ?? [])) {
+                        break;
+                    }
+                }
+                $out[$type] = ['total' => $d['total_count'] ?? null, 'sum' => $sum, 'first' => $first, 'last' => $last];
+            } catch (Throwable $e) {
+                $out[$type] = ['error' => mb_substr($e->getMessage(), 0, 300)];
+            }
+        }
+        try {
+            $d = self::call('GET', '/finance/202507/orders/unsettled', ['sort_field' => 'order_create_time', 'page_size' => 100], $tk, $c);
+            $strip = static fn (array $t): array => array_diff_key($t, ['fee_tax_breakdown' => 1, 'revenue_breakdown' => 1, 'shipping_cost_breakdown' => 1, 'supplementary_component' => 1]);
+            $kinds = [];
+            foreach ($d['transactions'] ?? [] as $t) {
+                $kinds[($t['type'] ?? '') . '|' . ($t['status'] ?? '') . '|' . json_encode($t['unsettled_reason'] ?? null) . '|' . (empty($t['order_delivery_time']) ? 'chưa giao' : 'đã giao')] = $strip($t);
+            }
+            $out['unsettled'] = array_diff_key($d, ['transactions' => 1, 'next_page_token' => 1]) + ['kinds' => $kinds];
+        } catch (Throwable $e) {
+            $out['unsettled'] = ['error' => mb_substr($e->getMessage(), 0, 300)];
+        }
+        try {
+            $d = self::call('GET', '/finance/202309/statements', ['sort_field' => 'statement_time', 'sort_order' => 'DESC', 'page_size' => 6], $tk, $c);
+            $out['statements'] = $d;
+            $sid = (string) ($d['statements'][1]['id'] ?? '');
+            $d = self::call('GET', '/finance/202501/statements/' . $sid . '/statement_transactions', ['sort_field' => 'order_create_time', 'page_size' => 2], $tk, $c);
+            $out['statement_tx'] = ['of' => $sid] + $d;
+        } catch (Throwable $e) {
+            $out['statements_error'] = mb_substr($e->getMessage(), 0, 300);
         }
         return $out;
     }
