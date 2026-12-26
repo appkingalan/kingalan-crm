@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 
 set_exception_handler(static fn (Throwable $ex) => show_crash($ex, is_string($_GET['p'] ?? null) ? $_GET['p'] : ''));
 $_GET = clean_query($_GET);
+Backup::webShareKey(); // gói khoá Kho mật khẩu cho phần sao lưu (chỉ khi có khoá mới)
 
 $nav   = require APP_PATH . '/navigation.php';
 $pages = require APP_PATH . '/pages.php';

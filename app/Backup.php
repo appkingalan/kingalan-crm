@@ -283,13 +283,59 @@ final class Backup
             if (!file_exists($src)) {
                 return 'chua-co';
             }
-            $key = is_readable($src) ? trim((string) file_get_contents($src)) : '';
+            $key = is_readable($src) ? trim((string) file_get_contents($src)) : self::openSealed($dir);
             if ($key === '') {
                 return 'khong-doc-duoc';
             }
         }
         $to = $dir . '/vault-' . substr(hash('sha256', $key), 0, 12) . '.key';
-        return is_file($to) || file_put_contents($to, $key . "\n") !== false ? 'ok' : 'khong-doc-duoc';
+        if (!is_file($to)) {
+            $mask = umask(0077);
+            $done = file_put_contents($to, $key . "\n");
+            umask($mask);
+            return $done === false ? 'khong-doc-duoc' : 'ok';
+        }
+        return 'ok';
+    }
+
+    /**
+     * Khoá do web tạo nên user chạy cron không đọc được. Cron đặt sẵn khoá công khai storage/sao-luu.pub, web gói khoá Kho mật khẩu
+     * bằng khoá đó (webShareKey), cron mở bằng khoá riêng chỉ mình đọc được. Không lúc nào khoá nằm trần ở chỗ người khác đọc được.
+     */
+    private static function openSealed(string $dir, string $store = BASE_PATH . '/storage'): string
+    {
+        $priv = $dir . '/khoa-rieng.pem';
+        if (!is_file($priv) || !is_file($store . '/sao-luu.pub')) {
+            $pair = openssl_pkey_new(['private_key_bits' => 3072, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            if ($pair === false || !openssl_pkey_export($pair, $pem)) {
+                return '';
+            }
+            $mask = umask(0077);
+            file_put_contents($priv, $pem);
+            umask(0022);
+            @unlink($store . '/sao-luu.pub');
+            file_put_contents($store . '/sao-luu.pub', openssl_pkey_get_details($pair)['key']);
+            umask($mask);
+            return '';
+        }
+        $sealed = is_readable($store . '/vault.key.goi') ? base64_decode((string) file_get_contents($store . '/vault.key.goi')) : '';
+        return $sealed !== '' && openssl_private_decrypt($sealed, $key, (string) file_get_contents($priv), OPENSSL_PKCS1_OAEP_PADDING) ? trim($key) : '';
+    }
+
+    /** Web gọi khi mở trang: gói khoá Kho mật khẩu cho cron (chỉ làm khi có khoá mới). */
+    public static function webShareKey(string $store = BASE_PATH . '/storage'): void
+    {
+        $pub = $store . '/sao-luu.pub';
+        $src = $store . '/vault.key';
+        $out = $store . '/vault.key.goi';
+        if (!is_file($pub) || !is_file($src) || (is_file($out) && filemtime($out) >= max(filemtime($pub), filemtime($src)))) {
+            return;
+        }
+        // Chỉ tin khoá công khai do chính user cài code đặt vào
+        if (fileowner($pub) === fileowner(__FILE__) && is_readable($src)
+            && openssl_public_encrypt(trim((string) file_get_contents($src)), $sealed, (string) file_get_contents($pub), OPENSSL_PKCS1_OAEP_PADDING)) {
+            @file_put_contents($out, base64_encode($sealed), LOCK_EX);
+        }
     }
 
     /** @return list<string> tên tệp, mới nhất trước */
@@ -328,6 +374,10 @@ final class Backup
     {
         $now ??= time();
         $last = self::status();
+        if (($last['key'] ?? '') === 'khong-doc-duoc' && is_dir(self::dir()) && ($k = self::copyKey(self::dir())) !== 'khong-doc-duoc') {
+            $last['key'] = $k; // web vừa gói khoá xong => khỏi đợi đến lượt sao lưu sau
+            Settings::set('backup_ok', json_encode($last));
+        }
         $due = $force ? $now - ($last['at'] ?? 0) > 86400 : (int) date('G', $now) >= 2 && date('Y-m-d', $last['at'] ?? 0) !== date('Y-m-d', $now);
         if (!Records::ready() || !$due || (!$force && $now - (int) Settings::get('backup_try', '0') < 7200)) {
             return [];

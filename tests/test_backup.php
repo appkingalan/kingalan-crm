@@ -54,6 +54,19 @@ try {
     $_ENV['VAULT_KEY'] = 'khoa-thu';
     $ok('chép kèm khoá Kho mật khẩu', Backup::run()['key'] === 'ok' && in_array('khoa-thu', array_map(static fn ($f) => trim((string) file_get_contents($f)), glob($dir . '/vault-*.key') ?: []), true));
 
+    // Khoá do web tạo, cron không đọc được: web gói bằng khoá công khai của cron, cron mở ra
+    $store = $dir . '/kho';
+    mkdir($store);
+    file_put_contents($store . '/vault.key', "khoa-web\n");
+    $open = new ReflectionMethod(Backup::class, 'openSealed');
+    $first = $open->invoke(null, $dir, $store);
+    Backup::webShareKey($store);
+    $goi = (string) @file_get_contents($store . '/vault.key.goi');
+    $ok('web gói khoá, cron mở được, tệp gói không lộ khoá', $first === '' && $open->invoke(null, $dir, $store) === 'khoa-web'
+        && $goi !== '' && !str_contains((string) base64_decode($goi), 'khoa-web') && (fileperms($dir . '/khoa-rieng.pem') & 0777) === 0600);
+    array_map('unlink', glob($store . '/*') ?: []);
+    rmdir($store);
+
     $all = [];
     for ($i = 0; $i < 300; $i++) {
         $all[] = 'ka-' . date('Ymd', strtotime("2026-12-27 -$i days")) . '-020000.sql.gz';
