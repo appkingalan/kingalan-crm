@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060b18">
+<title>Mất kết nối · KING ALAN</title>
+<style>
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #060b18; color: #eef1f7; font-family: "Be Vietnam Pro", system-ui, sans-serif; text-align: center; }
+main { padding: 24px; max-width: 360px; }
+img { border-radius: 22px; }
+h1 { font-size: 22px; margin: 22px 0 8px; }
+p { color: #cfd6e6; line-height: 1.55; margin: 0 0 22px; }
+button { padding: 14px 28px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #fff0b5, #f2c351 45%, #b8862b); color: #171103; font: inherit; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+<img src="/assets/img/app/icon-192.png" alt="KING ALAN" width="96" height="96">
+<h1>Không kết nối được CRM</h1>
+<p>Kiểm tra wifi hoặc 4G. Có mạng lại, trang sẽ tự mở.</p>
+<button type="button" onclick="location.reload()">Thử lại</button>
+</main>
+<script>addEventListener('online', () => location.reload());</script>
+</body>
+</html>

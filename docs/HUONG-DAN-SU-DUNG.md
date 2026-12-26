@@ -32,6 +32,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Thư ký CEO](#thu-ky-ceo)
 - [Kho tri thức (Tài liệu, Quy trình SOP, Đào tạo)](#tri-thuc)
 - [Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)](#khu-thu-gian)
+- [Cài CRM lên điện thoại như app](#cai-app)
 - [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)](#cai-dat)
 - [Trung tâm bảo mật (thiết bị đăng nhập, kho tài khoản sàn & live, cảnh báo)](#bao-mat)
 
@@ -1017,6 +1018,34 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Không ai tự cộng KA COIN tay được: KA COIN chỉ đến từ nhận hằng ngày, chơi game, hoạt động khu thư giãn (tưới cây, cho cá ăn, trà đạo, đọc xong sách, thu hoạch), trao giải và hoàn phiếu huỷ.
 
 **Mở nhanh:** `/?p=khu-thu-gian` (Khu thư giãn) · `/?p=ql&e=tournaments` (Giải đấu) · `/?p=ql&e=game_rewards` (Quà đổi KA COIN) · `/?p=ql&e=game_redemptions` (Phiếu đổi quà)
+
+<a id="cai-app"></a>
+
+## Cài CRM lên điện thoại như app
+
+**Ai dùng:** Mọi người dùng
+
+**Dùng để:** Đưa biểu tượng KING ALAN lên màn hình chính, mở toàn màn hình như app và nhận thông báo khi đóng CRM. Miễn phí, không qua App Store / Google Play.
+
+### Các bước
+
+1. Gửi nhân viên link app.kingalan.com.vn/?p=cai-app (mở được khi chưa đăng nhập), hoặc mở trang đó trên máy tính để quét mã QR. Trang tự nhận ra iPhone hay Android và chỉ đúng cách.
+2. iPhone: mở link bằng Safari > Chia sẻ (bản iOS mới nằm trong nút menu của trang) > Thêm vào Màn hình chính > bật "Mở dưới dạng ứng dụng web" nếu có > Thêm.
+3. Android: mở link bằng Chrome > bấm "Cài app ngay" (hoặc menu ba chấm > Thêm vào màn hình chính > Cài đặt).
+4. Mở KING ALAN từ màn hình chính, đăng nhập, rồi bấm "Bật thông báo".
+
+### Hệ thống tự làm
+
+- App luôn chạy bản CRM mới nhất, không phải cập nhật.
+- Mất mạng thì app báo rõ và tự mở lại khi có mạng; CRM không lưu số liệu trên điện thoại để xem ngoại tuyến.
+
+### Lưu ý
+
+- App trên iPhone được tính là một máy mới: lần đăng nhập đầu cần quản trị bấm Cho phép ở Trung tâm bảo mật.
+- Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.
+- Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.
+
+**Mở nhanh:** `/?p=cai-app` (Trang cài app) · `/?p=thong-bao` (Thông báo)
 
 <a id="cai-dat"></a>
 

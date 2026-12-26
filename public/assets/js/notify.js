@@ -161,7 +161,7 @@
     return pushState && Notification.permission === 'granted' ? 'on' : 'off';
   }
   const TEXT = {
-    ios: ['Nhận việc trên iPhone kể cả khi đóng CRM', 'Mở trang này bằng Safari, bấm nút Chia sẻ, chọn "Thêm vào MH chính". Sau đó mở KING ALAN từ màn hình chính, đăng nhập và bấm "Bật thông báo".'],
+    ios: ['Nhận việc trên iPhone kể cả khi đóng CRM', 'Cài CRM lên màn hình chính như một app (miễn phí, khoảng 1 phút), rồi mở app và bấm "Bật thông báo".'],
     no: ['Trình duyệt này không nhận được thông báo khi đóng CRM', 'Mở CRM bằng Chrome, Edge hoặc Cốc Cốc (iPhone dùng Safari). Khi CRM đang mở, thông báo vẫn hiện bình thường.'],
     denied: ['Thông báo đang bị chặn trên máy này', 'Bấm biểu tượng ổ khoá cạnh địa chỉ trang, chọn Thông báo, đổi sang Cho phép rồi tải lại trang.'],
     off: ['Bật thông báo trên máy này', 'Khi được giao việc, thông báo hiện ngay trên điện thoại / máy tính, kể cả khi đang đóng CRM.'],
@@ -172,6 +172,7 @@
     const panel = document.querySelector('[data-push-panel]');
     if (panel) {
       const act = el('div', 'push-act');
+      if (st === 'ios') { const how = el('a', 'btn-gold sm', 'Xem cách cài'); how.href = '/?p=cai-app'; act.append(how); }
       if (st === 'off') act.append(btn('Bật thông báo', 'btn-gold sm', turnOn));
       if (st === 'on') {
         act.append(btn('Gửi thử', 'btn-gold sm', async (e) => { e.target.disabled = true; const j = await api('thong-bao-api', { op: 'thu' }); window.KA.toast(j.error || 'Đã gửi thử, xem thông báo trên máy.'); setTimeout(() => { e.target.disabled = false; }, 5000); }),
@@ -188,6 +189,7 @@
     const top = el('div', 'ntf-top'); top.append(el('b', '', TEXT[st][0]));
     const act = el('div', 'ntf-act');
     if (st === 'off') act.append(btn('Bật thông báo', 'btn-gold sm', turnOn));
+    if (st === 'ios') { const how = el('a', 'btn-gold sm', 'Xem cách cài'); how.href = '/?p=cai-app'; act.append(how); }
     act.append(btn(st === 'off' ? 'Để sau' : 'Đã hiểu', 'btn-ghost sm', () => { store.set(LATER, Date.now() + 3 * 864e5); ask.remove(); }));
     ask.append(top, el('p', 'ntf-body', TEXT[st][1]), act);
     root.append(ask);

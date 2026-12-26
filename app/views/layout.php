@@ -30,10 +30,7 @@ unset($navItem);
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <title><?= e($title) ?> · KING ALAN AI OS</title>
     <link rel="icon" type="image/png" href="<?= e(asset('img/ka-mark.png')) ?>">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="<?= e(asset('img/app/icon-180.png')) ?>">
-    <meta name="theme-color" content="#060b18">
-    <meta name="apple-mobile-web-app-title" content="KING ALAN">
+    <?= view('partials/app-head') ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -48,6 +45,7 @@ unset($navItem);
 <div class="app">
     <header class="topbar">
         <button class="icon-btn only-mobile" type="button" data-toggle-sidebar aria-label="Mở menu"><?= icon('menu') ?></button>
+        <button class="icon-btn app-back" type="button" data-app-back aria-label="Quay lại"><?= icon('arrow-left') ?></button>
         <a class="brand" href="<?= e(url()) ?>">
             <img src="<?= e(asset('img/ka-mark-light.png')) ?>" alt="" width="46" height="48">
             <span class="brand-text">
@@ -127,6 +125,7 @@ unset($navItem);
                     <a href="<?= e(url('cai-dat')) ?>"><?= icon('settings', 'ico sm') ?> Cài đặt</a>
                     <a href="<?= e(url('ho-so')) ?>"><?= icon('user', 'ico sm') ?> Hồ sơ của tôi</a>
                     <button type="button" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button>
+                    <a class="not-in-app" href="<?= e(url('cai-app')) ?>"><?= icon('phone', 'ico sm') ?> Cài app lên điện thoại</a>
                     <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
                         <?= csrf_field() ?>
@@ -298,6 +297,7 @@ unset($navItem);
     </form>
 </dialog>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('js/install.js')) ?>" defer></script>
 <script src="<?= e(asset('js/notify.js')) ?>" defer></script>
 <script src="<?= e(asset('js/avatar.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>

@@ -11,6 +11,13 @@
   "lang": "vi",
   "icons": [
     { "src": "/assets/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/assets/img/app/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/assets/img/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/img/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Công việc", "url": "/?p=cong-viec", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Chấm công", "url": "/?p=cham-cong", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Trò chuyện", "url": "/?p=chat", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Thông báo", "url": "/?p=thong-bao", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }
