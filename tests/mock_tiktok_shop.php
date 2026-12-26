@@ -11,6 +11,27 @@ $out = static function (array $data, int $code = 0, string $msg = 'Success'): ne
     echo json_encode(['code' => $code, 'message' => $msg, 'data' => $data]);
     exit;
 };
+// ---- Đổi app: app cũ (k/s) và app mới (k2/s2), mỗi app chỉ nhận token do chính nó cấp ----
+$apps = ['k' => 's', 'k2' => 's2'];
+if (str_starts_with($path, '/api/v2/token/')) {
+    if (($apps[$q['app_key'] ?? ''] ?? null) !== ($q['app_secret'] ?? '')) { $out([], 36004003, 'app_secret is invalid'); }
+    $new = $q['app_key'] === 'k2';
+    if (($q['refresh_token'] ?? '') === 'chet' || (isset($q['refresh_token']) && str_starts_with($q['refresh_token'], 'r2') !== $new)) { $out([], 36004004, 'refresh_token is invalid'); }
+    $scopes = ['seller.order.info', 'seller.product.basic', 'seller.customer_service'];
+    if ($new) { $scopes = ($q['auth_code'] ?? '') === 'thieu' ? ['seller.order.info', 'seller.product.write'] : [...$scopes, 'seller.product.write']; }
+    $out(['access_token' => ($new ? 'sw2-' : 'sw1-') . (($q['auth_code'] ?? '') === 'la' ? 'la' : 'ok'), 'refresh_token' => $new ? 'r2' : 'r1', 'access_token_expire_in' => time() + 7 * 86400,
+        'refresh_token_expire_in' => time() + 90 * 86400, 'open_id' => $new ? 'OID2' : 'OID1', 'seller_name' => 'Q.P', 'granted_scopes' => $scopes]);
+}
+if (preg_match('/^sw([12])-(ok|la)$/', $_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '', $mm)) {
+    $k = $mm[1] === '1' ? 'k' : 'k2';
+    if (($q['app_key'] ?? '') !== $k) { $out([], 105002, 'access_token does not match app_key'); }
+    $p = $q; unset($p['sign']); ksort($p, SORT_STRING); $s = $path;
+    foreach ($p as $a => $b) { $s .= $a . $b; }
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') { $s .= file_get_contents('php://input'); }
+    if (!hash_equals(hash_hmac('sha256', $apps[$k] . $s . $apps[$k], $apps[$k]), $q['sign'] ?? '')) { $out([], 106001, 'sign is invalid'); }
+    if ($path === '/authorization/202309/shops') { $out(['shops' => [['id' => $mm[2] === 'la' ? 'KHAC' : 'SW', 'cipher' => 'cph' . $mm[1], 'name' => 'Shop đổi app', 'region' => 'VN']]]); }
+    $out(['app' => $k, 'cipher' => $q['shop_cipher'] ?? '']);
+}
 if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') === 'noscope') { $out([], 105005, 'Access denied. This app has not been granted any access scope required by this endpoint. Add a required scope to the app, reauthorize it, and retry with a new access token.'); }
 if (($_SERVER['HTTP_X_TTS_ACCESS_TOKEN'] ?? '') !== 'fin-tok') { $out([], 105002, 'Invalid access token'); }
 if (empty($q['sign']) || empty($q['shop_cipher'])) { $out([], 106001, 'sign / shop_cipher required'); }

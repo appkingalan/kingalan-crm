@@ -16,7 +16,8 @@ if (!Auth::check()) {
 // Chỉ nhận khi chính người đang đăng nhập vừa bấm "Kết nối" (trong 20 phút), chống giả mạo.
 $expected = (string) ($_SESSION['tiktok_state'] ?? '');
 $started = (int) ($_SESSION['tiktok_auth_started'] ?? 0);
-unset($_SESSION['tiktok_state'], $_SESSION['tiktok_auth_started']);
+$mode = (string) ($_SESSION['tiktok_app_mode'] ?? ''); // 'moi' = đổi sang app mới, 'moi-ep' = đổi dù thiếu quyền
+unset($_SESSION['tiktok_state'], $_SESSION['tiktok_auth_started'], $_SESSION['tiktok_app_mode']);
 
 $code = (string) ($_GET['code'] ?? '');
 $state = (string) ($_GET['state'] ?? '');
@@ -29,6 +30,21 @@ if ($expected === '' || $started < time() - 1200) {
     flash('tiktok', 'bad|TikTok không gửi mã cấp quyền (có thể anh đã bấm Huỷ).');
 } else {
     try {
+        if ($mode !== '') {
+            if (!Perm::isManager()) {
+                throw new TikTokShopError('Chỉ quản lý / quản trị mới được đổi app TikTok.');
+            }
+            $r = TikTokShop::switchApp($code, $mode === 'moi-ep');
+            if (!$r['shops']) {
+                $_SESSION['tiktok_app_missing'] = $r['missing'];
+                flash('tiktok', 'bad|Chưa đổi, shop vẫn chạy app cũ. App mới còn thiếu ' . count($r['missing']) . ' quyền, xem danh sách ở mục "Đổi sang app TikTok mới" bên dưới.');
+            } else {
+                Records::log('Đổi app TikTok Shop', 'tiktok_shops', 0, implode(', ', $r['shops']) . ($mode === 'moi-ep' ? ' · chấp nhận thiếu quyền: ' . implode(', ', $_SESSION['tiktok_app_missing'] ?? []) : ''));
+                unset($_SESSION['tiktok_app_missing']);
+                flash('tiktok', 'ok|' . implode(', ', $r['shops']) . ' đang chạy bằng app TikTok mới. Đơn, sản phẩm và tin nhắn cũ giữ nguyên.');
+            }
+            redirect(url('tiktok'));
+        }
         $names = TikTokShop::handleCallback($code);
         flash('tiktok', 'ok|Đã kết nối TikTok Shop: ' . implode(', ', $names) . '. Bấm "Đồng bộ ngay" để lấy đơn hàng, sản phẩm và tồn kho.');
     } catch (Throwable $e) {

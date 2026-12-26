@@ -51,6 +51,32 @@ TIKTOK_SERVICE_ID=</pre>
         </div>
     <?php endif; ?>
 
+    <?php
+    $newApp = Perm::isManager() ? TikTokShop::newAppKey() : '';
+    $waiting = $newApp !== '' ? array_filter($shops, static fn ($s) => (string) $s['app_key'] !== $newApp) : [];
+    $missing = $waiting ? (array) ($_SESSION['tiktok_app_missing'] ?? []) : [];
+    ?>
+    <?php if ($waiting): ?>
+        <div class="card" style="margin-bottom:16px">
+            <h3 class="card-title"><?= icon('link', 'ico sm') ?> Đổi sang app TikTok mới</h3>
+            <p class="muted">Đăng nhập bằng tài khoản <b>chủ shop</b> khi TikTok hỏi. CRM so quyền của app mới với app cũ, đủ quyền mới đổi. Thiếu quyền thì shop vẫn chạy app cũ.</p>
+            <?php if ($missing): ?>
+                <p><b>App mới còn thiếu quyền:</b> <?= e(implode(', ', $missing)) ?></p>
+                <p class="muted">Bật các quyền này trong Partner Center &gt; App &amp; Service &gt; Manage API, chờ TikTok duyệt rồi bấm lại.</p>
+            <?php endif; ?>
+            <form method="post" action="<?= e(url('tiktok-connect')) ?>" style="display:inline">
+                <?= csrf_field() ?><input type="hidden" name="app" value="moi">
+                <button type="submit" class="btn-gold">Đổi sang app mới</button>
+            </form>
+            <?php if ($missing): ?>
+                <form method="post" action="<?= e(url('tiktok-connect')) ?>" style="display:inline" onsubmit="return confirm('App mới thiếu quyền, các phần liên quan trong CRM sẽ ngừng cập nhật. Vẫn đổi?')">
+                    <?= csrf_field() ?><input type="hidden" name="app" value="moi-ep">
+                    <button type="submit" class="btn-ghost">Vẫn đổi dù thiếu quyền</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <?php if ($shops): ?>
         <?php if ($stats): ?>
             <div class="stats">
@@ -87,6 +113,12 @@ TIKTOK_SERVICE_ID=</pre>
                                     <input type="hidden" name="continue" value="<?= ($continue ?? '') === (string) $s['shop_id'] ? '1' : '0' ?>">
                                     <button type="submit" class="btn-gold"<?= ($continue ?? '') === (string) $s['shop_id'] ? ' data-auto' : '' ?>>Đồng bộ ngay</button>
                                 </form>
+                                <?php if (!empty($s['prev_json']) && Perm::isManager()): ?>
+                                    <form method="post" action="<?= e(url('tiktok-app-cu')) ?>" style="display:inline" onsubmit="return confirm('Cho shop chạy lại bằng app TikTok cũ?')">
+                                        <?= csrf_field() ?><input type="hidden" name="shop_id" value="<?= e($s['shop_id']) ?>">
+                                        <button type="submit" class="btn-ghost">Về app cũ</button>
+                                    </form>
+                                <?php endif; ?>
                                 <form method="post" action="<?= e(url('tiktok-disconnect')) ?>" style="display:inline" onsubmit="return confirm('Gỡ kết nối shop này khỏi CRM?')">
                                     <?= csrf_field() ?><input type="hidden" name="shop_id" value="<?= e($s['shop_id']) ?>">
                                     <button type="submit" class="btn-ghost">Gỡ</button>

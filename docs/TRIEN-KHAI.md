@@ -25,6 +25,7 @@ File `/www/wwwroot/app.kingalan.com.vn/.env` (cùng cấp thư mục `public`, s
 | `ANTHROPIC_API_KEY` | KA AI (mô hình Claude `claude-opus-5-5`). Thiếu khoá: KA AI báo "chưa kết nối" và chỉ trả lời bằng số liệu có sẵn. | Không |
 | `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY`, `SHOPEE_ENV` | Kết nối Shopee. | Không |
 | `TIKTOK_APP_KEY`, `TIKTOK_APP_SECRET`, `TIKTOK_SERVICE_ID`, `TIKTOK_AUTH_URL` | Kết nối TikTok Shop. | Không |
+| `TIKTOK_NEW_APP_KEY`, `TIKTOK_NEW_APP_SECRET`, `TIKTOK_NEW_SERVICE_ID`, `TIKTOK_NEW_AUTH_URL` | App TikTok Shop mới sẽ thay app cũ. Giữ nguyên khoá cũ ở trên, vào trang TikTok Shop bấm "Đổi sang app mới". | Không |
 | `TIKTOK_ADS_APP_ID`, `TIKTOK_ADS_SECRET` | Quảng cáo TikTok GMV Max (app TikTok Marketing API riêng trên business-api.tiktok.com, Advertiser redirect URL `https://app.kingalan.com.vn/tiktok-ads-callback.php`, quyền Ad Account Management, Ads Management, Reporting, GMV Max). | Không |
 | `KA_ADMIN_*` | Tài khoản dự phòng khi chưa có cơ sở dữ liệu. | Không |
 

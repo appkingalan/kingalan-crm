@@ -327,7 +327,7 @@ if ($page === 'shopee') {
 }
 
 // ---- Kết nối TikTok Shop ----
-if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect'], true)) {
+if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect', 'tiktok-app-cu'], true)) {
     if ($method !== 'POST' || !csrf_valid()) {
         flash('tiktok', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
         redirect(url('tiktok'));
@@ -339,11 +339,24 @@ if (in_array($page, ['tiktok-connect', 'tiktok-sync', 'tiktok-disconnect'], true
     if ($page === 'tiktok-connect') {
         $_SESSION['tiktok_state'] = bin2hex(random_bytes(16));
         $_SESSION['tiktok_auth_started'] = time();
-        redirect(TikTokShop::authUrl($_SESSION['tiktok_state']));
+        $mode = in_array($_POST['app'] ?? '', ['moi', 'moi-ep'], true) ? (string) $_POST['app'] : (TikTokShop::onNewApp() ? 'moi' : '');
+        $_SESSION['tiktok_app_mode'] = $mode;
+        if ($mode !== '' && (!Perm::isManager() || TikTokShop::newAppKey() === '')) {
+            flash('tiktok', Perm::isManager() ? 'bad|Chưa khai báo TIKTOK_NEW_APP_KEY / TIKTOK_NEW_APP_SECRET trong file .env trên server.' : 'bad|Chỉ quản lý / quản trị mới được đổi app TikTok.');
+            redirect(url('tiktok'));
+        }
+        redirect(TikTokShop::authUrl($_SESSION['tiktok_state'], $mode !== ''));
     }
     $shopId = preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['shop_id'] ?? ''));
     try {
-        if ($page === 'tiktok-disconnect') {
+        if ($page === 'tiktok-app-cu') {
+            if (!Perm::isManager()) {
+                throw new TikTokShopError('Chỉ quản lý / quản trị mới được đổi app TikTok.');
+            }
+            TikTokShop::revertApp($shopId);
+            Records::log('Quay lại app TikTok cũ', 'tiktok_shops', 0, 'Shop ' . $shopId);
+            flash('tiktok', 'ok|Shop đã chạy lại bằng app TikTok cũ.');
+        } elseif ($page === 'tiktok-disconnect') {
             TikTokShop::disconnect($shopId);
             flash('tiktok', 'ok|Đã gỡ kết nối shop trong CRM (dữ liệu đơn cũ vẫn giữ). Muốn huỷ hẳn quyền: TikTok Shop Seller Center > App & Service > Quản lý ứng dụng.');
         } else {
