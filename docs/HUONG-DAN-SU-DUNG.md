@@ -727,7 +727,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 12. Trang chi tiết có 3 thẻ: Video (từng video: trạng thái, chi phí, doanh thu, ROI, hiển thị, click, tỉ lệ xem 2s/6s/hết; tích chọn để Loại khỏi QC hoặc Thêm lại), Sản phẩm (từng sản phẩm trong chiến dịch), Lịch sử sửa (ai sửa gì, lúc nào).
 13. Ô Chỉnh quảng cáo: đổi ngân sách ngày, ROI mục tiêu, tên chiến dịch, tạm dừng / bật lại. Mọi thay đổi tiền đều hỏi xác nhận trước khi gửi lên TikTok và ghi vào Nhật ký thao tác. Nếu hiện thông báo "Chưa sửa được quảng cáo từ CRM" thì bấm Kết nối lại và tích tất cả quyền.
 14. Flash sale & chương trình sàn: bấm Tạo flash sale, chọn giờ, tích SKU, nhập giá flash (hoặc giảm nhanh theo %), xem lãi ước tính rồi bấm Tạo. CRM gửi thẳng lên sàn; chỉ quản lý trở lên được tạo hoặc dừng. Nút Tạo lại chép sản phẩm và giá từ đợt cũ.
-15. Chiến dịch do sàn tổ chức: sàn chưa mở API nên cần mở trang Chiến dịch trong Seller Center, bấm Ctrl+A, Ctrl+C rồi dán vào CRM. CRM liệt kê ưu đãi, hạn đăng ký, tình trạng; bấm Đăng ký để mở Seller Center.
+15. Tình trạng tài khoản Shopee: xem từng shop đang Tốt hay Kém, điểm phạt trong quý, chỉ tiêu chưa đạt, hình phạt đang áp dụng, đơn giao trễ và sản phẩm cần sửa. CRM tự tải lại mỗi 3 giờ, muốn lấy ngay thì bấm Tải lại từ Shopee.
+16. Chiến dịch do sàn tổ chức: sàn chưa mở API nên cần mở trang Chiến dịch trong Seller Center, bấm Ctrl+A, Ctrl+C rồi dán vào CRM. CRM liệt kê ưu đãi, hạn đăng ký, tình trạng; bấm Đăng ký để mở Seller Center.
 
 ### Hệ thống tự làm
 
@@ -741,7 +742,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Cần khoá app TikTok/Shopee trong .env máy chủ. Lazada và Website chưa kết nối.
 - Quảng cáo TikTok dùng app TikTok Marketing API riêng (TIKTOK_ADS_APP_ID, TIKTOK_ADS_SECRET). Tiền về ví cần quyền Finance Information của app TikTok Shop. Nhập VAT và tỉ giá (nếu tài khoản QC tính USD) ở ô Cài đặt cuối trang.
 
-**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=phan-tich-san` (Phân tích từng sàn) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee) · `/?p=flash-sale` (Flash sale)
+**Mở nhanh:** `/?p=tmdt` (Tổng quan TMĐT) · `/?p=phan-tich-san` (Phân tích từng sàn) · `/?p=tiktok` (TikTok Shop) · `/?p=tiktok-ads` (Quảng cáo TikTok) · `/?p=shopee` (Shopee) · `/?p=flash-sale` (Flash sale) · `/?p=tinh-trang-shop` (Tình trạng tài khoản Shopee)
 
 <a id="noi-dung"></a>
 
