@@ -157,6 +157,8 @@ php "${PHPTZ[@]}" tests/test_ship_print.php 2>&1 | tee /tmp/ka_test.out; [ "${PI
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_ship_print.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_shop_health.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_shop_health.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+# Lịch trang trí theo mùa (Noel, năm mới, Tết, ngày đôi) bật và tắt đúng ngày
+node tests/test_season.js
 # Hướng dẫn sử dụng trong docs/ phải khớp app/guide.php
 php "${PHPTZ[@]}" bin/guide-md.php | diff -q - docs/HUONG-DAN-SU-DUNG.md >/dev/null || { echo "FAIL docs/HUONG-DAN-SU-DUNG.md chưa cập nhật: chạy php bin/guide-md.php > docs/HUONG-DAN-SU-DUNG.md"; exit 1; }
 if grep -E "PHP (Fatal|Warning|Notice|Deprecated)" /tmp/ka_php.log | grep -v "on line 0"; then echo "Có lỗi PHP trong log"; exit 1; fi

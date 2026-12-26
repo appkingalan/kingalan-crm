@@ -823,25 +823,13 @@
   })();
 
   // =====================================================================
-  // TRANG TRÍ SÂN CHÀO CỜ THEO MÙA / NGÀY (giờ Việt Nam). Xem trước: ?mua=noel|tet|sale|none
+  // TRANG TRÍ SÂN CHÀO CỜ THEO MÙA / NGÀY: lịch bật tắt nằm ở season.js
   // =====================================================================
-  const SEASON = (() => {
-    const q = new URLSearchParams(window.location.search).get('mua');
-    const pp = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
-    const y = +pp.year, m = +pp.month, d = +pp.day;
-    const info = { y, m, d };
-    if (q) return q === 'none' ? null : { ...info, kind: q, m: q === 'sale' && m !== d ? 11 : m, d: q === 'sale' && m !== d ? 11 : d };
-    const today = Date.UTC(y, m - 1, d);
-    // mùng 1 Tết Nguyên Đán (âm lịch) các năm tới
-    const TET = ['2027-02-06', '2028-01-26', '2029-02-13', '2030-02-03', '2031-01-23', '2032-02-11', '2033-01-31', '2034-02-19', '2035-02-08', '2036-01-28'];
-    for (const t of TET) { const diff = (today - Date.parse(t)) / 864e5; if (diff >= -14 && diff <= 10) return { ...info, kind: 'tet' }; }
-    if (m === 12) return { ...info, kind: 'noel' };          // cả tháng 12: Giáng sinh
-    if (m === d) return { ...info, kind: 'sale' };            // ngày đôi của sàn: 1.1, 2.2 … 11.11
-    return null;
-  })();
+  const SEASON = window.KASeason.current();
+  window.KASeason.autoRefresh();
   const seasonDecor = { label: null };
   (() => {
-    if (!SEASON) return;
+    if (!SEASON.kind) return;
     const base = el('g', { class: 'season-base' }, layerBase);
     const ring = planeZ(base, PLAZA.cx - 6.5, PLAZA.cy - 6.5, 0.01);
     const star = (g, cx, cy, r, fill) => el('polygon', { points: Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; return `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`; }).join(' '), fill }, g);
@@ -851,6 +839,17 @@
       box(g, x - 0.04 * s, y - 0.2 * s, 0.341 * s, 0.08 * s, 0.4 * s, 0.01, rib, { solid: false });
       box(g, x - 0.2 * s, y - 0.04 * s, 0.342 * s, 0.4 * s, 0.08 * s, 0.01, rib, { solid: false });
     };
+    const balloons = (cols) => [[19.0, 27.4], [27.6, 27.6]].forEach(([bxw, byw], i) => {
+      const bg = drawable(bxw + byw, 'season-balloon');
+      const [bx, by] = iso(bxw, byw, 0);
+      cols.forEach((c, k) => {
+        const dx = (k - 2) * 12, top = by - 110 - (k % 2) * 18;
+        el('path', { d: `M${bx},${by} Q${bx + dx * 0.5},${by - 50} ${bx + dx},${top + 18}`, fill: 'none', stroke: '#ffffffaa', 'stroke-width': 1 }, bg);
+        el('ellipse', { cx: bx + dx, cy: top, rx: 11, ry: 14, fill: c }, bg);
+      });
+      gift(bg, bxw + 0.3, byw + 0.3, 0.9, i ? '#2a7bd4' : '#d42a2a', '#ffd34d');
+      block(bxw - 0.3, byw - 0.3, bxw + 0.5, byw + 0.5);
+    });
     if (SEASON.kind === 'noel') {
       bulbs(['#ff3b3b', '#ffd34d', '#3be37a', '#4db8ff'], 48, 640);
       // tuyết đọng quanh mép sân
@@ -903,7 +902,26 @@
         block(x - 0.35, y - 0.35, x + 0.35, y + 0.35);
       })();
       seasonDecor.label = { at: [30.4, 30.4, 0.1], html: '<span><strong>MERRY CHRISTMAS</strong><small>Giáng sinh an lành · KINGALAN GROUP</small></span>', cls: 'season-label noel' };
-      seasonDecor.snow = true;
+      seasonDecor.fall = 'snow';
+    } else if (SEASON.kind === 'nam-moi') {
+      const year = SEASON.m === 12 ? SEASON.y + 1 : SEASON.y;
+      bulbs(['#ffd34d', '#ffffff', '#4db8ff'], 48, 640);
+      // bảng năm mới xanh navy, chữ vàng
+      const x = 27.4, y = 19.0, g = drawable(x + y, 'season-newyear');
+      box(g, x - 0.06, y - 1.9, 0, 0.12, 0.12, 2.6, '#2a2d35', { solid: false });
+      box(g, x - 0.06, y + 1.8, 0, 0.12, 0.12, 2.6, '#2a2d35', { solid: false });
+      const pb = planeX(g, x + 0.07, y + 2.1, 4.9);
+      el('rect', { x: 0, y: 0, width: 420, height: 230, rx: 12, fill: '#0b1f4a', stroke: '#ffd34d', 'stroke-width': 6 }, pb);
+      // pháo hoa trên bảng
+      [[62, 52, 34, '#ff7ad9'], [362, 56, 38, '#4db8ff'], [212, 30, 20, '#ffd34d']].forEach(([cx, cy, r, c]) => {
+        for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; el('line', { x1: cx + Math.cos(a) * r * 0.35, y1: cy + Math.sin(a) * r * 0.35, x2: cx + Math.cos(a) * r, y2: cy + Math.sin(a) * r, stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }, pb); }
+      });
+      txt(pb, 210, 150, String(year), { 'text-anchor': 'middle', 'font-size': 116, 'font-weight': 900, fill: '#ffd34d' });
+      txt(pb, 210, 202, 'HAPPY NEW YEAR', { 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 800, fill: '#fff' });
+      block(x - 0.2, y - 2, x + 0.2, y + 2);
+      balloons(['#ffd34d', '#ffffff', '#f5b800', '#4db8ff', '#ffe99a']);
+      seasonDecor.label = { at: [30.4, 30.4, 0.1], html: `<span><strong>HAPPY NEW YEAR ${year}</strong><small>Chúc mừng năm mới · KINGALAN GROUP</small></span>`, cls: 'season-label nam-moi' };
+      seasonDecor.fall = 'confetti';
     } else if (SEASON.kind === 'tet') {
       bulbs(['#ff2a2a', '#ffd34d'], 40, 640);
       const mai = (x, y, sc, flower) => { // chậu mai vàng / đào hồng
@@ -948,18 +966,7 @@
       txt(pb, 210, 120, `${SEASON.d}.${SEASON.m}`, { 'text-anchor': 'middle', 'font-size': 112, 'font-weight': 900, fill: '#fff' });
       txt(pb, 210, 196, 'SIÊU SALE', { 'text-anchor': 'middle', 'font-size': 56, 'font-weight': 800, fill: '#ffe066' });
       block(x - 0.2, y - 2, x + 0.2, y + 2);
-      // bóng bay
-      [[19.0, 27.4], [27.6, 27.6]].forEach(([bxw, byw], i) => {
-        const bg = drawable(bxw + byw, 'season-balloon');
-        const [bx, by] = iso(bxw, byw, 0);
-        ['#ff3b3b', '#ffd34d', '#4db8ff', '#ff7ad9', '#3be37a'].forEach((c, k) => {
-          const dx = (k - 2) * 12, top = by - 110 - (k % 2) * 18;
-          el('path', { d: `M${bx},${by} Q${bx + dx * 0.5},${by - 50} ${bx + dx},${top + 18}`, fill: 'none', stroke: '#ffffffaa', 'stroke-width': 1 }, bg);
-          el('ellipse', { cx: bx + dx, cy: top, rx: 11, ry: 14, fill: c }, bg);
-        });
-        gift(bg, bxw + 0.3, byw + 0.3, 0.9, i ? '#2a7bd4' : '#d42a2a', '#ffd34d');
-        block(bxw - 0.3, byw - 0.3, bxw + 0.5, byw + 0.5);
-      });
+      balloons(['#ff3b3b', '#ffd34d', '#4db8ff', '#ff7ad9', '#3be37a']);
       const big = SEASON.m === 11 || SEASON.m === 12 || SEASON.m === SEASON.d && [6, 9].includes(SEASON.m);
       seasonDecor.label = { at: [30.4, 30.4, 0.1], html: `<span><strong>${SEASON.d}.${SEASON.m} ${big ? 'SIÊU SALE' : 'SALE'} SÀN</strong><small>TikTok Shop · Shopee · Lazada</small></span>`, cls: 'season-label sale' };
     }
@@ -1180,9 +1187,9 @@
   sanco.labelEl = addLabel(17.4, 17.4, 3.4, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M12 14h2M16 14h0M8 18h2M12 18h2"/></svg></span><span><strong>CHÀO CỜ - KHAI TUẦN</strong><small class="ev-time">${cerLine}</small><small class="ev-motto">Đoàn kết - Kỷ luật - Tăng tốc - Bứt phá</small></span>`, 'event-label', () => openRoom(sanco));
 
   if (seasonDecor.label) { const L = seasonDecor.label; addLabel(L.at[0], L.at[1], L.at[2], L.html, L.cls); }
-  if (seasonDecor.snow) { // tuyết rơi: lớp HTML chạy bằng GPU (không bắt vẽ lại cảnh SVG)
+  if (seasonDecor.fall) { // tuyết / kim tuyến rơi: lớp HTML chạy bằng GPU (không bắt vẽ lại cảnh SVG)
     const sn = document.createElement('div');
-    sn.className = 'season-snow';
+    sn.className = 'season-snow ' + seasonDecor.fall;
     sn.setAttribute('aria-hidden', 'true');
     sn.innerHTML = '<i></i><i></i>';
     labelsEl.parentNode.insertBefore(sn, labelsEl);
