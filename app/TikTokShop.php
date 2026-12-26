@@ -232,9 +232,8 @@ final class TikTokShop
                 $pdo->exec('ALTER TABLE tiktok_orders ADD COLUMN gmv DECIMAL(15,2) NULL, ADD COLUMN platform_discount DECIMAL(15,2) NULL');
             }
             if (!$pdo->query("SHOW COLUMNS FROM tiktok_settlements LIKE 'refund'")->fetch()) {
-                // Tiền hàng hoàn của đơn đã quyết toán (NULL = chưa biết); đọc lại các kỳ quyết toán 35 ngày để có số cho đơn cũ
+                // Tiền hàng hoàn của đơn đã quyết toán (NULL = chưa biết); đơn cũ được đọc lại trong syncFinance
                 $pdo->exec('ALTER TABLE tiktok_settlements ADD COLUMN refund DECIMAL(15,2) NULL');
-                $pdo->exec("UPDATE tiktok_finance_state SET state_json = NULL, since_ts = LEAST(since_ts, UNIX_TIMESTAMP() - 35 * 86400) WHERE since_ts > 0");
             }
             if (!$pdo->query("SHOW COLUMNS FROM tiktok_shops LIKE 'app_key'")->fetch()) {
                 // app đã cấp token (rỗng = app chính trong .env) và kết nối cũ để quay lại được sau khi đổi app
@@ -908,6 +907,11 @@ final class TikTokShop
         $shopId = (string) $shop['shop_id'];
         $tok = (string) $shop['access_token'];
         $cipher = (string) $shop['shop_cipher'];
+        if (!Settings::get('tt_refund_from_' . $shopId)) {
+            // 1 lần: đọc lại các kỳ quyết toán cũ để có tiền hoàn. Đặt ở đây (trong khoá đồng bộ) để lượt đang chạy dở không ghi đè mốc
+            self::finState($shopId, ['state_json' => null, 'since_ts' => time() - MarketWallet::DAYS * 86400]);
+            Settings::set('tt_refund_from_' . $shopId, (string) time());
+        }
         $fs = self::finance($shopId);
         $now = time();
         $state = json_decode((string) $fs['state_json'], true) ?: ['phase' => 'unsettled', 'token' => '', 'stmts' => [], 'start' => $now];
