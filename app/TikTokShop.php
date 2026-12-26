@@ -363,6 +363,7 @@ final class TikTokShop
                 $access, $refresh, $exp, $rexp,
             ]);
             $names[] = (string) ($s['name'] ?? $id);
+            MarketProducts::rememberScopes($id, $tok['granted_scopes'] ?? null);
         }
         return $names;
     }
@@ -406,6 +407,7 @@ final class TikTokShop
             throw $e;
         }
         [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
+        MarketProducts::rememberScopes($shopId, $tok['granted_scopes'] ?? null);
         // 1 token dùng chung cho mọi shop của cùng tài khoản người bán.
         $where = $shop['open_id'] !== '' ? 'open_id = ?' : 'shop_id = ?';
         self::db()->prepare("UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE {$where}")
@@ -567,6 +569,7 @@ final class TikTokShop
         try {
             $tok = self::authCall('/api/v2/token/refresh', ['refresh_token' => $shop['refresh_token'], 'grant_type' => 'refresh_token']);
             $out['granted_scopes'] = $tok['granted_scopes'] ?? null;
+            MarketProducts::rememberScopes($shopId, $out['granted_scopes']);
             [$access, $refresh, $exp, $rexp] = self::tokenParts($tok);
             self::db()->prepare('UPDATE tiktok_shops SET access_token = ?, refresh_token = ?, token_expires_at = ?, refresh_expires_at = ? WHERE shop_id = ?')
                 ->execute([$access, $refresh, $exp, $rexp, $shopId]);
@@ -971,6 +974,12 @@ final class TikTokShop
             $n++;
         }
         return $n;
+    }
+
+    /** Tải lại ngay sản phẩm, tồn, giá của 1 shop (nút "Tải lại từ sàn"). */
+    public static function refreshProducts(string $shopId): int
+    {
+        return self::syncProducts(self::freshShop($shopId), time() + 90)[0];
     }
 
     /** @return array{0:int,1:bool} */

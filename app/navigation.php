@@ -95,6 +95,7 @@ return [
                 ['label' => 'Tổng quan', 'page' => 'thuong-hieu'],
                 ['label' => 'Thương hiệu', 'page' => 'thuong-hieu', 'q' => ['tab' => 'thuong-hieu']],
                 ['label' => 'Danh mục sản phẩm (SKU)', 'page' => 'thuong-hieu', 'q' => ['tab' => 'sku']],
+                ['label' => 'Quản lý sản phẩm trên sàn', 'page' => 'san-pham-san'],
                 ['label' => 'Phát triển sản phẩm', 'page' => 'thuong-hieu', 'q' => ['tab' => 'phat-trien']],
                 ['label' => 'Yêu cầu thiết kế', 'page' => 'ql', 'q' => ['e' => 'design_requests']],
             ]],

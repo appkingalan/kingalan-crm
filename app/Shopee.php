@@ -141,6 +141,9 @@ final class Shopee
                 KEY idx_item (item_id),
                 KEY idx_stock (stock)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            if (!$pdo->query("SHOW COLUMNS FROM shopee_products LIKE 'original_price'")->fetch()) {
+                $pdo->exec('ALTER TABLE shopee_products ADD COLUMN original_price DECIMAL(15,2) NULL AFTER price'); // giá niêm yết; price = giá đang bán (sau khuyến mãi)
+            }
             // Tiền về ví từng đơn (Shopee Payment API, escrow): đơn hoàn thành = số thật, chưa hoàn thành = Shopee ước tính.
             $pdo->exec('CREATE TABLE IF NOT EXISTS shopee_settlements (
                 shop_id BIGINT UNSIGNED NOT NULL,
@@ -471,6 +474,12 @@ final class Shopee
         return $n;
     }
 
+    /** Tải lại ngay sản phẩm, tồn, giá của 1 shop (nút "Tải lại từ sàn"). */
+    public static function refreshProducts(int $shopId): int
+    {
+        return self::syncProducts(self::freshShop($shopId), time() + 90)[0];
+    }
+
     /** SKU = phân loại (model) của sản phẩm; sản phẩm không có phân loại thì chính nó là 1 SKU. @return array{0:int,1:bool} */
     private static function syncProducts(array $shop, int $deadline): array
     {
@@ -478,10 +487,10 @@ final class Shopee
         $offset = 0;
         $count = 0;
         $st = self::db()->prepare('INSERT INTO shopee_products
-                (shop_id, sku_id, item_id, model_id, title, seller_sku, variant, product_status, price, currency, stock, image_url, update_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (shop_id, sku_id, item_id, model_id, title, seller_sku, variant, product_status, price, original_price, currency, stock, image_url, update_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE item_id = VALUES(item_id), model_id = VALUES(model_id), title = VALUES(title), seller_sku = VALUES(seller_sku),
-                    variant = IF(VALUES(variant) <> \'\', VALUES(variant), variant), product_status = VALUES(product_status), price = VALUES(price),
+                    variant = IF(VALUES(variant) <> \'\', VALUES(variant), variant), product_status = VALUES(product_status), price = VALUES(price), original_price = VALUES(original_price),
                     currency = VALUES(currency), stock = VALUES(stock), image_url = VALUES(image_url), update_time = VALUES(update_time)');
         do {
             $res = self::call('/api/v2/product/get_item_list', [
@@ -511,19 +520,19 @@ final class Shopee
                                 $names[] = (string) ($tiers[$ti]['option_list'][$oi]['option'] ?? '');
                             }
                             $models[] = ['model_id' => (int) ($m['model_id'] ?? 0), 'sku' => (string) ($m['model_sku'] ?? ''),
-                                'variant' => implode(' / ', array_filter($names)), 'price' => $m['price_info'][0]['current_price'] ?? null,
+                                'variant' => implode(' / ', array_filter($names)), 'price' => $m['price_info'][0]['current_price'] ?? null, 'original' => $m['price_info'][0]['original_price'] ?? null,
                                 'stock' => $m['stock_info_v2']['summary_info']['total_available_stock'] ?? null];
                         }
                     }
                     if (!$models) {
                         $models[] = ['model_id' => 0, 'sku' => (string) ($it['item_sku'] ?? ''), 'variant' => '',
-                            'price' => $it['price_info'][0]['current_price'] ?? null,
+                            'price' => $it['price_info'][0]['current_price'] ?? null, 'original' => $it['price_info'][0]['original_price'] ?? null,
                             'stock' => $it['stock_info_v2']['summary_info']['total_available_stock'] ?? null];
                     }
                     foreach ($models as $m) {
                         $st->execute([$shopId, (string) ($m['model_id'] ?: $itemId), $itemId, $m['model_id'], $title,
                             mb_substr(trim($m['sku']), 0, 120), mb_substr($m['variant'], 0, 255), $status,
-                            $m['price'] === null ? null : (float) $m['price'], (string) ($it['price_info'][0]['currency'] ?? 'VND'),
+                            $m['price'] === null ? null : (float) $m['price'], $m['original'] === null ? null : (float) $m['original'], (string) ($it['price_info'][0]['currency'] ?? 'VND'),
                             $m['stock'] === null ? null : (int) $m['stock'], $img, (int) ($it['update_time'] ?? 0)]);
                         $count++;
                     }

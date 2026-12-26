@@ -66,6 +66,21 @@ switch ($path) {
         $out(['next_page_token' => '', 'messages' => []]);
     case '/customer_service/202309/conversations/TC1/messages/read':
         $out([]);
+    case '/product/202309/products/9001': // 2 kho: kiểm tra chia chênh lệch tồn
+        $out(['id' => '9001', 'skus' => [['id' => '91', 'inventory' => [['warehouse_id' => 'W1', 'quantity' => 10], ['warehouse_id' => 'W2', 'quantity' => 40]]], ['id' => '92', 'inventory' => [['warehouse_id' => 'W1', 'quantity' => 5]]]]]);
+    case '/product/202309/products/9001/inventory/update':
+        file_put_contents('/tmp/ka_mock_products.json', json_encode($body) . "\n", FILE_APPEND);
+        $err = array_values(array_filter($body['skus'] ?? [], static fn ($s) => $s['id'] === '92')); // SKU 92 luôn bị từ chối riêng
+        $out($err ? ['errors' => [['code' => 1, 'message' => 'failed', 'detail' => ['sku_id' => '92', 'extra_errors' => [['message' => 'sku locked by warehouse']]]]]] : []);
+    case '/product/202309/products/9001/prices/update':
+        file_put_contents('/tmp/ka_mock_products.json', json_encode($body) . "\n", FILE_APPEND);
+        if (($body['skus'][0]['price']['amount'] ?? '') === '77000') { $out([], 12052048, 'The product is in an ongoing promotion'); }
+        $out([]);
+    case '/analytics/202605/shop_products/performance':
+        $out([], 36009009, 'API not found');
+    case '/analytics/202509/shop_products/performance':
+        $out(['products' => [['id' => ($q['page_token'] ?? '') === 'p2' ? '9002' : '9001', 'total_performance' => ['gmv' => $m('900000'), 'items_sold' => 9, 'product_impressions' => 12000, 'product_clicks' => 600, 'add_cart_count' => 40]]],
+            'next_page_token' => ($q['page_token'] ?? '') === 'p2' ? '' : 'p2']);
     case '/analytics/202509/shop_lives/performance':
         $out([], 36009009, 'API not found'); // giả lập phiên bản cũ không còn => CRM thử bản khác
     case '/analytics/202609/shop_lives/performance':
