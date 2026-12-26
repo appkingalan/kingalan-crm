@@ -27,6 +27,7 @@ return [
                 ['label' => 'Dashboard CEO', 'page' => 'tong-quan'],
                 ['label' => 'Báo cáo nhanh', 'page' => 'bao-cao'],
             ]],
+            ['page' => 'in-don-san', 'label' => 'In đơn sàn', 'icon' => 'package'],
             ['page' => 'ka-ai', 'label' => 'AI AGENT KA', 'icon' => 'brain', 'sub' => [
                 ['label' => 'Các AI Agent', 'page' => 'ka-ai'],
                 ['label' => 'Thư viện Prompt', 'page' => 'ql', 'q' => ['e' => 'prompts']],

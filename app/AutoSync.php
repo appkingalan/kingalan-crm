@@ -122,6 +122,11 @@ final class AutoSync
                 $out = array_merge($out, self::runShopee($deadline));
             }
             try {
+                $out = array_merge($out, ShipPrint::auto($deadline)); // đơn chờ giao cho trang In đơn sàn
+            } catch (Throwable $e) {
+                $out[] = 'Đơn chờ in LỖI: ' . $e->getMessage();
+            }
+            try {
                 $out = array_merge($out, FlashSale::auto($deadline));
             } catch (Throwable $e) {
                 $out[] = 'Flash sale LỖI: ' . $e->getMessage();

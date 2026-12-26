@@ -101,6 +101,18 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
     </section>
     <?php endif; endif; ?>
 
+    <?php if (Perm::canPage('in-don-san')) {
+        try { $sp = ShipPrint::counts(); } catch (Throwable $e) { error_log('in-don-san: ' . $e->getMessage()); $sp = null; }
+        if ($sp): ?>
+    <section class="panel shp-strip">
+        <h2><?= icon('package', 'ico sm gold') ?> In đơn sàn</h2>
+        <a class="shp-s" href="<?= e(url('in-don-san', ['tt' => 'cho'])) ?>"><b><?= num($sp['cho']) ?></b> cần chuẩn bị hàng</a>
+        <a class="shp-s" href="<?= e(url('in-don-san', ['tt' => 'in'])) ?>"><b><?= num($sp['in']) ?></b> chưa in nhãn</a>
+        <?php if ($sp['late']): ?><a class="shp-s bad-t" href="<?= e(url('in-don-san', ['tt' => 'cho'])) ?>"><b><?= num($sp['late']) ?></b> quá hạn</a><?php endif; ?>
+        <a class="btn-gold sm" href="<?= e(url('in-don-san')) ?>">Mở trang in đơn</a>
+    </section>
+    <?php endif; } ?>
+
     <?php if ($canMk) { require __DIR__ . '/_ban-hang.php'; } ?>
 
     <div class="dash-grid">
