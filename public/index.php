@@ -691,6 +691,9 @@ require APP_PATH . '/shopee-ads-routes.php';
 // ---- Flash sale của shop + chương trình của sàn ----
 require APP_PATH . '/flash-routes.php';
 
+// ---- Quản lý sản phẩm trên sàn (tồn, giá, hiệu suất) ----
+require APP_PATH . '/market-products-routes.php';
+
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 

@@ -607,8 +607,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 7. Ảnh sản phẩm tự lấy từ TikTok Shop (ảnh phân loại, không có thì ảnh chính), lưu trên máy chủ; muốn đổi ảnh thì mở sản phẩm, tải ảnh khác lên, app giữ ảnh của anh. Cột Bán 30 ngày / Doanh thu 30 ngày lấy từ đơn TikTok (bỏ đơn huỷ).
 8. Bấm "Lấy SKU từ Shopee": tương tự cho SKU Shopee; SKU trùng mã với sản phẩm đã có (VD cùng mã với TikTok) chỉ được điền thêm Mã SKU Shopee, dùng chung giá vốn. Mỗi lần đồng bộ Shopee cũng tự thêm SKU mới.
 9. Giá vốn tự tính theo quy cách (quản lý): mở mục này trên danh sách sản phẩm, đặt giá vốn mỗi gói / hộp (mặc định bông tẩy trang 13.000đ/gói, 23.000đ/hộp) rồi bấm "Lưu & áp dụng". Combo tự nhân theo số gói/hộp đọc từ tên phân loại TikTok, mã SKU hoặc tên; giá sửa tay được giữ, combo lẫn sản phẩm khác để nhập tay.
-10. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
-11. Khung "Xếp hạng SKU bán chạy" (đầu trang): mọi SKU xếp từ bán chạy nhất đến thấp nhất, gộp TikTok Shop + Shopee + đơn tay (bỏ đơn huỷ / chưa thanh toán). Chọn kỳ (7 ngày → 12 tháng), thương hiệu, xếp theo doanh thu hoặc số lượng, gõ tìm SKU; sản phẩm Đang bán chưa có đơn trong kỳ hiện mờ ở cuối. Bấm 1 dòng để mở sản phẩm.
+10. Quản lý sản phẩm trên sàn (tab riêng TikTok Shop / Shopee): xem từng sản phẩm như Seller Center gồm món bán ra, doanh số, lượt hiển thị, trạng thái, hàng có sẵn, giá bán lẻ, giá khách mua. Bấm Mở rộng để xem từng SKU.
+11. Sửa tồn kho / giá: bấm Sửa tồn / giá, nhập số mới, bấm Xem lại thay đổi rồi Xác nhận. CRM gửi thẳng lên sàn, sàn nhận thì CRM mới đổi và ghi Nhật ký thao tác. Chỉ quản lý trở lên được sửa. Sản phẩm đang chạy khuyến mãi có thể bị sàn từ chối đổi giá.
+12. Các tab: Thương hiệu (số sản phẩm, tồn, doanh thu từng thương hiệu), SKU, Phát triển, Vòng đời.
+13. Khung "Xếp hạng SKU bán chạy" (đầu trang): mọi SKU xếp từ bán chạy nhất đến thấp nhất, gộp TikTok Shop + Shopee + đơn tay (bỏ đơn huỷ / chưa thanh toán). Chọn kỳ (7 ngày → 12 tháng), thương hiệu, xếp theo doanh thu hoặc số lượng, gõ tìm SKU; sản phẩm Đang bán chưa có đơn trong kỳ hiện mờ ở cuối. Bấm 1 dòng để mở sản phẩm.
 
 ### Hệ thống tự làm
 
@@ -618,7 +620,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 - Mục "Nghiên cứu & Xu hướng" chưa nối nguồn dữ liệu thị trường; hãy ghi ý tưởng sản phẩm vào Ý tưởng CEO.
 
-**Mở nhanh:** `/?p=thuong-hieu` (Thương hiệu & Sản phẩm) · `/?p=ql&e=products` (Danh sách sản phẩm)
+**Mở nhanh:** `/?p=thuong-hieu` (Thương hiệu & Sản phẩm) · `/?p=san-pham-san` (Sản phẩm trên sàn) · `/?p=ql&e=products` (Danh sách sản phẩm)
 
 <a id="marketing"></a>
 

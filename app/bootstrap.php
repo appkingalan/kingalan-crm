@@ -117,6 +117,7 @@ require APP_PATH . '/CsTikTok.php';
 require APP_PATH . '/CsShopee.php';
 require APP_PATH . '/CsFacebook.php';
 require APP_PATH . '/FlashSale.php';
+require APP_PATH . '/MarketProducts.php';
 require APP_PATH . '/AutoSync.php';
 require APP_PATH . '/CostRules.php';
 require APP_PATH . '/ProductImages.php';

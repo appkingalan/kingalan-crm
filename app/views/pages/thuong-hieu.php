@@ -139,6 +139,7 @@ $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 
     <nav class="tabs" style="align-self:flex-start;flex-wrap:wrap">
         <?php foreach ($tabs as $k => [$label, $ic]): ?>
             <a class="<?= $k === $tab ? 'on' : '' ?>" href="<?= e(url('thuong-hieu', ['tab' => $k])) ?>"><?= e($label) ?></a>
+            <?php if ($k === 'sku'): ?><a href="<?= e(url('san-pham-san')) ?>">Quản lý sản phẩm trên sàn</a><?php endif; ?>
         <?php endforeach; ?>
     </nav>
 
@@ -146,6 +147,7 @@ $statusColors = ['Đang bán' => '#46d35a', 'Đang phát triển' => '#2f80ff', 
         <div class="dash-col">
             <div style="display:flex;gap:10px;flex-wrap:wrap">
                 <a class="btn-gold" href="<?= e($add) ?>"><?= icon('plus', 'ico sm') ?>Thêm sản phẩm</a>
+                <a class="btn-gold" href="<?= e(url('san-pham-san')) ?>"><?= icon('store', 'ico sm') ?>Quản lý sản phẩm trên sàn</a>
                 <a class="btn-ghost" href="<?= e($list()) ?>"><?= icon('package', 'ico sm') ?>Danh sách sản phẩm (tìm, lọc)</a>
                 <a class="btn-ghost" href="<?= e(url('ql', ['e' => 'stock_moves', 'new' => 1])) ?>"><?= icon('download', 'ico sm') ?>Nhập / xuất kho</a>
             </div>

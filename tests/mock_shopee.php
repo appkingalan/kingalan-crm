@@ -81,9 +81,15 @@ switch ($path) {
     case '/api/v2/product/get_model_list':
         $out(['response' => ['tier_variation' => [['name' => 'Loại', 'option_list' => [['option' => '1 hộp'], ['option' => 'Combo 2 hộp']]]],
             'model' => [
-                ['model_id' => 1010, 'model_sku' => 'QP-BONG-1H', 'tier_index' => [0], 'price_info' => [['current_price' => 45000]], 'stock_info_v2' => ['summary_info' => ['total_available_stock' => 50]]],
+                ['model_id' => 1010, 'model_sku' => 'QP-BONG-1H', 'tier_index' => [0], 'price_info' => [['current_price' => 45000, 'original_price' => 60000]], 'stock_info_v2' => ['summary_info' => ['total_available_stock' => 50]]],
                 ['model_id' => 1011, 'model_sku' => 'QP-BONG-2H', 'tier_index' => [1], 'price_info' => [['current_price' => 80000]], 'stock_info_v2' => ['summary_info' => ['total_available_stock' => 3]]],
             ]]]);
+    case '/api/v2/product/get_item_extra_info':
+        $out(['response' => ['item_list' => [['item_id' => 101, 'sale' => 320, 'views' => 9100, 'likes' => 45, 'rating_star' => 4.9, 'comment_count' => 88]]]]);
+    case '/api/v2/product/update_price':
+    case '/api/v2/product/update_stock':
+        file_put_contents('/tmp/ka_mock_products.json', json_encode($body) . "\n", FILE_APPEND);
+        $out(['response' => ['failure_list' => ($body['stock_list'][0]['model_id'] ?? 0) === 1011 ? [['model_id' => 1011, 'failed_reason' => 'stock below reserved promotion stock']] : [], 'success_list' => []]]);
     case '/api/v2/payment/get_escrow_detail_batch':
         $rows = [];
         foreach ($body['order_sn_list'] ?? [] as $sn) {
