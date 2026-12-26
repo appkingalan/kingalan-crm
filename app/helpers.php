@@ -26,6 +26,32 @@ function env(string $key, ?string $default = null): ?string
     return ($value === false || $value === null || $value === '') ? $default : (string) $value;
 }
 
+/**
+ * Số người Việt gõ: "1.500" = 1500, "12.000,5" = 12000.5, "1,5" hoặc "1.5" = 1.5. Không phải số => null.
+ * Dấu chấm theo sau đúng 3 chữ số là dấu phân cách nghìn (đúng cách CRM hiển thị), nên mở ra rồi lưu lại không làm số nhỏ đi 1000 lần.
+ */
+function vn_number(string $s): ?float
+{
+    $s = preg_replace('/\s+/u', '', $s) ?? '';
+    if (preg_match('/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/', $s) || substr_count($s, '.') > 1 || (str_contains($s, '.') && str_contains($s, ','))) {
+        $s = str_replace('.', '', $s);
+    }
+    $s = str_replace(',', '.', $s);
+    return is_numeric($s) ? (float) $s : null;
+}
+
+/** Ngày dạng Y-m-d và có thật trên lịch (2026-13-45 => false). */
+function valid_date(mixed $s): bool
+{
+    return is_string($s) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+}
+
+/** Ô CSV an toàn: chữ bắt đầu bằng = + - @ (không phải số / SĐT) bị Excel hiểu là công thức => thêm dấu nháy đơn ở đầu. */
+function csv_safe(string $v): string
+{
+    return preg_match('/^[=+\-@\t\r]/', $v) && !preg_match('/^[+\-]?[\d\s.,]+$/', $v) ? "'" . $v : $v;
+}
+
 /** Escape HTML. */
 function e(mixed $value): string
 {
@@ -51,6 +77,12 @@ function asset(string $path): string
 
 function redirect(string $to): never
 {
+    if (isset($GLOBALS['_dupKey'])) { // gửi xong mà không báo lỗi / cảnh báo => nhớ lại để bấm đúp không ghi 2 lần
+        $msg = (string) ($_SESSION['_flash']['rec'] ?? '');
+        if (!preg_match('/^(bad|warn)\|/', $msg)) {
+            $_SESSION['_dup'] = array_slice([$GLOBALS['_dupKey'] => [time(), $to]] + (array) ($_SESSION['_dup'] ?? []), 0, 5, true);
+        }
+    }
     header('Location: ' . $to, true, 302);
     exit;
 }
@@ -92,6 +124,53 @@ function view(string $name, array $data = []): string
     ob_start();
     require APP_PATH . '/views/' . $name . '.php';
     return (string) ob_get_clean();
+}
+
+/**
+ * Bấm đúp nút Lưu / Thu tiền (hoặc mạng chậm bấm lại): biểu mẫu y hệt vừa ghi xong trong vài giây
+ * => đưa tới kết quả của lần đầu, không ghi thêm lần nữa. Lần đầu bị báo lỗi / cảnh báo thì vẫn được gửi lại.
+ */
+function dup_guard(string $page): void
+{
+    $post = $_POST;
+    unset($post['_csrf']);
+    $key = sha1($page . '|' . json_encode([$post, array_map(static fn ($f) => [$f['name'] ?? '', $f['size'] ?? 0], $_FILES)], JSON_PARTIAL_OUTPUT_ON_ERROR));
+    $hit = $_SESSION['_dup'][$key] ?? null;
+    if (is_array($hit) && time() - (int) $hit[0] <= 5) {
+        redirect((string) $hit[1]);
+    }
+    $GLOBALS['_dupKey'] = $key;
+}
+
+/** Tham số trên đường dẫn do người dùng / link cũ gửi lên: bỏ dạng mảng và ngày không có thật (31/02, tháng 13) để trang không vỡ. */
+function clean_query(array $q): array
+{
+    foreach ($q as $k => $v) {
+        if (!is_string($v) || (preg_match('/^\d{4}-\d{1,2}-\d{1,2}$/', $v) && !valid_date($v))) {
+            unset($q[$k]);
+        }
+    }
+    return $q;
+}
+
+/** Lỗi bất ngờ: ghi log máy chủ, người dùng thấy trang báo lỗi dễ hiểu thay cho trang trắng (API thì nhận JSON). */
+function show_crash(Throwable $ex, string $page): void
+{
+    error_log('CRASH ?p=' . $page . ': ' . $ex::class . ' ' . $ex->getMessage() . ' @ ' . str_replace(BASE_PATH . '/', '', $ex->getFile()) . ':' . $ex->getLine());
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    $json = str_ends_with($page, '-api') || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: ' . ($json ? 'application/json' : 'text/html') . '; charset=utf-8');
+        header('Cache-Control: no-store');
+    }
+    if ($json) {
+        echo json_encode(['ok' => false, 'error' => 'Máy chủ gặp lỗi, anh/chị thử lại sau ít phút.', 'msg' => 'Máy chủ gặp lỗi, thử lại sau ít phút.'], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+    require APP_PATH . '/views/crash.php';
 }
 
 /** Icon SVG nét mảnh (bộ icon nằm trong app/icons.php). */

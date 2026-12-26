@@ -3,7 +3,18 @@
 $old = $_SESSION['_old_input'] ?? null;
 unset($_SESSION['_old_input']);
 if (is_array($old) && ($old['e'] ?? '') === $def['key']) {
-    $values = array_merge($values, array_intersect_key($old, $def['fields']));
+    foreach (array_intersect_key($old, $def['fields']) as $on => $ov) {
+        // Dữ liệu vừa gõ còn ở dạng biểu mẫu: dòng sản phẩm là mảng, tiền là "500.000" => đổi về dạng như trong CSDL,
+        // kẻo sau khi báo lỗi / cảnh báo bảng hàng bị trống và 500.000 hiện thành 500.
+        $of = $def['fields'][$on];
+        $values[$on] = match (true) {
+            $of['type'] === 'lines' => Records::parse($of, $ov),
+            is_array($ov) => null,
+            in_array($of['type'], ['money', 'number', 'percent'], true) => Records::parse($of, $ov) ?? $ov,
+            $of['type'] === 'datetime' => strtotime((string) $ov) ? $ov : null,
+            default => $ov,
+        };
+    }
 }
 $values = array_merge($values, $prefill);
 $canEdit = !$row || Perm::canEdit($def, $row);
@@ -32,6 +43,7 @@ $products = null;
             <input type="hidden" name="e" value="<?= e($def['key']) ?>">
             <input type="hidden" name="id" value="<?= (int) ($row['id'] ?? 0) ?>">
             <input type="hidden" name="back" value="<?= e($back) ?>">
+            <input type="hidden" name="_ver" value="<?= $row ? Records::version($def['key'], (int) $row['id']) : 0 ?>">
             <?php if ($def['key'] === 'approvals' && $row): ?>
                 <div class="rec-approve">
                     <?= cell_html((Records::tone((string) $row['status']) ?? 'info') . '|' . ($row['status'] ?: 'Chờ duyệt')) ?>
@@ -57,6 +69,7 @@ $products = null;
                             <select name="<?= e($name) ?>"<?= $req . $dis ?>>
                                 <?php if (!$req): ?><option value="">—</option><?php endif; ?>
                                 <?php foreach ($f['options'] as $o): ?><option <?= (string) $v === $o ? 'selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?>
+                                <?php if ((string) $v !== '' && !in_array((string) $v, $f['options'], true)): ?><option selected><?= e((string) $v) ?></option><?php endif; ?>
                             </select>
                         <?php elseif ($f['type'] === 'user'): ?>
                             <select name="<?= e($name) ?>"<?= $req . $dis ?>>
@@ -64,7 +77,8 @@ $products = null;
                                 <?php $actU = Users::all(true); foreach ($actU as $u): ?><option value="<?= e($u['username']) ?>" <?= (string) $v === $u['username'] ? 'selected' : '' ?>><?= e($u['name']) ?> · <?= e($u['role']) ?></option><?php endforeach; ?>
                                 <?php if ((string) $v !== '' && !in_array((string) $v, array_column($actU, 'username'), true)): // người cũ đã khoá: giữ nguyên, không tự xoá khi lưu ?><option value="<?= e((string) $v) ?>" selected><?= e(Users::names()[(string) $v] ?? (string) $v) ?> (tài khoản đã khoá)</option><?php endif; ?>
                             </select>
-                        <?php elseif ($f['type'] === 'ref'): $opts = Records::options($f['ref']); ?>
+                        <?php elseif ($f['type'] === 'ref'): $opts = Records::options($f['ref']);
+                            if ((int) $v > 0 && !isset($opts[(int) $v])) { $opts = [(int) $v => Records::refLabel($f['ref'], (int) $v)] + $opts; } // mục nằm ngoài danh sách tải sẵn: vẫn giữ, không tự xoá khi lưu ?>
                             <span class="rec-ref">
                                 <select name="<?= e($name) ?>"<?= $req . $dis ?>>
                                     <option value="">— Chọn —</option>
@@ -75,6 +89,10 @@ $products = null;
                         <?php elseif ($f['type'] === 'lines'):
                             $products ??= Records::rows('products', ['limit' => 1000, 'order' => 'name']);
                             $items = is_string($v) ? (json_decode($v, true) ?: []) : [];
+                            $missP = array_diff(array_filter(array_map('intval', array_column($items, 'product_id'))), array_map('intval', array_column($products, 'id')));
+                            if ($missP) { // sản phẩm của đơn nằm ngoài 1000 dòng tải sẵn => tải thêm, kẻo lưu lại bị mất dòng hàng
+                                $products = array_merge($products, Records::rows('products', ['limit' => 1000, 'where' => 't.id IN (' . implode(',', $missP) . ')']));
+                            }
                         ?>
                             <?php $histRef = ['orders' => 'customer_id', 'purchase_orders' => 'supplier_id'][$def['key']] ?? null; ?>
                             <div class="lines" data-lines<?= $histRef ? ' data-hist="' . e(url('gia-cu', ['loai' => $def['key'] === 'orders' ? 'kh' : 'ncc'])) . '" data-hist-ref="' . e($histRef) . '"' : '' ?><?php if ($def['key'] === 'orders') { try { $xs = CrossSell::map(); } catch (Throwable) { $xs = []; } if ($xs) { echo ' data-cross="' . e(json_encode((object) $xs)) . '"'; } } ?>>
@@ -153,7 +171,7 @@ $products = null;
                         <button type="button" class="btn-gold" data-ai-ask="<?= e($row['content']) ?>"><?= icon('send', 'ico sm') ?> Gửi cho KA AI</button>
                     </section>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'approvals' && (Perm::isAdmin() || $row['approver'] === Perm::me()['username'] || (!$row['approver'] && Perm::isManager()))): ?>
+                <?php if ($def['key'] === 'approvals' && approval_can($row, Perm::me())): ?>
                     <form class="panel form" method="post" action="<?= e(url('ql-duyet')) ?>">
                         <?= ph('shield', 'Duyệt đề xuất') ?>
                         <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">

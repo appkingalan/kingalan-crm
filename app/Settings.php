@@ -66,8 +66,14 @@ final class Finance
         if (!self::isPayment($a) || Perm::isAdmin()) {
             return null;
         }
-        if ($username === self::cfo() && (int) $a['amount'] > self::limit()) {
-            return 'Khoản ' . vnd((float) $a['amount']) . ' vượt hạn mức CFO được duyệt (' . vnd(self::limit()) . '), cần CEO duyệt.';
+        if (($a['created_by'] ?? null) === $username) {
+            return 'Không tự duyệt khoản chi do chính mình đề xuất, cần CEO duyệt.';
+        }
+        if ($username !== self::cfo() && !Perm::isManager()) {
+            return 'Khoản chi chỉ CFO (trong hạn mức) hoặc CEO duyệt được.';
+        }
+        if ((int) $a['amount'] > self::limit()) {
+            return 'Khoản ' . vnd((float) $a['amount']) . ' vượt hạn mức được duyệt (' . vnd(self::limit()) . '), cần CEO duyệt.';
         }
         return null;
     }
