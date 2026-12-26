@@ -455,6 +455,10 @@ final class Today
             return $n ? ['icon' => 'users', 'tone' => 'gold', 'n' => $n, 'label' => num($n) . ' nhóm khách hàng trùng số điện thoại',
                 'detail' => 'Đơn hàng, công nợ, lịch sử chăm sóc đang bị chia ra nhiều hồ sơ · gộp lại để số liệu khách đúng', 'link' => url('khach-trung')] : null;
         });
+        $add('sao-luu', static function (): ?array {
+            return Perm::isAdmin() && Backup::stale()
+                ? ['icon' => 'shield', 'tone' => 'red', 'n' => 1, 'label' => 'Dữ liệu chưa được sao lưu quá 2 ngày', 'detail' => 'Bình thường CRM tự sao lưu mỗi đêm sau 2 giờ sáng · xem lý do ở Cài đặt hệ thống', 'link' => url('cai-dat')] : null;
+        });
         $add('so-tien-sai', static function (): ?array {
             if (!Perm::isManager()) {
                 return null;

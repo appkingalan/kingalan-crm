@@ -713,6 +713,7 @@ return [
             'Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.',
             'Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.',
             'Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".',
+            'Sao lưu dữ liệu hằng ngày: CRM tự sao lưu toàn bộ dữ liệu mỗi đêm sau 2 giờ sáng, khôi phục thử ngay để chắc là dùng được, giữ 14 ngày và 6 tháng gần nhất. Dòng "Sao lưu dữ liệu hằng ngày" cho biết bản gần nhất; lỗi thì quản trị nhận thông báo. Bản sao lưu nằm trên cùng máy chủ và không gồm ảnh, tệp đính kèm.',
             'Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.',
             'Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.',
         ],

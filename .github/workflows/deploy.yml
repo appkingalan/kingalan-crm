@@ -127,6 +127,11 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/kol-contacts.php ]; then
             timeout 120 $PHPCLI bin/kol-contacts.php 2>&1 | tail -n 10 || echo "::warning::Quét liên hệ KOL lỗi."
           fi
+          # Sao lưu CSDL: chạy ngay nếu 24 giờ qua chưa có bản nào (chỉ in số lượng)
+          if [ -n "$PHPCLI" ] && [ -f bin/backup.php ]; then
+            timeout 240 $PHPCLI bin/backup.php --neu-chua 2>&1 | tail -n 5
+            [ "${PIPESTATUS[0]}" = 0 ] || echo "::warning::Sao lưu cơ sở dữ liệu lỗi, xem dòng trên."
+          fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
           rc=$?
