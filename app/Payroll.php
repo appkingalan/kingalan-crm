@@ -169,13 +169,14 @@ final class Payroll
     /** Lưu phụ cấp / thưởng / khấu trừ / ghi chú (dòng chưa chốt). @param array<string, array> $in username => [allowance,bonus,deduction,note] */
     public static function save(string $ym, array $in): int
     {
-        $num = static fn ($v): float => max(0, (float) preg_replace('/[^\d]/', '', (string) $v));
+        $num = static fn ($v): float => (float) max(0, (int) Records::parse(['type' => 'money'], is_scalar($v) ? (string) $v : ''));
         $saved = self::saved($ym);
+        $known = array_flip(self::db()->query("SELECT username FROM users UNION SELECT username FROM ka_employees WHERE username IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN));
         $n = 0;
         $st = self::db()->prepare('INSERT INTO ka_payroll (ym, username, allowance, bonus, deduction, note) VALUES (?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE allowance = VALUES(allowance), bonus = VALUES(bonus), deduction = VALUES(deduction), note = VALUES(note)');
         foreach ($in as $u => $r) {
-            if (!preg_match('/^[\w.@-]{1,60}$/u', (string) $u) || !empty($saved[$u]['locked_at'])) {
+            if (!preg_match('/^[\w.@-]{1,60}$/u', (string) $u) || !isset($known[$u]) || !is_array($r) || !empty($saved[$u]['locked_at'])) {
                 continue;
             }
             $st->execute([$ym, (string) $u, $num($r['allowance'] ?? 0), $num($r['bonus'] ?? 0), $num($r['deduction'] ?? 0), mb_substr(trim((string) ($r['note'] ?? '')), 0, 255)]);

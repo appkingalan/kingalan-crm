@@ -1377,6 +1377,12 @@ final class TikTokShop
      */
     public static function importProducts(): array
     {
+        return Records::locked('nhap_san_pham', self::importProductsNow(...)); // cron và nút bấm chạy cùng lúc => không tạo trùng SKU
+    }
+
+    /** @return array{created: int, linked: int, existing: int} */
+    private static function importProductsNow(): array
+    {
         $pdo = Records::pdo();
         if (!$pdo || !Records::def('products')) {
             throw new TikTokShopError('Chưa kết nối được cơ sở dữ liệu.');

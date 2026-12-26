@@ -39,7 +39,9 @@ Sửa `.env` xong không cần deploy lại; lần tải trang sau sẽ dùng gi
 - **Xoá dữ liệu trên giao diện không xoá hẳn**: dòng dữ liệu, bình luận và tệp đính kèm được chuyển vào bảng `ka_trash` (trang Thùng rác) và khôi phục được.
 - **Trước mọi lần sửa cấu trúc bảng (ALTER)**, hệ thống tự chép bảng sang bảng sao lưu `bak_<tên bảng>_<ngày giờ>` (`Records::backup()`). Không bao giờ xoá cột hay bảng cũ.
 - Tệp đính kèm nằm ở `storage/uploads/` trên máy chủ (không nằm trong Git).
-- Nên bật sao lưu định kỳ của aaPanel: Database → Backup (hằng ngày) và sao lưu thư mục `storage/`.
+- **Sao lưu tự động mỗi đêm** (`app/Backup.php`, cron 10 phút tự chạy sau 2 giờ sáng): toàn bộ CSDL ra tệp `.sql.gz` trong `~/ka-backup` của user cài cron (đổi bằng `BACKUP_DIR` trong `.env`), ngoài thư mục web, chỉ user đó đọc được. Mỗi bản được khôi phục thử vào bảng tạm `zz_thu_sao_luu_*` và so từng bảng; khớp mới dọn bản cũ (giữ 14 ngày + 6 tháng). Kèm khoá Kho mật khẩu `vault-*.key`. Không gồm bảng `bak_*` và tệp trong `storage/uploads/`. Tình trạng hiện ở Cài đặt hệ thống, lỗi thì báo quản trị.
+- **Khôi phục cả CSDL**: tạo CSDL trống ở aaPanel, SSH bằng user cài cron rồi chạy `php bin/backup.php --danh-sach` và `php bin/backup.php --khoi-phuc TEP --vao TEN_CSDL_MOI`. Lệnh từ chối CSDL đang có bảng. Kiểm tra xong thì đổi `DB_DATABASE` trong `.env`. Nếu mất `storage/vault.key`: chép lại từ tệp `vault-*.key`.
+- Bản sao lưu nằm cùng máy chủ nên không cứu được khi hỏng cả VPS: nên bật thêm sao lưu của aaPanel ra nơi khác, gồm cả `storage/`.
 - Khôi phục một bảng từ bản sao lưu (trong phpMyAdmin): `RENAME TABLE ka_x TO ka_x_hong, bak_ka_x_YYYYMMDD_HHMMSS TO ka_x;`.
 
 ## 4. Lịch chạy tự động (cron) cho TMĐT

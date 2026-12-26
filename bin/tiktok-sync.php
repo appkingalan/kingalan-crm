@@ -187,3 +187,11 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Agent báo cáo lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Sao lưu cơ sở dữ liệu mỗi đêm sau 2h (chạy cuối cùng để không làm chậm nhắc việc và đồng bộ)
+try {
+    foreach (Backup::cron() as $line) {
+        printf("[%s] Sao lưu: %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Backup: ' . $e->getMessage() . "\n");
+}

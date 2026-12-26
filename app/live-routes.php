@@ -47,16 +47,16 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
         fputcsv($out, ['Người live', 'Ngày', 'Bắt đầu', 'Kết thúc', 'Số giờ', 'Loại', 'Kênh', 'Đơn TikTok', 'DT TikTok', 'Đơn Shopee', 'DT Shopee', 'Đơn huỷ', 'DT huỷ', 'Lương/giờ', '% hoa hồng', 'Tiền giờ live', 'Hoa hồng', 'Thu nhập phiên', 'Ghi chú']);
         foreach ($runs as $r) {
             $m = $r['m'];
-            fputcsv($out, [$hosts[(int) $r['host_id']]['name'] ?? '?', date('d/m/Y', (int) $r['started_at']), date('H:i', (int) $r['started_at']), $r['ended_at'] ? date('H:i', (int) $r['ended_at']) : 'đang live',
+            fputcsv($out, [csv_safe($hosts[(int) $r['host_id']]['name'] ?? '?'), date('d/m/Y', (int) $r['started_at']), date('H:i', (int) $r['started_at']), $r['ended_at'] ? date('H:i', (int) $r['ended_at']) : 'đang live',
                 round($m['sec'] / 3600, 2), $r['kind'] === 'auto' ? 'Tự động' : 'Thủ công', $r['kind'] === 'auto' ? LiveRoom::channelName((string) $r['channel']) : '',
                 $m['tt_orders'], round($m['tt_rev']), $m['sp_orders'], round($m['sp_rev']), $m['cancel_orders'], round($m['cancel_rev']),
-                (int) $r['wage_hour'], (float) $r['commission_pct'], $m['wage'], $m['commission'], $m['income'], $r['note']]);
+                (int) $r['wage_hour'], (float) $r['commission_pct'], $m['wage'], $m['commission'], $m['income'], csv_safe((string) $r['note'])]);
         }
         fputcsv($out, []);
         fputcsv($out, ['TỔNG THEO NGƯỜI LIVE', 'Số phiên', 'Số giờ', 'Đơn', 'Doanh thu', 'DT/giờ', 'Thu nhập', 'Tiền phạt', 'Thực nhận']);
         foreach (LiveRoom::byHost($runs) as $x) {
             $fn = $fines[$x['host_id']]['sum'] ?? 0;
-            fputcsv($out, [$hosts[$x['host_id']]['name'] ?? '?', $x['n'], round($x['sec'] / 3600, 2), $x['orders'], round($x['rev']), round($x['per_hour']), round($x['income']), $fn, round($x['income'] - $fn)]);
+            fputcsv($out, [csv_safe($hosts[$x['host_id']]['name'] ?? '?'), $x['n'], round($x['sec'] / 3600, 2), $x['orders'], round($x['rev']), round($x['per_hour']), round($x['income']), $fn, round($x['income'] - $fn)]);
         }
         fclose($out);
         exit;

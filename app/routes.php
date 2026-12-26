@@ -40,7 +40,7 @@ function approval_can(array $row, array $user): bool
     return $row['approver'] === $user['username'] || (!$row['approver'] && Perm::isManager());
 }
 
-function safe_back(?string $to, string $fallback): string
+function safe_back(mixed $to, string $fallback): string
 {
     return is_string($to) && preg_match('#^/(\?[^\s]*)?$#', $to) ? $to : $fallback;
 }
@@ -861,7 +861,7 @@ switch ($page) {
         if ($page === 'bang-luong-luu') {
             $n = Payroll::save($ym, (array) ($_POST['r'] ?? []));
             if (isset($_POST['late_fine'])) {
-                Settings::set('payroll_late_fine', (string) max(0, (int) preg_replace('/[^\d]/', '', (string) $_POST['late_fine'])));
+                Settings::set('payroll_late_fine', (string) max(0, (int) Records::parse(['type' => 'money'], is_string($_POST['late_fine']) ? $_POST['late_fine'] : '')));
             }
             Records::log('sua', 'bang-luong', 0, 'Cập nhật bảng lương tháng ' . $ym . ' (' . $n . ' người)');
             flash('rec', 'ok|Đã lưu bảng lương tháng ' . date('m/Y', strtotime($ym . '-01')) . '.');
@@ -960,7 +960,7 @@ switch ($page) {
         $days = $rows ? array_keys($rows[0]['days']) : [];
         fputcsv($out, array_merge(['Tài khoản', 'Họ tên', 'Ngày làm việc', 'Ngày có mặt', 'Lần trễ', 'Phút trễ', 'Lần về sớm', 'Quên ra ca', 'Vắng không phép', 'Nghỉ phép', 'Giờ làm'], array_map(static fn ($d) => substr($d, 8, 2), $days)));
         foreach ($rows as $r) {
-            fputcsv($out, array_merge([$r['user'], $r['name'], $r['work'], $r['present'], $r['late'], $r['late_min'], $r['early'], $r['no_out'], $r['absent'], $r['leave'], $r['hours']], array_values($r['days'])));
+            fputcsv($out, array_map(static fn ($v) => csv_safe((string) $v), array_merge([$r['user'], $r['name'], $r['work'], $r['present'], $r['late'], $r['late_min'], $r['early'], $r['no_out'], $r['absent'], $r['leave'], $r['hours']], array_values($r['days']))));
         }
         exit;
 
