@@ -822,6 +822,39 @@ final class TikTokShop
                 $out[$type] = ['error' => mb_substr($e->getMessage(), 0, 300)];
             }
         }
+        // Toàn bộ kỳ quyết toán (gồm khoản trừ GMV Pay) và lệnh rút từ ngày mở shop: tổng thu - tổng rút có bằng số dư ví không?
+        foreach (['all_statements' => ['/finance/202309/statements', 'statements', 'statement_time'], 'all_payments' => ['/finance/202309/payments', 'payments', 'create_time']] as $k => [$path, $list, $by]) {
+            try {
+                $sum = $recent = [];
+                $token = '';
+                $last = null;
+                for ($i = 0; $i < 60; $i++) {
+                    $d = self::call('GET', $path, ['sort_field' => $by, 'sort_order' => 'DESC', 'page_size' => 100] + ($token !== '' ? ['page_token' => $token] : []), $tk, $c);
+                    foreach ($d[$list] ?? [] as $w) {
+                        $amt = (float) ($w['settlement_amount']['value'] ?? $w['settlement_amount'] ?? 0);
+                        $g = ($w['payment_status'] ?? $w['status'] ?? '') . ((float) ($w['revenue_amount'] ?? 1) == 0.0 && $amt < 0 ? ' trừ' : '');
+                        $sum[$g] = [($sum[$g][0] ?? 0) + 1, ($sum[$g][1] ?? 0) + $amt];
+                        if (count($recent) < 20) {
+                            $recent[] = date('d/m H:i', (int) ($w[$by] ?? 0)) . ' ' . $amt;
+                        }
+                        $last = $w;
+                    }
+                    $token = (string) ($d['next_page_token'] ?? '');
+                    if ($token === '' || !($d[$list] ?? [])) {
+                        break;
+                    }
+                }
+                $out[$k] = ['pages' => $i + 1, 'sum' => $sum, 'recent' => implode(' | ', $recent), 'last' => $last];
+            } catch (Throwable $e) {
+                $out[$k] = ['error' => mb_substr($e->getMessage(), 0, 300)];
+            }
+        }
+        try {
+            $d = self::call('GET', '/finance/202309/withdrawals', ['types' => 'SETTLE', 'page_size' => 30], $tk, $c);
+            $out['settle_recent'] = implode(' | ', array_map(static fn ($w) => date('d/m H:i', (int) $w['create_time']) . ' ' . $w['amount'], $d['withdrawals'] ?? []));
+        } catch (Throwable $e) {
+            $out['settle_recent'] = mb_substr($e->getMessage(), 0, 300);
+        }
         try {
             $d = self::call('GET', '/finance/202507/orders/unsettled', ['sort_field' => 'order_create_time', 'page_size' => 100], $tk, $c);
             $strip = static fn (array $t): array => array_diff_key($t, ['fee_tax_breakdown' => 1, 'revenue_breakdown' => 1, 'shipping_cost_breakdown' => 1, 'supplementary_component' => 1]);
