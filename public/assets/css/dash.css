@@ -1835,3 +1835,49 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
   .shp-btns { margin-left: 0; }
   .shp-strip .btn-gold { margin-left: 0; }
 }
+
+/* Tiền trên các sàn (trang Tài chính) */
+.tsan .spm-san { margin-bottom: 12px; }
+.tsan-none { margin: 14px 0 4px; }
+.tsan-shops { margin-bottom: 12px; }
+.tsan-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tsan-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px; border-radius: 12px; color: var(--text); border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .02); }
+.tsan-card:hover { background: rgba(255, 255, 255, .05); }
+.tsan-card.on { border-color: var(--c); background: rgba(255, 255, 255, .07); }
+.tsan-card span { font-weight: 700; color: var(--c); }
+.tsan-card strong { font-size: 26px; font-weight: 800; color: #fff; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tsan-card small, .tsan-note { color: var(--muted); font-size: 12.5px; }
+.tsan-note { margin: 8px 0; line-height: 1.5; }
+.tsan-flow { max-width: 640px; }
+.tsan-flow dt small { display: block; }
+.tsan-range { margin-bottom: 8px; }
+.tsan-h { margin: 16px 0 8px; font-size: 15px; color: #fff; }
+.tsan-h small { font-weight: 500; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+.tsan-lh { margin: 14px 0 8px; }
+.tsan-lh .tsan-h { margin: 0; }
+.tsan-reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.tsan-reasons a { display: flex; flex-direction: column; gap: 3px; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line-soft); color: var(--text); }
+.tsan-reasons a:hover { background: rgba(255, 255, 255, .04); }
+.tsan-reasons a.on { border-color: var(--c); background: rgba(255, 255, 255, .07); }
+.tsan-reasons i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; }
+.tsan-reasons b { font-size: 13px; font-weight: 600; }
+.tsan-reasons strong { font-size: 18px; color: #fff; font-variant-numeric: tabular-nums; }
+.tsan-reasons small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.tsan-ky { max-height: 330px; overflow: auto; }
+.tsan-ky tr.on { background: rgba(231, 182, 74, .1); }
+.tsan .table th.num, .tsan .table td.num { text-align: right; }
+.tsan-m { display: none; }
+.tsan input[type=search], .tsan input[type=date] { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-size: 13px; }
+.tsan .table td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tsan-o { min-width: 210px; max-width: 380px; }
+.tsan-o small { display: block; }
+.tsan-o small.tta-clip { display: -webkit-box; -webkit-line-clamp: 1; font-weight: 500; font-size: 12.5px; }
+.tsan-pager { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; }
+@media (max-width: 760px) {
+  .tsan-cards { grid-template-columns: 1fr; gap: 8px; }
+  .tsan-card { padding: 11px 13px; }
+  .tsan-m { display: block; color: #fff; }
+  .tsan-k { min-width: 106px; }
+  .tsan-card strong { font-size: 21px; }
+  .tsan-lh .tta-range, .tsan-lh .tta-q { flex: 1; width: auto; min-width: 0; }
+}

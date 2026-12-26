@@ -2,6 +2,7 @@
 <div class="dash">
     <?= hero_deco('wallet', 'Tài chính & Kế toán', 'Dòng tiền · Thu chi · Công nợ · Báo cáo tài chính', hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['wallet', 'trending', 'coins', 'shield']) ?>
+    <?= Perm::can('tai-chinh') ? view('pages/_tien-san', ['ts' => MarketWallet::page($_GET)]) : '' ?>
     <div class="dash-grid">
         <div class="dash-col">
             <div class="row c21">
