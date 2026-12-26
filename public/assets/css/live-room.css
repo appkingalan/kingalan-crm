@@ -184,6 +184,12 @@
 .att-t b { font-size: 22px; color: #fff; }
 .att-t .pill { align-self: flex-start; }
 .att-me-row form { margin-left: auto; }
+.att-net { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; }
+.att-net.ok { color: #2ecc71; }
+.att-net.bad { color: #f2c351; }
+.att-net a { color: inherit; text-decoration: underline; }
+.att-wifi { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; justify-content: space-between; margin-top: 12px; }
+.att-wifi .att-fix { margin-top: 0; }
 .att-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .att-day { position: relative; padding: 7px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); min-height: 52px; display: flex; flex-direction: column; gap: 3px; }
 .att-day small { color: var(--muted, #9aa4b2); font-size: 11px; }

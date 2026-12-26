@@ -66,7 +66,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-wifi', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -888,6 +888,10 @@ switch ($page) {
             deny($shared, 'Bạn chưa đăng nhập hoặc không có quyền chấm công.');
         }
         $r = Attendance::punch((string) $user['username']);
+        if ($r['kind'] === 'blocked') {
+            flash('rec', 'bad|' . $r['msg']);
+            redirect(url('cham-cong'));
+        }
         flash('rec', $r['kind'] === 'in' ? ($r['late'] ? 'warn|Đã vào ca lúc ' . $r['time'] . ', trễ ' . $r['late'] . ' phút.' : 'ok|Đã vào ca lúc ' . $r['time'] . '. Chúc một ngày làm việc tốt!')
             : ($r['kind'] === 'out' ? ($r['early'] ? 'warn|Đã ra ca lúc ' . $r['time'] . ', về sớm ' . $r['early'] . ' phút' : 'ok|Đã ra ca lúc ' . $r['time']) . ' · làm ' . num($r['hours'], 1) . ' giờ hôm nay.'
             : 'warn|Bạn vừa vào ca lúc ' . $r['time'] . ', đợi ít nhất 1 phút mới ra ca được.'));
@@ -910,6 +914,25 @@ switch ($page) {
         Records::log('sua', 'cham-cong', 0, 'Cài giờ làm ' . $c['start'] . '–' . $c['end'] . ', cho trễ ' . $c['grace'] . ' phút' . ($c['sat'] ? ', làm thứ 7' : ', nghỉ thứ 7'));
         flash('rec', 'ok|Đã lưu giờ làm: ' . $c['start'] . ' – ' . $c['end'] . ', cho trễ ' . $c['grace'] . ' phút.');
         redirect(url('cham-cong') . '#cai-dat');
+
+    case 'cham-cong-wifi': // wifi công ty được chấm công: lưu mạng đang dùng / xoá / bật tắt
+        if ($method !== 'POST' || !Attendance::canManage()) {
+            deny($shared, 'Chỉ quản lý cài được wifi công ty.');
+        }
+        switch ((string) ($_POST['action'] ?? '')) {
+            case 'add':
+                $err = OfficeNet::add((string) ($_POST['label'] ?? ''));
+                flash('rec', $err ? 'bad|' . $err : 'ok|Đã lưu wifi công ty.' . (OfficeNet::active() ? ' Từ giờ chỉ chấm công, điểm danh được khi dùng wifi này.' : ' Bật bắt buộc wifi để bắt đầu áp dụng.'));
+                break;
+            case 'remove':
+                flash('rec', OfficeNet::remove((string) ($_POST['net'] ?? '')) ? 'ok|Đã xoá mạng khỏi danh sách wifi công ty.' : 'bad|Không tìm thấy mạng này.');
+                break;
+            case 'on':
+            case 'off':
+                OfficeNet::toggle($_POST['action'] === 'on');
+                flash('rec', $_POST['action'] === 'on' ? 'ok|Đã bật: chấm công, điểm danh phải dùng wifi công ty.' : 'ok|Đã tắt: chấm công, điểm danh ở mạng nào cũng được.');
+        }
+        redirect(url('cham-cong') . '#wifi');
 
     case 'cham-cong-csv': // xuất bảng công tháng (quản lý)
         if (!Attendance::canManage()) {

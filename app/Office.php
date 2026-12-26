@@ -36,6 +36,9 @@ final class Office
         if (isset($have[$un])) {
             return ['ok' => true, 'already' => true, 'time' => $have[$un], 'checkins' => $have];
         }
+        if ($msg = OfficeNet::block($un, 'điểm danh')) {
+            return ['ok' => false, 'msg' => $msg, 'checkins' => $have];
+        }
         $emp = Records::query('SELECT id, code, name FROM ka_employees WHERE username = ? LIMIT 1', [$un])[0] ?? null;
         $who = $emp ? $emp['name'] . ($emp['code'] ? ' (' . $emp['code'] . ')' : '') : (string) ($user['name'] ?? $un);
         Records::log('diem-danh', 'chao-co', $emp ? (int) $emp['id'] : 0, $who . ' điểm danh chào cờ');
