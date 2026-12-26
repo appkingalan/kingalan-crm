@@ -38,6 +38,21 @@ switch ($path) {
         $out(['response' => ['message_id' => 'SSENT1', 'to_id' => $body['to_id'] ?? 0, 'message_type' => 'text', 'content' => $body['content'] ?? []]]);
     case '/api/v2/sellerchat/read_conversation':
         $out(['response' => []]);
+    // ---- Tình trạng tài khoản ---- (shop 781: chưa có quyền; shop 782: thiếu phần điểm phạt)
+    case '/api/v2/account_health/get_shop_performance':
+        if ($q['shop_id'] === '781') { echo json_encode(['error' => 'error_no_permission', 'message' => 'no permission']); exit; }
+        $mt = static fn ($id, $type, $cur, $last, $unit, $cmp, $target) => ['metric_id' => $id, 'metric_type' => $type, 'parent_metric_id' => 0, 'metric_name' => 'M' . $id, 'current_period' => $cur, 'last_period' => $last, 'unit' => $unit, 'target' => ['value' => $target, 'comparator' => $cmp]];
+        $out(['response' => ['overall_performance' => ['rating' => 2, 'fulfillment_failed' => 1], 'metric_list' => [
+            $mt(3, 1, 12.5, 8, 2, '<', 10), $mt(1, 1, 3.2, 4, 2, '<', 10), $mt(52, 2, 0, 0, 1, '<=', 0), $mt(11, 3, 91, 88, 2, '>=', 80), $mt(9999, 3, null, null, 1, '<', 5)]]]);
+    case '/api/v2/account_health/get_penalty_point_history':
+        if ($q['shop_id'] === '782') { echo json_encode(['error' => 'error_server', 'message' => 'busy']); exit; }
+        $out(['response' => ['total_count' => 101, 'penalty_point_list' => (int) $q['page_no'] === 1 ? array_merge([['issue_time' => $t, 'latest_point_num' => 1, 'original_point_num' => 2, 'reference_id' => 1, 'violation_type' => 6]], array_fill(0, 99, ['issue_time' => $t, 'latest_point_num' => 0, 'original_point_num' => 0, 'violation_type' => 9])) : [['issue_time' => $t, 'latest_point_num' => 2, 'original_point_num' => 2, 'violation_type' => 77]]]]);
+    case '/api/v2/account_health/get_punishment_history':
+        $out(['response' => ['total_count' => 1, 'punishment_list' => $q['punishment_status'] === '1' ? [['issue_time' => $t, 'start_time' => $t, 'end_time' => $t + 28 * 86400, 'punishment_type' => 107, 'reason' => 1]] : []]]);
+    case '/api/v2/account_health/get_late_orders':
+        $out(['response' => ['total_count' => 1, 'late_order_list' => [['order_sn' => 'SOTRE1', 'shipping_deadline' => $t - 2 * 86400, 'late_by_days' => 2]]]]);
+    case '/api/v2/account_health/get_listings_with_issues':
+        $out(['response' => ['total_count' => 1, 'listing_list' => [['item_id' => 101, 'reason' => 5]]]]);
     // ---- Flash sale của shop ----
     case '/api/v2/shop_flash_sale/get_time_slot_id':
         $out(['response' => [['timeslot_id' => 5001, 'start_time' => strtotime('tomorrow 12:00'), 'end_time' => strtotime('tomorrow 18:00')]]]);

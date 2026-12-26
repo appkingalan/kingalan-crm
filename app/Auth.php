@@ -108,6 +108,9 @@ final class Auth
 
     public static function logout(): void
     {
+        if ($u = self::user()) { // máy đã đăng xuất thì không nhận thông báo của tài khoản này nữa
+            WebPush::forget((string) $u['username'], Security::deviceHash());
+        }
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $p = session_get_cookie_params();
@@ -116,7 +119,7 @@ final class Auth
         session_destroy();
     }
 
-    private static function initials(string $name): string
+    public static function initials(string $name): string
     {
         $parts = preg_split('/\s+/u', trim($name)) ?: [];
         $last = end($parts) ?: 'K';

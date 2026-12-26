@@ -28,6 +28,7 @@ final class AutoSync
             return;
         }
         register_shutdown_function(static function (): void {
+            WebPush::finish(); // thông báo vừa tạo phải tới nhân viên ngay, không chờ đồng bộ xong
             @fastcgi_finish_request();
             ignore_user_abort(true);
             @set_time_limit(300);
@@ -135,6 +136,11 @@ final class AutoSync
                 $out = array_merge($out, MarketAnalytics::auto($deadline)); // GMV theo LIVE / Video / Thẻ sản phẩm
             } catch (Throwable $e) {
                 $out[] = 'Phân tích shop LỖI: ' . $e->getMessage();
+            }
+            try {
+                $out = array_merge($out, ShopHealth::auto($deadline)); // điểm phạt, chỉ tiêu hoạt động từng shop Shopee
+            } catch (Throwable $e) {
+                $out[] = 'Tình trạng shop LỖI: ' . $e->getMessage();
             }
             // Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) cho mục Chăm sóc khách hàng
             if (time() < $deadline - 15) {

@@ -24,4 +24,15 @@ def nav_here(q,group):
     return re.findall(r'data-group="([^"]+)" data-current',h)
 for q,g in [('?p=phe-duyet','thu-ky-ceo'),('?p=phe-duyet','quan-tri-chien-luoc'),('?p=ql&e=customers','tai-chinh'),('?p=ql&e=ecom_settlements','tmdt')]:
     ok(nav_here(q,g)==[g],'sidebar stays in clicked group '+g+' '+q)
+# Bảng giao việc trên trang Dự án + thông báo hiện ngay bên máy nhân viên
+import json
+h=get('?p=du-an'); ok('data-assign-board' in h and 'gv-person' in h and not bad(h),'assign board on projects page')
+who=[u for u in re.findall(r'gv-person" data-user="([^"]+)"',h) if u!='hoang'][0]
+due=str(date.today().year+1)+'-01-15T17:30'
+r,u=post('?p=giao-viec-api',{'op':'giao','title':'Việc thử bảng giao','nguoi[]':[who],'deadline':due,'priority':'Cao'},h); ok(json.loads(r).get('ok') is True,'assign from board')
+h=get('?p=du-an'); m=re.search(r'gv-task[^>]*data-id="(\d+)" data-user="'+who+r'" data-title="Việc thử bảng giao"',h); ok(m is not None and 'Chưa xem' in h,'new task card shown as not seen')
+r,u=post('?p=giao-viec-api',{'op':'chuyen','id':m.group(1),'to':'hoang'},h); ok(json.loads(r).get('ok') is True,'move by drag')
+r,u=post('?p=giao-viec-api',{'op':'chuyen','id':m.group(1),'to':who},h); ok(json.loads(r).get('ok') is True,'move back')
+j=json.loads(get('?p=thong-bao-moi&sau=-1')); ok({'unread','last','items','push'}<=set(j),'poll returns new notifications')
+h=get('?p=thong-bao'); ok('data-push-panel' in h and not bad(h),'push panel on notifications page')
 print('FAIL' if FAILS else 'ALL OK'); sys.exit(1 if FAILS else 0)

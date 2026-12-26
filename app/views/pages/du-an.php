@@ -57,8 +57,11 @@ $days = static function (?string $d): array {
 $tabs = ['chay' => 'Đang chạy', 'cham' => 'Chậm / trễ hạn', 'xong' => 'Hoàn thành', 'tat-ca' => 'Tất cả'];
 ?>
 <div class="dash">
+    <?php if (($f = flash('rec'))): ?><?= view('records/_flash', ['flash' => $f]) ?><?php endif; ?>
     <?= hero_deco('layers', 'Quản lý dự án', 'Mỗi dự án là một thẻ: bấm vào để xem kế hoạch theo giai đoạn, tick việc xong, tài liệu và đối tác.', hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['folder', 'check', 'clock', 'trophy']) ?>
+
+    <?= view('partials/assign-board', ['projectId' => 0]) ?>
 
     <form class="pj-bar" method="get">
         <input type="hidden" name="p" value="du-an"><input type="hidden" name="loc" value="<?= e($loc) ?>">
