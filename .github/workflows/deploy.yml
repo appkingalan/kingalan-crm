@@ -131,6 +131,9 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/backup.php ]; then
             timeout 240 $PHPCLI bin/backup.php --neu-chua 2>&1 | tail -n 5
             [ "${PIPESTATUS[0]}" = 0 ] || echo "::warning::Sao lưu cơ sở dữ liệu lỗi, xem dòng trên."
+            # Khoá Kho mật khẩu do web giữ: mở trang 1 lần để web gói khoá lại cho phần sao lưu, rồi chép
+            curl -s -o /dev/null --max-time 20 https://app.kingalan.com.vn/?p=login || true
+            timeout 60 $PHPCLI bin/backup.php --neu-chua 2>&1 | tail -n 2
           fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
