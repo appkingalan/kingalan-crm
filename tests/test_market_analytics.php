@@ -28,6 +28,7 @@ $ok((int) $t['cancel'] === 1 && $t['cancel_gmv'] === 90000.0 && $t['unpaid_gmv']
 $ok($t['payout'] === 115000.0 + 130000 + 25000, 'wallet: settled + estimate + average ratio for the order without a figure');
 $f = $r['cur']['fin'];
 $ok($f['settled'] === 1 && $f['est'] === 1 && $f['avg'] === 2 && $f['none'] === 0 && $r['cur']['refund'] === ['orders' => 1, 'amount' => 40000.0, 'known' => 1], 'wallet sources and refund');
+$ok($r['cur']['s'][8]['refund_known'] === 1 && $r['cur']['s'][9]['refund_known'] === 0, 'slot without refund data is unknown, not zero');
 $ok($r['cur']['fee'] === ['fee' => 58000.0, 'affiliate' => 12000.0, 'shipping' => 5000.0], 'fees of cancelled orders left out, affiliate split from platform fee');
 $ok($r['cur']['aff']['VIDEO'] === 270000.0 && $r['cur']['aff']['LIVE'] === 90000.0, 'affiliate GMV by content, mixed order split by value');
 $ok($r['cur']['s'][8]['gmv'] === 180000.0 && $r['cur']['s'][9]['gmv'] === 210000.0 && $r['cur']['s'][23]['payout'] === 25000.0 && count($r['cur']['s']) === 24, 'hourly series');

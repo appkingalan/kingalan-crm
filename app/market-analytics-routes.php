@@ -50,7 +50,7 @@ if (in_array($page, ['phan-tich-san', 'phan-tich-san-csv'], true)) {
         $m = $data['money'];
         fputcsv($out, array_merge([$data['r']['hourly'] ? 'Giờ' : 'Ngày', 'GMV (gồm đơn huỷ)', 'Món bán ra', 'Đơn hàng SKU', 'Đơn hàng', 'Đơn huỷ', 'GMV đơn huỷ', 'Khách trả (trừ huỷ)'], $m ? ['Tiền hoàn đã quyết toán', 'Tiền về ví'] : []));
         foreach ($data['r']['cur']['s'] as $k => $v) {
-            fputcsv($out, array_merge([$data['r']['hourly'] ? sprintf('%02d:00', $k) : $k], array_map(static fn ($c) => (int) round($v[$c]), array_merge(['gmv', 'units', 'sku_orders', 'orders', 'cancel', 'cancel_gmv', 'rev'], $m ? ['refund', 'payout'] : []))));
+            fputcsv($out, array_merge([$data['r']['hourly'] ? sprintf('%02d:00', $k) : $k], array_map(static fn ($c) => $c === 'refund' && $data['san'] === 'tiktok' && !$v['refund_known'] ? '' : (int) round($v[$c]), array_merge(['gmv', 'units', 'sku_orders', 'orders', 'cancel', 'cancel_gmv', 'rev'], $m ? ['refund', 'payout'] : []))));
         }
         exit;
     }
