@@ -59,6 +59,13 @@ T.post('?p=ql-duyet',{'id':aid,'decision':'Đã duyệt'}); ok(T.code==403,'self
 h=A.post('?p=ql-duyet',{'id':aid,'decision':'Đã duyệt'}); ok('Đã duyệt' in h,'admin approves')
 h=T.post('?p=ql-save',{'e':'approvals','id':aid,'title':'ITG tự duyệt','kind':'Khác','amount':'500.000.000','approver':'thuy','level':'Cao'}); ok('Đã lưu' not in flash(h),'amount locked after decision: '+flash(h)[:80])
 
+# 5b. Đề xuất (lương, tạm ứng, khoản chi) của người khác: nhân viên không thấy ở danh sách, trang Phê duyệt, CSV, mở thẳng theo id
+A.post('?p=ql-save',{'e':'approvals','id':0,'title':'ITG ứng lương mật','kind':'Khác','amount':'7.777.000','level':'Cao'}); sid=A.rid()
+for q in ['ql&e=approvals','phe-duyet','ql-csv&e=approvals','ql&e=approvals&id='+sid,'tim&q=ITG+%E1%BB%A9ng']:
+    h=T.get('?p='+q); ok(T.code in (200,403) and 'ITG ứng lương mật' not in h,'staff cannot see others\' proposal: '+q)
+h=T.get('?p=ql&e=approvals'); ok('ITG tự duyệt' in h or T.code==403,'staff still sees own proposal')
+h=A.get('?p=ql&e=approvals'); ok('ITG ứng lương mật' in h,'admin sees all')
+
 # 6. Đường dẫn bậy không làm trang vỡ
 for q in ['bang-diem&tuan=2026-13-45','so-quy&tu=2026-02-31&den=2026-99-99','cong-no-kh&id='+cid+'&tu=2026-13-01','ka-ai&agent[]=1','bao-mat&tab[]=x','quan-tri-chien-luoc&mau[]=x','ql&e=tickets&new=1&back[]=x']:
     h=A.get('?p='+q); ok(A.code in (200,404) and not bad(h),'?p='+q+' -> '+str(A.code))

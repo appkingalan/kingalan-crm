@@ -615,6 +615,10 @@ final class AiTools
             $where[] = $d['personal']['sql'];
             $params[] = Perm::me()['username'];
         }
+        if ($sc = Perm::rowScope($d)) {
+            $where[] = $sc[0];
+            array_push($params, ...$sc[1]);
+        }
         $sql = 'SELECT ' . ($group !== '' ? $expr($group) . ' g, ' : '') . 'COUNT(*) n' . ($sum !== '' ? ', COALESCE(SUM(' . $expr($sum) . '),0) s' : '')
             . ' FROM ' . $d['table'] . ' t' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ($group !== '' ? ' GROUP BY g' : '');
         $st = $pdo->prepare($sql);

@@ -543,6 +543,9 @@ final class Records
         if (!empty($d['personal'])) {
             $w[] = $d['personal']['sql']; $p[] = Perm::me()['username'];
         }
+        if ($sc = Perm::rowScope($d)) {
+            $w[] = $sc[0]; array_push($p, ...$sc[1]);
+        }
         return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
     }
 
@@ -555,8 +558,9 @@ final class Records
         }
         $restrict = !empty($d['restrict']) && !Perm::isManager() ? ' AND ' . $d['restrict'] : '';
         $personal = !empty($d['personal']) ? ' AND ' . $d['personal']['sql'] : '';
-        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?' . $restrict . $personal);
-        $st->execute($personal ? [$id, Perm::me()['username']] : [$id]);
+        $sc = Perm::rowScope($d);
+        $st = $pdo->prepare(self::selectSql($d) . ' WHERE t.id = ?' . $restrict . $personal . ($sc ? ' AND ' . $sc[0] : ''));
+        $st->execute(array_merge($personal ? [$id, Perm::me()['username']] : [$id], $sc[1] ?? []));
         $row = $st->fetch();
         return $row ? self::redactRow($d, $row) : null;
     }
