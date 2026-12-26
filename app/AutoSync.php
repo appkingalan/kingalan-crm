@@ -121,6 +121,11 @@ final class AutoSync
             if (Shopee::configured()) {
                 $out = array_merge($out, self::runShopee($deadline));
             }
+            try {
+                $out = array_merge($out, FlashSale::auto($deadline));
+            } catch (Throwable $e) {
+                $out[] = 'Flash sale LỖI: ' . $e->getMessage();
+            }
             // Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) cho mục Chăm sóc khách hàng
             if (time() < $deadline - 15) {
                 try {

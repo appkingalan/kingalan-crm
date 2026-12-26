@@ -76,6 +76,7 @@ return [
                 ['label' => 'Quảng cáo TikTok (GMV Max)', 'page' => 'tiktok-ads'],
                 ['label' => 'Shopee', 'page' => 'shopee'],
                 ['label' => 'Quảng cáo Shopee', 'page' => 'shopee-ads'],
+                ['label' => 'Flash sale & chương trình sàn', 'page' => 'flash-sale'],
                 ['label' => 'Chiến dịch quảng cáo', 'page' => 'ql', 'q' => ['e' => 'campaigns']],
                 ['label' => 'Hiệu quả quảng cáo (ROAS, CPA, CTR)', 'page' => 'bao-cao-quang-cao'],
                 ['label' => 'Đối soát sàn', 'page' => 'ql', 'q' => ['e' => 'ecom_settlements']],

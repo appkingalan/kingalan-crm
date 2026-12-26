@@ -224,9 +224,44 @@ switch ($path) {
         }
         $out(['orders' => array_values(array_map(static fn ($id) => ['id' => $id, 'status' => 'COMPLETED', 'payment' => ['original_total_product_price' => '100000', 'seller_discount' => '10000', 'platform_discount' => '5000', 'total_amount' => '85000']],
             array_filter(explode(',', (string) ($q['ids'] ?? '')), static fn ($id) => $id !== 'G3')))]);
+    // ---- Flash sale (Promotion API) ---- lưu trạng thái trong tệp tạm
+    case '/promotion/202309/activities':
+        if (($body['activity_type'] ?? '') !== 'FLASHSALE' || ($body['product_level'] ?? '') !== 'VARIATION' || $body['begin_time'] <= time() || mb_strlen($body['title']) > 50) { $out([], 36009004, 'invalid activity'); }
+        $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];
+        $id = (string) (7000 + count($db));
+        $db[$id] = ['id' => $id, 'status' => 'NOT_START', 'update_time' => 1, 'products' => []] + $body;
+        file_put_contents('/tmp/ka_mock_flash.json', json_encode($db));
+        $out(['activity_id' => $id]);
+    case '/promotion/202309/activities/search':
+        $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];
+        $out(['activities' => array_values(array_map(static function ($a) { unset($a['products']); return $a; }, $db)), 'next_page_token' => '', 'total_count' => count($db)]);
     case '/finance/202309/statements':
         $out(['statements' => [['id' => 'ST1', 'statement_time' => time() - 3600]], 'next_page_token' => '']);
     case '/finance/202501/statements/ST1/statement_transactions':
         $out(['transactions' => [$tx('F1', '', 200000, 40000, 12000, 8000, 140000)], 'next_page_token' => '']);
+}
+if (preg_match('~^/promotion/202309/activities/(\d+)(/products|/deactivate)?$~', $path, $mm)) {
+    $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];
+    $a = $db[$mm[1]] ?? null;
+    if (!$a) { $out([], 40404, 'no activity'); }
+    if (($mm[2] ?? '') === '/products' && $_SERVER['REQUEST_METHOD'] === 'PUT') {
+        foreach ($body['products'] as $p) {
+            foreach ($p['skus'] as $s) {
+                if ((int) $s['activity_price_amount'] > 200000) { $out([], 36009004, 'price must be lower than the lowest price in 30 days'); }
+                if ($p['quantity_limit'] !== -1 || $s['quantity_limit'] === 0) { $out([], 36009004, 'quantity_limit invalid'); }
+            }
+        }
+        $a['products'] = $body['products'];
+        $a['update_time']++;
+    } elseif (($mm[2] ?? '') === '/deactivate') {
+        $a['status'] = 'DEACTIVATED';
+        $a['update_time']++;
+    } else {
+        $a['products'] = array_map(static fn ($p) => ['skus' => array_map(static fn ($s) => $s + ['activity_price' => $m($s['activity_price_amount'])], $p['skus'])] + $p, $a['products']);
+        $out(['activity_id' => $a['id']] + $a);
+    }
+    $db[$mm[1]] = $a;
+    file_put_contents('/tmp/ka_mock_flash.json', json_encode($db));
+    $out(['activity_id' => $a['id'], 'status' => $a['status']]);
 }
 $out([], 40404, 'unknown path ' . $path);

@@ -17,6 +17,9 @@ DB_PASSWORD=${DB_PASSWORD:-}
 TIKTOK_ADS_APP_ID=test-app
 TIKTOK_ADS_SECRET=test-secret
 TIKTOK_ADS_API_HOST=http://127.0.0.1:8091
+TIKTOK_APP_KEY=k
+TIKTOK_APP_SECRET=s
+TIKTOK_API_HOST=http://127.0.0.1:8092
 SHOPEE_PARTNER_ID=12345
 SHOPEE_PARTNER_KEY=testkey
 SHOPEE_HOST=http://127.0.0.1:8093
@@ -140,6 +143,9 @@ DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_live_pages.py 2>&1 | tee /tmp/
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_polish.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_security.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_security.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+# Flash sale thêm shop giả riêng nên chạy sau cùng, kẻo các test đếm tin nhắn / đơn theo shop bị lệch.
+php "${PHPTZ[@]}" tests/test_flash_sale.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_flash_sale.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 # Hướng dẫn sử dụng trong docs/ phải khớp app/guide.php
 php "${PHPTZ[@]}" bin/guide-md.php | diff -q - docs/HUONG-DAN-SU-DUNG.md >/dev/null || { echo "FAIL docs/HUONG-DAN-SU-DUNG.md chưa cập nhật: chạy php bin/guide-md.php > docs/HUONG-DAN-SU-DUNG.md"; exit 1; }
 if grep -E "PHP (Fatal|Warning|Notice|Deprecated)" /tmp/ka_php.log | grep -v "on line 0"; then echo "Có lỗi PHP trong log"; exit 1; fi

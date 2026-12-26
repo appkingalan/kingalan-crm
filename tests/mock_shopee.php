@@ -38,6 +38,25 @@ switch ($path) {
         $out(['response' => ['message_id' => 'SSENT1', 'to_id' => $body['to_id'] ?? 0, 'message_type' => 'text', 'content' => $body['content'] ?? []]]);
     case '/api/v2/sellerchat/read_conversation':
         $out(['response' => []]);
+    // ---- Flash sale của shop ----
+    case '/api/v2/shop_flash_sale/get_time_slot_id':
+        $out(['response' => [['timeslot_id' => 5001, 'start_time' => strtotime('tomorrow 12:00'), 'end_time' => strtotime('tomorrow 18:00')]]]);
+    case '/api/v2/shop_flash_sale/create_shop_flash_sale':
+        $out(['response' => ['timeslot_id' => $body['timeslot_id'], 'flash_sale_id' => 8001, 'status' => 1]]);
+    case '/api/v2/shop_flash_sale/add_shop_flash_sale_items':
+        $bad = [];
+        foreach ($body['items'] as $i) {
+            foreach ($i['models'] ?? [['model_id' => 0, 'stock' => $i['item_stock'] ?? 0]] as $mo) {
+                if ($mo['stock'] < 2) { $bad[] = ['item_id' => $i['item_id'], 'model_id' => $mo['model_id'], 'err_code' => 1, 'err_msg' => 'unqualified', 'unqualified_conditions' => [['unqualified_code' => 1, 'unqualified_msg' => 'Promo stock too low']]]; }
+            }
+        }
+        $out(['response' => ['failed_items' => $bad]]);
+    case '/api/v2/shop_flash_sale/get_shop_flash_sale_list':
+        $out(['response' => ['total_count' => 1, 'flash_sale_list' => (int) $q['type'] === 1 ? [['timeslot_id' => 5001, 'flash_sale_id' => 8001, 'status' => 1, 'start_time' => strtotime('tomorrow 12:00'), 'end_time' => strtotime('tomorrow 18:00'), 'type' => 1]] : []]]);
+    case '/api/v2/shop_flash_sale/get_shop_flash_sale_items':
+        $out(['response' => ['total_count' => 1, 'models' => [['item_id' => 101, 'model_id' => 1011, 'input_promotion_price' => 70000, 'campaign_stock' => 2, 'purchase_limit' => 1, 'status' => 1]], 'item_info' => [['item_id' => 101, 'item_name' => 'Bông']]]]);
+    case '/api/v2/shop_flash_sale/delete_shop_flash_sale':
+        $out(['response' => ['flash_sale_id' => $body['flash_sale_id'], 'status' => 0]]);
     case '/api/v2/auth/access_token/get':
         $out(['access_token' => 'new-tok', 'refresh_token' => 'new-ref', 'expire_in' => 14400]);
     case '/api/v2/order/get_order_list':
