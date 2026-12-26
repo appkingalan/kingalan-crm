@@ -7,6 +7,10 @@ $who = $mgr && isset($_GET['nguoi']) ? (string) $_GET['nguoi'] : null;
 $err = null;
 try {
     $c = Attendance::conf();
+    $wifi = OfficeNet::conf();
+    $wifiOn = OfficeNet::active();
+    $wifiHere = OfficeNet::here();
+    $denied = $mgr ? OfficeNet::denied() : [];
     $mine = Attendance::row($me, date('Y-m-d'));
     $board = $mgr ? Attendance::today() : [];
     $month = Attendance::month($ym, $mgr ? null : $me);
@@ -63,6 +67,11 @@ $dow = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
                 <button class="btn-gold" type="submit"><?= icon('clock', 'ico sm') ?> <?= !$mine || !$mine['in_at'] ? 'Vào ca' : ($mine['out_at'] ? 'Cập nhật giờ ra ca' : 'Ra ca') ?></button>
             </form>
         </div>
+        <?php if ($wifiOn): ?>
+        <p class="att-net <?= $wifiHere ? 'ok' : 'bad' ?>"><?= icon($wifiHere ? 'check' : 'shield', 'ico sm') ?> <?= $wifiHere ? 'Bạn đang dùng wifi công ty, chấm công được.' : 'Bạn chưa dùng wifi công ty nên chưa chấm công được. Kết nối wifi công ty (tắt 4G/5G và VPN) rồi bấm lại.' ?></p>
+        <?php elseif ($mgr && !$wifi['nets']): ?>
+        <p class="att-net bad"><?= icon('shield', 'ico sm') ?> <span>Chưa lưu wifi công ty nên mạng nào cũng chấm công được. Khi đang ở công ty, vào <a href="#wifi">Wifi công ty</a> và bấm lưu.</span></p>
+        <?php endif; ?>
         <?php if ($mine && $mine['note']): ?><p class="muted" style="margin:8px 0 0;font-size:12.5px">Quản lý đã chỉnh: <?= e($mine['note']) ?></p><?php endif; ?>
     </section>
 
@@ -145,6 +154,51 @@ $dow = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
     <?php endif; ?>
 
     <?php if ($mgr): ?>
+    <section class="panel" id="wifi">
+        <?= ph('shield', 'Wifi công ty', $wifiOn ? '<span class="pill green">Đang bắt buộc</span>' : '<span class="pill red">Chưa áp dụng</span>', '(chấm công và điểm danh chào cờ)') ?>
+        <p class="muted" style="font-size:12.5px;margin:0 0 10px">Nhân viên chỉ vào ca, ra ca, điểm danh được khi máy đang dùng wifi đã lưu ở đây. Kết nối wifi công ty rồi bấm lưu, làm 1 lần cho mỗi đường mạng. Nếu nhà mạng đổi địa chỉ, cả công ty sẽ bị báo sai wifi: bấm lưu lại là xong.</p>
+        <?php if ($wifi['nets']): ?>
+        <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Tên</th><th>Địa chỉ mạng</th><th>Người lưu</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($wifi['nets'] as $n): ?>
+                <tr>
+                    <td><b><?= e($n['label']) ?></b><?= $n['net'] === OfficeNet::current() ? ' <span class="pill green">bạn đang dùng</span>' : '' ?></td>
+                    <td><?= e($n['net']) ?></td>
+                    <td><?= e(Users::names()[$n['by']] ?? $n['by']) ?> <small class="muted"><?= $n['at'] ? e(date('d/m/Y H:i', strtotime($n['at']))) : '' ?></small></td>
+                    <td style="text-align:right"><form method="post" action="<?= e(url('cham-cong-wifi')) ?>" data-confirm="Xoá mạng này? Người dùng mạng này sẽ không chấm công được nữa."><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="net" value="<?= e($n['net']) ?>"><button class="btn-ghost sm" type="submit">Xoá</button></form></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+        <?php endif; ?>
+        <div class="att-wifi">
+            <?php if (!$wifiHere): ?>
+            <form class="att-fix" method="post" action="<?= e(url('cham-cong-wifi')) ?>" data-confirm="Bạn đang ở công ty và đang dùng wifi công ty? Đừng lưu khi đang dùng 4G hoặc wifi ở nhà."><?= csrf_field() ?>
+                <input type="hidden" name="action" value="add">
+                <label>Tên gợi nhớ <input type="text" name="label" maxlength="60" placeholder="VD: Văn phòng, Kho"></label>
+                <button class="btn-gold" type="submit"><?= icon('check', 'ico sm') ?> Lưu mạng đang dùng (<?= e(OfficeNet::current() ?: '?') ?>)</button>
+            </form>
+            <?php endif; ?>
+            <?php if ($wifi['nets']): ?>
+            <form method="post" action="<?= e(url('cham-cong-wifi')) ?>"><?= csrf_field() ?>
+                <button class="btn-ghost sm" type="submit" name="action" value="<?= $wifi['on'] ? 'off' : 'on' ?>"><?= $wifi['on'] ? 'Tạm tắt bắt buộc wifi' : 'Bật bắt buộc wifi' ?></button>
+            </form>
+            <?php endif; ?>
+        </div>
+        <?php if ($denied): ?>
+        <h4 style="margin:16px 0 6px">Bị chặn vì sai wifi, 7 ngày gần đây</h4>
+        <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Nhân viên</th><th>Lần cuối</th><th>Mạng</th><th style="text-align:right">Số lần</th></tr></thead>
+            <tbody>
+            <?php foreach ($denied as $d): ?>
+                <tr><td><?= e(Users::names()[$d['username']] ?? $d['username']) ?></td><td><?= e(date('d/m H:i', strtotime((string) $d['last_at']))) ?></td><td><?= e($d['net']) ?></td><td style="text-align:right"><?= num($d['n']) ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+        <?php endif; ?>
+    </section>
+
     <section class="panel" id="cai-dat">
         <?= ph('settings', 'Giờ làm việc', '', '(áp dụng cả công ty)') ?>
         <form class="att-fix" method="post" action="<?= e(url('cham-cong-cai')) ?>"><?= csrf_field() ?>

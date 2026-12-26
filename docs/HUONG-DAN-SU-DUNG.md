@@ -97,6 +97,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Hệ thống tự làm
 
 - Nhân viên tự đứng dậy sang phòng khác, ra mép biển câu cá hoặc xuống biển tắm rồi quay về chỗ ngồi; chỉ khi bắt đầu chào cờ mọi người mới tập trung ở sân cờ; nhân sự mới thêm vào danh sách Nhân sự tự có nhân vật và chỗ ngồi theo phòng ban.
+- Khi đã lưu wifi công ty (trang Chấm công), điểm danh chào cờ chỉ được ghi nhận nếu máy đang dùng wifi công ty.
 - Điểm danh lưu vào Nhật ký thao tác (mỗi tài khoản 1 lần mỗi ngày), xem lại ở Cài đặt hệ thống > Nhật ký thao tác.
 
 ### Lưu ý
@@ -227,11 +228,13 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Vào ca: bấm nút vàng "Vào ca" trên thanh trên cùng (hiện ở mọi trang vào ngày làm việc khi bạn chưa vào ca). Sau khi vào ca, nút đổi thành giờ vào (màu xanh); bấm vào để mở trang Chấm công.
 2. Ra ca: ở trang Chấm công (Nhân sự & KPI › Chấm công) bấm "Ra ca". Bấm lại sau đó thì cập nhật giờ ra mới nhất.
-3. Khung "Công của tôi" hiện lịch tháng: X đủ công, T đi trễ, S về sớm, P nghỉ phép, V vắng không phép; dấu ✎ là ngày quản lý đã chỉnh giờ (rê chuột để xem lý do).
-4. Quản lý: khung "Hôm nay cả công ty" (ai chưa vào ca, ai đi trễ, ai nghỉ phép) và "Bảng công tháng" (ngày công, lần trễ, phút trễ, về sớm, quên ra ca, vắng, nghỉ phép, giờ làm). Bấm tên để xem lịch tháng của người đó.
-5. Sửa / bù giờ (quản lý): mở chi tiết một người, chọn ngày, nhập giờ vào / ra và lý do (bắt buộc), bấm Lưu. Mọi lần sửa được ghi nhật ký hoạt động kèm giờ cũ → giờ mới.
-6. Cài giờ làm (quản lý): khung "Giờ làm việc" chọn giờ bắt đầu, kết thúc, số phút cho phép trễ và có làm thứ 7 không. Chủ nhật luôn nghỉ.
-7. Xuất bảng công: bấm "Xuất bảng công" để tải file CSV (mở bằng Excel) của tháng đang xem, có tổng hợp và ký hiệu từng ngày để tính lương.
+3. Chỉ chấm công được khi máy đang dùng wifi công ty (sau khi quản lý đã lưu wifi). Báo "chưa dùng wifi công ty" thì kết nối wifi công ty, tắt 4G/5G và VPN rồi bấm lại. Đi công tác, gặp khách thì nhờ quản lý bù giờ.
+4. Khung "Công của tôi" hiện lịch tháng: X đủ công, T đi trễ, S về sớm, P nghỉ phép, V vắng không phép; dấu ✎ là ngày quản lý đã chỉnh giờ (rê chuột để xem lý do).
+5. Quản lý: khung "Hôm nay cả công ty" (ai chưa vào ca, ai đi trễ, ai nghỉ phép) và "Bảng công tháng" (ngày công, lần trễ, phút trễ, về sớm, quên ra ca, vắng, nghỉ phép, giờ làm). Bấm tên để xem lịch tháng của người đó.
+6. Sửa / bù giờ (quản lý): mở chi tiết một người, chọn ngày, nhập giờ vào / ra và lý do (bắt buộc), bấm Lưu. Mọi lần sửa được ghi nhật ký hoạt động kèm giờ cũ → giờ mới.
+7. Cài giờ làm (quản lý): khung "Giờ làm việc" chọn giờ bắt đầu, kết thúc, số phút cho phép trễ và có làm thứ 7 không. Chủ nhật luôn nghỉ.
+8. Cài wifi công ty (quản lý): khi đang ở công ty và dùng wifi công ty, mở khung "Wifi công ty" ở trang Chấm công, bấm "Lưu mạng đang dùng". Có nhiều đường mạng (văn phòng, kho) thì đứng ở từng nơi lưu 1 lần. Khung này cũng cho xoá mạng, tạm tắt bắt buộc wifi và xem ai bị chặn vì sai wifi.
+9. Xuất bảng công: bấm "Xuất bảng công" để tải file CSV (mở bằng Excel) của tháng đang xem, có tổng hợp và ký hiệu từng ngày để tính lương.
 
 ### Hệ thống tự làm
 
@@ -241,6 +244,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
+- CRM nhận ra wifi công ty bằng địa chỉ mạng (IP) của đường truyền, vì trình duyệt không cho trang web đọc tên wifi. Nhà mạng đổi địa chỉ (thường sau khi khởi động lại modem) thì cả công ty bị báo sai wifi: quản lý ở công ty bấm lưu lại mạng. Có từ 2 người bị chặn cùng một mạng trong ngày thì quản trị nhận thông báo.
 - Mặc định giờ làm 08:00 – 17:30, cho trễ 10 phút, làm thứ 2 – thứ 7. Người cần chấm công là nhân sự đã gắn tài khoản đăng nhập và chưa nghỉ việc.
 
 **Mở nhanh:** `/?p=cham-cong` (Chấm công)

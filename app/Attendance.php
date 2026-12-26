@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /**
  * Chấm công: mỗi người bấm "Vào ca" / "Ra ca" trên CRM (Tổng quan hoặc trang Chấm công), CRM ghi giờ thật + IP.
+ * Đã lưu wifi công ty thì chỉ bấm được khi đang dùng wifi đó (OfficeNet).
  * Giờ làm cài ở ka_settings att_conf (mặc định 08:00 – 17:30, cho trễ 10 phút, làm thứ 2 – thứ 7).
  * Đi trễ / về sớm tính theo giờ đó; ngày nghỉ phép đã duyệt không tính vắng. Quản lý sửa được giờ (ghi lý do, có nhật ký).
  */
@@ -81,6 +82,9 @@ final class Attendance
         $ip = mb_substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64);
         $r = self::row($username, $day);
         $at = date('Y-m-d H:i:s', $now);
+        if ($msg = OfficeNet::block($username, !$r || !$r['in_at'] ? 'vào ca' : 'ra ca')) {
+            return ['kind' => 'blocked', 'msg' => $msg];
+        }
         if (!$r || !$r['in_at']) {
             self::db()->prepare('INSERT INTO ka_attendance (username, att_date, in_at, in_ip) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE in_at = VALUES(in_at), in_ip = VALUES(in_ip)')
                 ->execute([$username, $day, $at, $ip]);
