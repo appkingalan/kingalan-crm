@@ -112,7 +112,7 @@ $key = $shop['key'] ?? '';
             </ol>
             <form method="post" action="<?= e(url('flash-sale-ct')) ?>">
                 <?= csrf_field() ?><input type="hidden" name="shop" value="<?= e($key) ?>">
-                <textarea name="text" rows="5" required style="width:100%;margin-top:8px" placeholder="Bấm vào đây rồi Ctrl+V"></textarea>
+                <textarea name="text" rows="5" required style="width:100%;margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#eef1f7" placeholder="Bấm vào đây rồi Ctrl+V"></textarea>
                 <button class="btn-gold sm" type="submit" style="margin-top:8px">Cập nhật danh sách</button>
             </form>
             <p class="tta-hint">Cần dán tay vì TikTok Shop và Shopee chưa có API cho chiến dịch do sàn tổ chức.</p>
