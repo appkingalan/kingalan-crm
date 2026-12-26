@@ -587,6 +587,21 @@ return [
         'note' => ['Lương và thông tin riêng chỉ quản lý xem được.'],
         'links' => [['Tổng quan nhân sự', 'nhan-su', []], ['Hồ sơ nhân sự', 'ql', ['e' => 'employees']], ['KPI', 'ql', ['e' => 'kpis']], ['Tuyển dụng', 'ql', ['e' => 'recruitments']]],
     ],
+    'van-hoa' => [
+        'title' => 'Văn hóa công ty (Sinh nhật, lời chúc, khen đồng nghiệp)',
+        'for' => 'Mọi nhân viên; quản lý điền hồ sơ',
+        'what' => 'Nhớ sinh nhật, kỷ niệm ngày vào làm, chào thành viên mới, khen đồng nghiệp theo giá trị cốt lõi và xem ngày lễ, ngày của công ty.',
+        'steps' => [
+            'Ngày có sinh nhật, kỷ niệm hoặc người mới: bấm nút hộp quà trên thanh trên cùng, viết lời chúc (hoặc chọn Mẫu) rồi Gửi. Quá ngày 3 hôm vẫn gửi được; gửi lại là sửa lời cũ.',
+            'Khen đồng nghiệp: chọn người, chọn giá trị cốt lõi, ghi việc đã làm rồi Gửi lời khen. Mỗi người tối đa 10 lời khen một ngày, không tự khen mình. Bảng ghi nhận lọc được theo giá trị, theo người, theo từ khoá.',
+            'Thông tin của tôi: nhân viên tự điền ngày sinh (khi còn trống), điện thoại, quê quán, sở thích, size áo.',
+            'Quản lý có quyền Nhân sự mở "Điền hồ sơ nhân viên": dán bảng từ Excel hoặc mỗi dòng "Họ tên - ngày sinh - số điện thoại", bấm Xem trước để kiểm tra rồi Lưu vào hồ sơ; hoặc điền từng ô và Lưu tất cả.',
+            'Quản trị sửa sứ mệnh, giá trị cốt lõi, ngày của công ty và bật / tắt lời chúc ngày lễ ở khung Giá trị cốt lõi.',
+        ],
+        'auto' => ['Sáng 8h–12h đúng ngày: cả công ty nhận thông báo sinh nhật, kỷ niệm năm làm việc, thành viên mới.', 'Ngày lễ (kể cả Tết, Trung thu tính theo âm lịch) và ngày của công ty: nhân viên nhận lời chúc, quản trị được nhắc trước 7 ngày. 8/3 và 20/10 chỉ gửi nhân viên nữ, 19/11 chỉ gửi nhân viên nam.'],
+        'note' => ['Đồng nghiệp chỉ thấy ngày và tháng sinh, không thấy năm sinh.', 'Dán danh sách không tạo nhân viên mới và không đụng tới lương; dòng không khớp tên sẽ được báo lại.'],
+        'links' => [['Văn hóa công ty', 'van-hoa', []], ['Điền hồ sơ nhân viên', 'van-hoa', ['tab' => 'ho-so']]],
+    ],
     'kho' => [
         'title' => 'Kho & Cung ứng (Tồn kho, Nhập xuất, Kho hàng, Nhà cung cấp)',
         'for' => 'Kho vận, Kế toán, Ecommerce',

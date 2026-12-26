@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Mốc nhân sự: hợp đồng lao động sắp hết hạn (nhắc trước 30 và 7 ngày), hết thử việc (ngày vào làm + ka_settings probation_days, mặc định 60) và kỷ niệm ngày vào làm.
  * Cron sáng 8–12h: báo quản lý trực tiếp (không có thì CEO / quản lý) khi còn ≤ 7 ngày hết thử việc (1 lần mỗi người),
- * báo CEO / quản lý kỷ niệm năm làm việc trong ngày (1 lần mỗi ngày). Cờ ka_settings staff_dates_sent.
+ * báo cả công ty kỷ niệm năm làm việc trong ngày (1 lần mỗi ngày). Cờ ka_settings staff_dates_sent.
  */
 final class StaffDates
 {
@@ -127,12 +127,15 @@ final class StaffDates
             $sent['kn'] = $today;
             foreach (array_filter(self::anniversaries(0, $now), static fn ($a) => $a['in'] === 0) as $a) {
                 $msg = 'Hôm nay ' . $a['name'] . ' tròn ' . $a['years'] . ' năm làm việc tại công ty. Gửi lời cảm ơn nhé!';
-                foreach ($bosses as $u) {
-                    Notify::send((string) $u, 'gift', $msg, url('ql', ['e' => 'employees', 'id' => $a['id']]));
+                foreach (array_column(Records::query('SELECT username FROM users WHERE active = 1'), 'username') as $u) { // cả công ty cùng chúc trên trang Văn hóa công ty
+                    if ($u === $a['username']) {
+                        continue;
+                    }
+                    Notify::send((string) $u, 'gift', $msg, url('van-hoa') . '#dip');
                     $out[] = $u . ': ' . $msg;
                 }
                 if ($a['username'] !== '') {
-                    Notify::send($a['username'], 'gift', 'Chúc mừng ' . $a['years'] . ' năm đồng hành cùng KING ALAN! Cảm ơn bạn rất nhiều.', url('ho-so'));
+                    Notify::send($a['username'], 'gift', 'Chúc mừng ' . $a['years'] . ' năm đồng hành cùng KING ALAN! Cảm ơn bạn rất nhiều.', url('van-hoa') . '#dip');
                 }
             }
         }

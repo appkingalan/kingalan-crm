@@ -31,6 +31,8 @@ require APP_PATH . '/LiveRoom.php';
 require APP_PATH . '/Scorecard.php';
 require APP_PATH . '/Setup.php';
 require APP_PATH . '/Birthdays.php';
+require APP_PATH . '/LunarVn.php';
+require APP_PATH . '/Culture.php';
 require APP_PATH . '/Deals.php';
 require APP_PATH . '/Reminders.php';
 require APP_PATH . '/Search.php';

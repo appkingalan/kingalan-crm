@@ -78,7 +78,7 @@ final class Birthdays
         $out = [];
         foreach (self::on($today) as $p) {
             $who = $p['name'] . ($p['position'] ? ' (' . $p['position'] . ($p['department'] ? ', ' . $p['department'] : '') . ')' : '');
-            $link = $p['username'] ? url('ho-so', ['u' => $p['username']]) : url('danh-ba');
+            $link = url('van-hoa') . '#dip';
             $msg = 'Hôm nay là sinh nhật ' . $who . '. Gửi lời chúc mừng nhé!';
             foreach ($users as $u) {
                 if ($u['username'] === $p['username']) {

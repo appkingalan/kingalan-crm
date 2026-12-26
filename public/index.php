@@ -716,6 +716,9 @@ require APP_PATH . '/kol-routes.php';
 // ---- Phòng Live: bắt đầu / kết thúc phiên, lịch, báo cáo, vi phạm ----
 require APP_PATH . '/live-routes.php';
 
+// ---- Văn hóa công ty: sinh nhật, lời chúc, ghi nhận, hồ sơ nhân viên ----
+require APP_PATH . '/culture-routes.php';
+
 // Trung tâm bảo mật: thiết bị đăng nhập, kho tài khoản sàn (mã hoá), cảnh báo
 require APP_PATH . '/security-routes.php';
 
