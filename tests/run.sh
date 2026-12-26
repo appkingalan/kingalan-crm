@@ -17,6 +17,9 @@ DB_PASSWORD=${DB_PASSWORD:-}
 TIKTOK_ADS_APP_ID=test-app
 TIKTOK_ADS_SECRET=test-secret
 TIKTOK_ADS_API_HOST=http://127.0.0.1:8091
+TIKTOK_APP_KEY=k
+TIKTOK_APP_SECRET=s
+TIKTOK_API_HOST=http://127.0.0.1:8092
 SHOPEE_PARTNER_ID=12345
 SHOPEE_PARTNER_KEY=testkey
 SHOPEE_HOST=http://127.0.0.1:8093
@@ -47,6 +50,8 @@ DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_tiktok_ads.py 2>&1 | tee /tmp/
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_sp_tiktok.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_shopee.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_shopee_pages.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_flash_sale.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_flash_sale.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_cs_inbox.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_zalo.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_playbooks.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }

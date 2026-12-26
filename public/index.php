@@ -688,6 +688,9 @@ if ($page === 'tiktok-ads') {
 // ---- Quảng cáo Shopee (giống Quảng cáo TikTok) ----
 require APP_PATH . '/shopee-ads-routes.php';
 
+// ---- Flash sale của shop + chương trình của sàn ----
+require APP_PATH . '/flash-routes.php';
+
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 
