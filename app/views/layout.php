@@ -39,6 +39,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/security.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/records.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/call.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
@@ -307,5 +308,6 @@ unset($navItem);
 <script src="<?= e(asset('js/avatar.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>
 <script src="<?= e(asset('js/search.js')) ?>" defer></script>
+<?php if ($live && Perm::can('chat')): ?><script src="<?= e(asset('js/call.js')) ?>" data-api="<?= e(url('hop-goi')) ?>" defer></script><?php endif; ?>
 </body>
 </html>

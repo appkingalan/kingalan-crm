@@ -50,11 +50,25 @@
     try {
       const j = await call({ a: 'messages', room, after: last });
       render(j.messages);
+      meetBar(j.meet);
       fails = 0;
     } catch (e) {
       if (++fails === 3 && window.KA) KA.toast('Mất kết nối chat, đang thử lại… (' + e.message + ')');
     } finally { busy = false; }
   }
+  // Phòng đang có cuộc gọi: hiện thanh "Vào họp" ở đầu khung chat
+  const bar = root.querySelector('[data-meet-bar]');
+  function meetBar(m) {
+    if (!bar) return;
+    bar.hidden = !m;
+    if (!m) return;
+    bar.href = m.url;
+    bar.querySelector('[data-meet-text]').textContent = (m.mode === 'audio' ? 'Đang gọi thoại' : 'Đang họp video') + (m.n ? ' · ' + m.n + ' người' : '');
+  }
+  root.querySelectorAll('[data-copy-link]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copyLink); if (window.KA) KA.toast('Đã chép link. Dán vào Zalo gửi đối tác.'); }
+    catch (e) { window.prompt('Chép link này gửi đối tác:', b.dataset.copyLink); }
+  }));
   async function rooms() {
     try {
       const j = await call({ a: 'rooms' });

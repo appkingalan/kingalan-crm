@@ -225,11 +225,13 @@ return [
         'what' => 'Nhắn tin nội bộ theo phòng, tra cứu số điện thoại nhân sự và đối tác, xem thông báo.',
         'steps' => [
             'Mở "Trò chuyện nội bộ", chọn phòng chat bên trái, gõ tin nhắn rồi bấm Gửi.',
+            'Gọi điện, họp nhóm: mở phòng chat rồi bấm ☎ (gọi thoại) hoặc nút máy quay (gọi video) ở đầu khung chat. Người trong nhóm / phòng ban thấy khung "Nghe / Từ chối" ở bất kỳ trang CRM nào đang mở và nhận thông báo; phòng Toàn công ty không đổ chuông, mọi người bấm "Vào họp" ở đầu khung chat. Trong cuộc họp có tắt / bật micro, camera, chia sẻ màn hình (máy tính), nhắn tin, gọi thêm nhân viên.',
+            'Họp với đối tác: ở cột bên phải trang Trò chuyện, khung "Họp với đối tác", nhập tên cuộc họp (và giờ hẹn nếu có) > Tạo link mời > Chép link > gửi qua Zalo. Đối tác bấm link, nhập tên, chờ anh/chị bấm "Cho vào". Đối tác không cần tài khoản và không xem được gì khác trong CRM. Đang gọi dở cũng mời được: bấm nút thêm người > Chép link mời.',
             'Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.',
             'Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.',
         ],
         'auto' => ['Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.', 'Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.'],
-        'note' => [],
+        'note' => ['Một cuộc họp tối đa 8 người; gọi video mượt nhất khi từ 6 người trở xuống, đông hơn nên tắt bớt camera. Hình và tiếng đi thẳng giữa các máy, có mã hoá, không ghi hình lại.', 'Nếu báo "Chưa nối được": mạng một bên đang chặn cuộc gọi, đổi sang 4G hoặc wifi khác. Mở link trong Zalo / Facebook mà không bật được micro thì chọn "Mở bằng trình duyệt" (Chrome hoặc Safari).', 'Link mời dùng được 7 ngày sau giờ hẹn, hoặc tới khi bấm Kết thúc. Tin nhắn trong cuộc họp không lưu lại.'],
         'links' => [['Trò chuyện', 'chat', []], ['Danh bạ', 'danh-ba', []], ['Thông báo', 'thong-bao', []]],
     ],
     'du-an' => [

@@ -12,7 +12,7 @@ final class WebPush
     /** Chỉ gửi tới máy chủ thông báo của trình duyệt (địa chỉ do trình duyệt gửi lên, không được cho gọi tuỳ ý). */
     private const HOSTS = '/(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/i';
     private const SPKI = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
-    private const TITLES = ['assign' => 'Việc mới được giao', 'tasks' => 'Cập nhật công việc', 'bell' => 'Nhắc việc', 'clock' => 'Nhắc hạn', 'chat' => 'Tin nhắn mới'];
+    private const TITLES = ['assign' => 'Việc mới được giao', 'tasks' => 'Cập nhật công việc', 'bell' => 'Nhắc việc', 'clock' => 'Nhắc hạn', 'chat' => 'Tin nhắn mới', 'phone' => 'Cuộc gọi', 'video' => 'Cuộc họp'];
 
     /** @var array<string, array<int, array>> username => [id thông báo => nội dung] */
     private static array $queue = [];

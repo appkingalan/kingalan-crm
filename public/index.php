@@ -144,6 +144,9 @@ if ($page === 'cho-xac-nhan') {
     exit;
 }
 
+// ---- Gọi điện / họp nhóm: đối tác vào bằng link mời nên nạp trước bước bắt buộc đăng nhập ----
+require APP_PATH . '/meet-routes.php';
+
 if ($page === 'logout') {
     if ($method === 'POST' && csrf_valid()) {
         Auth::logout();

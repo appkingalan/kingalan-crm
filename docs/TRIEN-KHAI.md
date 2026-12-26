@@ -27,6 +27,8 @@ File `/www/wwwroot/app.kingalan.com.vn/.env` (cùng cấp thư mục `public`, s
 | `TIKTOK_APP_KEY`, `TIKTOK_APP_SECRET`, `TIKTOK_SERVICE_ID`, `TIKTOK_AUTH_URL` | Kết nối TikTok Shop. | Không |
 | `TIKTOK_NEW_APP_KEY`, `TIKTOK_NEW_APP_SECRET`, `TIKTOK_NEW_SERVICE_ID`, `TIKTOK_NEW_AUTH_URL` | App TikTok Shop mới sẽ thay app cũ. Giữ nguyên khoá cũ ở trên, vào trang TikTok Shop bấm "Đổi sang app mới". | Không |
 | `TIKTOK_ADS_APP_ID`, `TIKTOK_ADS_SECRET` | Quảng cáo TikTok GMV Max (app TikTok Marketing API riêng trên business-api.tiktok.com, Advertiser redirect URL `https://app.kingalan.com.vn/tiktok-ads-callback.php`, quyền Ad Account Management, Ads Management, Reporting, GMV Max). | Không |
+| `TURN_URLS`, `TURN_SECRET` | Gọi điện / họp nhóm qua được mạng chặn kết nối thẳng. Chạy một lần bằng root: `bash bin/cai-turn.sh` (cài coturn trên VPS, tự điền 2 khoá; mở cổng 3478 TCP+UDP và 49160-49400 UDP). | Không |
+| `STUN_URLS` | Máy chủ STUN cho cuộc gọi (mặc định của Google; chỉ dò địa chỉ mạng, không đi qua hình / tiếng). | Không |
 | `KA_ADMIN_*` | Tài khoản dự phòng khi chưa có cơ sở dữ liệu. | Không |
 
 Sửa `.env` xong không cần deploy lại; lần tải trang sau sẽ dùng giá trị mới.
