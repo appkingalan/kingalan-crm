@@ -121,11 +121,8 @@ require APP_PATH . '/CsFacebook.php';
 require APP_PATH . '/FlashSale.php';
 require APP_PATH . '/MarketProducts.php';
 require APP_PATH . '/MarketAnalytics.php';
-<<<<<<< HEAD
 require APP_PATH . '/ShipPrint.php';
-=======
 require APP_PATH . '/ShopHealth.php';
->>>>>>> origin/main
 require APP_PATH . '/AutoSync.php';
 require APP_PATH . '/CostRules.php';
 require APP_PATH . '/ProductImages.php';
