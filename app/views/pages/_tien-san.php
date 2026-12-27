@@ -52,7 +52,7 @@ $span = $ts['from'] === $ts['to'] ? date('d/m/Y', strtotime($ts['from'])) : date
                         <div class="sum gold"><dt>Tiền trong ví bây giờ</dt><dd><?= $tsVnd((float) $W['balance']) ?></dd></div>
                     </dl>
                 <?php endif; ?>
-                <p class="muted tsan-note">TikTok không gửi số dư ví cho phần mềm ngoài. CRM lấy số dư bạn xem trên <a class="gold" href="https://seller-vn.tiktok.com/finance/withdraw-new" target="_blank" rel="noopener">Seller Center, mục Số tiền rút</a>, rồi tự cộng trừ mọi khoản vào ra ví TikTok báo sau đó. Thấy lệch thì nhập lại số mới.</p>
+                <p class="muted tsan-note">TikTok không gửi số dư ví cho phần mềm ngoài. CRM lấy số dư bạn xem trên <a class="gold" href="https://seller-vn.tiktok.com/finance/withdraw-new" target="_blank" rel="noopener">Seller Center, mục Số tiền rút</a>, rồi tự cộng trừ mọi khoản vào ra ví TikTok báo sau đó. Khoảng 7h đến 8h sáng TikTok gửi tiền kỳ mới từng phần, số có thể thiếu vài chục phút rồi tự đủ. Sau đó vẫn lệch thì nhập lại số mới.</p>
                 <?php if (CashBook::canSet()): ?>
                     <details class="cash-open"<?= $W['anchor'] ? '' : ' open' ?>>
                         <summary>Nhập số dư ví đang thấy trên Seller Center</summary>
