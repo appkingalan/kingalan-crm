@@ -49,6 +49,9 @@ final class MarketWallet
                 platform VARCHAR(10) NOT NULL, shop_id VARCHAR(40) NOT NULL, id VARCHAR(60) NOT NULL, type VARCHAR(60) NOT NULL DEFAULT '', status VARCHAR(20) NOT NULL DEFAULT '',
                 amount DECIMAL(15,2) NOT NULL DEFAULT 0, balance DECIMAL(15,2) NULL, order_id VARCHAR(40) NOT NULL DEFAULT '', ctime INT UNSIGNED NOT NULL DEFAULT 0,
                 PRIMARY KEY (platform, shop_id, id), KEY idx_time (platform, shop_id, ctime)$end");
+            if (!$pdo->query("SHOW COLUMNS FROM mkt_fin_lines LIKE 'refund'")->fetch()) {
+                $pdo->exec('ALTER TABLE mkt_fin_lines ADD COLUMN refund DECIMAL(15,2) NULL'); // tiền hàng hoàn sàn ghi trong giao dịch
+            }
             self::$ready = true;
         }
         return $pdo;
@@ -115,14 +118,14 @@ final class MarketWallet
             $sum = $t[$p . 'settlement_amount'] ?? null;
             $out[] = ['tiktok', $shopId, $stmt === '' ? 'U' : 'S', $id, $stmt, mb_substr((string) ($t['type'] ?? 'ORDER'), 0, 60), $order === '0' ? '' : $order,
                 $stmt === '' ? self::reasonOf((string) ($t['unsettled_reason'] ?? '')) : '', self::num($t[$p . 'revenue_amount'] ?? 0), self::num($t[$p . 'fee_tax_amount'] ?? 0), $aff,
-                self::num($t[$p . 'shipping_cost_amount'] ?? 0), $adj, $sum === null ? $adj : self::num($sum), (int) ($t['order_create_time'] ?? 0), (int) ($t['order_delivery_time'] ?? 0), $stime, mb_substr($eta, 0, 60), $seen];
+                self::num($t[$p . 'shipping_cost_amount'] ?? 0), $adj, $sum === null ? $adj : self::num($sum), (int) ($t['order_create_time'] ?? 0), (int) ($t['order_delivery_time'] ?? 0), $stime, mb_substr($eta, 0, 60), $seen, $stmt === '' ? null : TikTokShop::refundOf($t)];
         }
         self::insertLines($out);
     }
 
     private static function insertLines(array $rows): void
     {
-        $cols = ['platform', 'shop_id', 'state', 'line_id', 'statement_id', 'type', 'order_id', 'reason', 'revenue', 'fee', 'affiliate', 'shipping', 'adjustment', 'settlement', 'order_time', 'delivery_time', 'stime', 'eta', 'seen_at'];
+        $cols = ['platform', 'shop_id', 'state', 'line_id', 'statement_id', 'type', 'order_id', 'reason', 'revenue', 'fee', 'affiliate', 'shipping', 'adjustment', 'settlement', 'order_time', 'delivery_time', 'stime', 'eta', 'seen_at', 'refund'];
         foreach (array_chunk($rows, 100) as $chunk) {
             self::db()->prepare('REPLACE INTO mkt_fin_lines (' . implode(', ', $cols) . ') VALUES ' . implode(', ', array_fill(0, count($chunk), '(' . implode(', ', array_fill(0, count($cols), '?')) . ')')))
                 ->execute(array_merge(...$chunk));
@@ -222,6 +225,7 @@ final class MarketWallet
             $seen = time();
             self::pages($shop, '/finance/202501/statements/' . rawurlencode((string) $id) . '/statement_transactions', ['sort_field' => 'order_create_time', 'sort_order' => 'ASC', 'page_size' => 100], static function (array $d) use ($shopId, $id, $seen): bool {
                 self::saveLines($shopId, $d['transactions'] ?? [], (string) $id, $seen);
+                TikTokShop::rollup($shopId, array_column($d['transactions'] ?? [], 'order_id'));
                 return (bool) ($d['transactions'] ?? []);
             });
             self::closeStatement($shopId, (string) $id, $seen);
@@ -255,7 +259,7 @@ final class MarketWallet
         }
         $seen = time();
         $line = static fn (array $r, string $state, string $id, float $sum, array $x): array => ['shopee', $shopId, $state, $id, $x['stmt'] ?? '', 'ORDER', (string) $r['order_sn'], $x['reason'] ?? '', (float) $r['revenue'],
-            -(float) $r['fee_tax'] - (float) $r['affiliate'], -(float) $r['affiliate'], -(float) $r['shipping'], $sum - ((float) $r['revenue'] - (float) $r['fee_tax'] - (float) $r['affiliate'] - (float) $r['shipping']), $sum, (int) $r['create_time'], 0, $x['stime'] ?? 0, '', $seen];
+            -(float) $r['fee_tax'] - (float) $r['affiliate'], -(float) $r['affiliate'], -(float) $r['shipping'], $sum - ((float) $r['revenue'] - (float) $r['fee_tax'] - (float) $r['affiliate'] - (float) $r['shipping']), $sum, (int) $r['create_time'], 0, $x['stime'] ?? 0, '', $seen, null];
         $st = $db->prepare("SELECT s.*, o.create_time, o.order_status FROM shopee_settlements s JOIN shopee_orders o ON o.shop_id = s.shop_id AND o.order_sn = s.order_sn
             LEFT JOIN mkt_fin_moves m ON m.platform = 'shopee' AND m.shop_id = s.shop_id AND m.order_id = s.order_sn AND m.type LIKE 'ESCROW%' AND m.amount > 0
             WHERE s.shop_id = ? AND s.status <> 'SETTLED' AND m.id IS NULL AND o.order_status NOT IN ('UNPAID', 'CANCELLED', 'IN_CANCEL')");
