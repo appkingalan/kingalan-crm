@@ -925,10 +925,11 @@ final class TikTokShop
         $shopId = (string) $shop['shop_id'];
         $tok = (string) $shop['access_token'];
         $cipher = (string) $shop['shop_cipher'];
-        if (!Settings::get('tt_refund_from_' . $shopId)) {
-            // 1 lần: đọc lại các kỳ quyết toán cũ để có tiền hoàn. Đặt ở đây (trong khoá đồng bộ) để lượt đang chạy dở không ghi đè mốc
-            self::finState($shopId, ['state_json' => null, 'since_ts' => time() - MarketWallet::DAYS * 86400]);
-            Settings::set('tt_refund_from_' . $shopId, (string) time());
+        if (!Settings::get('tt_fin_rollup_' . $shopId)) {
+            // 1 lần: tính lại đơn cũ từ mọi giao dịch đã lưu (trước đây đơn có 2 giao dịch chỉ giữ giao dịch sau), khỏi đọc lại từng kỳ
+            self::rollup($shopId);
+            self::finState($shopId, ['state_json' => null, 'since_ts' => time() - 5 * 86400]);
+            Settings::set('tt_fin_rollup_' . $shopId, (string) time());
         }
         $fs = self::finance($shopId);
         $now = time();
@@ -983,6 +984,7 @@ final class TikTokShop
                 $res = self::call('GET', '/finance/202501/statements/' . rawurlencode($sid) . '/statement_transactions', $q, $tok, $cipher);
                 $n += self::saveSettlements($shopId, $res['transactions'] ?? [], true);
                 MarketWallet::saveLines($shopId, $res['transactions'] ?? [], (string) $sid, (int) $state['start']);
+                self::rollup($shopId, array_column($res['transactions'] ?? [], 'order_id'));
                 $state['token'] = (string) ($res['next_page_token'] ?? '');
                 if ($state['token'] === '' || !($res['transactions'] ?? [])) {
                     MarketWallet::closeStatement($shopId, (string) $sid, (int) $state['start']);
@@ -999,7 +1001,7 @@ final class TikTokShop
     }
 
     /** Tiền hàng hoàn trong 1 giao dịch quyết toán = giá gốc hàng hoàn - phần giảm giá của shop; null nếu TikTok không trả chi tiết. */
-    private static function refundOf(array $t): ?float
+    public static function refundOf(array $t): ?float
     {
         $b = $t['revenue_breakdown'] ?? [];
         if (isset($b['refund_subtotal_before_discount_amount'])) {
@@ -1007,6 +1009,27 @@ final class TikTokShop
         }
         $c = $t['supplementary_component']['customer_refund_amount'] ?? null;
         return $c === null ? null : abs((float) $c);
+    }
+
+    /**
+     * Số đã quyết toán của đơn = cộng mọi giao dịch của đơn trong các kỳ quyết toán. Đơn trả tiền xong khách mới hoàn có 2 giao dịch
+     * (+ tiền đơn, rồi − tiền hoàn): chỉ lấy 1 giao dịch là sai tiền về ví. Tiền hoàn = phần doanh thu bị trừ lại.
+     * @param ?list<string> $ids null = mọi đơn đã lưu giao dịch
+     */
+    public static function rollup(string $shopId, ?array $ids = null): void
+    {
+        MarketWallet::db();
+        $ids = $ids === null ? null : array_values(array_unique(array_filter(array_map('strval', $ids))));
+        foreach ($ids === null ? [null] : array_chunk($ids, 200) as $chunk) {
+            $in = $chunk === null ? '' : ' AND order_id IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')';
+            self::db()->prepare("UPDATE tiktok_settlements s JOIN (
+                    SELECT order_id, SUM(revenue) rev, SUM(fee) fee, SUM(affiliate) aff, SUM(shipping) ship, SUM(settlement) total,
+                        GREATEST(SUM(COALESCE(refund, 0)), SUM(GREATEST(-revenue, 0))) refund
+                    FROM mkt_fin_lines WHERE platform = 'tiktok' AND shop_id = ? AND state = 'S' AND type = 'ORDER' AND order_id <> ''$in GROUP BY order_id
+                ) l ON l.order_id = s.order_id
+                SET s.status = 'SETTLED', s.revenue = l.rev, s.fee_tax = -l.fee, s.affiliate = -l.aff, s.shipping = -l.ship, s.settlement = l.total, s.refund = l.refund
+                WHERE s.shop_id = ?")->execute([$shopId, ...($chunk ?? []), $shopId]);
+        }
     }
 
     /** Lưu giao dịch tài chính theo đơn. Số đã quyết toán không bị số ước tính ghi đè. */

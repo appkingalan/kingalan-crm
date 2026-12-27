@@ -166,7 +166,7 @@ final class MarketAnalytics
 
         [$settle, $id] = $tt ? ['tiktok_settlements', 'order_id'] : ['shopee_settlements', 'order_sn'];
         $fin = [];
-        $st = $db->prepare("SELECT s.$id oid, s.status, s.settlement, s.fee_tax, s.affiliate, s.shipping, " . ($tt ? 's.refund' : 'NULL refund') . "
+        $st = $db->prepare("SELECT s.$id oid, s.status, s.revenue, s.settlement, s.fee_tax, s.affiliate, s.shipping, " . ($tt ? 's.refund' : 'NULL refund') . "
             FROM $settle s JOIN " . ($tt ? 'tiktok_orders' : 'shopee_orders') . " o ON o.shop_id = s.shop_id AND o.$id = s.$id WHERE o.shop_id = ? AND o.create_time >= ? AND o.create_time < ?");
         $st->execute([$shop['id'], $a, $b]);
         while ($r = $st->fetch()) {
@@ -200,7 +200,7 @@ final class MarketAnalytics
             $payout = $lost ? 0.0 : ($f ? (float) $f['settlement'] : $value * ($ratio ?? 1.0));
             $v = ['gmv' => $value, 'units' => $units * $one, 'sku_orders' => count($items) * $one, 'orders' => $one, 'rev' => $lost ? 0.0 : $value, 'payout' => $payout,
                 'cancel' => $cancel ? $one : 0, 'cancel_gmv' => $cancel ? $value : 0.0, 'unpaid_gmv' => $unpaid ? $value : 0.0];
-            $refund = $lost ? 0.0 : ($tt ? (float) ($f['refund'] ?? 0) : ($o['order_status'] === 'TO_RETURN' ? $value : 0.0));
+            $refund = $lost ? 0.0 : ($tt ? self::refundOf($f, $value) : ($o['order_status'] === 'TO_RETURN' ? $value : 0.0));
             $slot = $hourly ? (int) date('G', $ts) : date('Y-m-d', $ts);
             foreach ($v as $k => $x) {
                 $out['full'][$k] += $x;
@@ -266,6 +266,15 @@ final class MarketAnalytics
         arsort($out['aff']);
         arsort($out['status']);
         return $out;
+    }
+
+    /** Tiền hoàn của đơn TikTok đã quyết toán, tính theo tiền khách trả. Doanh thu quyết toán bằng 0 = hoàn hết trước khi sàn trả tiền. */
+    private static function refundOf(?array $f, float $value): float
+    {
+        if (!$f || $f['refund'] === null) {
+            return 0.0;
+        }
+        return (float) $f['revenue'] <= 0 ? $value : min($value, (float) $f['refund']);
     }
 
     /** Ảnh đại diện từng sản phẩm. @return array<string,string> */
