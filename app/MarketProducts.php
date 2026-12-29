@@ -94,6 +94,9 @@ final class MarketProducts
             if (time() > $deadline - 20 || time() - self::state($s)['at'] < 10800) {
                 continue;
             }
+            if ($s['platform'] === 'shopee' && !(int) (Shopee::shop((int) $s['id'])['products_synced_at'] ?? 0)) {
+                continue; // shop mới nối, chưa có sản phẩm: lượt sau lấy, đừng ghi là đã xong
+            }
             try {
                 $out[] = 'Hiệu suất sản phẩm ' . $s['name'] . ': ' . self::syncPerf($s);
             } catch (Throwable $e) {

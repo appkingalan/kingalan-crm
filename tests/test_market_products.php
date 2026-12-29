@@ -57,7 +57,12 @@ $ok(!MarketProducts::writeBlocked($no), 'write permission detected after re-auth
 
 $db->exec("REPLACE INTO shopee_shops (shop_id, shop_name, access_token, refresh_token, token_expires_at) VALUES (778, 'Shopee quản lý SP', 'at', 'rt', $exp)");
 $sp = FlashSale::shop('shopee:778');
+MarketProducts::auto(time() + 200);
+$ok(MarketProducts::state($sp)['at'] === 0, 'newly connected Shopee shop without products is retried next run');
 $ok(MarketProducts::refresh($sp) === 3, 'Shopee products pulled');
+Settings::set('mkt_perf_shopee:778', '');
+MarketProducts::auto(time() + 200);
+$ok(MarketProducts::state($sp)['at'] > 0, 'Shopee views load by themselves once products are there');
 $S = array_column(MarketProducts::products($sp), null, 'id');
 $sk = array_column($S['101']['skus'], null, 'id');
 $ok($sk['1010']['price'] === 60000.0 && $sk['1010']['promo'] === 45000.0 && $sk['1011']['price'] === 80000.0 && $sk['1011']['promo'] === null, 'Shopee list price vs promotion price');
