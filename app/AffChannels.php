@@ -22,7 +22,7 @@ final class AffChannels
     public const REFRESH_DAYS = 60;
     /** Tình trạng đăng bài: đăng trong 2 ngày = đều, tới 7 ngày = chậm, lâu hơn = ngưng. */
     public const STATUS = ['deu' => ['Đăng đều', 'ok'], 'cham' => ['Chậm đăng', 'warn'], 'ngung' => ['Ngưng đăng', 'bad'], 'trong' => ['Chưa có video', 'warn'], 'loi' => ['Cần kết nối lại', 'bad'], 'cho' => ['Chờ tải số', ''], 'chua' => ['Chưa kết nối', '']];
-    public const SORTS = ['ten' => 'name', 'dang' => 'last_post', 'v7' => 'v7', 'v30' => 'v30', 'fl' => 'followers', 'xem' => 'views30', 'don' => 'orders30', 'gmv' => 'gmv30'];
+    public const SORTS = ['ten' => 'name', 'nay' => 'today', 'dang' => 'last_post', 'v7' => 'v7', 'v30' => 'v30', 'fl' => 'followers', 'xem' => 'views30', 'don' => 'orders30', 'gmv' => 'gmv30'];
     public const VIDEO_SORTS = ['ngay' => 'v.created', 'xem' => 'v.views', 'thich' => 'v.likes', 'bl' => 'v.comments', 'cs' => 'v.shares'];
     private const VIDEO_FIELDS = 'id,create_time,cover_image_url,share_url,video_description,title,duration,view_count,like_count,comment_count,share_count';
 
@@ -48,6 +48,8 @@ final class AffChannels
                 gone TINYINT NOT NULL DEFAULT 0, synced_at INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (channel_id, id), KEY ix_created (created))$opt");
             $pdo->exec("CREATE TABLE IF NOT EXISTS ka_aff_daily (
                 channel_id INT UNSIGNED NOT NULL, day DATE NOT NULL, followers INT UNSIGNED NOT NULL DEFAULT 0, likes BIGINT UNSIGNED NOT NULL DEFAULT 0, video_count INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (channel_id, day))$opt");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS ka_aff_reminds (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, channel_id INT UNSIGNED NOT NULL, day DATE NOT NULL, username VARCHAR(64) NOT NULL, sent_by VARCHAR(64) NOT NULL DEFAULT '', sent_at INT UNSIGNED NOT NULL, KEY ix_day (day, channel_id))$opt");
             self::$ready = true;
         }
         return $pdo;
@@ -162,17 +164,19 @@ final class AffChannels
     {
         $now = time();
         $rows = self::q('SELECT id, username, name, manager, note, app_id, display_name, avatar_url, followers, likes, video_count, full_done, synced_at, need_login, last_error, refresh_token IS NOT NULL connected FROM ka_aff_channels ORDER BY id');
-        $v = array_column(self::q('SELECT channel_id, COUNT(*) n, MAX(created) last_post, SUM(created >= ?) v7, SUM(created >= ?) v30, SUM(IF(created >= ?, views, 0)) views30, SUM(views) views FROM ka_aff_videos WHERE gone = 0 GROUP BY channel_id',
-            [strtotime('today -6 day'), strtotime('today -29 day'), strtotime('today -29 day')]), null, 'channel_id');
+        $v = array_column(self::q('SELECT channel_id, COUNT(*) n, MAX(created) last_post, SUM(created >= ?) v0, SUM(created >= ?) v7, SUM(created >= ?) v30, SUM(IF(created >= ?, views, 0)) views30, SUM(views) views FROM ka_aff_videos WHERE gone = 0 GROUP BY channel_id',
+            [strtotime('today'), strtotime('today -6 day'), strtotime('today -29 day'), strtotime('today -29 day')]), null, 'channel_id');
         $old = array_column(self::q('SELECT d.channel_id, d.followers FROM ka_aff_daily d JOIN (SELECT channel_id, MIN(day) m FROM ka_aff_daily WHERE day >= ? AND day < ? GROUP BY channel_id) x ON x.channel_id = d.channel_id AND x.m = d.day',
             [date('Y-m-d', $now - 7 * 86400), date('Y-m-d')]), 'followers', 'channel_id');
         $shop = self::shopStats(array_column($rows, 'username'));
+        $who = self::accounts();
+        $sent = array_column(self::q('SELECT channel_id, MAX(sent_at) t FROM ka_aff_reminds WHERE day = ? GROUP BY channel_id', [date('Y-m-d')]), 't', 'channel_id');
         foreach ($rows as &$r) {
             $x = $v[$r['id']] ?? [];
             $s = $shop[$r['username']] ?? [];
             $live = (bool) $r['connected'] && (int) $r['synced_at'] > 0;
             $r['last_post'] = (int) ($x['last_post'] ?? 0);
-            foreach (['v7', 'v30', 'views30', 'views'] as $k) {
+            foreach (['v0', 'v7', 'v30', 'views30', 'views'] as $k) {
                 $r[$k] = (int) $r['synced_at'] > 0 ? (int) ($x[$k] ?? 0) : null;
             }
             $r['follow_src'] = $r['followers'] !== null ? 'kenh' : (isset($s['followers']) ? 'shop' : '');
@@ -183,6 +187,9 @@ final class AffChannels
             $r['gmv30'] = (float) ($s['gmv'] ?? 0);
             $r['last_order'] = (int) ($s['last_at'] ?? 0);
             $r['status'] = self::status($r, $now);
+            $r['today'] = self::today($r);
+            $r['user'] = $who[self::key((string) $r['manager'])] ?? '';
+            $r['reminded'] = (int) ($sent[$r['id']] ?? 0);
         }
         return $rows;
     }
@@ -199,6 +206,155 @@ final class AffChannels
             $days <= 7 => 'cham',
             default => 'ngung',
         };
+    }
+
+    // ------------------------------------------------------------------ Báo cáo mỗi ngày + nhắc đăng video
+
+    /** Số video đã đăng hôm nay; null = không rõ (chưa kết nối, lỗi kết nối, hôm nay chưa lấy được số). */
+    public static function today(array $c): ?int
+    {
+        return !empty($c['connected']) && empty($c['need_login']) && (int) $c['synced_at'] >= strtotime('today') ? (int) $c['v0'] : null;
+    }
+
+    private static function key(string $name): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name)));
+    }
+
+    /** Họ tên => tài khoản CRM đang hoạt động (theo hồ sơ nhân sự, rồi tới tên tài khoản). @return array<string,string> */
+    private static function accounts(): array
+    {
+        $out = [];
+        foreach (self::q('SELECT username, name FROM users WHERE active = 1 UNION ALL SELECT u.username, e.name FROM ka_employees e JOIN users u ON u.username = e.username AND u.active = 1') as $r) {
+            $out[self::key((string) $r['name'])] = (string) $r['username'];
+        }
+        unset($out['']);
+        return $out;
+    }
+
+    /** Số video từng ngày của từng kênh, mới nhất trước. @return array{days:list<string>,n:array<int,array<string,int>>} */
+    public static function daily(int $days): array
+    {
+        $out = ['days' => [], 'n' => []];
+        for ($i = 0; $i < $days; $i++) {
+            $out['days'][] = date('Y-m-d', strtotime("today -$i day"));
+        }
+        foreach (self::q('SELECT channel_id, created FROM ka_aff_videos WHERE gone = 0 AND created >= ?', [strtotime(end($out['days']))]) as $r) {
+            $d = date('Y-m-d', (int) $r['created']);
+            $out['n'][(int) $r['channel_id']][$d] = ($out['n'][(int) $r['channel_id']][$d] ?? 0) + 1;
+        }
+        return $out;
+    }
+
+    /** Cài đặt nhắc tự động. @return array{on:bool,time:string,target:int} */
+    public static function remindSet(): array
+    {
+        $t = (string) Settings::get('aff_nhac_gio', '17:00');
+        return ['on' => Settings::get('aff_nhac', '1') === '1', 'time' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : '17:00', 'target' => max(1, (int) Settings::get('aff_nhac_so', '1'))];
+    }
+
+    public static function saveRemindSet(bool $on, string $time, int $target): void
+    {
+        if (!preg_match('/^(0[6-9]|1\d|2[0-2]):[0-5]\d$/', $time) || $target < 1 || $target > 50) {
+            throw new AffChannelError('Giờ nhắc từ 06:00 tới 22:59, số video mỗi ngày từ 1 tới 50.');
+        }
+        Settings::set('aff_nhac', $on ? '1' : '0');
+        Settings::set('aff_nhac_gio', $time);
+        Settings::set('aff_nhac_so', (string) $target);
+    }
+
+    /** Lấy số mới nhất của kênh trước khi nhắc, kẻo nhắc nhầm kênh vừa đăng. */
+    private static function freshen(array $ids, int $deadline): void
+    {
+        foreach (self::q('SELECT id FROM ka_aff_channels WHERE refresh_token IS NOT NULL AND need_login = 0 AND synced_at < ? ORDER BY synced_at', [time() - 600]) as $c) {
+            if (($ids && !in_array((int) $c['id'], $ids, true)) || time() > $deadline - 8) {
+                continue;
+            }
+            try {
+                self::sync((int) $c['id'], min($deadline, time() + 30));
+            } catch (Throwable $e) {
+                error_log('AffChannels remind: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /** Kênh có số mới (trong 30 phút) và chưa đủ video hôm nay. */
+    private static function behind(array $c, int $target): bool
+    {
+        return $c['today'] !== null && $c['today'] < $target && (int) $c['synced_at'] > time() - 1800;
+    }
+
+    /** Gửi 1 thông báo gộp cho người quản lý các kênh $list. */
+    private static function notify(string $user, array $list, int $target, string $by): void
+    {
+        $names = array_map(static fn (array $c) => ($c['name'] ?: '@' . $c['username']) . ' (' . $c['today'] . '/' . $target . ')', $list);
+        Notify::send($user, 'video', 'Nhắc đăng video hôm nay: ' . implode(', ', array_slice($names, 0, 8)) . (count($names) > 8 ? ' và ' . (count($names) - 8) . ' kênh nữa' : '') . '.', url('kenh-aff', ['tab' => 'ngay']));
+        $st = self::db()->prepare('INSERT INTO ka_aff_reminds (channel_id, day, username, sent_by, sent_at) VALUES (?, ?, ?, ?, ?)');
+        foreach ($list as $c) {
+            $st->execute([$c['id'], date('Y-m-d'), $user, $by, time()]);
+        }
+    }
+
+    /** Bấm Nhắc 1 kênh. Trả về câu báo kết quả. */
+    public static function remind(int $id): string
+    {
+        $target = self::remindSet()['target'];
+        self::freshen([$id], time() + 30);
+        $c = array_column(self::all(), null, 'id')[$id] ?? throw new AffChannelError('Kênh này không còn trong danh sách.');
+        $name = $c['name'] ?: '@' . $c['username'];
+        if ($c['user'] === '') {
+            throw new AffChannelError($c['manager'] === '' ? 'Kênh ' . $name . ' chưa có người quản lý. Điền người quản lý rồi nhắc lại.' : $c['manager'] . ' chưa có tài khoản CRM nên chưa nhắc được.');
+        }
+        if ($c['reminded'] > time() - 900) {
+            throw new AffChannelError('Vừa nhắc ' . $c['manager'] . ' lúc ' . date('H:i', $c['reminded']) . '. Chờ 15 phút rồi nhắc lại.');
+        }
+        if ($c['today'] !== null && $c['today'] >= $target) {
+            return $name . ' vừa đăng ' . $c['today'] . ' video hôm nay nên không cần nhắc nữa.';
+        }
+        if (!self::behind($c, $target)) {
+            throw new AffChannelError('Chưa lấy được số mới của ' . $name . ' nên chưa nhắc, tránh nhắc nhầm. ' . ($c['last_error'] ?: 'Kết nối kênh trước.'));
+        }
+        self::notify($c['user'], [$c], $target, (string) Perm::me()['username']);
+        return 'Đã nhắc ' . $c['manager'] . ' đăng video cho ' . $name . '.';
+    }
+
+    /** Nhắc tự động mỗi ngày 1 lần vào giờ đã đặt, kèm báo cáo gửi anh Hoàng. Gọi từ cron 10 phút. @return string[] */
+    public static function remindCron(?int $now = null): array
+    {
+        $now ??= time();
+        $set = self::remindSet();
+        $at = strtotime(date('Y-m-d ', $now) . $set['time']);
+        if (!$set['on'] || $now < $at || $now > $at + 7200 || Settings::get('aff_nhac_ngay') === date('Y-m-d', $now) || !self::q('SELECT id FROM ka_aff_channels WHERE refresh_token IS NOT NULL LIMIT 1')) {
+            return [];
+        }
+        Settings::set('aff_nhac_ngay', date('Y-m-d', $now));
+        self::freshen([], time() + 180);
+        $done = $late = $unknown = $noOne = [];
+        $by = [];
+        foreach (self::all() as $c) {
+            $name = $c['name'] ?: '@' . $c['username'];
+            if ($c['today'] !== null && $c['today'] >= $set['target']) {
+                $done[] = $name;
+            } elseif (self::behind($c, $set['target'])) {
+                $late[] = $name;
+                if ($c['user'] === '') {
+                    $noOne[] = $name;
+                } else {
+                    $by[$c['user']][] = $c;
+                }
+            } else {
+                $unknown[] = $name;
+            }
+        }
+        foreach ($by as $user => $list) {
+            self::notify((string) $user, $list, $set['target'], 'tu-dong');
+        }
+        $msg = 'Kênh aff hôm nay: ' . count($done) . ' kênh đủ ' . $set['target'] . ' video, ' . count($late) . ' kênh chưa đủ' . ($late ? ' (' . implode(', ', $late) . ')' : '')
+            . ($unknown ? ', ' . count($unknown) . ' kênh chưa có số' : '') . '.' . ($noOne ? ' Chưa nhắc được ' . implode(', ', $noOne) . ' vì chưa có người quản lý có tài khoản CRM.' : '');
+        if (RevLock::owner() !== '') {
+            Notify::send(RevLock::owner(), 'video', $msg, url('kenh-aff', ['tab' => 'ngay']));
+        }
+        return ['đủ ' . count($done) . ', chưa đủ ' . count($late) . ', chưa có số ' . count($unknown) . ', nhắc ' . count($by) . ' người'];
     }
 
     /** Đơn 30 ngày cho shop mình và hồ sơ creator đã có từ TikTok Shop Affiliate. @return array<string,array<string,mixed>> */
@@ -473,6 +629,19 @@ final class AffChannels
 
     /** Cập nhật 1 kênh: số kênh, video trong 60 ngày gần nhất, rồi lùi dần về video cũ tới khi đủ. Trả về số video vừa ghi. */
     public static function sync(int $id, int $deadline): int
+    {
+        // Mã làm mới của TikTok có thể đổi sau mỗi lần dùng: 2 lượt chạy cùng lúc trên 1 kênh sẽ làm mất kết nối
+        if ((int) self::q('SELECT GET_LOCK(?, 15) k', ["ka_aff_$id"])[0]['k'] !== 1) {
+            throw new AffChannelError('Kênh đang được cập nhật, thử lại sau ít phút.');
+        }
+        try {
+            return self::syncNow($id, $deadline);
+        } finally {
+            self::q('SELECT RELEASE_LOCK(?)', ["ka_aff_$id"]);
+        }
+    }
+
+    private static function syncNow(int $id, int $deadline): int
     {
         $ch = self::find($id);
         if (!$ch || $ch['refresh_token'] === null) {
