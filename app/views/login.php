@@ -49,7 +49,7 @@
             <form method="post" action="<?= e(url('login')) ?>" class="form">
                 <?= csrf_field() ?>
                 <label>
-                    <span>Tên đăng nhập</span>
+                    <span>Số điện thoại hoặc tên đăng nhập</span>
                     <span class="input-ico"><?= icon('user', 'ico sm') ?>
                         <input type="text" name="username" value="<?= e($old) ?>" autocomplete="username" required autofocus>
                     </span>

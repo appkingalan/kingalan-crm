@@ -1085,7 +1085,6 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
-- App trên iPhone được tính là một máy mới: lần đăng nhập đầu cần quản trị bấm Cho phép ở Trung tâm bảo mật.
 - Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.
 - Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.
 
@@ -1103,18 +1102,19 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 1. Tài khoản & phân quyền (menu Nhân sự & KPI › Tài khoản đăng nhập, hoặc Cài đặt hệ thống): bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) và các phân hệ nhân viên được dùng.
 2. Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.
-3. Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá). Việc, khách, đơn cũ của người đó vẫn giữ tên họ (ô người phụ trách ghi "tài khoản đã khoá") cho tới khi bàn giao, sửa các bản ghi đó không bị mất người phụ trách. Quản trị thấy nhắc trong Việc cần xử lý hôm nay nếu người đã nghỉ việc chưa bị khoá.
-4. Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.
-5. Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.
-6. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
-7. Sao lưu dữ liệu hằng ngày: CRM tự sao lưu toàn bộ dữ liệu mỗi đêm sau 2 giờ sáng, khôi phục thử ngay để chắc là dùng được, giữ 14 ngày và 6 tháng gần nhất. Dòng "Sao lưu dữ liệu hằng ngày" cho biết bản gần nhất; lỗi thì quản trị nhận thông báo. Bản sao lưu nằm trên cùng máy chủ và không gồm ảnh, tệp đính kèm.
-8. Lỗi nhân viên gặp trong 7 ngày: CRM tự ghi lại trang bị lỗi hoặc tải lâu trên máy nhân viên (chỉ tên trang và loại lỗi, không ghi nội dung), quản trị xem ở đây.
-9. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
-10. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
+3. Cấp tài khoản nhiều người một lúc: bấm "Cấp theo danh sách", dán bảng nhân viên từ Excel (có cột Họ và tên, Số điện thoại), xem trước, nhập mật khẩu ban đầu rồi lưu. Nhân viên đăng nhập bằng số điện thoại và tự đổi mật khẩu ở lần vào đầu tiên. Ai đã dùng CRM thì giữ mật khẩu cũ.
+4. Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá). Việc, khách, đơn cũ của người đó vẫn giữ tên họ (ô người phụ trách ghi "tài khoản đã khoá") cho tới khi bàn giao, sửa các bản ghi đó không bị mất người phụ trách. Quản trị thấy nhắc trong Việc cần xử lý hôm nay nếu người đã nghỉ việc chưa bị khoá.
+5. Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.
+6. Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.
+7. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
+8. Sao lưu dữ liệu hằng ngày: CRM tự sao lưu toàn bộ dữ liệu mỗi đêm sau 2 giờ sáng, khôi phục thử ngay để chắc là dùng được, giữ 14 ngày và 6 tháng gần nhất. Dòng "Sao lưu dữ liệu hằng ngày" cho biết bản gần nhất; lỗi thì quản trị nhận thông báo. Bản sao lưu nằm trên cùng máy chủ và không gồm ảnh, tệp đính kèm.
+9. Lỗi nhân viên gặp trong 7 ngày: CRM tự ghi lại trang bị lỗi hoặc tải lâu trên máy nhân viên (chỉ tên trang và loại lỗi, không ghi nội dung), quản trị xem ở đây.
+10. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
+11. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
 
 ### Lưu ý
 
-- Không dùng mật khẩu chung. Quản trị không xem được mật khẩu của nhân viên.
+- Mật khẩu ban đầu cấp theo danh sách ai cũng biết, nên nhắc nhân viên đăng nhập và đổi ngay trong ngày. Quản trị không xem được mật khẩu của nhân viên.
 
 **Mở nhanh:** `/?p=tai-khoan` (Tài khoản & phân quyền) · `/?p=nhat-ky` (Nhật ký hoạt động) · `/?p=thung-rac` (Thùng rác) · `/?p=ka-ket-noi` (Kết nối dữ liệu)
 

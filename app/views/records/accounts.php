@@ -22,8 +22,36 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
 <div class="dash">
     <?= hero_deco('users', 'Tài khoản & phân quyền', 'Tạo tài khoản cho nhân viên, gán phòng ban, cấp quyền theo phân hệ, khoá tài khoản khi nghỉ việc.',
         '<div class="hero-btns"><a class="btn-gold" href="' . e(url('tai-khoan', ['new' => 1])) . '">' . icon('user-plus', 'ico sm') . 'Thêm tài khoản</a>'
+        . '<a class="btn-ghost" href="' . e(url('tai-khoan', ['ds' => 1])) . '">' . icon('users', 'ico sm') . 'Cấp theo danh sách</a>'
         . '<a class="btn-ghost" href="' . e(url('ql', ['e' => 'departments'])) . '">' . icon('users', 'ico sm') . 'Phòng ban</a>' . data_tag(true) . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
+    <?php if (isset($_GET['ds'])): $plan = !empty($_SESSION['staff_list']) ? StaffAccounts::plan($_SESSION['staff_list']) : []; $can = count(array_filter($plan, static fn ($r) => $r['do'] !== 'loi')); ?>
+        <section class="panel" id="danh-sach">
+            <?= ph('user-plus', 'Cấp tài khoản theo danh sách', '', $plan ? '(' . count($plan) . ' người)' : '') ?>
+            <?php if (!$plan): ?>
+                <form class="form" method="post" action="<?= e(url('tai-khoan-danh-sach')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="op" value="xem">
+                    <label><span>Mở file Excel, bôi đen cả bảng (có dòng tiêu đề), chép rồi dán vào đây. CRM chỉ lấy họ tên, số điện thoại, phòng ban, chức danh, giới tính.</span>
+                        <textarea name="text" rows="8" required></textarea></label>
+                    <div class="form-foot"><a class="btn-ghost" href="<?= e(url('tai-khoan')) ?>">Đóng</a><button class="btn-gold" type="submit">Xem trước</button></div>
+                </form>
+            <?php else: ?>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr><th>Họ tên</th><th>Đăng nhập (SĐT)</th><th>Phòng ban</th><th>Sẽ làm</th></tr></thead>
+                    <tbody><?php foreach ($plan as $r): ?>
+                        <tr><td><b><?= e($r['name']) ?></b></td><td><?= e($r['phone'] ?: '—') ?></td><td><?= e($r['dept'] ?: '—') ?></td>
+                            <td><?= cell_html(match ($r['do']) { 'cap' => 'ok|Cấp mật khẩu ban đầu', 'tao' => 'info|Tạo tài khoản mới', 'giu' => 'gold|Đã dùng CRM, giữ mật khẩu cũ', default => 'bad|' . $r['msg'] }) ?></td></tr>
+                    <?php endforeach; ?></tbody>
+                </table></div>
+                <form class="form" method="post" action="<?= e(url('tai-khoan-danh-sach')) ?>" autocomplete="off" style="margin-top:14px">
+                    <?= csrf_field() ?>
+                    <label><span>Mật khẩu ban đầu (ít nhất 6 ký tự)</span><input name="password" minlength="6" autocomplete="off" placeholder="Nhập mật khẩu ban đầu"></label>
+                    <label class="rec-check"><input type="checkbox" name="force" value="1" checked> Lần đầu đăng nhập phải tự đổi mật khẩu</label>
+                    <div class="form-foot"><button class="btn-ghost" name="op" value="huy">Dán lại</button><button class="btn-gold" name="op" value="luu" <?= $can ? '' : 'disabled' ?>><?= icon('check', 'ico sm') ?> Cấp <?= $can ?> tài khoản</button></div>
+                </form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
     <?php if ($inviteLinks): ?>
         <section class="panel">
             <?= ph('link', 'Link kích hoạt từng người (hiệu lực 14 ngày)', '', '(' . count($inviteLinks) . ')') ?>
@@ -61,12 +89,12 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                         <?php foreach ($users as $u): $link = url('tai-khoan', ['id' => $u['id']]); ?>
                             <tr data-href="<?= e($link) ?>" class="<?= $edit && (int) $edit['id'] === (int) $u['id'] ? 'on' : '' ?>">
                                 <td><a href="<?= e($link) ?>"><b><?= e($u['name']) ?></b></a> <a class="muted" href="<?= e(url('ho-so', ['u' => $u['username']])) ?>" title="Hồ sơ cá nhân"><?= icon('user', 'ico xs') ?></a></td>
-                                <td><?= e($u['username']) ?></td>
+                                <td><?= e($u['username']) ?><?= $u['phone'] ? '<br><small class="muted">' . e($u['phone']) . '</small>' : '' ?></td>
                                 <td><?= e($u['role']) ?></td>
                                 <td><?= e($depts[(int) $u['department_id']] ?? '—') ?></td>
                                 <td><?= cell_html(($u['level'] === 'admin' ? 'gold' : ($u['level'] === 'manager' ? 'info' : 'ok')) . '|' . explode(' (', Perm::LEVELS[$u['level']] ?? $u['level'])[0]) ?></td>
                                 <td><?= $u['last_seen'] ? e(Notify::ago($u['last_seen'])) : '<span class="muted">Chưa đăng nhập</span>' ?></td>
-                                <td><?= cell_html(!$u['active'] ? 'bad|Đã khoá' : ($u['last_seen'] ? 'ok|Đang dùng' : ($u['invite_expires'] && strtotime($u['invite_expires']) > time() ? 'warn|Đã tạo link, chờ kích hoạt' : 'info|Chưa kích hoạt'))) ?></td>
+                                <td><?= cell_html(!$u['active'] ? 'bad|Đã khoá' : ($u['last_seen'] ? 'ok|Đang dùng' : ($u['invite_expires'] && strtotime($u['invite_expires']) > time() ? 'warn|Đã tạo link, chờ kích hoạt' : ($u['phone'] && $u['must_change'] ? 'warn|Đã cấp mật khẩu, chờ đăng nhập' : 'info|Chưa kích hoạt')))) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -85,7 +113,7 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                     <label><span>Tên đăng nhập <b class="req">*</b></span><input name="username" value="<?= e($form['username']) ?>" <?= $form['id'] ? 'disabled' : 'required pattern="[A-Za-z0-9._-]{3,32}"' ?> placeholder="VD: thuha"></label>
                     <label><span>Chức danh</span><input name="role" value="<?= e($form['role']) ?>" placeholder="VD: Trưởng phòng Marketing"></label>
                     <label><span>Phòng ban</span><select name="department_id"><option value="">—</option><?php foreach ($depts as $id => $n): ?><option value="<?= (int) $id ?>" <?= (int) $form['department_id'] === $id ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?></select></label>
-                    <label><span>Điện thoại</span><input name="phone" value="<?= e($form['phone']) ?>" type="tel"></label>
+                    <label><span>Điện thoại (dùng để đăng nhập)</span><input name="phone" value="<?= e($form['phone']) ?>" type="tel"></label>
                     <label><span>Email</span><input name="email" value="<?= e($form['email']) ?>" type="email"></label>
                     <label class="span-2"><span>Cấp quyền</span><select name="level" data-level><?php foreach (Perm::LEVELS as $k => $l): ?><option value="<?= e($k) ?>" <?= $form['level'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
                     <fieldset class="span-2 rec-mods" data-mods>

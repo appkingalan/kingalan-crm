@@ -699,7 +699,7 @@ return [
             'Mở KING ALAN từ màn hình chính, đăng nhập, rồi bấm "Bật thông báo".',
         ],
         'auto' => ['App luôn chạy bản CRM mới nhất, không phải cập nhật.', 'Mất mạng thì app báo rõ và tự mở lại khi có mạng; CRM không lưu số liệu trên điện thoại để xem ngoại tuyến.'],
-        'note' => ['App trên iPhone được tính là một máy mới: lần đăng nhập đầu cần quản trị bấm Cho phép ở Trung tâm bảo mật.', 'Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.', 'Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.'],
+        'note' => ['Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.', 'Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.'],
         'links' => [['Trang cài app', 'cai-app', []], ['Thông báo', 'thong-bao', []]],
     ],
     'cai-dat' => [
@@ -709,6 +709,7 @@ return [
         'steps' => [
             'Tài khoản & phân quyền (menu Nhân sự & KPI › Tài khoản đăng nhập, hoặc Cài đặt hệ thống): bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) và các phân hệ nhân viên được dùng.',
             'Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.',
+            'Cấp tài khoản nhiều người một lúc: bấm "Cấp theo danh sách", dán bảng nhân viên từ Excel (có cột Họ và tên, Số điện thoại), xem trước, nhập mật khẩu ban đầu rồi lưu. Nhân viên đăng nhập bằng số điện thoại và tự đổi mật khẩu ở lần vào đầu tiên. Ai đã dùng CRM thì giữ mật khẩu cũ.',
             'Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá). Việc, khách, đơn cũ của người đó vẫn giữ tên họ (ô người phụ trách ghi "tài khoản đã khoá") cho tới khi bàn giao, sửa các bản ghi đó không bị mất người phụ trách. Quản trị thấy nhắc trong Việc cần xử lý hôm nay nếu người đã nghỉ việc chưa bị khoá.',
             'Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.',
             'Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.',
@@ -719,7 +720,7 @@ return [
             'Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.',
         ],
         'auto' => [],
-        'note' => ['Không dùng mật khẩu chung. Quản trị không xem được mật khẩu của nhân viên.'],
+        'note' => ['Mật khẩu ban đầu cấp theo danh sách ai cũng biết, nên nhắc nhân viên đăng nhập và đổi ngay trong ngày. Quản trị không xem được mật khẩu của nhân viên.'],
         'links' => [['Tài khoản & phân quyền', 'tai-khoan', []], ['Nhật ký hoạt động', 'nhat-ky', []], ['Thùng rác', 'thung-rac', []], ['Kết nối dữ liệu', 'ka-ket-noi', []]],
     ],
     'bao-mat' => [

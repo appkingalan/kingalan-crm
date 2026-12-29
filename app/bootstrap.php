@@ -17,6 +17,7 @@ require APP_PATH . '/Users.php';
 require APP_PATH . '/Auth.php';
 require APP_PATH . '/Perm.php';
 require APP_PATH . '/Records.php';
+require APP_PATH . '/StaffAccounts.php';
 require APP_PATH . '/Hooks.php';
 require APP_PATH . '/Notify.php';
 require APP_PATH . '/WebPush.php';
