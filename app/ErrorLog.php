@@ -25,7 +25,12 @@ final class ErrorLog
 
     public static function crash(Throwable $e, string $page): void
     {
-        self::add('may-chu', $page, $e::class . ' ' . str_replace(BASE_PATH . '/', '', $e->getFile()) . ':' . $e->getLine());
+        $type = !$e instanceof ErrorException ? $e::class : match (true) {
+            str_contains($e->getMessage(), 'Allowed memory size') => 'Hết bộ nhớ',
+            str_contains($e->getMessage(), 'Maximum execution time') => 'Chạy quá giờ',
+            default => 'Lỗi nặng',
+        };
+        self::add('may-chu', $page, $type . ' ' . str_replace(BASE_PATH . '/', '', $e->getFile()) . ':' . $e->getLine());
     }
 
     /** Trình duyệt báo về (mỗi phiên tối đa 20 dòng). */

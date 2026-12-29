@@ -197,6 +197,17 @@ function show_crash(Throwable $ex, string $page): void
     require APP_PATH . '/views/crash.php';
 }
 
+/** Lỗi nặng mà PHP không cho bắt (hết bộ nhớ, chạy quá giờ): gọi lúc PHP kết thúc, báo lỗi giống các lỗi khác. */
+function fatal_guard(): void
+{
+    $e = error_get_last();
+    if (!$e || !in_array($e['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        return;
+    }
+    ini_set('memory_limit', (string) (memory_get_usage(true) + 64 * 1048576)); // chừa chỗ để vẽ trang báo lỗi
+    show_crash(new ErrorException($e['message'], 0, $e['type'], $e['file'], $e['line']), is_string($_GET['p'] ?? null) ? $_GET['p'] : '');
+}
+
 /** Icon SVG nét mảnh (bộ icon nằm trong app/icons.php). */
 function icon(string $name, string $class = 'ico'): string
 {
