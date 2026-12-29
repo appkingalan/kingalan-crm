@@ -249,6 +249,6 @@
 .lr-assign { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .lr-kpiform label { display: inline-flex; align-items: center; gap: 6px; }
 .lr-res .lr-rep-head .panel-head { flex-wrap: wrap; gap: 10px; }
-.lr-res .lr-rep-head h2 { white-space: nowrap; }
+.lr-res .lr-rep-head h2 { flex: 1 0 100%; }
 .lr-res td.lr-acts { display: table-cell; text-align: right; }
 .lr-res .lr-person td:first-child { min-width: 215px; }
