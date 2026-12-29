@@ -35,6 +35,34 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
         $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? (string) $_GET['from'] : date('Y-m-01');
         $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? (string) $_GET['to'] : date('Y-m-d');
         $me = LiveRoom::myHost();
+        if (($_GET['kieu'] ?? '') === 'ket-qua') { // kết quả live từng bạn: từng phiên + tổng
+            $who = Perm::isManager() ? (preg_match('/^[hu][\w.@-]+$/', (string) ($_GET['ban'] ?? '')) ? (string) $_GET['ban'] : null) : ($me ? 'h' . $me['id'] : 'h0');
+            $rep = LiveResults::report($from, $to, $who);
+            Records::log('xuat', 'live_runs', 0, 'Xuất kết quả live từng bạn ' . $from . ' → ' . $to);
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="ket-qua-live-' . $from . '-' . $to . '.csv"');
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Người live', 'Ngày', 'Bắt đầu', 'Kết thúc', 'Số giờ', 'Nguồn', 'Tài khoản TikTok', 'Tình trạng số', 'Đơn từ live', 'Doanh thu live', 'Người xem', 'Click sản phẩm', 'Chia theo giờ', 'Đơn cả shop trong giờ', 'DT cả shop trong giờ', 'Ghi chú']);
+            $src = ['phong' => 'Phòng Live', 'tay' => 'Nhập tay', 'tiktok' => 'TikTok (đã gán)', 'nhat-ky' => 'Nhật ký'];
+            $stt = ['ok' => 'Có số', 'dang' => 'Đang live', 'cho' => 'Chờ TikTok', 'khong' => 'Không khớp phiên TikTok', 'san' => 'Shopee không có số riêng'];
+            foreach ($rep['people'] as $p) {
+                foreach ($p['rows'] as $r) {
+                    $v = $r['state'] === 'ok';
+                    fputcsv($out, [csv_safe($p['name']), date('d/m/Y', $r['start']), $r['src'] === 'nhat-ky' ? '' : date('H:i', $r['start']), $r['end'] ? date('H:i', $r['end']) : '', round($r['sec'] / 3600, 2), $src[$r['src']],
+                        csv_safe(implode(' ', array_keys($r['acc']))), $stt[$r['state']], $v ? round($r['orders'], 1) : '', $v ? round($r['rev']) : '', $v ? round($r['viewers']) : '', $v ? round($r['clicks']) : '', $r['split'] ? 'Có' : '',
+                        $r['shop_orders'] ?? '', $r['shop_rev'] === null ? '' : round($r['shop_rev']), csv_safe($r['title'])]);
+                }
+            }
+            fputcsv($out, []);
+            fputcsv($out, ['TỔNG TỪNG BẠN', 'Số phiên', 'Phiên có số', 'Số giờ', 'Đơn từ live', 'Doanh thu live', 'Doanh thu / giờ', 'Người xem']);
+            foreach ([...$rep['people'], ['name' => 'Tổng cộng', 'sum' => $rep['total']]] as $p) {
+                $s = $p['sum'];
+                fputcsv($out, [csv_safe($p['name']), $s['n'], $s['n_ok'], round($s['sec'] / 3600, 2), round($s['orders'], 1), round($s['rev']), round($s['per_hour']), round($s['viewers'])]);
+            }
+            fclose($out);
+            exit;
+        }
         $hid = Perm::isManager() ? ((int) ($_GET['host'] ?? 0) ?: null) : ($me ? (int) $me['id'] : -1);
         $runs = array_reverse(LiveRoom::runs($from, $to, $hid));
         $hosts = LiveRoom::hosts();
@@ -84,7 +112,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     }
 
     $op = (string) ($_POST['op'] ?? '');
-    $tab = ['start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
+    $tab = ['assign' => 'ket-qua', 'goal' => 'ket-qua', 'start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
         'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live', 'kpi' => 'nguoi-live',
         'rule' => 'vi-pham', 'delete-rule' => 'vi-pham', 'violation' => 'vi-pham', 'delete-violation' => 'vi-pham'][$op] ?? 'hoat-dong';
     $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
@@ -102,6 +130,14 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
             case 'stop':
                 $m = LiveRoom::stop($id);
                 flash('live', 'ok|Đã kết thúc phiên: ' . LiveRoom::dur($m['sec']) . ', ' . $m['orders'] . ' đơn. Đơn sàn đồng bộ chậm sẽ tự cộng thêm vào báo cáo.');
+                break;
+            case 'assign':
+                $n = LiveResults::assign((array) ($_POST['live'] ?? []), (int) ($_POST['host_id'] ?? 0));
+                flash('live', 'ok|' . (empty($_POST['host_id']) ? 'Đã bỏ gán ' : 'Đã gán ') . $n . ' phiên live.');
+                break;
+            case 'goal':
+                LiveResults::saveGoal((string) ($_POST['target'] ?? ''), (string) ($_POST['pct'] ?? ''));
+                flash('live', 'ok|Đã lưu target tháng và % thưởng.');
                 break;
             case 'kpi':
                 if (!Perm::isManager()) {

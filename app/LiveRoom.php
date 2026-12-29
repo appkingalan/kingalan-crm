@@ -401,6 +401,23 @@ final class LiveRoom
         return array_slice(array_values(array_filter($names, static fn ($u) => (bool) preg_match('/^[a-z0-9_.]{2,24}$/', $u))), 0, 12);
     }
 
+    /**
+     * Tài khoản TikTok của công ty (chữ thường): tài khoản xem live quản lý đã cài + danh sách Kênh aff của công ty.
+     * TikTok trả cả phiên live của KOC bên ngoài có gắn sản phẩm shop, nên phải lọc trước khi tính cho người live của mình.
+     */
+    public static function ownAccounts(): array
+    {
+        $s = json_decode((string) Settings::get('live_watch', ''), true);
+        $out = is_array($s) ? array_map(static fn ($u) => strtolower((string) $u), $s) : [];
+        try {
+            foreach (Records::query('SELECT username FROM ka_aff_channels') as $r) {
+                $out[] = strtolower(ltrim((string) $r['username'], '@'));
+            }
+        } catch (Throwable) { // chưa có bảng Kênh aff
+        }
+        return array_values(array_unique(array_filter($out)));
+    }
+
     public static function watchUrl(string $handle): string
     {
         return 'https://www.tiktok.com/@' . rawurlencode($handle) . '/live';
@@ -790,7 +807,11 @@ final class LiveRoom
         try {
             $best = null;
             $bestOv = 0;
+            $own = self::ownAccounts();
             foreach (Records::query('SELECT * FROM tiktok_lives WHERE shop_id = ? AND start_time < ? AND end_time > ?', [$m[1], $b, $a]) as $l) {
+                if ($own && !in_array(strtolower((string) $l['username']), $own, true)) {
+                    continue; // live của KOC bên ngoài
+                }
                 $ov = min($b, (int) $l['end_time']) - max($a, (int) $l['start_time']);
                 if ($ov > $bestOv) {
                     [$best, $bestOv] = [$l, $ov];

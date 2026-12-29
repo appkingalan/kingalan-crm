@@ -7,7 +7,7 @@ def ok(c,m):
     print(('OK  ' if c else 'FAIL'),m)
     if not c: FAILS.append(m)
 cj.clear(); h=get('?p=login'); post('?p=login',{'username':'hoang','password':'matkhau123'},h)
-for t in ['hoat-dong','lich','bao-cao','vi-pham','nguoi-live']:
+for t in ['hoat-dong','ket-qua','lich','bao-cao','vi-pham','nguoi-live']:
     h=get('?p=phong-live&tab='+t); ok('Phòng Live' in h and 'Hỏi KA AI về phòng live' in h and not bad(h),'tab '+t+' renders + AI asks')
 h=get('?p=phong-live&tab=nguoi-live')
 r,u=post('?p=phong-live-luu',{'op':'host','name':'Mỹ Duyên Web','wage_hour':'100000','commission_pct':'1'},h)
@@ -31,4 +31,8 @@ h=get('?p=phong-live&tab=bao-cao&from=2020-01-01&to='+date.today().isoformat());
 h=get('?p=office'); ok(not bad(h),'office ok with live widget')
 c=get('?p=phong-live-csv&from=2020-01-01&to='+date.today().isoformat()); ok(c.startswith('\ufeff"Người live"') and 'TỔNG THEO NGƯỜI LIVE' in c,'export CSV payroll')
 h=get('?p=phong-live&tab=bao-cao&host='+hid); ok('Tất cả người live' in h and not bad(h),'report host filter')
+h=get('?p=phong-live&tab=ket-qua&ban=h'+hid); ok('Mỹ Duyên Web' in h and 'Target tháng' in h and '200.000.000' in h and not bad(h),'results tab: host + monthly target')
+h=get('?p=studio-live'); ok('Kết quả live từng bạn (30 ngày)' in h and not bad(h),'studio shows per-host results')
+r,u=post('?p=phong-live-luu',{'op':'goal','target':'0','pct':'6'},h); ok('Nhập target lớn hơn 0' in r,'zero target rejected')
+c=get('?p=phong-live-csv&kieu=ket-qua&from=2020-01-01&to='+date.today().isoformat()); ok('TỔNG TỪNG BẠN' in c,'results CSV')
 print('FAIL' if FAILS else 'ALL OK'); sys.exit(1 if FAILS else 0)
