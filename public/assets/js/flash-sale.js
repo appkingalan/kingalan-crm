@@ -28,7 +28,16 @@
     return n;
   };
   rows.forEach(function (r) { var p = price(r); if (p.value) p.value = fmt(int(p.value)); });
-  f.addEventListener('change', sync);
+  var slots = Array.prototype.slice.call(f.querySelectorAll('[name="slot[]"]')), max = parseInt(f.getAttribute('data-max-slots'), 10) || 12;
+  var slotN = function () {
+    var n = slots.filter(function (s) { return s.checked; }).length, out = f.querySelector('[data-fs-slots]');
+    if (out) out.textContent = n ? 'Đã chọn ' + n + ' khung.' : '';
+    return n;
+  };
+  f.addEventListener('change', function (ev) {
+    if (ev.target.name === 'slot[]' && slotN() > max) { ev.target.checked = false; slotN(); window.alert('Mỗi lần tạo tối đa ' + max + ' khung giờ.'); }
+    sync();
+  });
   f.addEventListener('input', function (ev) {
     if (ev.target.matches('[data-fs-price]')) { var v = int(ev.target.value); ev.target.value = v ? fmt(v) : ''; sync(); }
   });
@@ -47,10 +56,13 @@
   f.addEventListener('submit', function (ev) {
     var n = sync();
     if (!n) { ev.preventDefault(); window.alert('Chọn ít nhất 1 SKU.'); return; }
+    var k = slotN();
+    if (slots.length && !k) { ev.preventDefault(); window.alert('Chọn ít nhất 1 khung giờ.'); return; }
     var loss = rows.filter(function (r) { return on(r) && profit(r) !== null && profit(r) < 0; }).length;
-    var msg = 'Tạo flash sale với ' + n + ' SKU lên sàn?' + (loss ? '\n\nCHÚ Ý: ' + loss + ' SKU đang LỖ theo ước tính.' : '');
+    var msg = 'Tạo flash sale với ' + n + ' SKU' + (k ? ' cho ' + k + ' khung giờ' : '') + ' lên sàn?' + (loss ? '\n\nCHÚ Ý: ' + loss + ' SKU đang LỖ theo ước tính.' : '');
     if (!window.confirm(msg)) { ev.preventDefault(); return; }
     var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Đang gửi lên sàn…';
   });
+  slotN();
   sync();
 })();

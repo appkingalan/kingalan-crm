@@ -572,6 +572,10 @@ html, body { overflow-x: hidden; }
   border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .03); cursor: pointer; white-space: nowrap; font-family: inherit; }
 .tta-presets a:hover, .tta-chips button:hover { border-color: rgba(231, 182, 74, .5); color: var(--gold-2); }
 .tta-presets a.on, .tta-chips button.on { background: var(--gold-grad); color: #1a1205; font-weight: 700; border-color: transparent; }
+.fs-slots { align-items: center; margin-top: 6px; }
+.fs-slots b { min-width: 46px; font-size: 12.5px; }
+.fs-slots label { height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; white-space: nowrap; flex: none; }
+.fs-slots label:has(input:checked) { border-color: var(--gold); color: var(--gold-2); }
 .tta-chips button.dim { color: var(--muted); border-style: dashed; }
 .tta-chips button.dim.on { background: rgba(255, 255, 255, .12); color: #fff; border-style: solid; }
 .tta-accs { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 12.5px; }

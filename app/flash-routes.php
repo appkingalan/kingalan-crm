@@ -49,8 +49,8 @@ if (in_array($page, ['flash-sale-sync', 'flash-sale-tao', 'flash-sale-dung', 'fl
                     $title = trim((string) ($_POST['title'] ?? ''));
                     FlashSale::createTikTok($shop, $title, (int) strtotime((string) ($_POST['begin'] ?? '')), (int) strtotime((string) ($_POST['end'] ?? '')), $items);
                 } else {
-                    $title = 'Shopee khung ' . (int) ($_POST['slot'] ?? 0);
-                    [, $bad] = FlashSale::createShopee($shop, (int) ($_POST['slot'] ?? 0), $items);
+                    ['ok' => $done, 'bad' => $bad] = FlashSale::createShopeeMany($shop, array_map(static fn ($s) => is_scalar($s) ? (int) $s : 0, $arr('slot')), $items);
+                    $title = 'khung ' . implode(', ', $done);
                 }
             } catch (Throwable $e) { // giữ lại những gì đã nhập
                 $_SESSION['flash_sale_old'] = array_intersect_key($_POST, array_flip(['title', 'begin', 'end', 'slot', 'sku', 'price', 'qty', 'per']));
@@ -58,7 +58,7 @@ if (in_array($page, ['flash-sale-sync', 'flash-sale-tao', 'flash-sale-dung', 'fl
                 throw $e;
             }
             Records::log('Tạo flash sale', 'flash_sale', 0, $shop['name'] . ': ' . $title . ' (' . count($items) . ' SKU)');
-            flash('flash-sale', ($bad ? 'warn|Đã tạo flash sale, nhưng ' . count($bad) . ' sản phẩm bị từ chối: ' . implode(' · ', $bad) : 'ok|Đã tạo flash sale "' . $title . '" với ' . count($items) . ' SKU trên ' . $shop['name'] . '.'));
+            flash('flash-sale', ($bad ? 'warn|Đã tạo flash sale "' . $title . '", nhưng có ' . count($bad) . ' chỗ sàn không nhận: ' . implode(' · ', $bad) : 'ok|Đã tạo flash sale "' . $title . '" với ' . count($items) . ' SKU trên ' . $shop['name'] . '.'));
             try {
                 FlashSale::sync($shop);
             } catch (Throwable) { // đã tạo xong; danh sách sẽ tự tải lại sau
@@ -102,12 +102,16 @@ if ($page === 'flash-sale') {
                         }
                     }
                 }
-                $data['new'] = ['products' => FlashSale::products($shop), 'ratio' => FlashSale::payoutRatio($shop), 'old' => $old, 'slots' => [], 'slotError' => null];
+                $data['new'] = ['products' => FlashSale::products($shop), 'ratio' => FlashSale::payoutRatio($shop), 'old' => $old, 'slots' => [], 'slotError' => null, 'criteria' => []];
                 if ($shop['platform'] === 'shopee') {
                     try {
                         $data['new']['slots'] = FlashSale::slots($shop);
                     } catch (Throwable $e) {
                         $data['new']['slotError'] = $e->getMessage();
+                    }
+                    try {
+                        $data['new']['criteria'] = FlashSale::criteria($shop);
+                    } catch (Throwable) { // chỉ là gợi ý; Shopee vẫn tự kiểm tra khi tạo
                     }
                 }
             }
