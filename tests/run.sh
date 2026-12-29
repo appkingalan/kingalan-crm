@@ -158,6 +158,7 @@ php "${PHPTZ[@]}" tests/test_backup.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPEST
 php "${PHPTZ[@]}" tests/test_error_log.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_order_value.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_off_session.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_data_cache.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_meet.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 # Flash sale thêm shop giả riêng nên chạy sau cùng, kẻo các test đếm tin nhắn / đơn theo shop bị lệch.
 php "${PHPTZ[@]}" tests/test_flash_sale.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }

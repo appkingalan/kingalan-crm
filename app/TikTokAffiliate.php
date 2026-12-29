@@ -780,7 +780,8 @@ final class TikTokAffiliate
     public static function where(array $f): array
     {
         $w = ['a.create_time >= ?', 'a.create_time < ?'];
-        $p = [(int) $f['from'], (int) $f['to']];
+        $to = (int) $f['to'];
+        $p = [(int) $f['from'], $to >= time() - 5 && $to <= time() ? strtotime('tomorrow') : $to]; // "tới bây giờ" = hết hôm nay (chưa có đơn tương lai), để DataCache dùng lại được
         if (($f['type'] ?? '') !== '') {
             $w[] = 'a.content_type = ?';
             $p[] = $f['type'];
@@ -801,6 +802,17 @@ final class TikTokAffiliate
     }
 
     private static function q(string $sql, array $p = []): array
+    {
+        // Cộng cả bảng đơn affiliate: nhớ lại tới khi có đơn mới
+        if (str_contains($sql, 'FROM tiktok_aff_orders') && preg_match('/COUNT\(|SUM\(|MIN\(/', $sql)) {
+            preg_match_all('/\b(?:FROM|JOIN) (tiktok_\w+)/', $sql, $m);
+            self::db();
+            return DataCache::get('aff ' . date('P') . $sql . json_encode($p), array_values(array_unique($m[1])), static fn (): array => self::run($sql, $p));
+        }
+        return self::run($sql, $p);
+    }
+
+    private static function run(string $sql, array $p): array
     {
         $st = self::db()->prepare($sql);
         $st->execute($p);
@@ -983,6 +995,7 @@ final class TikTokAffiliate
     public static function collabs(int $from, int $to, string $q = '', string $status = '', string $sort = 'gmv', string $dir = 'desc', int $page = 1, int $per = 25): array
     {
         $now = time();
+        $to = $to >= $now - 5 && $to <= $now + 60 ? strtotime('tomorrow') : $to; // như where(): hết hôm nay, để DataCache dùng lại được
         $cc = '(CASE WHEN a.comm_act > 0 THEN a.comm_act ELSE a.comm_est END)';
         $pc = '(CASE WHEN a.partner_act > 0 THEN a.partner_act ELSE a.partner_est END)';
         $rows = [];

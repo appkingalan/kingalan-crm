@@ -109,6 +109,7 @@ require APP_PATH . '/Settings.php';
 require APP_PATH . '/ui.php';
 require APP_PATH . '/chibi.php';
 require APP_PATH . '/Office.php';
+require APP_PATH . '/DataCache.php';
 require APP_PATH . '/Metrics.php';
 require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Game.php';
