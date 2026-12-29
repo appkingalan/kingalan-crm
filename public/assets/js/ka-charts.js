@@ -28,6 +28,21 @@
         var d = Chart.defaults;
         d.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
         d.font.size = 12;
+        // Màn lớn trang được phóng bằng CSS zoom (--z, screen.css): vẽ đủ điểm ảnh cho nét, và đổi vị trí chuột về toạ độ biểu đồ
+        var z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
+        if (z > 1) d.devicePixelRatio = (window.devicePixelRatio || 1) * z;
+        Chart.register({
+            id: 'kaZoom',
+            beforeEvent: function (chart, args) {
+                var e = args.event, n = e.native, r = chart.canvas.getBoundingClientRect();
+                if (!n || !r.width || Math.abs(r.width / chart.width - 1) < .01) return;
+                var t = n.touches && n.touches[0] || n;
+                if (t.clientX === undefined) return;
+                e.x = (t.clientX - r.left) * chart.width / r.width;
+                e.y = (t.clientY - r.top) * chart.height / r.height;
+                args.inChartArea = chart.isPointInArea(e);
+            }
+        });
         d.color = MUTED;
         d.borderColor = GRID;
         d.maintainAspectRatio = false;

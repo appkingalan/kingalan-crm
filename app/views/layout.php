@@ -42,12 +42,13 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/call.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/screen.css')) ?>">
     <?php if ($active !== 'office'): // trang chủ 3D nặng nên không chụp hiệu ứng chuyển trang ?><style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style><?php endif; ?>
     <script>document.documentElement.classList.add('js')</script>
     <script src="<?= e(asset('js/watch.js')) ?>" data-url="<?= e(url('loi-trinh-duyet')) ?>"></script>
 </head>
 <?php $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, ['chat', 'dung-video'], true); // chat và dựng video cần trọn màn hình ?>
-<body class="<?= e($bodyClass . ($mnav ? ' has-mnav' : '')) ?>">
+<body class="<?= e($bodyClass . ($mnav ? ' has-mnav' : '')) ?>" data-page="<?= e($active) ?>">
 <div class="app">
     <header class="topbar">
         <button class="icon-btn only-mobile" type="button" data-toggle-sidebar aria-label="Mở menu"><?= icon('menu') ?></button>
@@ -150,6 +151,20 @@ unset($navItem);
             </div>
         </div>
     </header>
+    <script>
+    // Thanh trên vừa một hàng ở mọi bề rộng: rút gọn dần (t1..t5, xem screen.css) cho tới khi hết tràn
+    (function () {
+        var bar = document.querySelector('.topbar');
+        function fit() {
+            for (var i = 1; i < 6; i++) bar.classList.remove('t' + i);
+            if (innerWidth <= 860) return;
+            for (i = 1; i < 6 && bar.scrollWidth > bar.clientWidth; i++) bar.classList.add('t' + i);
+        }
+        fit();
+        if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else addEventListener('resize', fit);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    })();
+    </script>
 
     <aside class="sidebar" id="sidebar">
         <a class="group-brand" href="<?= e(url(Perm::canPage('tong-quan') ? 'tong-quan' : 'office')) ?>">
