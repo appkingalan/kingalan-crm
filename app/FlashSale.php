@@ -382,6 +382,9 @@ final class FlashSale
         }
         $out = [];
         foreach ($r['criteria'] ?? [] as $c) {
+            if ($cats && empty($cats[(string) ($c['criteria_id'] ?? '')])) {
+                continue; // điều kiện không áp cho ngành hàng nào của shop
+            }
             $v = static fn (string $k): float => (float) ($c[$k] ?? -1);
             $t = [];
             $range = static function (string $a, string $b, string $label, callable $f) use ($v, &$t): void {
