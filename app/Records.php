@@ -113,7 +113,7 @@ final class Records
     private static function migrate(PDO $pdo): void
     {
         $pdo->exec('CREATE TABLE IF NOT EXISTS ka_schema (k VARCHAR(40) PRIMARY KEY, v VARCHAR(64) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '5');
+        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '6');
         $st = $pdo->prepare('SELECT v FROM ka_schema WHERE k = ?');
         $st->execute(['entities']);
         if ($st->fetchColumn() === $hash) {
@@ -176,6 +176,7 @@ final class Records
             }
         }
         self::seed($pdo);
+        self::addLiveDept($pdo);
         $pdo->prepare('REPLACE INTO ka_schema (k, v) VALUES (?, ?)')->execute(['entities', $hash]);
     }
 
@@ -252,6 +253,32 @@ final class Records
         }
     }
 
+    /**
+     * Phòng Livestream (CEO yêu cầu 29/12/2026). Thêm đúng một lần (cờ dept_live), nên đổi tên hay xoá phòng này về sau không bị tạo lại;
+     * đã có sẵn phòng live nhập tay thì giữ phòng đó.
+     */
+    private static function addLiveDept(PDO $pdo): void
+    {
+        if ($pdo->query("SELECT 1 FROM ka_settings WHERE k = 'dept_live'")->fetchColumn()) {
+            return;
+        }
+        $have = false;
+        foreach ($pdo->query('SELECT name FROM ka_departments')->fetchAll() as $d) {
+            $have = $have || self::isLiveDept((string) $d['name']);
+        }
+        if (!$have) {
+            $pdo->prepare('INSERT INTO ka_departments (name, note, created_by) VALUES (?, ?, ?)')
+                ->execute(['Livestream', 'Live bán hàng TikTok, Shopee: lịch ca, người live, kịch bản phiên, báo cáo đơn và doanh thu phiên', 'he-thong']);
+        }
+        $pdo->exec("REPLACE INTO ka_settings (k, v, updated_by) VALUES ('dept_live', '1', 'he-thong')");
+    }
+
+    /** Tên phòng ban là phòng live? ("Livestream", "Live", "Phòng Live", "Studio Live"...) */
+    public static function isLiveDept(?string $name): bool
+    {
+        return (bool) preg_match('/(^|\W)(live|livestream)(\W|$)/iu', (string) $name);
+    }
+
     /** Phân hệ mặc định theo phòng ban (ngoài phân hệ cơ bản ai cũng có). */
     public const DEPT_MODULES = [
         'Ban điều hành' => [],
@@ -259,6 +286,7 @@ final class Records
         'Kế toán' => ['tai-chinh', 'kho'],
         'Design' => ['marketing', 'kho'],
         'Ecommerce' => ['tmdt', 'kinh-doanh', 'kho'],
+        'Livestream' => ['tmdt'],
         'MCN/KOL/KOC' => ['marketing'],
         'Digital Marketing' => ['marketing'],
         'Media' => ['marketing'],
