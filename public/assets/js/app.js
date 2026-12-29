@@ -29,7 +29,34 @@
   });
 
   // ---- Thanh bên trên điện thoại ----
-  $$('[data-toggle-sidebar]').forEach((b) => b.addEventListener('click', () => document.body.classList.toggle('sidebar-open')));
+  $$('[data-toggle-sidebar]').forEach((b) => b.addEventListener('click', () => {
+    const on = document.body.classList.toggle('sidebar-open');
+    if (on) layerIn(); else layerOut();
+  }));
+
+  // ---- Điện thoại: vuốt / bấm quay lại thì đóng menu, KA AI đang mở chứ không rời trang; ở trang mở đầu của app thì hỏi lại trước khi thoát ----
+  const small = matchMedia('(max-width: 1180px)');
+  const st = () => (history.state && history.state.ka) || '';
+  function layerIn() { if (small.matches && st() !== 'lop') history.pushState({ ...(history.state || {}), ka: 'lop' }, ''); }
+  function layerOut() { if (st() === 'lop') history.back(); }
+  function closeLayers() { document.body.classList.remove('sidebar-open'); closeAI(); }
+  addEventListener('popstate', () => {
+    if (st() === 'lop') { layerOut(); return; } // bấm "tiến" về lớp đã đóng
+    closeLayers();
+    if (st() === 'goc') { toast('Vuốt quay lại lần nữa để thoát app'); armAt = Date.now() + 3000; }
+  });
+  // Quay lại từ trang khác: lớp cũ (menu, KA AI) đã mở trước đó thì gỡ đi
+  addEventListener('pageshow', () => { if (st() === 'lop') { closeLayers(); history.back(); } });
+  // Android: vuốt quay lại ở trang đầu tiên là app đóng luôn. Chèn 1 bước đệm (trình duyệt chỉ nhận sau khi người dùng đã chạm vào trang).
+  let armAt = 0;
+  if (document.documentElement.classList.contains('is-app') && /Android/i.test(navigator.userAgent) && document.body.dataset.page !== 'chat') {
+    const root = ['office', 'trang-chu'].includes(document.body.dataset.page) ? 2 : 1; // trang chủ sau khi đăng nhập: trang đăng nhập nằm ngay trước
+    document.addEventListener('click', () => {
+      if (Date.now() < armAt || !(st() === 'goc' || (!st() && history.length <= root))) return;
+      history.replaceState({ ...(history.state || {}), ka: 'goc' }, '');
+      history.pushState({ ka: 'dem' }, '');
+    }, true);
+  }
 
   // ---- Nút chức năng chưa nối dữ liệu ----
 
@@ -106,7 +133,7 @@
     [inline, box].forEach((el) => { if (el) $$('.msg', el).slice(1).forEach((m) => m.remove()); });
     toast('Đã bắt đầu cuộc trò chuyện mới.');
   }));
-  function openAI() { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); loadHistory(box); }
+  function openAI() { layerIn(); drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); loadHistory(box); }
   function closeAI() { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
   $$('[data-open-ai]').forEach((b) => b.addEventListener('click', (e) => {
     // Nút tròn KA AI ở thanh dưới là link tới trang KA AI: mở ngăn kéo chat; đang ở trang KA AI thì đưa con trỏ vào ô hỏi của trang.
@@ -117,10 +144,10 @@
     const di = drawer.querySelector('input[name="q"]');
     if (di) setTimeout(() => di.focus(), 250);
   }));
-  $$('[data-close-ai]').forEach((b) => b.addEventListener('click', closeAI));
+  $$('[data-close-ai]').forEach((b) => b.addEventListener('click', () => { closeAI(); layerOut(); }));
   $$('[data-ai-ask]').forEach((b) => b.addEventListener('click', () => ask(b.dataset.aiAsk, !!b.closest('#ai-drawer'))));
   $$('[data-ai-form]').forEach((form) => form.addEventListener('submit', (e) => { e.preventDefault(); const i = form.q; ask(i.value, !!form.closest('#ai-drawer')); i.value = ''; }));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAI(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) { closeAI(); layerOut(); } });
 
   // ---- Chat nội bộ (bản thử nghiệm, tin nhắn chưa lưu) ----
   const chatForm = $('[data-chat-form]');

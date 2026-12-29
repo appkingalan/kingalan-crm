@@ -43,12 +43,14 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/screen.css')) ?>">
+    <?php if ($active === 'trang-chu'): ?><link rel="stylesheet" href="<?= e(asset('css/phone-home.css')) ?>"><?php endif; ?>
     <?php if ($active === 'chat'): ?><link rel="stylesheet" href="<?= e(asset('css/chat.css')) ?>"><?php endif; ?>
     <?php if ($active !== 'office'): // trang chủ 3D nặng nên không chụp hiệu ứng chuyển trang ?><style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style><?php endif; ?>
     <script>document.documentElement.classList.add('js')</script>
     <script src="<?= e(asset('js/watch.js')) ?>" data-url="<?= e(url('loi-trinh-duyet')) ?>"></script>
 </head>
-<?php $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, ['chat', 'dung-video'], true); // chat và dựng video cần trọn màn hình ?>
+<?php $staffPhone = PhoneHome::staff(); // nhân viên: thanh dưới 5 mục gọn, có cả ở danh sách chat
+$mnav = str_contains($bodyClass, 'is-module') && !in_array($active, $staffPhone ? ['dung-video', 'trang-chu'] : ['chat', 'dung-video'], true); // chat và dựng video cần trọn màn hình ?>
 <?php $vo = $live && $active !== 'office' && Perm::viewOnly((string) ($_GET['p'] ?? 'office')); // chỉ xem: ẩn biểu mẫu, máy chủ cũng chặn mọi thao tác ?>
 <body class="<?= e($bodyClass . ($vo ? ' view-only' : '') . ($mnav ? ' has-mnav' : '')) ?>" data-page="<?= e($active) ?>">
 <div class="app">
@@ -208,6 +210,7 @@ unset($navItem);
         $lastSection = null;
         ?>
         <nav class="sidenav" aria-label="Phân hệ" data-nav>
+            <?php if ($staffPhone): ?><div class="nav-3d nav-row"><a href="<?= e(url('office', ['ban' => '3d'])) ?>"><?= icon('home') ?><span>Văn phòng ảo 3D</span></a></div><?php endif; ?>
             <?php foreach ($nav['sidebar'] as $gi => $item):
                 $open = !empty($item['sub']) && (in_array($item['page'], $navOpen, true) || $gi === $activeGroup);
                 $section = $item['section'] ?? null;
@@ -292,11 +295,16 @@ unset($navItem);
 
 <?php if ($mnav): ?>
 <nav class="mnav" aria-label="Thanh nhanh trên điện thoại">
+<?php if ($staffPhone): $nb = ['ntf' => $unread, 'chat' => Perm::canPage('chat') ? Chat::unreadTotal() : 0]; foreach (PhoneHome::items() as $i): ?>
+    <?php if (!empty($i['ai'])): ?><a class="mnav-ai" href="<?= e(url($i['page'])) ?>" data-open-ai><i><?= icon($i['icon']) ?></i><span>KA AI</span></a>
+    <?php else: $n = $nb[$i['n'] ?? ''] ?? 0; ?><a class="<?= $isActive($i['page']) ? 'active' : '' ?>" href="<?= e(url($i['page'])) ?>"><?= icon($i['icon']) ?><span><?= e(['lich-lam-viec' => 'Lịch', 'chat' => 'Chat'][$i['page']] ?? $i['label']) ?></span><?php if (isset($i['n'])): ?><b class="nb" data-nb="<?= e($i['n']) ?>"<?= $n ? '' : ' hidden' ?>><?= $n > 99 ? '99+' : $n ?></b><?php endif; ?></a><?php endif; ?>
+<?php endforeach; else: ?>
     <a href="<?= e(url()) ?>"><?= icon('home') ?><span>Trang chủ</span></a>
     <?php if (Perm::canPage('cong-viec')): ?><a class="<?= $isActive('cong-viec') ? 'active' : '' ?>" href="<?= e(url('cong-viec')) ?>"><?= icon('check') ?><span>Công việc</span></a><?php else: ?><a class="<?= $isActive('thong-bao') ? 'active' : '' ?>" href="<?= e(url('thong-bao')) ?>"><?= icon('bell') ?><span>Thông báo</span></a><?php endif; ?>
     <a class="mnav-ai" href="<?= e(url('ka-ai')) ?>" data-open-ai><i><?= icon('bot') ?></i><span>KA AI</span></a>
     <?php if (Perm::canPage('chat')): ?><a href="<?= e(url('chat')) ?>"><?= icon('chat') ?><span>Chat</span></a><?php else: ?><a href="<?= e(url('ung-dung')) ?>"><?= icon('apps') ?><span>Ứng dụng</span></a><?php endif; ?>
     <button type="button" data-toggle-sidebar><?= icon('menu') ?><span>Menu</span></button>
+<?php endif; ?>
 </nav>
 <?php endif; ?>
 
