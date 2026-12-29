@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Ảnh sản phẩm từ TikTok Shop: tải ảnh gốc về storage/uploads/products/tiktok (link ảnh TikTok có hạn), gán vào ô "Ảnh sản phẩm".
+ * Ảnh sản phẩm từ TikTok Shop, không có thì từ Shopee: tải ảnh gốc về storage/uploads/products/tiktok|shopee (link ảnh sàn có hạn), gán vào ô "Ảnh sản phẩm".
  * Chỉ gán khi ô ảnh đang trống hoặc do chính app gán trước đó; ảnh anh tự tải lên được giữ nguyên.
  */
 final class ProductImages
@@ -20,17 +20,31 @@ final class ProductImages
             $img[$k] ??= (string) $r['image_url'];
             $thumbs[$k] ??= (string) $r['image_thumb'];
         }
+        $spImg = []; // SKU không có ảnh TikTok thì lấy ảnh Shopee
+        try {
+            foreach ($pdo->query("SELECT seller_sku, sku_id, image_url FROM shopee_products WHERE image_url <> ''
+                ORDER BY product_status = 'NORMAL' DESC, update_time DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $spImg[mb_strtolower(trim((string) $r['seller_sku']) ?: (string) $r['sku_id'])] ??= (string) $r['image_url'];
+            }
+        } catch (Throwable) {
+            // chưa có bảng Shopee
+        }
         $out = ['set' => 0, 'failed' => 0];
         $up = $pdo->prepare('UPDATE ka_products SET image = ? WHERE id = ?');
-        foreach ($pdo->query('SELECT id, sku, tiktok_sku, image FROM ka_products')->fetchAll(PDO::FETCH_ASSOC) as $p) {
+        foreach ($pdo->query('SELECT id, sku, tiktok_sku, shopee_sku, image FROM ka_products')->fetchAll(PDO::FETCH_ASSOC) as $p) {
             $key = mb_strtolower(trim((string) ($p['tiktok_sku'] ?: $p['sku'])));
             $url = $img[$key] ?? null;
+            $dir = 'tiktok';
+            if ($url === null) {
+                $url = $spImg[mb_strtolower(trim((string) ($p['shopee_sku'] ?: $p['sku'])))] ?? null;
+                $dir = 'shopee';
+            }
             $id = (string) $p['id'];
             $mine = isset($auto[$id]) && $auto[$id] === (string) $p['image'];
             if ($url === null || ((string) $p['image'] !== '' && !$mine)) {
                 continue;
             }
-            $rel = 'products/tiktok/' . sha1((string) strtok($url, '?')) . '.jpg';
+            $rel = 'products/' . $dir . '/' . sha1((string) strtok($url, '?')) . '.jpg';
             // ảnh nhỏ TikTok cho danh sách (máy chủ không cần thư viện GD)
             $t = $thumbs[$key] ?? '';
             if ($t !== '' && $t !== '-' && is_file(Records::uploadDir() . '/' . $rel) && !is_file(Records::uploadDir() . '/' . $rel . '.nho.jpg') && $max > 0) {

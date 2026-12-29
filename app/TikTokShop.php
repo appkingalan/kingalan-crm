@@ -1543,24 +1543,27 @@ final class TikTokShop
         return $out;
     }
 
-    /** Bảng tiktok_sku_stats: số món bán / doanh thu 30 ngày theo mã SKU (bỏ đơn huỷ, chưa thanh toán). Sản phẩm / SKU đọc bảng này. */
+    /** Bảng tiktok_sku_stats, shopee_sku_stats: số món bán / doanh thu 30 ngày theo mã SKU (bỏ đơn huỷ, chưa thanh toán). Sản phẩm / SKU đọc bảng này. */
     public static function ensureStatsTable(PDO $pdo): void
     {
-        $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_sku_stats (
+        foreach (['tiktok_sku_stats', 'shopee_sku_stats'] as $t) {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS ' . $t . ' (
             sku VARCHAR(120) NOT NULL PRIMARY KEY,
             qty30 INT NOT NULL DEFAULT 0,
             rev30 BIGINT NOT NULL DEFAULT 0,
             orders30 INT NOT NULL DEFAULT 0,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+        }
     }
 
-    public static function rebuildSkuStats(): int
+    public static function rebuildSkuStats(string $san = 'tiktok'): int
     {
-        $pdo = self::db();
+        [$san, $skip] = $san === 'shopee' ? ['shopee', "('UNPAID','CANCELLED','IN_CANCEL')"] : ['tiktok', self::NOT_REVENUE];
+        $pdo = $san === 'shopee' ? Shopee::db() : self::db();
         self::ensureStatsTable($pdo);
         $agg = [];
-        $st = $pdo->prepare('SELECT items_json FROM tiktok_orders WHERE create_time >= ? AND order_status NOT IN ' . self::NOT_REVENUE);
+        $st = $pdo->prepare("SELECT items_json FROM {$san}_orders WHERE create_time >= ? AND order_status NOT IN $skip");
         $st->execute([strtotime('today') - 29 * 86400]);
         while (($j = $st->fetchColumn()) !== false) {
             $once = [];
@@ -1580,8 +1583,8 @@ final class TikTokShop
             }
         }
         $pdo->beginTransaction();
-        $pdo->exec('DELETE FROM tiktok_sku_stats');
-        $ins = $pdo->prepare('INSERT INTO tiktok_sku_stats (sku, qty30, rev30, orders30) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE qty30 = qty30 + VALUES(qty30), rev30 = rev30 + VALUES(rev30), orders30 = orders30 + VALUES(orders30)');
+        $pdo->exec("DELETE FROM {$san}_sku_stats");
+        $ins = $pdo->prepare("INSERT INTO {$san}_sku_stats (sku, qty30, rev30, orders30) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE qty30 = qty30 + VALUES(qty30), rev30 = rev30 + VALUES(rev30), orders30 = orders30 + VALUES(orders30)");
         foreach ($agg as $k => [$q, $r, $o]) {
             $ins->execute([$k, $q, (int) round($r), $o]);
         }

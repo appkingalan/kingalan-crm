@@ -73,6 +73,9 @@ final class Search
         if (Perm::grantsPage('tmdt') && ($tt = self::tiktokOrders($q, $phone, $per))) {
             $groups[] = ['key' => 'tiktok', 'title' => 'Đơn TikTok Shop', 'icon' => 'cart', 'items' => $tt, 'more' => ''];
         }
+        if (Perm::grantsPage('tmdt') && ($sp = self::shopeeOrders($q, $per))) {
+            $groups[] = ['key' => 'shopee', 'title' => 'Đơn Shopee', 'icon' => 'cart', 'items' => $sp, 'more' => ''];
+        }
         return $groups;
     }
 
@@ -186,6 +189,26 @@ final class Search
             'label' => 'Đơn ' . $r['order_id'],
             'sub' => trim(($r['buyer_name'] !== '' ? $r['buyer_name'] . ' · ' : '') . num((float) $r['total_amount']) . 'đ · ' . self::ttStatus((string) $r['order_status']) . ($r['create_time'] ? ' · ' . date('d/m/Y H:i', (int) $r['create_time']) : '')),
             'url' => '', // chưa có trang chi tiết đơn TikTok trong CRM: chỉ hiện thông tin để tra cứu nhanh
+        ], $rows);
+    }
+
+    /** Đơn Shopee: theo mã đơn hoặc tên đăng nhập người mua (từ 6 ký tự). @return list<array{label:string,sub:string,url:string}> */
+    private static function shopeeOrders(string $q, int $per): array
+    {
+        $q = trim($q);
+        if (!preg_match('/^[A-Za-z0-9._-]{6,60}$/', $q)) {
+            return [];
+        }
+        try {
+            $like = str_replace('_', '\\_', $q) . '%';
+            $rows = Records::query('SELECT order_sn, order_status, total_amount, buyer_username, create_time FROM shopee_orders WHERE order_sn LIKE ? OR buyer_username LIKE ? ORDER BY create_time DESC LIMIT ' . $per, [$like, $like]);
+        } catch (Throwable) {
+            return [];
+        }
+        return array_map(static fn ($r) => [
+            'label' => 'Đơn ' . $r['order_sn'],
+            'sub' => ($r['buyer_username'] !== '' ? $r['buyer_username'] . ' · ' : '') . num((float) $r['total_amount']) . 'đ · ' . Shopee::statusLabel((string) $r['order_status'])[0] . ($r['create_time'] ? ' · ' . date('d/m/Y H:i', (int) $r['create_time']) : ''),
+            'url' => '',
         ], $rows);
     }
 

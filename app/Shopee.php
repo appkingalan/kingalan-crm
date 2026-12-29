@@ -30,6 +30,9 @@ final class Shopee
     /** Lần đồng bộ đầu tiên lấy đơn của bao nhiêu ngày gần nhất. */
     private const FIRST_SYNC_DAYS = 30;
 
+    /** Đơn cũ hơn lần đồng bộ đầu: lấy dần bằng cron tới từng này ngày, để so sánh với tháng trước. */
+    private const HISTORY_DAYS = 90;
+
     private static bool $tablesReady = false;
 
     public static function configured(): bool
@@ -521,6 +524,101 @@ final class Shopee
         return $n;
     }
 
+    /** Mã đơn đặt trong [a, b). @return list<string> */
+    private static function idsCreated(array $shop, int $a, int $b): array
+    {
+        $ids = [];
+        $cursor = '';
+        do {
+            $r = self::call('/api/v2/order/get_order_list', ['time_range_field' => 'create_time', 'time_from' => $a, 'time_to' => $b - 1, 'page_size' => 100, 'cursor' => $cursor], $shop)['response'] ?? [];
+            $ids = array_merge($ids, array_map('strval', array_column($r['order_list'] ?? [], 'order_sn')));
+            $cursor = (string) ($r['next_cursor'] ?? '');
+        } while (!empty($r['more']) && $cursor !== '');
+        return array_values(array_unique($ids));
+    }
+
+    /** Trong các mã này, mã nào CRM chưa có. @param list<string> $ids @return list<string> */
+    private static function missing(int $shopId, array $ids): array
+    {
+        $have = [];
+        foreach (array_chunk($ids, 200) as $c) {
+            $st = self::db()->prepare('SELECT order_sn FROM shopee_orders WHERE shop_id = ? AND order_sn IN (' . implode(',', array_fill(0, count($c), '?')) . ')');
+            $st->execute([$shopId, ...$c]);
+            $have = array_merge($have, $st->fetchAll(PDO::FETCH_COLUMN));
+        }
+        return array_values(array_diff($ids, $have));
+    }
+
+    /**
+     * Tự đối chiếu với Shopee (mỗi giờ 1 lần, giống TikTok): 7 ngày qua + hôm nay, đơn Shopee có mà CRM thiếu thì tải bù;
+     * vẫn thiếu thì báo admin. Kết quả lưu ka_settings sp_check (trang Shopee hiện).
+     */
+    public static function selfCheck(array $shop, int $deadline, bool $force = false): array
+    {
+        $shopId = (int) $shop['shop_id'];
+        $state = self::checkState();
+        $st = $state[$shopId] ?? [];
+        if (!$force && (int) ($st['at'] ?? 0) > time() - 3600) {
+            return $st;
+        }
+        $upTo = min(time(), (int) $shop['orders_synced_to']) - 900;
+        $days = [];
+        $bad = [];
+        for ($i = 0; $i <= 7 && time() < $deadline - 5; $i++) {
+            $a = strtotime('today') - $i * 86400;
+            $b = min($a + 86400, $upTo);
+            if ($b <= $a) {
+                continue;
+            }
+            $ids = self::idsCreated($shop, $a, $b);
+            $miss = self::missing($shopId, $ids);
+            $fixed = 0;
+            foreach (array_chunk($miss, 50) as $chunk) {
+                $fixed += self::saveOrders($shopId, $chunk, $shop);
+            }
+            $left = $miss ? count(self::missing($shopId, $miss)) : 0;
+            $day = date('Y-m-d', $a);
+            $days[$day] = ['shopee' => count($ids), 'crm' => count($ids) - $left, 'fixed' => $fixed];
+            if ($left) {
+                $bad[] = $day . ' (Shopee ' . count($ids) . ', CRM ' . (count($ids) - $left) . ')';
+            }
+        }
+        $st = ['at' => time(), 'days' => $days, 'bad' => $bad, 'notified' => $st['notified'] ?? ''];
+        if ($bad && $st['notified'] !== date('Y-m-d')) {
+            foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
+                Notify::send($u['username'], 'bell', 'Shopee: số đơn CRM chưa khớp Shopee ngày ' . implode(', ', $bad) . '. App sẽ tự tải lại lần sau.', url('shopee'));
+            }
+            $st['notified'] = date('Y-m-d');
+        }
+        $state[$shopId] = $st;
+        Settings::set('sp_check', json_encode($state));
+        return $st;
+    }
+
+    /** Kết quả tự đối chiếu gần nhất của các shop. */
+    public static function checkState(): array
+    {
+        return json_decode((string) Settings::get('sp_check', ''), true) ?: [];
+    }
+
+    /** Lấy dần đơn cũ (trước 30 ngày của lần đồng bộ đầu), mỗi bước 1 ngày, nhớ mốc sau mỗi ngày. Trả về số đơn thêm. */
+    public static function backfillOrders(array $shop, int $deadline): int
+    {
+        $shopId = (int) $shop['shop_id'];
+        $key = 'sp_back_' . $shopId;
+        $at = (int) Settings::get($key, '0') ?: strtotime('today') - (self::FIRST_SYNC_DAYS - 2) * 86400;
+        $stop = strtotime((string) $shop['connected_at']) - self::HISTORY_DAYS * 86400;
+        $n = 0;
+        while ($at > $stop && time() < $deadline - 10) {
+            foreach (array_chunk(self::missing($shopId, self::idsCreated($shop, $at - 86400, $at)), 50) as $chunk) {
+                $n += self::saveOrders($shopId, $chunk, $shop);
+            }
+            $at -= 86400;
+            Settings::set($key, (string) $at);
+        }
+        return $n;
+    }
+
     /** Mọi đơn đang chờ giao / chờ ĐVVC lấy đặt trong 30 ngày (trang In đơn sàn). @return array{0:list<string>,1:bool} */
     public static function openOrders(int $shopId, int $deadline): array
     {
@@ -650,7 +748,7 @@ final class Shopee
     }
 
     /**
-     * Tiền về ví từng đơn (Payment API get_escrow_detail_batch, 50 đơn/lần) cho đơn 35 ngày gần nhất:
+     * Tiền về ví từng đơn (Payment API get_escrow_detail_batch, 50 đơn/lần) cho đơn 90 ngày gần nhất, mới nhất trước:
      * đơn chưa có số, đơn đang ước tính mà đã hoàn thành, và số ước tính cũ hơn 6 giờ.
      * @return array{0:int,1:bool}
      */
@@ -663,7 +761,7 @@ final class Shopee
             WHERE o.shop_id = ? AND o.create_time >= ? AND o.order_status NOT IN ('UNPAID', 'CANCELLED', 'IN_CANCEL')
               AND (s.order_sn IS NULL OR (s.status <> 'SETTLED' AND (o.order_status = 'COMPLETED' OR s.updated_at < NOW() - INTERVAL 6 HOUR)))
             ORDER BY o.create_time DESC LIMIT 1000");
-        $st->execute([$shopId, time() - 35 * 86400]);
+        $st->execute([$shopId, time() - self::HISTORY_DAYS * 86400]);
         $rows = $st->fetchAll();
         $n = 0;
         foreach (array_chunk($rows, 50) as $chunk) {

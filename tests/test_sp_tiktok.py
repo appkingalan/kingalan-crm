@@ -56,7 +56,7 @@ h=get('?p=ql&e=products'); r,u=post('?p=sp-tiktok',{},h); ok('cập nhật trạ
 h=get('?p=ql&e=products&q=DUP-1'); ok('Ngừng' in h,'now Ngừng')
 php("TikTokShop::db()->exec(\"UPDATE tiktok_products SET product_status='ACTIVATE' WHERE sku_id='K13'\");")
 r,u=post('?p=sp-tiktok',{},h); h=get('?p=ql&e=products&q=DUP-1'); ok('Đang bán' in h,'back to Đang bán')
-h=get('?p=ql&e=products&q=BTT-C4'); ok('Bán 30 ngày (TikTok)' in h and '258.000' in h,'per-SKU 30-day sales (cancelled excluded)')
+h=get('?p=ql&e=products&q=BTT-C4'); ok('Bán 30 ngày (các sàn)' in h and '258.000' in h,'per-SKU 30-day sales (cancelled excluded)')
 h=get('?p=thuong-hieu&kp=30d'); ok('BTT-C4' in h and 'skr-ch tt' in h and h.index('skr-rank') < h.index('BTT-C4') and not bad(h),'sku ranking includes TikTok sales')
 h=get('?p=thuong-hieu&kp=30d&ks=sl'); ok('BTT-C4' in h and not bad(h),'sku ranking by units')
 h=get('?p=thuong-hieu&kp=30d&kq=btt-c4'); sk=h[h.index('id="xep-hang-sku"'):h.index('class="tabs"')]; ok('BTT-C4' in sk and 'BTT-G1' not in sk,'sku ranking search')

@@ -403,28 +403,32 @@ final class Agents
         try {
             $d = TikTokAds::dashboard($from, $to);
             $vat = ($d['settings']['vat_pct'] ?? 0) / 100;
-            foreach ($d['campaigns'] as $c) {
+            $list = array_map(static fn ($c) => ['san' => 'TikTok Shop'] + $c, $d['campaigns']);
+            if (Shopee::configured() && Shopee::shops()) {
+                $list = array_merge($list, array_map(static fn ($c) => ['san' => 'Shopee'] + $c, ShopeeAds::dashboard($from, $to)['campaigns']));
+            }
+            foreach ($list as $c) {
                 if ($c['cost'] <= 0 && $c['real_rev'] <= 0) {
                     continue;
                 }
                 $j = TikTokAds::judge($c, $vat);
-                $rows[] = ['chien_dich' => $c['name'], 'trang_thai' => $c['status'], 'ngan_sach_ngay' => $c['budget'] !== null ? round($c['budget']) : null, 'roas_muc_tieu' => $c['roas_bid'],
-                    'chi_phi' => round($c['cost']), 'doanh_thu_tiktok_bao' => round($c['tt_rev']), 'doanh_thu_that' => round($c['real_rev']), 'tien_ve_vi' => round((float) ($c['payout'] ?? 0)),
+                $rows[] = ['san' => $c['san'], 'chien_dich' => $c['name'], 'trang_thai' => $c['status'], 'ngan_sach_ngay' => $c['budget'] !== null ? round($c['budget']) : null, 'roas_muc_tieu' => $c['roas_bid'],
+                    'chi_phi' => round($c['cost']), 'doanh_thu_san_bao' => round($c['tt_rev']), 'doanh_thu_that' => round($c['real_rev']), 'tien_ve_vi' => round((float) ($c['payout'] ?? 0)),
                     'gia_von' => round($c['cogs']), 'don_that' => $c['real_orders'], 'lai' => isset($j['profit']) ? round((float) $j['profit']) : null, 'roas_that' => $j['roas_real'] ?? null, 'roas_hoa_von' => $j['breakeven'] ?? null];
             }
         } catch (Throwable $e) {
-            $rows = ['loi' => 'Chưa đọc được dữ liệu TikTok Ads: ' . $e->getMessage()];
+            $rows = ['loi' => 'Chưa đọc được dữ liệu quảng cáo sàn: ' . $e->getMessage()];
         }
         $camp = Records::query("SELECT name, channel, budget, spend, revenue, orders, status FROM ka_campaigns WHERE status IN ('Đang chạy','Tạm dừng') ORDER BY spend DESC LIMIT 30");
-        return "Bạn đang làm AGENT PHÂN TÍCH QUẢNG CÁO cho CEO King Alan. Kỳ: $from → $to.\nTikTok GMV Max (số liệu thật, lãi = tiền về ví − VAT − giá vốn − chi phí QC): " . self::json($rows)
-            . "\nChiến dịch nhập tay khác (Facebook, Shopee...): " . self::json($camp) . "\nGhi chú / số liệu Facebook Ads người dùng dán: " . trim((string) ($in['ghi_chu'] ?? '(không có)'))
+        return "Bạn đang làm AGENT PHÂN TÍCH QUẢNG CÁO cho CEO King Alan. Kỳ: $from → $to.\nQuảng cáo TikTok GMV Max và Shopee (số liệu thật, lãi = tiền về ví − VAT − giá vốn − chi phí QC): " . self::json($rows)
+            . "\nChiến dịch nhập tay khác (Facebook...): " . self::json($camp) . "\nGhi chú / số liệu Facebook Ads người dùng dán: " . trim((string) ($in['ghi_chu'] ?? '(không có)'))
             . "\nHãy: 1) bảng xếp hạng chiến dịch theo lãi thật; 2) danh sách NÊN TẮT / GIẢM (lỗ hoặc ROAS thật dưới hoà vốn) kèm lý do và số tiền lỗ; "
             . '3) NÊN TĂNG NGÂN SÁCH (lãi tốt, còn dư địa) kèm mức tăng đề xuất (VD +20%/ngày) và điều kiện dừng; 4) 3 việc cần làm ngay. Không bịa số; thiếu dữ liệu thì nói rõ cần kết nối gì.';
     }
 
     // ------------------------------------------------------------------ Khách cũ
 
-    /** Khách mua 30–60 ngày trước, chưa mua lại + khách mua ≥ 3 lần (TikTok Shop + đơn tay). */
+    /** Khách mua 30–60 ngày trước, chưa mua lại + khách mua ≥ 3 lần (TikTok Shop, Shopee + đơn tay). */
     public static function returningData(): array
     {
         $now = time();
@@ -434,11 +438,17 @@ final class Agents
                 WHERE buyer_name <> '' AND order_status NOT IN ('CANCELLED','UNPAID') GROUP BY buyer_name HAVING last_t > ? ORDER BY n DESC LIMIT 400", [$now - 180 * 86400]);
         } catch (Throwable) {
         }
+        $sp = [];
+        try {
+            $sp = Records::query("SELECT buyer_username buyer_name, MAX(create_time) last_t, COUNT(*) n, SUM(total_amount) spent FROM shopee_orders
+                WHERE buyer_username <> '' AND order_status NOT IN ('CANCELLED','UNPAID','IN_CANCEL') GROUP BY buyer_username HAVING last_t > ? ORDER BY n DESC LIMIT 400", [$now - 180 * 86400]);
+        } catch (Throwable) {
+        }
         $off = Records::query("SELECT c.name buyer_name, c.phone, UNIX_TIMESTAMP(MAX(o.order_date)) last_t, COUNT(*) n, SUM(o.total) spent FROM ka_orders o JOIN ka_customers c ON c.id = o.customer_id
             WHERE o.status <> 'Đã huỷ' GROUP BY c.id, c.name, c.phone ORDER BY n DESC LIMIT 400");
         $due = [];
         $loyal = [];
-        foreach ([['TikTok Shop', $tt], ['Đơn tay', $off]] as [$src, $rows]) {
+        foreach ([['TikTok Shop', $tt], ['Shopee', $sp], ['Đơn tay', $off]] as [$src, $rows]) {
             foreach ($rows as $r) {
                 $days = (int) floor(($now - (int) $r['last_t']) / 86400);
                 $row = ['khach' => $r['buyer_name'], 'kenh' => $src, 'so_don' => (int) $r['n'], 'ngay_tu_lan_cuoi' => $days] + (!empty($r['phone']) ? ['sdt' => $r['phone']] : []);

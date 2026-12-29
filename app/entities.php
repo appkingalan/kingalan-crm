@@ -263,9 +263,9 @@ return [
         'list' => ['image', 'sku', 'name', 'brand', 'price', 'cost', 'sold30', 'rev30', 'stock', 'status'], 'order' => 'brand, name',
         'filters' => ['brand', 'category', 'status'], 'search' => ['sku', 'name', 'category', 'barcode', 'tiktok_sku', 'shopee_sku'],
         'virtual' => ['stock' => ['label' => 'Tồn kho', 'type' => 'number', 'sql' => '(SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = t.id)'],
-            // Bán 30 ngày trên TikTok Shop theo mã SKU TikTok (hoặc Mã SKU), bảng tiktok_sku_stats tự cập nhật sau mỗi lần đồng bộ
-            'sold30' => ['label' => 'Bán 30 ngày (TikTok)', 'type' => 'number', 'sql' => "(SELECT COALESCE(MAX(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.tiktok_sku,''), t.sku))"],
-            'rev30' => ['label' => 'Doanh thu 30 ngày', 'type' => 'money', 'rev' => true, 'sql' => "(SELECT COALESCE(MAX(s.rev30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.tiktok_sku,''), t.sku))"]],
+            // Bán 30 ngày trên TikTok Shop + Shopee theo mã SKU từng sàn (hoặc Mã SKU), bảng tiktok_sku_stats / shopee_sku_stats tự cập nhật sau mỗi lần đồng bộ
+            'sold30' => ['label' => 'Bán 30 ngày (các sàn)', 'type' => 'number', 'sql' => "((SELECT COALESCE(MAX(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.tiktok_sku,''), t.sku)) + (SELECT COALESCE(MAX(s.qty30),0) FROM shopee_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.shopee_sku,''), t.sku)))"],
+            'rev30' => ['label' => 'Doanh thu 30 ngày', 'type' => 'money', 'rev' => true, 'sql' => "((SELECT COALESCE(MAX(s.rev30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.tiktok_sku,''), t.sku)) + (SELECT COALESCE(MAX(s.rev30),0) FROM shopee_sku_stats s WHERE s.sku = COALESCE(NULLIF(t.shopee_sku,''), t.sku)))"]],
     ],
     'warehouses' => [
         'title' => 'Kho hàng', 'one' => 'kho', 'icon' => 'store', 'module' => 'kho', 'page' => 'kho', 'label' => 'name',
