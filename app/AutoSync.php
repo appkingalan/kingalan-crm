@@ -11,11 +11,12 @@ final class AutoSync
 {
     public const EVERY = 600;
 
-    public static function due(): bool
+    /** @param int $every số liệu cũ hơn chừng này giây mới chạy */
+    public static function due(int $every = self::EVERY): bool
     {
         try {
             return (TikTokShop::configured() || TikTokAds::configured() || Shopee::configured() || Facebook::configured())
-                && time() - (int) Settings::get('tt_auto_at', '0') >= self::EVERY;
+                && time() - (int) Settings::get('tt_auto_at', '0') >= $every;
         } catch (Throwable) {
             return false;
         }
@@ -24,11 +25,14 @@ final class AutoSync
     /** Chạy nền sau khi trình duyệt đã nhận trang (cần PHP-FPM; máy chủ thử nghiệm php -S thì bỏ qua). */
     public static function afterResponse(): void
     {
-        if (!function_exists('fastcgi_finish_request') || !self::due()) {
+        if (!function_exists('fastcgi_finish_request') || !self::due(2 * self::EVERY + 300)) { // cron 10 phút đang chạy đều thì không chen vào
             return;
         }
         register_shutdown_function(static function (): void {
             WebPush::finish(); // thông báo vừa tạo phải tới nhân viên ngay, không chờ đồng bộ xong
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close(); // đồng bộ mất vài phút: giữ khoá phiên thì mọi trang khác của người này phải chờ
+            }
             @fastcgi_finish_request();
             RevLock::$system = true;
             ignore_user_abort(true);
@@ -250,7 +254,7 @@ final class AutoSync
             return 0;
         }
         $days = max(3, (int) floor((strtotime('today') - strtotime($want)) / 86400) + 1);
-        if ((int) $pdo->query("SELECT GET_LOCK('ka_tiktok_sync', 25)")->fetchColumn() !== 1) {
+        if ((int) $pdo->query("SELECT GET_LOCK('ka_tiktok_sync', 3)")->fetchColumn() !== 1) {
             return 0;
         }
         @set_time_limit(300);
@@ -303,7 +307,7 @@ final class AutoSync
         if ($days <= 3 && $cover === '') {
             $days = 3;
         }
-        if ((int) $pdo->query("SELECT GET_LOCK('ka_tiktok_sync', 25)")->fetchColumn() !== 1) {
+        if ((int) $pdo->query("SELECT GET_LOCK('ka_tiktok_sync', 3)")->fetchColumn() !== 1) {
             return 0;
         }
         @set_time_limit(300);

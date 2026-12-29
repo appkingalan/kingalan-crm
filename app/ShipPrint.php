@@ -433,7 +433,7 @@ final class ShipPrint
         }
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_TIMEOUT => 30, CURLOPT_CONNECTTIMEOUT => 10]);
-        $pdf = curl_exec($ch);
+        $pdf = off_session(static fn () => curl_exec($ch));
         $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
         if (!is_string($pdf) || $code !== 200) {

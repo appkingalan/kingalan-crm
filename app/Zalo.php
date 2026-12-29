@@ -108,7 +108,7 @@ final class Zalo
             curl_setopt($ch, CURLOPT_POSTFIELDS, $form ? http_build_query($body) : json_encode($body, JSON_UNESCAPED_UNICODE));
         }
         curl_setopt($ch, CURLOPT_HTTPHEADER, $h);
-        $raw = curl_exec($ch);
+        $raw = off_session(static fn () => curl_exec($ch));
         $err = curl_error($ch);
         curl_close($ch);
         if ($raw === false) {

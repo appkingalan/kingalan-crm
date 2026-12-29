@@ -120,7 +120,7 @@ final class LinkReader
                     return $dl > self::MAX_BYTES ? 1 : 0;
                 },
             ]);
-            $body = curl_exec($ch);
+            $body = off_session(static fn () => curl_exec($ch));
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
             $loc = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);

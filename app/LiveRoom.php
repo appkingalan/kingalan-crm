@@ -605,6 +605,9 @@ final class LiveRoom
         }
         Settings::set('live_quick_at', (string) time());
         register_shutdown_function(static function () use ($shops): void {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close(); // không khoá các trang khác của người này
+            }
             @fastcgi_finish_request();
             ignore_user_abort(true);
             $pdo = Records::pdo();
