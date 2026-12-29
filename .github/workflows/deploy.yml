@@ -131,7 +131,7 @@ jobs:
           fi
           # Phân tích video TikTok: lấy số từng video + tự đối chiếu (chỉ in số lượng, tỉ lệ khớp)
           if [ -n "$PHPCLI" ] && [ -f bin/video-check.php ]; then
-            timeout 280 $PHPCLI bin/video-check.php 2>&1 | tail -n 12 || echo "::warning::Phân tích video lỗi."
+            timeout 280 $PHPCLI bin/video-check.php 2>&1 | tail -n 20 || echo "::warning::Phân tích video lỗi."
           fi
           # KOL/KOC: quét SĐT / email creator nhắn (chỉ in số lượng)
           if [ -n "$PHPCLI" ] && [ -f bin/kol-contacts.php ]; then
