@@ -296,7 +296,28 @@ final class Perm
             return false;
         }
         $names ??= array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
-        return Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost((string) ($u['username'] ?? ''));
+        $un = (string) ($u['username'] ?? '');
+        return Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost($un) || self::isLiveLead($un);
+    }
+
+    /** Trưởng phòng Livestream (Phòng ban › Trưởng phòng / Tài khoản trưởng phòng). */
+    public static function isLiveLead(string $username): bool
+    {
+        if ($username === '' || !Records::ready()) {
+            return false;
+        }
+        foreach (Records::query('SELECT d.name FROM ka_departments d LEFT JOIN ka_employees e ON e.id = d.head_employee_id WHERE d.head = ? OR e.username = ?', [$username, $username]) as $d) {
+            if (Records::isLiveDept((string) $d['name'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Điền được target doanh số live: trưởng phòng Livestream và quản lý (anh Hoàng 29/12/2026: "để lead điền"). */
+    public static function setsLiveTarget(): bool
+    {
+        return self::isManager() || self::isLiveLead(self::me()['username']);
     }
 
     /** Người đang đăng nhập thuộc đội live: xem hết số trong Studio Live, của cả đội, không cần mã PIN (chỉ xem, sửa vẫn là quản lý). */

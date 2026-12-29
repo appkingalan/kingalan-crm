@@ -116,7 +116,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     }
 
     $op = (string) ($_POST['op'] ?? '');
-    $tab = ['assign' => 'ket-qua', 'goal' => 'ket-qua', 'comm-base' => 'bao-cao', 'start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
+    $tab = ['assign' => 'ket-qua', 'targets' => 'ket-qua', 'goal' => 'ket-qua', 'comm-base' => 'bao-cao', 'start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
         'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live', 'kpi' => 'nguoi-live',
         'rule' => 'vi-pham', 'delete-rule' => 'vi-pham', 'violation' => 'vi-pham', 'delete-violation' => 'vi-pham'][$op] ?? 'hoat-dong';
     $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
@@ -146,6 +146,10 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
             case 'goal':
                 LiveResults::saveGoal((string) ($_POST['target'] ?? ''), (string) ($_POST['pct'] ?? ''));
                 flash('live', 'ok|Đã lưu target tháng và % thưởng.');
+                break;
+            case 'targets':
+                $n = LiveResults::saveTargets((string) ($_POST['ym'] ?? ''), (array) ($_POST['target'] ?? []));
+                flash('live', 'ok|' . ($n ? 'Đã lưu target tháng cho ' . $n . ' bạn.' : 'Target không có gì thay đổi.'));
                 break;
             case 'comm-base':
                 if (!Perm::isManager()) {

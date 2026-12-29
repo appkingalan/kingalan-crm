@@ -34,6 +34,7 @@ h=get('?p=phong-live&tab=bao-cao&host='+hid); ok('Tất cả người live' in h
 h=get('?p=phong-live&tab=ket-qua&ban=h'+hid); ok('Mỹ Duyên Web' in h and 'Hoa hồng và target tháng' in h and '200.000.000' in h and not bad(h),'results tab: host + monthly target')
 h=get('?p=studio-live'); ok('Kết quả live từng bạn (30 ngày)' in h and not bad(h),'studio shows per-host results')
 r,u=post('?p=phong-live-luu',{'op':'goal','target':'0','pct':'6'},h); ok('Nhập target lớn hơn 0' in r,'zero target rejected')
+r,u=post('?p=phong-live-luu',{'op':'targets','ym':'2026-01','target[h'+hid+']':'250.000.000','back':'/?p=phong-live&tab=ket-qua&thang=2026-01'},h); ok('Đã lưu target tháng cho 1 bạn' in r and 'value="250.000.000"' in r and not bad(r),'per-host target saved for a month')
 c=get('?p=phong-live-csv&kieu=ket-qua&from=2020-01-01&to='+date.today().isoformat()); ok('TỔNG TỪNG BẠN' in c,'results CSV')
 r,u=post('?p=phong-live-luu',{'op':'comm-base','base':'shop'},h); ok('mọi đơn của shop trong giờ live.' in r,'commission base switches to shop orders')
 r,u=post('?p=phong-live-luu',{'op':'comm-base','base':'live'},h); ok('doanh thu riêng của phiên live.' in r and not bad(r),'commission base back to LIVE revenue')
