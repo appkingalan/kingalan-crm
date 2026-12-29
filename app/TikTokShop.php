@@ -231,6 +231,7 @@ final class TikTokShop
                 // GMV như Seller Center = giá gốc sản phẩm - giảm giá của shop (chưa trừ giảm giá sàn, không gồm phí ship)
                 $pdo->exec('ALTER TABLE tiktok_orders ADD COLUMN gmv DECIMAL(15,2) NULL, ADD COLUMN platform_discount DECIMAL(15,2) NULL');
             }
+            Metrics::addValueColumn($pdo, 'tiktok_orders');
             if (!$pdo->query("SHOW COLUMNS FROM tiktok_settlements LIKE 'refund'")->fetch()) {
                 // Tiền hàng hoàn của đơn đã quyết toán (NULL = chưa biết); đơn cũ được đọc lại trong syncFinance
                 $pdo->exec('ALTER TABLE tiktok_settlements ADD COLUMN refund DECIMAL(15,2) NULL');
@@ -1258,13 +1259,13 @@ final class TikTokShop
     private static function saveOrders(string $shopId, array $orders): int
     {
         $st = self::db()->prepare('INSERT INTO tiktok_orders
-                (shop_id, order_id, order_status, total_amount, currency, buyer_name, buyer_phone, shipping_provider, item_count, items_json, create_time, update_time, paid_time, gmv, platform_discount)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (shop_id, order_id, order_status, total_amount, currency, buyer_name, buyer_phone, shipping_provider, item_count, items_json, create_time, update_time, paid_time, gmv, platform_discount, items_value)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE order_status = VALUES(order_status), total_amount = VALUES(total_amount),
                     gmv = COALESCE(VALUES(gmv), gmv), platform_discount = COALESCE(VALUES(platform_discount), platform_discount),
                     currency = VALUES(currency), buyer_name = VALUES(buyer_name), buyer_phone = VALUES(buyer_phone),
                     shipping_provider = VALUES(shipping_provider), item_count = VALUES(item_count), items_json = VALUES(items_json),
-                    update_time = VALUES(update_time), paid_time = VALUES(paid_time)');
+                    update_time = VALUES(update_time), paid_time = VALUES(paid_time), items_value = VALUES(items_value)');
         $n = 0;
         foreach ($orders as $o) {
             if (empty($o['id'])) {
@@ -1289,14 +1290,15 @@ final class TikTokShop
             }
             $items = array_values($items);
             $addr = $o['recipient_address'] ?? [];
+            $json = json_encode($items, JSON_UNESCAPED_UNICODE);
             $st->execute([
                 $shopId, (string) $o['id'], (string) ($o['status'] ?? ''),
                 (float) ($o['payment']['total_amount'] ?? 0), (string) ($o['payment']['currency'] ?? 'VND'),
                 mb_substr((string) ($addr['name'] ?? ''), 0, 190), mb_substr((string) ($addr['phone_number'] ?? ''), 0, 40),
                 mb_substr((string) ($o['shipping_provider'] ?? ''), 0, 120),
-                array_sum(array_column($items, 'qty')), json_encode($items, JSON_UNESCAPED_UNICODE),
+                array_sum(array_column($items, 'qty')), $json,
                 (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['paid_time'] ?? 0),
-                ...self::gmvOf($o),
+                ...self::gmvOf($o), Metrics::orderValue($json ?: ''),
             ]);
             ShipPrint::remember('tiktok', $shopId, $o);
             $n++;

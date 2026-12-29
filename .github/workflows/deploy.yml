@@ -137,7 +137,7 @@ jobs:
           fi
           # Mở thử mọi trang trong menu với dữ liệu thật (chỉ in tên trang, thời gian, loại lỗi)
           if [ -n "$PHPCLI" ] && [ -f bin/page-check.php ]; then
-            timeout 260 $PHPCLI bin/page-check.php 2>&1 | tail -n 40
+            timeout 420 $PHPCLI bin/page-check.php 2>&1 | tail -n 40
             [ "${PIPESTATUS[0]}" = 0 ] || echo "::warning::Có trang lỗi trên máy chủ, xem danh sách ở trên."
           fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"

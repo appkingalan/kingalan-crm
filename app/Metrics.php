@@ -53,25 +53,92 @@ final class Metrics
         return $out;
     }
 
-    /** Đơn có doanh thu của 1 sàn từ thời điểm $fromTs: [[create_time, giá trị], ...]. Bảng chưa có => []. */
-    private static function orders(string $channel, int $fromTs): array
+    /**
+     * Doanh thu của 1 sàn trong [$fromTs, $toTs), gộp sẵn theo giờ: [[đầu giờ, giá trị, số đơn], ...]. Bảng chưa có => [].
+     * Đọc cột items_value (giá bán × SL, ghi cùng lúc với đơn) nên không phải mở từng đơn; đơn cũ chưa có cột này vẫn tính từ items_json.
+     */
+    private static function orders(string $channel, int $fromTs, int $toTs = 4000000000): array
     {
+        static $done = [];
+        $memo = $channel . $fromTs . '-' . $toTs;
+        if (isset($done[$memo]) && (PHP_SAPI !== 'cli' || defined('PAGE_CHECK'))) { // nhiều ô trên cùng một trang hỏi cùng một số
+            return $done[$memo];
+        }
         $pdo = Users::pdo();
         if (!$pdo || !isset(self::SOURCES[$channel])) {
             return [];
         }
         [$table, $excluded] = self::SOURCES[$channel];
         try {
-            $st = $pdo->prepare("SELECT create_time, items_json FROM {$table} WHERE create_time >= ? AND order_status NOT IN {$excluded}");
-            $st->execute([$fromTs]);
+            $channel === 'Shopee' ? Shopee::shops() : TikTokShop::shops(); // bảng đơn đã nâng cấp đủ cột
+            $where = "FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}";
+            $st = $pdo->prepare("SELECT create_time - MOD(create_time, 3600) h, SUM(items_value) v, COUNT(items_value) n, COUNT(*) a {$where} GROUP BY h");
+            $st->execute([$fromTs, $toTs]);
             $out = [];
-            foreach ($st as $row) {
-                $out[] = [(int) $row['create_time'], self::orderValue($row['items_json'])];
+            $old = false;
+            foreach ($st->fetchAll() as $r) {
+                if ((int) $r['n'] > 0) {
+                    $out[] = [max($fromTs, (int) $r['h']), (float) $r['v'], (int) $r['n']];
+                }
+                $old = $old || $r['a'] > $r['n'];
             }
-            return $out;
+            if ($old) {
+                $st = $pdo->prepare("SELECT create_time, items_json {$where} AND items_value IS NULL");
+                $st->execute([$fromTs, $toTs]);
+                foreach ($st as $row) {
+                    $out[] = [(int) $row['create_time'], self::orderValue($row['items_json']), 1];
+                }
+            }
+            return $done[$memo] = $out;
         } catch (Throwable) {
             return []; // bảng chưa tồn tại
         }
+    }
+
+    /** Thêm cột items_value + chỉ mục chứa đủ số cần đọc (gọi khi tạo / nâng cấp bảng đơn). */
+    public static function addValueColumn(PDO $pdo, string $table): void
+    {
+        if (!$pdo->query("SHOW COLUMNS FROM {$table} LIKE 'items_value'")->fetch()) {
+            try {
+                $pdo->exec("ALTER TABLE {$table} ADD COLUMN items_value DECIMAL(15,2) NULL, ADD KEY idx_ban (create_time, order_status, items_value)");
+            } catch (PDOException $e) {
+                if (!$pdo->query("SHOW COLUMNS FROM {$table} LIKE 'items_value'")->fetch()) { // không phải do lượt khác vừa thêm xong
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /** Điền items_value cho đơn lưu trước khi có cột này (cron gọi, chạy tới khi hết). @return int số đơn đã điền */
+    public static function fillValues(int $deadline): int
+    {
+        $pdo = Users::pdo();
+        $n = 0;
+        foreach (['tiktok_orders' => 'order_id', 'shopee_orders' => 'order_sn'] as $table => $id) {
+            try {
+                $sel = $pdo->prepare("SELECT shop_id, {$id} id, items_json FROM {$table} WHERE items_value IS NULL ORDER BY create_time DESC LIMIT 1000");
+                // Chỉ ghi khi đơn chưa được đồng bộ lại giữa chừng; giữ nguyên giờ đồng bộ
+                $up = $pdo->prepare("UPDATE {$table} SET items_value = ?, synced_at = synced_at WHERE shop_id = ? AND {$id} = ? AND items_value IS NULL");
+                while (time() < $deadline) {
+                    $sel->execute();
+                    $rows = $sel->fetchAll();
+                    if (!$rows) {
+                        break;
+                    }
+                    $pdo->beginTransaction();
+                    foreach ($rows as $r) {
+                        $up->execute([self::orderValue($r['items_json']), $r['shop_id'], $r['id']]);
+                        $n++;
+                    }
+                    $pdo->commit();
+                }
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+            }
+        }
+        return $n;
     }
 
     /** Doanh thu sàn theo tháng: ['TikTok Shop' => ['2026-12' => v, ...], 'Shopee' => [...]]. */
@@ -92,7 +159,7 @@ final class Metrics
     public static function since(string $channel, int $fromTs): array
     {
         $rows = self::orders($channel, $fromTs);
-        return ['c' => count($rows), 'v' => array_sum(array_column($rows, 1))];
+        return ['c' => array_sum(array_column($rows, 2)), 'v' => array_sum(array_column($rows, 1))];
     }
 
     public static function ecom(): array
@@ -107,10 +174,10 @@ final class Metrics
         for ($d = 0; $d < 30; $d++) { $res['daily'][date('Y-m-d', $from + $d * 86400)] = 0.0; }
         foreach (array_keys(self::SOURCES) as $name) {
             $sum = 0.0; $cnt = 0;
-            foreach (self::orders($name, $from - 86400) as [$t, $v]) {
+            foreach (self::orders($name, $from - 86400) as [$t, $v, $n]) {
                 $day = date('Y-m-d', $t);
-                if (isset($res['daily'][$day])) { $res['daily'][$day] += $v; $sum += $v; $cnt++; }
-                if ($t >= $today) { $res['revenue_today'] += $v; $res['orders_today']++; }
+                if (isset($res['daily'][$day])) { $res['daily'][$day] += $v; $sum += $v; $cnt += $n; }
+                if ($t >= $today) { $res['revenue_today'] += $v; $res['orders_today'] += $n; }
                 elseif ($t >= $today - 86400) { $res['revenue_yesterday'] += $v; }
             }
             if ($cnt > 0) {
@@ -285,8 +352,8 @@ final class Metrics
         for ($t = strtotime($from); $t <= strtotime($to); $t += 86400) { $out[date('Y-m-d', $t)] = 0.0; }
         $end = strtotime($to . ' +1 day');
         foreach (array_keys(self::SOURCES) as $ch) {
-            foreach (self::orders($ch, strtotime($from)) as [$t, $v]) {
-                if ($t < $end && isset($out[date('Y-m-d', $t)])) { $out[date('Y-m-d', $t)] += $v; }
+            foreach (self::orders($ch, strtotime($from), $end) as [$t, $v]) {
+                if (isset($out[date('Y-m-d', $t)])) { $out[date('Y-m-d', $t)] += $v; }
             }
         }
         foreach (self::offline($from, $to)['daily'] as $d => $v) {
@@ -368,8 +435,8 @@ final class Metrics
             }
         }
         $agg = [];
-        $add = static function (string $k, array $base, string $ch, int $qty, float $rev) use (&$agg): void {
-            $agg[$k] ??= $base + ['channels' => [], 'qty' => 0, 'rev' => 0.0];
+        $add = static function (string $k, array $of, string $ch, int $qty, float $rev) use (&$agg, &$base): void {
+            $agg[$k] ??= $base(...$of) + ['channels' => [], 'qty' => 0, 'rev' => 0.0];
             $agg[$k]['qty'] += $qty;
             $agg[$k]['rev'] += $rev;
             $agg[$k]['channels'][$ch] = ($agg[$k]['channels'][$ch] ?? 0) + $rev;
@@ -401,7 +468,7 @@ final class Metrics
                         $pid = $sku !== '' ? ($byCode[$sku] ?? null) : null;
                         $k = $pid !== null ? 'p' . $pid : ($sku !== '' ? 's' . $sku : 'n' . ($it['product_id'] ?? '') . '|' . ($it['name'] ?? ''));
                         $qty = (int) ($it['qty'] ?? 1);
-                        $add($k, $base($pid, $sku, (string) ($it['name'] ?? ''), (string) ($it['model'] ?? '')), $ch, $qty, (float) ($it['price'] ?? 0) * $qty);
+                        $add($k, [$pid, $sku, (string) ($it['name'] ?? ''), (string) ($it['model'] ?? '')], $ch, $qty, (float) ($it['price'] ?? 0) * $qty);
                     }
                 }
             } catch (Throwable) {
@@ -416,7 +483,7 @@ final class Metrics
                         continue;
                     }
                     $qty = (float) ($it['qty'] ?? 0);
-                    $add('p' . $pid, $base($pid, '', '', ''), 'Đơn tay', (int) round($qty), $qty * (float) ($it['price'] ?? 0));
+                    $add('p' . $pid, [$pid, '', '', ''], 'Đơn tay', (int) round($qty), $qty * (float) ($it['price'] ?? 0));
                 }
             }
         } catch (Throwable) {

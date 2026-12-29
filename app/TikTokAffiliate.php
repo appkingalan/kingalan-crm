@@ -65,6 +65,8 @@ final class TikTokAffiliate
                 KEY idx_creator (creator, create_time),
                 KEY idx_content (content_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            // Chỉ mục chứa đủ số cho bảng tổng / xếp hạng creator: khỏi đọc từng đơn
+            Records::addIndex('tiktok_aff_orders', 'idx_tong', 'create_time, creator, order_id, content_type, content_id, seller_sku, shop_id, quantity, gmv, returned, rate, comm_act, partner_act, comm_est, partner_est');
             $pdo->exec('CREATE TABLE IF NOT EXISTS tiktok_aff_samples (
                 shop_id VARCHAR(40) NOT NULL,
                 id VARCHAR(40) NOT NULL,
