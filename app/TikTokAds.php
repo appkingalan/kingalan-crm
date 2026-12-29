@@ -1359,8 +1359,9 @@ final class TikTokAds
                 if ($roiNeed !== null) {
                     $s = round($roiNeed * 1.2, 1);
                     if ($c['roas_bid'] === null || $s < $c['roas_bid']) {
-                        $suggest = $s;
-                        $tip = 'Đang lãi cao, ROI mục tiêu có thể hạ về ~' . num($s, 1) . ' để TikTok phân phối rộng hơn.';
+                        // Hạ từng nấc 10%: hạ một lần về sát hoà vốn khi ngân sách còn mở rộng thì tiền quảng cáo tăng vọt không kiểm soát
+                        $suggest = $c['roas_bid'] === null ? $s : max($s, round($c['roas_bid'] * 0.9, 1));
+                        $tip = 'Đang lãi cao: hạ ROI mục tiêu về ' . num($suggest, 1) . ' để bán rộng hơn, giữ 3 ngày rồi xét tiếp' . ($suggest > $s ? ' (thấp nhất ~' . num($s, 1) . ')' : '') . '.';
                     } else {
                         $tip = 'Đang lãi cao: có thể tăng ngân sách ngày để bán thêm.';
                     }
@@ -2132,7 +2133,7 @@ final class TikTokAds
     }
 
     /** Đổi tiền sang đồng + tính ROI, chi phí/đơn, CTR cho 1 video. */
-    private static function deriveVideo(array $x, float $rate): array
+    public static function deriveVideo(array $x, float $rate): array
     {
         $x['cost'] *= $rate;
         $x['rev'] *= $rate;

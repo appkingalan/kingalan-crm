@@ -813,6 +813,7 @@ require APP_PATH . '/market-products-routes.php';
 // ---- Phân tích từng sàn (số như Seller Center + số thực CRM) ----
 require APP_PATH . '/market-analytics-routes.php';
 require APP_PATH . '/profit-routes.php';
+require APP_PATH . '/gmv-plan-routes.php';
 
 // ---- Phân tích video TikTok (GMV, ROAS, hoàn huỷ, đề xuất hành động) ----
 require APP_PATH . '/video-report-routes.php';

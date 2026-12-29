@@ -1979,3 +1979,21 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
 @media (max-width: 1500px) { .vrp .pts-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .vrp-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .vrp .pts-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Kế hoạch GMV Max (app/views/gmv-plan.php) */
+.gmp-c { --c: var(--muted); padding: 12px 14px; margin: 0 0 10px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(255, 255, 255, .025); }
+.gmp-c.ok { --c: var(--ok); } .gmp-c.bad { --c: var(--bad); } .gmp-c.warn { --c: var(--warn); } .gmp-c.info { --c: #4c8dff; }
+.gmp-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gmp-h a { color: #fff; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.gmp-tag { flex: none; padding: 3px 10px; border: 1px solid var(--c); border-radius: 999px; color: var(--c); font-size: 12px; font-weight: 700; }
+.gmp-c dl { display: grid; grid-template-columns: repeat(6, minmax(0, auto)); gap: 8px 18px; margin: 10px 0; }
+.gmp-c dt { font-size: 12px; color: var(--muted); }
+.gmp-c dd { margin: 2px 0 0; font-size: 14px; color: #fff; overflow-wrap: anywhere; }
+.gmp-c p, .gmp-v p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.gmp-c p.do, .gmp-v p.do { color: #cfd6e6; }
+.gmp-c form { margin-top: 10px; }
+.gmp-v { padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.gmp-v:first-of-type { border-top: 0; }
+.gmp-v h3 { margin: 0; font-size: 15px; } .gmp-v h3 a { color: #fff; }
+.gmp-v ul, .gmp-r { margin: 6px 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #cfd6e6; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .gmp-c dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

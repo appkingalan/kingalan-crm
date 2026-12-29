@@ -616,6 +616,9 @@ final class Agents
                 if (($pr = ProfitRadar::text()) !== '') {
                     $lines[] = ($runs ? '6. ' : '5. ') . $pr;
                 }
+                if (TikTokAds::configured() && ($gp = GmvPlan::text()) !== '') {
+                    $lines[] = '   • ' . $gp;
+                }
             }
         } catch (Throwable $e) {
             error_log('Lợi nhuận trong báo cáo ngày: ' . $e->getMessage());
