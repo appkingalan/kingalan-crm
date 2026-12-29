@@ -32,6 +32,10 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
         exit;
     }
     if ($page === 'phong-live-csv') { // bảng tính lương / báo cáo phiên live (Excel mở được)
+        if (!Perm::grants(($_GET['kieu'] ?? '') === 'ket-qua' ? 'live-ket-qua' : 'live-bao-cao')) {
+            http_response_code(403);
+            exit;
+        }
         $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['from'] ?? '')) ? (string) $_GET['from'] : date('Y-m-01');
         $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? (string) $_GET['to'] : date('Y-m-d');
         $me = LiveRoom::myHost();
@@ -118,6 +122,10 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
     if ($method !== 'POST' || !csrf_valid()) {
         flash('live', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
+        redirect($back);
+    }
+    if (!Perm::grants($need = Perm::tabSub('phong-live', $tab === 'hoat-dong' ? '' : $tab))) { // mỗi tab là một mục nhỏ trong phân quyền
+        flash('live', 'bad|Tài khoản chưa được cấp mục "' . Perm::SUBS[$need][1] . '" (Studio Live KA).');
         redirect($back);
     }
     $id = (int) ($_POST['id'] ?? 0);

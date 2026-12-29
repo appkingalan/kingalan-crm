@@ -4,8 +4,7 @@ $depts = Records::options('departments');
 $form = $edit ?? ($isNew ? ['id' => 0, 'username' => '', 'name' => '', 'role' => '', 'level' => 'staff', 'department_id' => null, 'email' => '', 'phone' => '', 'modules' => '', 'active' => 1] : null);
 $mods = $form ? array_flip(Perm::subsFor(['level' => 'staff'] + $form)) : [];
 $auto = $form ? array_flip(Perm::autoSubs(['level' => 'staff'] + $form)) : [];
-$tree = [];
-foreach (Perm::SUBS as $k => $s) { $tree[$s[0]][$k] = $s[1]; }
+$tree = Perm::menuTree(); // đúng các mục trên menu trái
 $inviteLink = $_SESSION['invite_link'] ?? null;
 $inviteLinks = $_SESSION['invite_links'] ?? null;
 unset($_SESSION['invite_link'], $_SESSION['invite_links']);
@@ -123,17 +122,19 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                         <legend>Mục được làm (áp dụng cho cấp Nhân viên)</legend>
                         <input type="hidden" name="subs_form" value="1">
                         <div class="mods-bar"><button type="button" class="btn-ghost sm" data-mods-set="1">Chọn tất cả</button><button type="button" class="btn-ghost sm" data-mods-set="0">Bỏ hết</button><button type="button" class="btn-ghost sm" data-mods-open>Mở hết mục nhỏ</button></div>
-                        <?php foreach ($tree as $g => $list): $on = count(array_intersect_key($list, $mods + $auto)); ?>
+                        <?php foreach ($tree as $g => $list): $own = $mods + $auto; $cnt = array_filter($list, static fn ($r) => $r[0] !== null || $r[2] === 'ai cũng dùng được'); $on = count(array_filter($cnt, static fn ($r) => $r[0] === null || isset($own[$r[0]]))); ?>
                             <details class="mods-g" data-mods-g>
-                                <summary><input type="checkbox" data-mods-all aria-label="Chọn cả mục <?= e($g) ?>" <?= $on === count($list) ? 'checked' : '' ?>><b><?= e($g) ?></b><small data-mods-n><?= $on ?>/<?= count($list) ?></small></summary>
+                                <summary><input type="checkbox" data-mods-all aria-label="Chọn cả mục <?= e($g) ?>" <?= $on === count($cnt) ? 'checked' : '' ?>><b><?= e($g) ?></b><small data-mods-n><?= $on ?>/<?= count($cnt) ?></small></summary>
                                 <div>
-                                    <?php foreach ($list as $k => $l): $lock = !Perm::isAdmin() && Perm::adminOnlySub($k); ?>
-                                        <label class="rec-check"<?= $lock ? ' title="Chỉ quản trị cấp được mục này"' : '' ?>><input type="checkbox" name="subs[]" value="<?= e($k) ?>" <?= isset($mods[$k]) || isset($auto[$k]) ? 'checked' : '' ?> <?= $lock || isset($auto[$k]) ? 'disabled' : '' ?>> <?= e($l) ?><?= isset($auto[$k]) ? ' <small class="muted">(nhân viên live tự có)</small>' : '' ?></label><?php if (isset($auto[$k], $mods[$k])): ?><input type="hidden" name="subs[]" value="<?= e($k) ?>"><?php endif; ?>
+                                    <?php foreach ($list as [$k, $l, $note, $main]):
+                                        if ($k === null): ?><label class="rec-check"><input type="checkbox" <?= $note === 'ai cũng dùng được' ? 'data-mods-fix checked' : '' ?> disabled> <span><?= e($l) ?> <small class="muted">(<?= e($note) ?>)</small></span></label><?php continue; endif;
+                                        $lock = !Perm::isAdmin() && Perm::adminOnlySub($k); $note = isset($auto[$k]) ? 'nhân viên live tự có' : $note; ?>
+                                        <label class="rec-check"<?= $lock ? ' title="Chỉ quản trị cấp được mục này"' : '' ?>><input type="checkbox" name="subs[]" value="<?= e($k) ?>" <?= $main ? '' : 'data-mods-link ' ?><?= isset($own[$k]) ? 'checked' : '' ?> <?= $lock || isset($auto[$k]) ? 'disabled' : '' ?>> <span><?= e($l) ?><?= $note !== '' ? ' <small class="muted">(' . e($note) . ')</small>' : '' ?></span></label><?php if ($main && isset($auto[$k], $mods[$k])): ?><input type="hidden" name="subs[]" value="<?= e($k) ?>"><?php endif; ?>
                                     <?php endforeach; ?>
                                 </div>
                             </details>
                         <?php endforeach; ?>
-                        <p class="muted">Mục không tích thì nhân viên chỉ xem, số tiền hiện ***, không thêm / sửa / xoá được. Ai cũng dùng được: Văn phòng 3D, Chat, AI AGENT KA, Văn hóa công ty, Chấm công, phiếu lương của mình, Khu thư giãn. Cài đặt hệ thống và Trung tâm bảo mật chỉ dành cho quản trị.</p>
+                        <p class="muted">Các mục giống hệt menu bên trái. Dòng ghi "chung quyền" mở cùng một loại dữ liệu nên tích một dòng là tích cả hai. Mục không tích thì nhân viên chỉ xem, số tiền hiện ***, không thêm / sửa / xoá được. Ai cũng dùng được: Văn phòng 3D, Chat, AI AGENT KA, Văn hóa công ty, Chấm công, phiếu lương của mình, Khu thư giãn. Cài đặt hệ thống và Trung tâm bảo mật chỉ dành cho quản trị.</p>
                     </fieldset>
                     <label><span><?= $form['id'] ? 'Đặt mật khẩu mới (bỏ trống nếu giữ nguyên)' : 'Mật khẩu (bỏ trống = gửi link để nhân viên tự đặt)' ?></span><input name="password" type="password" minlength="8" autocomplete="new-password"></label>
                     <label><span>Nhập lại mật khẩu</span><input name="password_confirm" type="password" minlength="8" autocomplete="new-password"></label>

@@ -113,7 +113,7 @@ final class Records
     private static function migrate(PDO $pdo): void
     {
         $pdo->exec('CREATE TABLE IF NOT EXISTS ka_schema (k VARCHAR(40) PRIMARY KEY, v VARCHAR(64) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '6');
+        $hash = md5(json_encode([self::defs(), self::systemTables()]) . '7');
         $st = $pdo->prepare('SELECT v FROM ka_schema WHERE k = ?');
         $st->execute(['entities']);
         if ($st->fetchColumn() === $hash) {
@@ -177,6 +177,7 @@ final class Records
         }
         self::seed($pdo);
         self::addLiveDept($pdo);
+        self::splitSubs($pdo);
         $pdo->prepare('REPLACE INTO ka_schema (k, v) VALUES (?, ?)')->execute(['entities', $hash]);
     }
 
@@ -257,6 +258,18 @@ final class Records
      * Phòng Livestream (CEO yêu cầu 29/12/2026). Thêm đúng một lần (cờ dept_live), nên đổi tên hay xoá phòng này về sau không bị tạo lại;
      * đã có sẵn phòng live nhập tay thì giữ phòng đó.
      */
+    private static function splitSubs(PDO $pdo): void
+    {
+        if ($pdo->query("SELECT 1 FROM ka_settings WHERE k = 'subs_v2'")->fetchColumn()) {
+            return;
+        }
+        $up = $pdo->prepare('UPDATE users SET subs = ? WHERE id = ?');
+        foreach ($pdo->query("SELECT id, subs FROM users WHERE subs IS NOT NULL AND subs <> ''")->fetchAll() as $u) {
+            if (($new = Perm::splitSubs($u['subs'])) !== $u['subs']) { $up->execute([$new, $u['id']]); }
+        }
+        $pdo->exec("REPLACE INTO ka_settings (k, v, updated_by) VALUES ('subs_v2', '1', 'he-thong')");
+    }
+
     private static function addLiveDept(PDO $pdo): void
     {
         if ($pdo->query("SELECT 1 FROM ka_settings WHERE k = 'dept_live'")->fetchColumn()) {

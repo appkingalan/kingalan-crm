@@ -60,7 +60,11 @@ ok(php(f'echo Records::find("live_sessions",{sid})["title"];')=='TLS phiên','ca
 login('tls_a'); ok('view-only' in page('?p=tiktok') and 'view-only' in page('?p=ql&e=products') and send('?p=ql-save',{'e':'products','name':'TLS SP'})=='403','other menus unchanged')
 login('tls_c'); ok('view-only' in page('?p=phong-live'),'other staff still view only')
 php(f'LiveRoom::q2("SELECT 1"); Records::pdo()->exec("UPDATE ka_live_hosts SET active=0 WHERE id={hid["tls_b"]}");'); login('tls_b'); ok('view-only' in page('?p=phong-live'),'stops when no longer a host')
-login('hoang'); uid=php('echo Users::find("tls_a")["id"];'); h=main(page('?p=tai-khoan&id='+uid)); ok(h.count('nhân viên live tự có')==2,'account form shows the automatic items')
+login('hoang'); uid=php('echo Users::find("tls_a")["id"];'); h=main(page('?p=tai-khoan&id='+uid)); ok(h.count('nhân viên live tự có')==9,'account form shows the automatic items')
 post('?p=tai-khoan-luu',{'id':uid,'name':'TLS tls_a','level':'staff','active':'1','subs_form':'1','subs[]':['tasks'],'department_id':php('echo Users::find("tls_a")["department_id"];')},h)
 ok(php('echo Users::find("tls_a")["subs"], "|", Perm::userHas(Users::find("tls_a"),"phong-live") ? 1 : 0;')=='tasks|1','saving the form keeps them automatic')
-php(CLEAN); print('FAILS:',len(FAILS)); sys.exit(1 if FAILS else 0)
+# Cấp riêng từng mục Studio Live: chỉ đúng tab đó dùng được
+php('Users::update((int) Users::find("tls_c")["id"], Perm::pack(["live-lich"]));')
+login('tls_c'); ok('view-only' not in page('?p=phong-live&tab=lich') and 'view-only' in page('?p=phong-live&tab=bao-cao') and 'view-only' in page('?p=phong-live'),'one ticked item opens only its own tab')
+ok('chưa được cấp mục' in send('?p=phong-live-luu',{'op':'manual','host_id':hid['tls_a']}),'saving on another tab is refused')
+login('tls_a'); php(CLEAN); print('FAILS:',len(FAILS)); sys.exit(1 if FAILS else 0)
