@@ -23,6 +23,11 @@ final class LiveResults
                 shop_id VARCHAR(40) NOT NULL, live_id VARCHAR(40) NOT NULL, host_id INT UNSIGNED NOT NULL,
                 created_by VARCHAR(60) NOT NULL DEFAULT '', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (shop_id, live_id), KEY idx_host (host_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            // Target riêng từng bạn từng tháng; không có dòng = target chung (goal())
+            $pdo->exec("CREATE TABLE IF NOT EXISTS ka_live_targets (
+                who VARCHAR(80) NOT NULL, ym CHAR(7) NOT NULL, target BIGINT UNSIGNED NOT NULL,
+                updated_by VARCHAR(60) NOT NULL DEFAULT '', updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (who, ym)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             $made = true;
         }
         return $pdo;
@@ -254,11 +259,62 @@ final class LiveResults
         Records::log('update', 'live_runs', 0, 'Target live: ' . $t . 'đ / bạn / tháng, thưởng ' . $p . '% phần vượt');
     }
 
+    /** Target riêng đã điền của tháng $ym: người => ['target', 'by', 'at']. */
+    public static function targets(string $ym): array
+    {
+        $out = [];
+        foreach (self::q('SELECT who, target, updated_by, updated_at FROM ka_live_targets WHERE ym = ?', [$ym]) as $r) {
+            $out[$r['who']] = ['target' => (int) $r['target'], 'by' => (string) $r['updated_by'], 'at' => (string) $r['updated_at']];
+        }
+        return $out;
+    }
+
+    /** Trưởng phòng Livestream / quản lý điền target tháng cho từng bạn (người => số tiền). Để trống = target chung. Trả về số bạn đổi. */
+    public static function saveTargets(string $ym, array $in): int
+    {
+        if (!Perm::setsLiveTarget()) {
+            throw new InvalidArgumentException('Chỉ trưởng phòng Livestream và quản lý điền được target.');
+        }
+        if (!preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $ym)) {
+            throw new InvalidArgumentException('Chọn tháng cần đặt target.');
+        }
+        $common = self::goal()['target'];
+        $old = self::targets($ym);
+        $set = [];
+        foreach (self::month($ym) as $m) {
+            $v = $in[$m['who']] ?? null;
+            if (!is_string($v)) {
+                continue;
+            }
+            $v = preg_replace('/[\s.,đ₫]/u', '', $v);
+            if ($v !== '' && (!preg_match('/^\d{1,12}$/', $v) || (int) $v <= 0)) {
+                throw new InvalidArgumentException('Target của ' . $m['name'] . ' phải là số tiền lớn hơn 0 (để trống = target chung).');
+            }
+            $new = $v === '' ? $common : (int) $v;
+            if ($new !== $m['target']) {
+                $set[$m['who']] = [$v === '' ? null : $new, $m['name'] . ' ' . num($m['target']) . ' → ' . num($new)];
+            } elseif ($v === '' && isset($old[$m['who']])) {
+                $set[$m['who']] = [null, $m['name'] . ' về target chung'];
+            }
+        }
+        foreach ($set as $who => [$t, $_]) {
+            if ($t === null) {
+                self::db()->prepare('DELETE FROM ka_live_targets WHERE who = ? AND ym = ?')->execute([$who, $ym]);
+            } else {
+                self::db()->prepare('REPLACE INTO ka_live_targets (who, ym, target, updated_by, updated_at) VALUES (?, ?, ?, ?, ?)')->execute([$who, $ym, $t, Perm::me()['username'], date('Y-m-d H:i:s')]);
+            }
+        }
+        if ($set) {
+            Records::log('update', 'live_runs', 0, mb_substr('Target live tháng ' . date('m/Y', strtotime($ym . '-01')) . ': ' . implode('; ', array_column($set, 1)), 0, 240));
+        }
+        return count($set);
+    }
+
     /** Thưởng = % của phần doanh thu live vượt target (210 triệu, target 200 triệu => 6% của 10 triệu). */
-    public static function bonus(float $rev): float
+    public static function bonus(float $rev, ?int $target = null): float
     {
         $g = self::goal();
-        return round(max(0, $rev - $g['target']) * $g['pct'] / 100);
+        return round(max(0, $rev - ($target ?? $g['target'])) * $g['pct'] / 100);
     }
 
     /** Doanh thu TikTok của một phiên: căn cứ của target, thưởng và hoa hồng (không tính Shopee / kênh khác). */
@@ -290,10 +346,12 @@ final class LiveResults
         if ($who !== null) {
             $out = array_intersect_key($out, [$who => 1]);
         }
-        $t = self::goal()['target'];
+        $common = self::goal()['target'];
+        $own = self::targets($ym);
         foreach ($out as &$m) {
-            $m['over'] = max(0, $m['rev'] - $t);
-            $m['bonus'] = self::bonus($m['rev']);
+            $m['target'] = $own[$m['who']]['target'] ?? $common;
+            $m['set_by'] = $own[$m['who']]['by'] ?? null;
+            $m['bonus'] = self::bonus($m['rev'], $m['target']);
         }
         unset($m);
         usort($out, static fn ($x, $y) => $y['rev'] <=> $x['rev']);

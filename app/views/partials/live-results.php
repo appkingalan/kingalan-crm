@@ -12,17 +12,24 @@ if (strtotime($rTo) - strtotime($rFrom) > 92 * 86400) { $rFrom = date('Y-m-d', s
 $rWho = !$lrCompact && is_string($_GET['ban'] ?? null) && preg_match('/^[hu][\w.@-]+$/', $_GET['ban']) ? $_GET['ban'] : null;
 if (!$lrAll) { $rWho = $lrMe ? 'h' . $lrMe['id'] : 'h0'; }
 $rep = LiveResults::report($rFrom, $rTo, $rWho);
-$ym = substr($rTo, 0, 7);
+$ym = !$lrCompact && is_string($_GET['thang'] ?? null) && preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $_GET['thang']) ? $_GET['thang'] : substr($rTo, 0, 7);
+$lrLead = !$lrCompact && Perm::setsLiveTarget(); // trưởng phòng Livestream + quản lý điền target từng bạn
 $goal = LiveResults::goal();
 $months = LiveResults::month($ym, $rWho);
 $rMoney = static fn ($v) => RevLock::money(number_format((float) $v, 0, ',', '.'));
 $rLock = RevLock::locked();
 $rDur = static fn (int $s) => intdiv($s, 3600) . 'h' . sprintf('%02d', intdiv($s % 3600, 60));
 $rNum = static fn ($v) => num((float) $v, abs($v - round($v)) > 0.04 ? 1 : 0);
-$rUrl = static fn (array $q = []) => url('phong-live', array_filter($q + ['tab' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo, 'ban' => $lrAll ? $rWho : null], static fn ($v) => $v !== null));
+$rUrl = static fn (array $q = []) => url('phong-live', array_filter($q + ['tab' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo, 'ban' => $lrAll ? $rWho : null, 'thang' => isset($_GET['thang']) && !$lrCompact ? $ym : null], static fn ($v) => $v !== null));
 $rSrc = ['phong' => 'Phòng Live', 'tay' => 'Nhập tay', 'tiktok' => 'TikTok', 'nhat-ky' => 'Nhật ký'];
 $rState = ['dang' => ['red', 'Đang live'], 'cho' => ['gold', 'Chờ TikTok'], 'khong' => ['gray', 'Không khớp phiên TikTok'], 'san' => ['gray', 'Shopee không có số riêng']];
 $rT = $rep['total'];
+$lrLeadC = $lrCompact && Perm::setsLiveTarget();
+$rMonthNav = '';
+foreach ([['-1 month', '‹ Tháng trước'], [null, 'Tháng này'], ['+1 month', 'Tháng sau ›']] as [$step, $l]) {
+    $mTo = $step === null ? date('Y-m') : date('Y-m', strtotime($ym . '-01 ' . $step));
+    $rMonthNav .= '<a class="btn-ghost sm" href="' . e($rUrl(['thang' => $mTo])) . '#target">' . $l . '</a> ';
+}
 ?>
 <link rel="stylesheet" href="<?= e(asset('css/live-room.css')) ?>">
 <div class="lr lr-res" id="ket-qua">
@@ -39,7 +46,7 @@ $rT = $rep['total'];
             $rOpt .= '</select>';
         }
         $rNav = '';
-        foreach ($rBtns as [$l, $a, $b]) { $rNav .= '<a class="' . ($a === $rFrom && $b === $rTo ? 'btn-gold' : 'btn-ghost') . ' sm" href="' . e($rUrl(['from' => $a, 'to' => $b])) . '">' . $l . '</a>'; }
+        foreach ($rBtns as [$l, $a, $b]) { $rNav .= '<a class="' . ($a === $rFrom && $b === $rTo ? 'btn-gold' : 'btn-ghost') . ' sm" href="' . e($rUrl(['from' => $a, 'to' => $b, 'thang' => null])) . '">' . $l . '</a>'; }
         echo ph('trophy', 'Kết quả live từng bạn', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="ket-qua"><input type="date" name="from" value="' . e($rFrom) . '"> – <input type="date" name="to" value="' . e($rTo) . '">' . $rOpt . '<button class="btn-ghost sm">Xem</button>' . $rNav
             . '<a class="btn-ghost sm" href="' . e(url('phong-live-csv', ['kieu' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo] + ($rWho && $lrAll ? ['ban' => $rWho] : []))) . '">' . icon('download', 'ico sm') . ' Xuất Excel</a></form>');
         ?>
@@ -52,19 +59,23 @@ $rT = $rep['total'];
     ], ['coins', 'cart', 'video', 'users']) ?>
 <?php endif; ?>
 
-    <section class="panel">
-        <?= ph('target', 'Hoa hồng và target tháng ' . date('m/Y', strtotime($ym . '-01')), $lrCompact ? '' : '<span class="muted">' . $rMoney($goal['target']) . 'đ / bạn / tháng</span>', 'Vượt target: thưởng ' . num($goal['pct'], fmod($goal['pct'], 1) ? 1 : 0) . '% phần doanh thu live vượt. Chỉ tính TikTok, không tính Shopee') ?>
+    <section class="panel" id="target">
+        <?= ph('target', 'Hoa hồng và target tháng ' . date('m/Y', strtotime($ym . '-01')), $lrCompact ? ($lrLeadC ? '<a class="more" href="' . e(url('phong-live', ['tab' => 'ket-qua'])) . '#target">Điền target</a>' : '') : $rMonthNav, 'Vượt target của mình: thưởng ' . num($goal['pct'], fmod($goal['pct'], 1) ? 1 : 0) . '% phần doanh thu live vượt. Chỉ tính TikTok, không tính Shopee') ?>
         <?php if (!$months): ?><p class="muted"><?= $lrMgr ? 'Chưa có người live nào. Thêm ở tab Người live.' : 'Tài khoản của bạn chưa gắn với người live nào. Nhờ quản lý gắn ở tab Người live.' ?></p><?php else: ?>
-        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>Người live</th><th class="num">DT TikTok live tháng</th><th class="lr-goal-h">Tiến độ</th><th class="num">Còn thiếu</th><th class="num">Hoa hồng tháng</th><th class="num">Thưởng vượt</th><th class="num">Hoa hồng + thưởng</th></tr></thead><tbody>
-            <?php foreach ($months as $m): $pc = $goal['target'] > 0 ? $m['rev'] / $goal['target'] * 100 : 0; ?>
-                <tr><td><span class="lr-who"><?= LiveRoom::avatar($m['host'], 'lr-av sm') ?><?= e($m['name']) ?></span></td><td class="num"><b><?= $rMoney($m['rev']) ?></b></td>
+        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>Người live</th><th class="num">Target tháng</th><th class="num">DT TikTok</th><th class="lr-goal-h">Tiến độ</th><th class="num">Còn thiếu</th><th class="num">Hoa hồng</th><th class="num">Thưởng</th><th class="num" title="Hoa hồng + thưởng">Tổng</th></tr></thead><tbody>
+            <?php foreach ($months as $m): $pc = $m['rev'] / max(1, $m['target']) * 100; ?>
+                <tr><td><span class="lr-who"><?= LiveRoom::avatar($m['host'], 'lr-av sm') ?><?= e($m['name']) ?></span></td><td class="num"><?php if ($lrLead): ?><input class="lr-tg" form="lr-target" name="target[<?= e($m['who']) ?>]" inputmode="numeric" aria-label="Target tháng của <?= e($m['name']) ?>" value="<?= number_format($m['target'], 0, ',', '.') ?>"><?php else: ?><?= $rMoney($m['target']) ?><?php endif; ?></td><td class="num"><b><?= $rMoney($m['rev']) ?></b></td>
                     <td><div class="lr-goal"><div class="lr-kpi-bar"><i class="<?= $rLock ? '' : ($pc >= 100 ? 'ok' : ($pc >= 70 ? 'mid' : 'low')) ?>" style="width:<?= $rLock ? 0 : min(100, round($pc, 1)) ?>%"></i></div><b><?= $rLock ? RevLock::STARS : num($pc, $pc < 10 ? 1 : 0) . '%' ?></b></div></td>
-                    <td class="num"><?= $rMoney(max(0, $goal['target'] - $m['rev'])) ?></td><td class="num"><?= $rMoney($m['commission']) ?><br><small class="muted"><?= num((float) ($m['host']['commission_pct'] ?? 0), fmod((float) ($m['host']['commission_pct'] ?? 0), 1) ? 2 : 0) ?>%<?= $m['wait'] ? ' · ' . $m['wait'] . ' phiên chờ số' : '' ?></small></td><td class="num"><?= $rMoney($m['bonus']) ?></td><td class="num ok"><b><?= $rMoney($m['commission'] + $m['bonus']) ?></b></td></tr>
+                    <td class="num"><?= $rMoney(max(0, $m['target'] - $m['rev'])) ?></td><td class="num"><?= $rMoney($m['commission']) ?><br><small class="muted"><?= num((float) ($m['host']['commission_pct'] ?? 0), fmod((float) ($m['host']['commission_pct'] ?? 0), 1) ? 2 : 0) ?>%<?= $m['wait'] ? ' · ' . $m['wait'] . ' phiên chờ số' : '' ?></small></td><td class="num"><?= $rMoney($m['bonus']) ?></td><td class="num ok"><b><?= $rMoney($m['commission'] + $m['bonus']) ?></b></td></tr>
             <?php endforeach; ?></tbody></table></div>
         <?php endif; ?>
+        <?php if ($lrLead && $months): ?>
+            <form id="lr-target" class="lr-tgform" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="targets"><input type="hidden" name="ym" value="<?= e($ym) ?>"><input type="hidden" name="back" value="<?= e($rUrl()) ?>#target">
+                <span class="muted">Điền target tháng <?= e(date('m/Y', strtotime($ym . '-01'))) ?> ở cột Target tháng rồi bấm Lưu.</span> <button class="btn-gold sm"><?= icon('check', 'ico sm') ?> Lưu target</button></form>
+        <?php endif; ?>
         <?php if ($lrMgr && !$lrCompact): ?>
-            <details class="lr-det"><summary>Đổi target và % thưởng</summary><form class="lr-kpiform" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="goal"><input type="hidden" name="back" value="<?= e($rUrl()) ?>">
-                <label>Target / bạn / tháng (đ) <input name="target" inputmode="numeric" value="<?= $goal['target'] ?>"></label> <label>Thưởng phần vượt (%) <input name="pct" inputmode="decimal" value="<?= e((string) $goal['pct']) ?>"></label> <button class="btn-gold sm">Lưu</button></form></details>
+            <details class="lr-det"><summary>Đổi target mặc định và % thưởng</summary><form class="lr-kpiform" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="goal"><input type="hidden" name="back" value="<?= e($rUrl()) ?>">
+                <label>Target mặc định / bạn / tháng (đ) <input name="target" inputmode="numeric" value="<?= $goal['target'] ?>"></label> <label>Thưởng phần vượt (%) <input name="pct" inputmode="decimal" value="<?= e((string) $goal['pct']) ?>"></label> <button class="btn-gold sm">Lưu</button></form></details>
         <?php endif; ?>
     </section>
 

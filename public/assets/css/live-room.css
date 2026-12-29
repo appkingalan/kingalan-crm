@@ -242,6 +242,8 @@
 .lr-goal { display: flex; align-items: center; gap: 10px; min-width: 150px; }
 .lr-goal .lr-kpi-bar { flex: 1; }
 .lr-goal b { min-width: 44px; text-align: right; }
+.lr-tg { width: 128px; text-align: right; }
+.lr-tgform { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin: 10px 0; }
 .lr-person > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; cursor: pointer; }
 .lr-person[open] > summary { margin-bottom: 10px; }
 .lr-res .pill { white-space: nowrap; }

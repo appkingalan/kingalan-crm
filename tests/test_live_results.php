@@ -88,6 +88,23 @@ $pdo->exec("UPDATE ka_live_hosts SET commission_pct = 1 WHERE id = $a");
 $m = array_column(LiveResults::month('2025-03'), null, 'who');
 // 2 phiên tự bấm (3tr + 3tr) × 2% lúc bắt đầu + phiên được gán 206tr × 1% hiện tại
 $ok((int) $m['h' . $a]['commission'] === 120000 + 2060000 && $m['h' . $a]['wait'] === 1, 'monthly commission incl. assigned lives (' . $m['h' . $a]['commission'] . ')');
+// Target riêng từng bạn từng tháng: trưởng phòng Livestream điền, nhân viên khác thì không
+LiveResults::saveTargets('2025-03', ['h' . $a => '210.000.000', 'h' . $b => '1.000.000']);
+$m = array_column(LiveResults::month('2025-03'), null, 'who');
+$ok($m['h' . $a]['target'] === 210000000 && (int) $m['h' . $a]['bonus'] === 120000 && $m['h' . $b]['target'] === 1000000, 'own target per host drives the bonus');
+$ok(array_column(LiveResults::month('2025-04'), null, 'who')['h' . $a]['target'] === 200000000, 'other months keep the default target');
+foreach (['0', '***', '-5'] as $x) { try { LiveResults::saveTargets('2025-03', ['h' . $a => $x]); $ok(false, "bad target $x"); } catch (InvalidArgumentException) { $ok(true, "target $x refused"); } }
+LiveResults::saveTargets('2025-03', ['h' . $a => '', 'h' . $b => '']);
+$ok(LiveResults::targets('2025-03') === [], 'blank goes back to the default');
+$dep = Records::query("SELECT id, head FROM ka_departments WHERE name = 'Livestream'")[0];
+$me('staff');
+try { LiveResults::saveTargets('2025-03', ['h' . $a => '5']); $ok(false, 'staff target'); } catch (InvalidArgumentException) { $ok(true, 'plain staff cannot set targets'); }
+$pdo->prepare("UPDATE ka_departments SET head = 't-staff' WHERE id = ?")->execute([$dep['id']]);
+$ok(LiveResults::saveTargets('2025-03', ['h' . $a => '205000000']) === 1 && !Perm::isManager() && Perm::liveTeam(), 'head of Livestream sets targets');
+try { LiveResults::saveGoal('1', '99'); $ok(false, 'lead bonus rate'); } catch (InvalidArgumentException) { $ok(true, 'head cannot change the bonus rate'); }
+$pdo->prepare('UPDATE ka_departments SET head = ? WHERE id = ?')->execute([$dep['head'], $dep['id']]);
+$pdo->exec("DELETE FROM ka_live_targets WHERE ym = '2025-03'");
+$me('admin');
 // Shopee: hiện trong kết quả, không vào target / thưởng / hoa hồng, vẫn có lương giờ
 $pdo->exec("UPDATE ka_live_hosts SET commission_pct = 5 WHERE id = $b");
 LiveRoom::saveManual(['host_id' => $b, 'date' => '2025-03-13', 'from' => '08:00', 'to' => '10:00', 'tt_orders' => '3', 'tt_revenue' => '300.000', 'sp_orders' => '9', 'sp_revenue' => '900.000.000', 'note' => 'LRTEST']);
