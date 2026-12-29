@@ -1553,7 +1553,7 @@ switch ($page) {
 
     case 'chat-file':
         session_write_close();
-        $path = Perm::can('chat') ? Chat::filePath((int) ($_GET['m'] ?? 0)) : null;
+        $path = !Perm::can('chat') ? null : (isset($_GET['r']) ? Chat::photoPath((int) $_GET['r']) : Chat::filePath((int) ($_GET['m'] ?? 0)));
         if (!$path) {
             deny($shared, 'Không tìm thấy tệp.');
         }

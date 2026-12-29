@@ -781,7 +781,7 @@ button.pill { font-family: inherit; cursor: pointer; border: 1px solid rgba(0, 1
 .avatar-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .npc-pop [data-npc-ava] img, .room-panel .avatar img, .ceremony .ava img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 .npc-pop [data-npc-ava], .room-panel .avatar, .ceremony .ava { overflow: hidden; }
-.avatar-empty[hidden] { display: none; }
+.avatar-empty[hidden], .avatar-actions [hidden] { display: none; }
 /* khung nhìn cố định trên máy tính */
 .office.cam-fixed .view-controls { display: none; }
 .office.cam-fixed .office-stage, .office.cam-fixed .office-stage svg { cursor: default; }

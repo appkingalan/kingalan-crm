@@ -326,7 +326,11 @@ final class Chat
         $me = (string) Perm::me()['username'];
         if ($a === 'rooms') {
             self::received($me);
-            return ['rooms' => array_map([self::class, 'roomOut'], self::rooms())] + self::presence();
+            $img = [];
+            foreach (array_keys(Avatar::all()) as $u) {
+                $img[$u] = Avatar::url((string) $u);
+            }
+            return ['rooms' => array_map([self::class, 'roomOut'], self::rooms()), 'img' => $img ?: new stdClass()] + self::presence();
         }
         if ($a === 'find') {
             return ['messages' => self::find(trim($in('q')), (int) $in('room'))];
@@ -383,6 +387,8 @@ final class Chat
                 Records::pdo()->prepare('UPDATE ka_chat_rooms SET pin_msg = NULL WHERE id = ?')->execute([$rid]);
                 self::sys($rid, 'đã bỏ ghim tin nhắn');
                 return ['ok' => true];
+            case 'photo':
+                return self::setPhoto($room, $in('off') === '1');
             case 'rename':
             case 'add':
             case 'remove':
@@ -402,7 +408,7 @@ final class Chat
         $pre = $r['last_body'] === null ? '' : ($r['last_kind'] === 'sys' ? $r['last_name'] . ' ' : ($r['last_user'] === Perm::me()['username'] ? 'Bạn: ' : ($r['kind'] === 'dm' ? '' : self::short($r['last_name']) . ': ')));
         return ['id' => (int) $r['id'], 'title' => $r['title'], 'kind' => $r['kind'], 'other' => $r['other'] ?? null, 'topic' => (string) $r['topic'], 'unread' => (int) $r['unread'],
             'pinned' => (bool) $r['pinned'], 'muted' => (bool) $r['muted'], 'last' => $r['last_body'] === null ? '' : $pre . $r['last_body'], 'at' => $r['last_at'] ? strtotime($r['last_at']) : 0,
-            'faces' => $r['kind'] === 'group' ? array_slice(array_values(array_filter(explode(',', (string) $r['members']))), 0, 4) : []];
+            'img' => self::photoUrl($r), 'faces' => $r['kind'] === 'group' ? array_slice(array_values(array_filter(explode(',', (string) $r['members']))), 0, 4) : []];
     }
 
     private static function short(string $name): string
@@ -519,7 +525,7 @@ final class Chat
             }
         }
         $read = Records::query('SELECT pinned, muted FROM ka_chat_reads WHERE room_id = ? AND username = ?', [$rid, $me])[0] ?? [];
-        return ['members' => array_column(self::members($room), 'username'), 'owner' => $room['kind'] === 'group' ? $room['created_by'] : null, 'manage' => self::canManage($room),
+        return ['members' => array_column(self::members($room), 'username'), 'owner' => $room['kind'] === 'group' ? $room['created_by'] : null, 'manage' => self::canManage($room), 'photo' => self::canPhoto($room),
             'pinned' => !empty($read['pinned']), 'muted' => !empty($read['muted']), 'media' => array_slice($media, 0, 60), 'files' => array_slice($files, 0, 60), 'links' => array_slice($links, 0, 40)];
     }
 
@@ -542,6 +548,42 @@ final class Chat
     private static function canManage(array $room): bool
     {
         return $room['kind'] === 'group' && ($room['created_by'] === Perm::me()['username'] || Perm::isAdmin());
+    }
+
+    // ================= Ảnh của nhóm, phòng =================
+
+    /** Nhóm tự tạo: thành viên nào cũng đổi được (như Zalo). Phòng ban, Toàn công ty: quản lý. Tin riêng dùng ảnh của chính người kia. */
+    private static function canPhoto(array $room): bool
+    {
+        return $room['kind'] === 'group' || ($room['kind'] !== 'dm' && Perm::isManager());
+    }
+
+    private static function photoUrl(array $room): ?string
+    {
+        return $room['kind'] !== 'dm' && $room['photo'] ? url('chat-file', ['r' => (int) $room['id'], 'v' => substr(md5((string) $room['photo']), 0, 8)]) : null;
+    }
+
+    private static function setPhoto(array $room, bool $off): array
+    {
+        if (!self::canPhoto($room)) {
+            throw new ChatError($room['kind'] === 'dm' ? 'Tin nhắn riêng dùng ảnh của từng người' : 'Chỉ quản lý mới đổi được ảnh phòng này', 403);
+        }
+        $name = null;
+        if (!$off) {
+            $r = Avatar::store('nhom-' . (int) $room['id'], is_array($_FILES['file'] ?? null) ? $_FILES['file'] : []);
+            $name = $r['name'] ?? throw new ChatError($r['msg']);
+        }
+        Records::pdo()->prepare('UPDATE ka_chat_rooms SET photo = ? WHERE id = ?')->execute([$name, (int) $room['id']]);
+        self::sys((int) $room['id'], $off ? 'đã bỏ ảnh nhóm' : 'đã đổi ảnh nhóm');
+        return ['ok' => true, 'msg' => $off ? 'Đã bỏ ảnh nhóm.' : 'Đã đổi ảnh nhóm.'];
+    }
+
+    /** Đường dẫn thật của ảnh nhóm, chỉ khi được xem phòng đó. */
+    public static function photoPath(int $rid): ?string
+    {
+        $f = (string) (self::room($rid)['photo'] ?? '');
+        $path = $f !== '' ? Avatar::dir() . '/' . basename($f) : '';
+        return $path !== '' && is_file($path) ? $path : null;
     }
 
     /** Nhận tin vừa gửi: chữ, ảnh, video, tệp hoặc ghi âm. */

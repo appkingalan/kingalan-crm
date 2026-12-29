@@ -70,6 +70,21 @@ final class Avatar
         if (!$pdo || !Users::find($username)) {
             return ['ok' => false, 'msg' => 'Tài khoản này chưa có trong cơ sở dữ liệu nên chưa lưu được ảnh.'];
         }
+        $r = self::store($username, $up);
+        if (!$r['ok']) {
+            return $r;
+        }
+        $pdo->prepare('UPDATE users SET avatar = ? WHERE username = ?')->execute([$r['name'], $username]);
+        self::$map = null;
+        if (class_exists('Records') && Records::ready()) {
+            Records::log('doi-anh', 'tai-khoan', 0, 'Đổi ảnh đại diện');
+        }
+        return ['ok' => true, 'msg' => 'Đã đổi ảnh đại diện.', 'url' => self::url($username)];
+    }
+
+    /** Kiểm tra, cắt vuông và lưu một ảnh tải lên (ảnh tài khoản, ảnh nhóm chat). Trả về ['ok'=>true,'name'=>tên tệp] hoặc ['ok'=>false,'msg'=>...]. */
+    public static function store(string $prefix, array $up): array
+    {
         if (($up['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($up['tmp_name'] ?? ''))) {
             return ['ok' => false, 'msg' => 'Chưa nhận được ảnh, hãy chọn lại.'];
         }
@@ -84,7 +99,7 @@ final class Avatar
         if (!Records::ensureDir(self::dir())) {
             return ['ok' => false, 'msg' => 'Máy chủ không cho ghi thư mục ảnh đại diện.'];
         }
-        $base = preg_replace('/[^a-z0-9_-]+/i', '-', $username) . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(3));
+        $base = preg_replace('/[^a-z0-9_-]+/i', '-', $prefix) . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(3));
         $name = '';
         if (function_exists('imagecreatefromstring')) {
             $src = @imagecreatefromstring((string) file_get_contents((string) $up['tmp_name']));
@@ -107,12 +122,7 @@ final class Avatar
             }
         }
         @chmod(self::dir() . '/' . $name, 0666);
-        $pdo->prepare('UPDATE users SET avatar = ? WHERE username = ?')->execute([$name, $username]);
-        self::$map = null;
-        if (class_exists('Records') && Records::ready()) {
-            Records::log('doi-anh', 'tai-khoan', 0, 'Đổi ảnh đại diện');
-        }
-        return ['ok' => true, 'msg' => 'Đã đổi ảnh đại diện.', 'url' => self::url($username)];
+        return ['ok' => true, 'name' => $name];
     }
 
     public static function remove(string $username): array

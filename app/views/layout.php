@@ -324,17 +324,17 @@ unset($navItem);
 
 <dialog class="avatar-dlg" id="avatar-dlg" data-api="<?= e(url('anh-dai-dien-luu')) ?>">
     <form method="dialog" class="avatar-box">
-        <div class="avatar-head"><strong>Ảnh đại diện</strong><button type="submit" class="icon-btn" aria-label="Đóng"><?= icon('x') ?></button></div>
+        <div class="avatar-head"><strong data-avatar-title>Ảnh đại diện</strong><button type="submit" class="icon-btn" aria-label="Đóng"><?= icon('x') ?></button></div>
         <div class="avatar-crop" data-avatar-crop>
             <canvas width="320" height="320" data-avatar-canvas></canvas>
-            <div class="avatar-empty" data-avatar-empty><?= Avatar::html($user['username'] ?? '', $user['initials'], 'avatar xl') ?><small>Chọn ảnh từ máy hoặc điện thoại, kéo để căn giữa, kéo thanh để phóng to.</small></div>
+            <div class="avatar-empty" data-avatar-empty><span data-avatar-now><?= Avatar::html($user['username'] ?? '', $user['initials'], 'avatar xl') ?></span><small>Chọn ảnh từ máy hoặc điện thoại, kéo để căn giữa, kéo thanh để phóng to.</small></div>
         </div>
         <input type="range" min="1" max="3" step="0.01" value="1" data-avatar-zoom aria-label="Phóng to ảnh" hidden>
         <input type="file" accept="image/jpeg,image/png,image/webp" data-avatar-file hidden>
         <p class="avatar-msg" data-avatar-msg></p>
         <div class="avatar-actions">
             <button type="button" class="btn-ghost sm" data-avatar-pick><?= icon('upload', 'ico sm') ?> Chọn ảnh</button>
-            <?php if (Avatar::url($user['username'] ?? '')): ?><button type="button" class="btn-ghost sm" data-avatar-remove>Bỏ ảnh</button><?php endif; ?>
+            <button type="button" class="btn-ghost sm" data-avatar-remove<?= Avatar::url($user['username'] ?? '') ? '' : ' hidden' ?>>Bỏ ảnh</button>
             <button type="button" class="btn-gold sm" data-avatar-save disabled>Lưu ảnh</button>
         </div>
     </form>
