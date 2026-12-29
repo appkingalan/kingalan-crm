@@ -57,7 +57,7 @@ final class Metrics
      * Doanh thu của 1 sàn trong [$fromTs, $toTs), gộp sẵn theo giờ: [[đầu giờ, giá trị, số đơn], ...]. Bảng chưa có => [].
      * Đọc cột items_value (giá bán × SL, ghi cùng lúc với đơn) nên không phải mở từng đơn; đơn cũ chưa có cột này vẫn tính từ items_json.
      */
-    private static function orders(string $channel, int $fromTs, int $toTs = 4000000000): array
+    public static function orders(string $channel, int $fromTs, int $toTs = 4000000000): array
     {
         static $done = [];
         $memo = $channel . $fromTs . '-' . $toTs;

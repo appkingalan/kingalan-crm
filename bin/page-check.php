@@ -34,6 +34,16 @@ final class TimedPdo extends PDO
         }
     }
 
+    public function exec(string $statement): int|false
+    {
+        $t = microtime(true);
+        try {
+            return parent::exec($statement);
+        } finally {
+            self::add($t);
+        }
+    }
+
     public static function add(float $t): void
     {
         foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 12) as $f) {

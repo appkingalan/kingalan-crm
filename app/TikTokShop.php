@@ -232,6 +232,7 @@ final class TikTokShop
                 $pdo->exec('ALTER TABLE tiktok_orders ADD COLUMN gmv DECIMAL(15,2) NULL, ADD COLUMN platform_discount DECIMAL(15,2) NULL');
             }
             Metrics::addValueColumn($pdo, 'tiktok_orders');
+            Records::addIndex('tiktok_orders', 'idx_tien', 'create_time, order_status, total_amount'); // tỉ lệ tiền về ví 30 ngày
             if (!$pdo->query("SHOW COLUMNS FROM tiktok_settlements LIKE 'refund'")->fetch()) {
                 // Tiền hàng hoàn của đơn đã quyết toán (NULL = chưa biết); đơn cũ được đọc lại trong syncFinance
                 $pdo->exec('ALTER TABLE tiktok_settlements ADD COLUMN refund DECIMAL(15,2) NULL');
