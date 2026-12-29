@@ -122,7 +122,7 @@ $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, $staffPhone 
                 <div class="dropdown-menu notif-menu">
                     <div class="dropdown-head">Thông báo <a href="<?= e(url('thong-bao')) ?>">Xem tất cả</a></div>
                     <?php foreach ($notifs as $n): ?>
-                        <a class="<?= $n['read_at'] ? '' : 'unread' ?>" data-n="<?= (int) $n['id'] ?>" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><?= e($n['body']) ?><small><?= e(Notify::ago($n['created_at'])) ?></small></a>
+                        <a class="<?= $n['read_at'] ? '' : 'unread' ?>" data-n="<?= (int) $n['id'] ?>" href="<?= e(url('thong-bao-mo', ['id' => $n['id']])) ?>"><?= e(RevLock::aside((string) $n['body'])) ?><small><?= e(Notify::ago($n['created_at'])) ?></small></a>
                     <?php endforeach; ?>
                     <?php if (!$notifs): ?><a href="<?= e(url('thong-bao')) ?>">Chưa có thông báo mới<small>Khi được giao việc, có đề xuất cần duyệt hay bình luận, thông báo sẽ hiện ở đây.</small></a><?php endif; ?>
                 </div>

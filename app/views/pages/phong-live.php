@@ -4,6 +4,7 @@
 $tabs = ['hoat-dong' => ['Đang live', 'video'], 'ket-qua' => ['Kết quả từng bạn', 'trophy'], 'lich' => ['Lịch live', 'calendar'], 'bao-cao' => ['Báo cáo phiên', 'chart'], 'vi-pham' => ['Quy định & vi phạm', 'shield'], 'nguoi-live' => ['Người live', 'users']];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? (string) $_GET['tab'] : 'hoat-dong';
 $mgr = Perm::isManager();
+$seeAll = Perm::seesLive(); // quản lý và cả đội live xem hết số của nhau
 $err = null;
 try {
     LiveRoom::db();
@@ -19,7 +20,7 @@ $fl = flash('live');
 [$flTone, $flMsg] = $fl ? (explode('|', $fl, 2) + [1 => '']) : ['', ''];
 $self = static fn (array $q = []) => url('phong-live', $q + ['tab' => $tab]);
 $money = static fn ($v) => RevLock::money(number_format((float) $v, 0, ',', '.'));
-$canSee = static fn (int $hid) => $mgr || ($me && (int) $me['id'] === $hid);
+$canSee = static fn (int $hid) => $seeAll || ($me && (int) $me['id'] === $hid);
 $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $me, $mgr): string {
     $o = '';
     foreach ($active as $h) {
@@ -54,7 +55,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     if ($mgr && !$suggest) {
         foreach ($active as $h) { if (LiveRoom::shiftAt((int) $h['id'], time())) { $suggest = (int) $h['id']; break; } }
     }
-    $vio = LiveRoom::violations(30, $mgr ? null : ($me ? (int) $me['id'] : -1));
+    $vio = LiveRoom::violations(30, $seeAll ? null : ($me ? (int) $me['id'] : -1));
     $rules = LiveRoom::rules();
 ?>
     <?php require __DIR__ . '/../partials/live-watch.php'; ?>
@@ -297,8 +298,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? (string) $_GET['to'] : $from;
     if ($to < $from) { [$from, $to] = [$to, $from]; }
     if ((strtotime($to) - strtotime($from)) > 92 * 86400) { $from = date('Y-m-d', strtotime($to . ' -92 day')); }
-    $fh = $mgr ? ((int) ($_GET['host'] ?? 0) ?: null) : null;
-    $runs = LiveRoom::runs($from, $to, $mgr ? $fh : ($me ? (int) $me['id'] : -1));
+    $fh = $seeAll ? ((int) ($_GET['host'] ?? 0) ?: null) : null;
+    $runs = LiveRoom::runs($from, $to, $seeAll ? $fh : ($me ? (int) $me['id'] : -1));
     $agg = LiveRoom::byHost($runs);
     $fines = LiveRoom::fines($from, $to);
     // Thưởng vượt target tính theo tháng: chỉ cộng khi đang xem từ ngày 1 đến hôm nay / hết tháng
@@ -324,7 +325,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $kpiH = (int) Settings::get('live_kpi_hour', '0');
 ?>
     <section class="panel lr-rep-head">
-        <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '">' . ($mgr ? '<select name="host" onchange="this.form.submit()"><option value="">Tất cả người live</option>' . $hostOpts($fh) . '</select>' : '') . '<button class="btn-ghost sm">Xem</button>'
+        <?= ph('file', 'Báo cáo phiên Livestream', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="bao-cao"><input type="date" name="from" value="' . e($from) . '"> – <input type="date" name="to" value="' . e($to) . '">' . ($seeAll ? '<select name="host" onchange="this.form.submit()"><option value="">Tất cả người live</option>' . $hostOpts($fh) . '</select>' : '') . '<button class="btn-ghost sm">Xem</button>'
             . '<a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-d', strtotime('-6 day')), 'to' => date('Y-m-d')] + ($fh ? ['host' => $fh] : []))) . '">7 ngày</a><a class="btn-ghost sm" href="' . e($self(['from' => date('Y-m-01'), 'to' => date('Y-m-d')] + ($fh ? ['host' => $fh] : []))) . '">Tháng này</a><a class="btn-ghost sm" href="' . e(url('phong-live-csv', ['from' => $from, 'to' => $to] + ($fh ? ['host' => $fh] : []))) . '">' . icon('download', 'ico sm') . ' Xuất Excel</a></form>',
             'Kết quả từng phiên live, đơn và doanh thu TikTok, Shopee, thu nhập của từng người live') ?>
     </section>
@@ -422,7 +423,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
 
 <?php elseif ($tab === 'vi-pham'):
     $rules = LiveRoom::rules();
-    $vio = LiveRoom::violations(200, $mgr ? null : ($me ? (int) $me['id'] : -1));
+    $vio = LiveRoom::violations(200, $seeAll ? null : ($me ? (int) $me['id'] : -1));
     $er = isset($_GET['qd']) ? (array_values(array_filter($rules, static fn ($r) => (int) $r['id'] === (int) $_GET['qd']))[0] ?? null) : null;
 ?>
     <div class="grid-2 lr-two">

@@ -758,7 +758,7 @@ return [
             'peak_viewers' => $f('Người xem cao nhất cùng lúc', 'number'),
             'avg_watch_sec' => $f('Thời gian xem TB (giây)', 'number'),
             'orders' => $f('Số đơn', 'number'),
-            'revenue' => $f('Doanh thu (đ)', 'money', ['private' => true, 'rev' => true, 'hint' => 'Chỉ CEO / quản lý xem được']),
+            'revenue' => $f('Doanh thu (đ)', 'money', ['private' => true, 'rev' => true, 'hint' => 'Chỉ CEO / quản lý nhập được, đội live xem được']),
             'note' => $f('Ghi chú / bài học', 'textarea'),
         ],
         'list' => ['live_date', 'shift', 'title', 'host', 'duration_min', 'viewers', 'orders', 'revenue'],

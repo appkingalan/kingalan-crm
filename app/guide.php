@@ -186,6 +186,7 @@ return [
             'Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.',
             'Hoa hồng phiên TikTok tính trên doanh thu TikTok trả riêng cho phiên live, về chậm khoảng 1 ngày nên phiên mới hiện "Hoa hồng chờ TikTok". Phiên không khớp phiên TikTok nào của công ty thì chưa có hoa hồng: kiểm tra giờ phiên hoặc tài khoản TikTok đã cài. Quản lý đổi lại cách cũ (mọi đơn của shop trong giờ live) ở cuối bảng tổng trong Báo cáo phiên.',
             'Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.',
+            'Ai xem được gì: người phòng Livestream và người có tên trong tab Người live xem hết Studio Live của cả đội (doanh thu, thu nhập, lương / giờ, tiền phạt của nhau), không cần mã PIN. Sửa lương, target, quy định, tiền phạt, gán phiên vẫn chỉ quản lý; mỗi người chỉ đăng ký ca và bấm live cho mình.',
             'Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.',
         ],
         'auto' => ['Đơn của phiên = đơn sàn của kênh đặt trong giờ live (trừ đơn chưa thanh toán, đơn huỷ tính riêng); doanh thu = GMV sàn (thiếu thì giá bán × số lượng). Đơn sàn tự đồng bộ 10 phút / lần.', 'Đang có phiên live trên kênh TikTok: hệ thống kéo đơn mới của shop 2 phút / lần (khi trang Phòng Live đang mở), ngoài lượt đồng bộ đầy đủ 10 phút / lần.', 'Nhắc tự động (thông báo trong CRM): người live được nhắc trước ca 40 phút; ca đã bắt đầu 10 phút mà chưa bấm Bắt đầu thì báo quản lý + người live; phiên quá giờ ca 45 phút (hoặc quá 6 tiếng không có ca) mà chưa bấm Kết thúc thì nhắc; 8h–12h sáng quản lý nhận tổng kết live hôm qua (số phiên, giờ, đơn, doanh thu, người hiệu quả nhất). Báo cáo đánh dấu phiên bắt đầu trễ so với ca đăng ký, quản lý bấm "Ghi vi phạm" để ghi nhanh.', 'Một kênh chỉ một phiên đang live cùng lúc để không tính trùng đơn. Lương, hoa hồng lấy theo lúc bắt đầu phiên nên đổi lương sau không làm sai phiên cũ.'],
@@ -754,7 +755,7 @@ return [
             'Số được che ngay từ máy chủ, không có trong trang gửi về máy nhân viên. Tệp xuất có doanh thu không tải được, KA AI không trả lời số doanh thu khi đang khoá.',
             'Nhập sai 5 lần phải đợi 15 phút, và CEO nhận thông báo.',
         ],
-        'note' => ['Giá sản phẩm, tiền từng đơn, phiếu chi và bảng lương của mình vẫn hiện để nhân viên làm việc.'],
+        'note' => ['Giá sản phẩm, tiền từng đơn, phiếu chi và bảng lương của mình vẫn hiện để nhân viên làm việc.', 'Đội live (phòng Livestream, người có tên trong Người live) xem số trong các trang Studio Live không cần mã PIN; trang khác vẫn hiện *** như mọi người.'],
         'links' => [['Mã PIN doanh thu', 'ma-pin', []]],
     ],
     'bao-mat' => [

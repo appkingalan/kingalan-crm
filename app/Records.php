@@ -428,7 +428,7 @@ final class Records
     {
         $d = self::def($key);
         $pdo = self::pdo();
-        $cols = array_values(array_filter($cols, static fn ($c) => (($d['fields'][$c]['type'] ?? '') === 'money' && (empty($d['fields'][$c]['private']) || Perm::isManager()))
+        $cols = array_values(array_filter($cols, static fn ($c) => (($d['fields'][$c]['type'] ?? '') === 'money' && (empty($d['fields'][$c]['private']) || Perm::seesPrivate($d)))
             || (($d['virtual'][$c]['type'] ?? '') === 'money' && !isset($d['fields'][$c]))));
         if (!$d || !$pdo || !$cols) {
             return [];
@@ -471,7 +471,7 @@ final class Records
     public static function sortBy(array $d, array $get): array
     {
         $col = (string) ($get['sx'] ?? '');
-        if ($col === '' || !in_array($col, $d['list'] ?? [], true) || (!empty($d['fields'][$col]['private']) && !Perm::isManager()) || Perm::hides($d, $col)) {
+        if ($col === '' || !in_array($col, $d['list'] ?? [], true) || (!empty($d['fields'][$col]['private']) && !Perm::seesPrivate($d)) || Perm::hides($d, $col)) {
             return [];
         }
         $dir = ($get['chieu'] ?? '') === 'tang' ? 'ASC' : 'DESC';

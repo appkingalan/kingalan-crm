@@ -3,7 +3,7 @@
 $board = !empty($board);
 $range ??= [];
 $sort ??= [];
-$cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
+$cols = array_values(array_filter($def['list'], static fn ($c) => empty($def['fields'][$c]['private']) || Perm::seesPrivate($def)));
 $q = (string) ($_GET['q'] ?? '');
 $query = array_filter(['e' => $def['key'], 'q' => $q, 'xem' => $board ? 'the' : ''] + $filters + ['mine' => $_GET['mine'] ?? '', 'thieu_gia_von' => $def['key'] === 'products' && ($_GET['thieu_gia_von'] ?? '') === '1' ? '1' : '', 'sap_het' => $def['key'] === 'products' && ($_GET['sap_het'] ?? '') === '1' ? '1' : '', 'qua_han' => !empty($def['overdue']) && ($_GET['qua_han'] ?? '') === '1' ? '1' : '', 'con_no' => !empty($def['unpaid']) && ($_GET['con_no'] ?? '') === '1' ? '1' : '', 'tinh' => $def['key'] === 'customers' ? trim((string) ($_GET['tinh'] ?? '')) : '', 'thieu' => DataQuality::label($def['key'], (string) ($_GET['thieu'] ?? '')) !== null ? (string) $_GET['thieu'] : '', 'hen' => $def['key'] === 'customers' && ($_GET['hen'] ?? '') === '1' ? '1' : '', 'hd' => $def['key'] === 'employees' && ($_GET['hd'] ?? '') === '1' ? '1' : '', 'lau' => $def['key'] === 'customers' && in_array((int) ($_GET['lau'] ?? 0), [30, 60, 90], true) ? (string) (int) $_GET['lau'] : '', 'tu' => $range['tu'] ?? '', 'den' => $range['den'] ?? '', 'sx' => $sort['sx'] ?? '', 'chieu' => $sort['chieu'] ?? ''], static fn ($v) => $v !== '');
 $pages = (int) ceil($res['total'] / $per);

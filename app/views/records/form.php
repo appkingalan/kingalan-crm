@@ -52,9 +52,9 @@ $products = null;
             <?php endif; ?>
             <div class="form-grid">
                 <?php foreach ($def['fields'] as $name => $f):
-                    if (!empty($f['private']) && !Perm::isManager()) { continue; }
+                    if (!empty($f['private']) && !Perm::seesPrivate($def)) { continue; }
                     $v = $values[$name] ?? null;
-                    $ro = !empty($f['readonly']) || !empty($f['auto']) || ($row && Records::revHidden($def, $name, $row));
+                    $ro = !empty($f['readonly']) || !empty($f['auto']) || (!empty($f['private']) && !Perm::isManager()) || ($row && Records::revHidden($def, $name, $row));
                     if ($ro && !$row) { continue; }
                     $wide = in_array($f['type'], ['textarea', 'lines'], true) || ($f['wide'] ?? false);
                     $req = !empty($f['required']) ? ' required' : '';

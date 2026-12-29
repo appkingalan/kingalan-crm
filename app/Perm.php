@@ -182,15 +182,41 @@ final class Perm
      */
     public static function autoSubs(array $u): array
     {
-        static $names = null;
-        if (($u['level'] ?? '') !== 'staff' || !Records::ready()) {
+        if (($u['level'] ?? '') !== 'staff' || !self::inLiveTeam($u)) {
             return [];
         }
-        $names ??= array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
-        if (Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost((string) ($u['username'] ?? ''))) {
-            return array_keys(array_filter(self::SUBS, static fn ($s) => $s[0] === 'Studio Live KA'));
+        return array_keys(array_filter(self::SUBS, static fn ($s) => $s[0] === 'Studio Live KA'));
+    }
+
+    /** Tài khoản thuộc đội live: ở phòng Livestream hoặc đang có tên trong Người live. */
+    private static function inLiveTeam(array $u): bool
+    {
+        static $names = null;
+        if (!Records::ready()) {
+            return false;
         }
-        return [];
+        $names ??= array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
+        return Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost((string) ($u['username'] ?? ''));
+    }
+
+    /** Người đang đăng nhập thuộc đội live: xem hết số trong Studio Live, của cả đội, không cần mã PIN (chỉ xem, sửa vẫn là quản lý). */
+    public static function liveTeam(): bool
+    {
+        static $r = [];
+        $me = self::me();
+        return $me['username'] !== '' && ($r[$me['username']] ??= self::inLiveTeam($me));
+    }
+
+    /** Xem được mọi số trong Studio Live. */
+    public static function seesLive(): bool
+    {
+        return self::isManager() || self::liveTeam();
+    }
+
+    /** Xem được cột chỉ dành cho quản lý; riêng nhật ký phiên live thì cả đội live xem được. */
+    public static function seesPrivate(array $def): bool
+    {
+        return self::isManager() || ($def['key'] === 'live_sessions' && self::liveTeam());
     }
 
     /** Mọi mục nhỏ tài khoản dùng được: được cấp + tự có. @return list<string> */
