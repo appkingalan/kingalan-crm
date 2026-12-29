@@ -72,13 +72,13 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
         header('Content-Disposition: attachment; filename="bao-cao-live-' . $from . '-' . $to . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Người live', 'Ngày', 'Bắt đầu', 'Kết thúc', 'Số giờ', 'Loại', 'Kênh', 'Đơn TikTok', 'DT TikTok', 'Đơn Shopee', 'DT Shopee', 'Đơn huỷ', 'DT huỷ', 'Lương/giờ', '% hoa hồng', 'Tiền giờ live', 'Hoa hồng', 'Thu nhập phiên', 'Ghi chú']);
+        fputcsv($out, ['Người live', 'Ngày', 'Bắt đầu', 'Kết thúc', 'Số giờ', 'Loại', 'Kênh', 'Đơn TikTok', 'DT TikTok', 'Đơn Shopee', 'DT Shopee', 'Đơn huỷ', 'DT huỷ', 'Lương/giờ', '% hoa hồng', 'DT tính hoa hồng', 'Tiền giờ live', 'Hoa hồng', 'Thu nhập phiên', 'Ghi chú']);
         foreach ($runs as $r) {
             $m = $r['m'];
             fputcsv($out, [csv_safe($hosts[(int) $r['host_id']]['name'] ?? '?'), date('d/m/Y', (int) $r['started_at']), date('H:i', (int) $r['started_at']), $r['ended_at'] ? date('H:i', (int) $r['ended_at']) : 'đang live',
                 round($m['sec'] / 3600, 2), $r['kind'] === 'auto' ? 'Tự động' : 'Thủ công', $r['kind'] === 'auto' ? LiveRoom::channelName((string) $r['channel']) : '',
                 $m['tt_orders'], round($m['tt_rev']), $m['sp_orders'], round($m['sp_rev']), $m['cancel_orders'], round($m['cancel_rev']),
-                (int) $r['wage_hour'], (float) $r['commission_pct'], $m['wage'], $m['commission'], $m['income'], csv_safe((string) $r['note'])]);
+                (int) $r['wage_hour'], (float) $r['commission_pct'], $m['comm_state'] === 'ok' ? round($m['comm_rev']) : ($m['comm_state'] === 'khong' ? 'Không khớp phiên TikTok' : 'Chờ TikTok'), $m['wage'], $m['commission'], $m['income'], csv_safe((string) $r['note'])]);
         }
         fputcsv($out, []);
         fputcsv($out, ['TỔNG THEO NGƯỜI LIVE', 'Số phiên', 'Số giờ', 'Đơn', 'Doanh thu', 'DT/giờ', 'Thu nhập', 'Tiền phạt', 'Thực nhận']);
@@ -112,7 +112,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     }
 
     $op = (string) ($_POST['op'] ?? '');
-    $tab = ['assign' => 'ket-qua', 'goal' => 'ket-qua', 'start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
+    $tab = ['assign' => 'ket-qua', 'goal' => 'ket-qua', 'comm-base' => 'bao-cao', 'start' => 'hoat-dong', 'stop' => 'hoat-dong', 'channel' => 'hoat-dong', 'watch' => 'hoat-dong', 'register' => 'lich', 'unregister' => 'lich', 'slots' => 'lich',
         'manual' => 'bao-cao', 'edit-run' => 'bao-cao', 'delete-run' => 'bao-cao', 'host' => 'nguoi-live', 'photo' => 'nguoi-live', 'kpi' => 'nguoi-live',
         'rule' => 'vi-pham', 'delete-rule' => 'vi-pham', 'violation' => 'vi-pham', 'delete-violation' => 'vi-pham'][$op] ?? 'hoat-dong';
     $back = safe_back($_POST['back'] ?? null, url('phong-live', ['tab' => $tab]));
@@ -138,6 +138,15 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
             case 'goal':
                 LiveResults::saveGoal((string) ($_POST['target'] ?? ''), (string) ($_POST['pct'] ?? ''));
                 flash('live', 'ok|Đã lưu target tháng và % thưởng.');
+                break;
+            case 'comm-base':
+                if (!Perm::isManager()) {
+                    throw new InvalidArgumentException('Chỉ quản lý đổi được cách tính hoa hồng.');
+                }
+                $cb = ($_POST['base'] ?? '') === 'shop' ? 'shop' : 'live';
+                Settings::set('live_comm_base', $cb);
+                Records::log('update', 'live_runs', 0, 'Hoa hồng live tính trên: ' . ($cb === 'live' ? 'doanh thu riêng của phiên live' : 'mọi đơn của shop trong giờ live'));
+                flash('live', 'ok|Hoa hồng giờ tính trên ' . ($cb === 'live' ? 'doanh thu riêng của phiên live.' : 'mọi đơn của shop trong giờ live.'));
                 break;
             case 'kpi':
                 if (!Perm::isManager()) {

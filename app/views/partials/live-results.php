@@ -52,13 +52,13 @@ $rT = $rep['total'];
 <?php endif; ?>
 
     <section class="panel">
-        <?= ph('target', 'Target tháng ' . date('m/Y', strtotime($ym . '-01')), $lrCompact ? '' : '<span class="muted">' . $rMoney($goal['target']) . 'đ / bạn / tháng</span>', 'Vượt target: thưởng ' . num($goal['pct'], fmod($goal['pct'], 1) ? 1 : 0) . '% phần doanh thu live vượt') ?>
+        <?= ph('target', 'Hoa hồng và target tháng ' . date('m/Y', strtotime($ym . '-01')), $lrCompact ? '' : '<span class="muted">' . $rMoney($goal['target']) . 'đ / bạn / tháng</span>', 'Vượt target: thưởng ' . num($goal['pct'], fmod($goal['pct'], 1) ? 1 : 0) . '% phần doanh thu live vượt') ?>
         <?php if (!$months): ?><p class="muted"><?= $lrMgr ? 'Chưa có người live nào. Thêm ở tab Người live.' : 'Tài khoản của bạn chưa gắn với người live nào. Nhờ quản lý gắn ở tab Người live.' ?></p><?php else: ?>
-        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>Người live</th><th class="num">Doanh thu live tháng</th><th class="lr-goal-h">Tiến độ</th><th class="num">Còn thiếu</th><th class="num">Vượt target</th><th class="num">Thưởng vượt</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>Người live</th><th class="num">Doanh thu live tháng</th><th class="lr-goal-h">Tiến độ</th><th class="num">Còn thiếu</th><th class="num">Hoa hồng tháng</th><th class="num">Thưởng vượt</th><th class="num">Hoa hồng + thưởng</th></tr></thead><tbody>
             <?php foreach ($months as $m): $pc = $goal['target'] > 0 ? $m['rev'] / $goal['target'] * 100 : 0; ?>
                 <tr><td><span class="lr-who"><?= LiveRoom::avatar($m['host'], 'lr-av sm') ?><?= e($m['name']) ?></span></td><td class="num"><b><?= $rMoney($m['rev']) ?></b></td>
                     <td><div class="lr-goal"><div class="lr-kpi-bar"><i class="<?= $rLock ? '' : ($pc >= 100 ? 'ok' : ($pc >= 70 ? 'mid' : 'low')) ?>" style="width:<?= $rLock ? 0 : min(100, round($pc, 1)) ?>%"></i></div><b><?= $rLock ? RevLock::STARS : num($pc, $pc < 10 ? 1 : 0) . '%' ?></b></div></td>
-                    <td class="num"><?= $rMoney(max(0, $goal['target'] - $m['rev'])) ?></td><td class="num"><?= $rMoney($m['over']) ?></td><td class="num ok"><b><?= $rMoney($m['bonus']) ?></b></td></tr>
+                    <td class="num"><?= $rMoney(max(0, $goal['target'] - $m['rev'])) ?></td><td class="num"><?= $rMoney($m['commission']) ?><br><small class="muted"><?= num((float) ($m['host']['commission_pct'] ?? 0), fmod((float) ($m['host']['commission_pct'] ?? 0), 1) ? 2 : 0) ?>%<?= $m['wait'] ? ' · ' . $m['wait'] . ' phiên chờ số' : '' ?></small></td><td class="num"><?= $rMoney($m['bonus']) ?></td><td class="num ok"><b><?= $rMoney($m['commission'] + $m['bonus']) ?></b></td></tr>
             <?php endforeach; ?></tbody></table></div>
         <?php endif; ?>
         <?php if ($lrMgr && !$lrCompact): ?>

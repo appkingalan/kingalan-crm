@@ -64,7 +64,7 @@ final class LiveResults
         $hosts = LiveRoom::hosts();
         $lives = self::lives($t0 - 86400, $t1 + 86400);
         // Lấy dư 1 ngày hai đầu để chia đúng phiên TikTok vắt qua mép khoảng ngày
-        $runs = LiveRoom::runs(date('Y-m-d', $t0 - 86400), date('Y-m-d', $t1));
+        $runs = LiveRoom::runs(date('Y-m-d', $t0 - 86400), date('Y-m-d', $t1), null, true);
         $used = array_fill(0, count($lives), 0);   // tổng giây các phiên Phòng Live phủ lên phiên TikTok
         $match = [];
         foreach ($runs as $i => $r) {
@@ -96,7 +96,7 @@ final class LiveResults
         foreach ($runs as $i => $r) {
             $row = ['who' => 'h' . $r['host_id'], 'src' => $r['kind'] === 'manual' ? 'tay' : 'phong', 'id' => (int) $r['id'], 'start' => (int) $r['started_at'], 'end' => $r['ended_at'] === null ? null : (int) $r['ended_at'],
                 'sec' => $r['m']['sec'], 'title' => (string) $r['note'], 'acc' => [], 'split' => false, 'state' => 'ok', 'orders' => 0, 'rev' => 0.0, 'viewers' => 0, 'clicks' => 0, 'pcu' => 0, 'avg' => 0,
-                'shop_orders' => null, 'shop_rev' => null, 'live_id' => ''];
+                'shop_orders' => null, 'shop_rev' => null, 'live_id' => '', 'pct' => (float) $r['commission_pct']];
             if ($r['kind'] === 'manual') {
                 $row['orders'] = $r['m']['orders'];
                 $row['rev'] = $r['m']['rev'];
@@ -188,6 +188,20 @@ final class LiveResults
         return ['people' => $people, 'total' => self::sum($rows), 'open' => $open, 'latest' => $latest];
     }
 
+    /** Doanh thu LIVE của từng phiên Phòng Live: id phiên => ['rev', 'state'] (để tính hoa hồng). */
+    public static function byRun(string $from, string $to): array
+    {
+        $out = [];
+        foreach (self::report($from, $to)['people'] as $p) {
+            foreach ($p['rows'] as $r) {
+                if ($r['src'] === 'phong') {
+                    $out[$r['id']] = ['rev' => (float) $r['rev'], 'state' => $r['state']];
+                }
+            }
+        }
+        return $out;
+    }
+
     /** TikTok chốt số theo ngày: phiên sau ngày mới nhất TikTok đã có số thì chưa đọc là 0 được. */
     private static function pending(int $start, string $latest): bool
     {
@@ -247,16 +261,26 @@ final class LiveResults
         return round(max(0, $rev - $g['target']) * $g['pct'] / 100);
     }
 
-    /** Tiến độ target cả tháng $ym (YYYY-MM) của từng người live, kể cả bạn chưa có doanh thu. @return list<array> */
+    /** Hoa hồng của một phiên: doanh thu phiên live × %. Phiên không bấm Bắt đầu (được gán, nhật ký) lấy % hiện tại của người live. */
+    private static function commission(array $r, ?array $host): float
+    {
+        $shop = $r['shop_rev'] !== null && ($r['state'] === 'san' || LiveRoom::commBase() === 'shop');
+        $rev = $shop ? $r['shop_rev'] : ($r['state'] === 'ok' ? $r['rev'] : 0);
+        return $rev * (float) ($r['pct'] ?? $host['commission_pct'] ?? 0) / 100;
+    }
+
+    /** Doanh thu, hoa hồng, target và thưởng cả tháng $ym (YYYY-MM) của từng người live, kể cả bạn chưa có doanh thu. @return list<array> */
     public static function month(string $ym, ?string $who = null): array
     {
         $a = $ym . '-01';
         $out = [];
         foreach (LiveRoom::hosts(true) as $h) {
-            $out['h' . $h['id']] = ['who' => 'h' . $h['id'], 'host' => $h, 'name' => (string) $h['name'], 'rev' => 0.0];
+            $out['h' . $h['id']] = ['who' => 'h' . $h['id'], 'host' => $h, 'name' => (string) $h['name'], 'rev' => 0.0, 'commission' => 0.0, 'wait' => 0];
         }
         foreach (self::report($a, date('Y-m-t', strtotime($a)), $who)['people'] as $p) {
-            $out[$p['who']] = ['who' => $p['who'], 'host' => $p['host'], 'name' => $p['name'], 'rev' => $p['sum']['rev']];
+            $out[$p['who']] = ['who' => $p['who'], 'host' => $p['host'], 'name' => $p['name'], 'rev' => $p['sum']['rev'],
+                'commission' => round(array_sum(array_map(static fn ($r) => self::commission($r, $p['host']), $p['rows']))),
+                'wait' => count(array_filter($p['rows'], static fn ($r) => in_array($r['state'], ['cho', 'dang'], true)))];
         }
         if ($who !== null) {
             $out = array_intersect_key($out, [$who => 1]);
