@@ -1439,7 +1439,7 @@ switch ($page) {
                 Records::pdo()->prepare('UPDATE ka_employees SET username = ? WHERE id = ?')->execute([$u['username'], $empId]);
             }
             if (RevLock::isOwner() && isset($_POST['granter_form'])) {
-                Perm::setGranter($u['username'], isset($_POST['granter']) && $level === 'staff' && $fields['active']);
+                Perm::setGranter($u['username'], isset($_POST['granter']) && $level !== 'admin' && $fields['active']);
             }
             if (!$admin) {
                 Notify::send(RevLock::owner(), 'user', Perm::me()['name'] . ' vừa sửa tài khoản ' . $name . ($pass !== '' ? ' (đặt mật khẩu mới)' : '') . '.', url('tai-khoan', ['id' => $id]));
