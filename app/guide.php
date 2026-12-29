@@ -601,6 +601,7 @@ return [
         'what' => 'Phòng ban, hồ sơ nhân sự (mã KA), KPI cá nhân, hồ sơ cá nhân có avatar chibi và chỗ ngồi trong văn phòng 3D.',
         'steps' => [
             'Phòng ban: tên, trưởng phòng (để trống nếu chưa bổ nhiệm).',
+            'Chuyển phòng: mở hồ sơ nhân sự, đổi ô Phòng ban rồi Lưu (vd chuyển người live sang phòng Livestream). Tài khoản đăng nhập tự chuyển theo: vào phòng chat của phòng mới, ngồi đúng phòng trong văn phòng 3D. Quyền từng phân hệ không tự đổi, chỉnh ở Tài khoản & phân quyền.',
             'Hồ sơ nhân sự: mã, họ tên, phòng ban, chức danh, giới tính, số điện thoại, ngày vào làm, trạng thái.',
             'KPI: chọn nhân sự, chỉ tiêu, mục tiêu, kỳ; cập nhật số thực đạt.',
             'Tuyển dụng: mở vị trí cần tuyển (phòng ban, số lượng, hạn, mức lương), cập nhật trạng thái Chờ CEO duyệt → Đang nhận hồ sơ → Phỏng vấn → Đã tuyển đủ và số người đã tuyển được.', 'Vị trí mới ở trạng thái Chờ CEO duyệt: quản trị nhận thông báo (vị trí, số lượng, mức lương). Quản trị chuyển Đang nhận hồ sơ là duyệt, chuyển Tạm dừng là chưa tuyển: người phụ trách được báo ngay.', 'Hỏi KA AI "đang tuyển vị trí nào" hoặc "lịch phỏng vấn tuần này" (quyền Nhân sự): từng vị trí đã tuyển / cần, số ứng viên đang xét, hạn, lịch phỏng vấn 7 ngày tới và số ứng viên mới quá 3 ngày chưa liên hệ.',

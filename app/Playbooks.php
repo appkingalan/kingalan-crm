@@ -20,6 +20,7 @@ final class Playbooks
         'mkt' => '/digital|marketing/',
         'mcn' => '/mcn|kol|koc|affiliate/',
         'media' => '/media|quay dung|san xuat noi dung/',
+        'live' => '/\blive(stream)?\b/',
         'cskh' => '/cham soc|cskh/',
         'kho' => '/kho van|tai chinh/',
         'ketoan' => '/ke toan|tai chinh/',
@@ -58,7 +59,7 @@ final class Playbooks
                     ['Nhân rộng', 'Nhân bản format win lên toàn hệ sinh thái (400–500 clip)', 'mcn', 65, 90, 'Cao', 'Đủ số clip theo KPI, tần suất cao trên kênh win.'],
                     ['Nhân rộng', 'Thử hook và góc tiếp cận mới (nhóm C)', 'media', 65, 90, 'Bình thường', 'Mỗi tuần ít nhất 1 format mới được thử.'],
                     ['Phát triển', 'Đánh giá Go/No-Go livestream', 'bdh', 75, 85, 'Cao', 'Quyết định có/không mở live dựa trên 4 điều kiện Go.', 'lead'],
-                    ['Phát triển', 'Chuẩn bị livestream: kịch bản, host, bối cảnh, cơ cấu deal, lịch live', 'media', 80, 100, 'Bình thường', 'Mô hình livestream chạy được (nếu Go).'],
+                    ['Phát triển', 'Chuẩn bị livestream: kịch bản, host, bối cảnh, cơ cấu deal, lịch live', 'live', 80, 100, 'Bình thường', 'Mô hình livestream chạy được (nếu Go).'],
                     ['Phát triển', 'Báo cáo tháng cho brand: hiệu quả format/kênh, đề xuất giá – combo – nội dung', 'ecom', 90, 100, 'Cao', 'Báo cáo tổng kết + đề xuất giai đoạn tiếp theo.', 'lead'],
                 ],
             ],
@@ -81,8 +82,8 @@ final class Playbooks
                     ['Chuẩn bị', 'Kế hoạch nội dung theo 6 nhóm (POV, review, gợi ý quà, unbox, mẹo, trend)', 'mkt', 0, 10, 'Bình thường', 'Lịch đăng video cả tháng cho 2 kênh.'],
                     ['Chuẩn bị', 'Gửi mẫu cho affiliate in-house, creator và KOL/KOC', 'mcn', 0, 15, 'Cao', 'Mẫu đến đủ người, có lịch đăng clip.'],
                     ['Chạy cả tháng', 'Đăng ký và đẩy mạnh chương trình sàn, giá deal cho ngày cao điểm', 'ecom', 5, 100, 'Cao', 'Có slot chương trình mỗi đợt sale.'],
-                    ['Chạy cả tháng', 'Livestream sàn theo khung giờ cam kết', 'media', 5, 100, 'Cao', 'Đủ giờ live mỗi ngày, có báo cáo phiên.'],
-                    ['Chạy cả tháng', 'Livestream TikTok 3–6 tiếng/ngày', 'media', 5, 100, 'Bình thường', 'Đủ giờ live, kịch bản theo ngày.'],
+                    ['Chạy cả tháng', 'Livestream sàn theo khung giờ cam kết', 'live', 5, 100, 'Cao', 'Đủ giờ live mỗi ngày, có báo cáo phiên.'],
+                    ['Chạy cả tháng', 'Livestream TikTok 3–6 tiếng/ngày', 'live', 5, 100, 'Bình thường', 'Đủ giờ live, kịch bản theo ngày.'],
                     ['Chạy cả tháng', 'Chạy quảng cáo cho các phiên livestream', 'mkt', 5, 100, 'Bình thường', 'Chi tiêu đúng ngân sách, theo dõi hiệu quả theo phiên.'],
                     ['Chạy cả tháng', 'Sản xuất và đăng video cho 2 kênh TikTok', 'media', 5, 100, 'Bình thường', 'Đủ số video theo kế hoạch nội dung.'],
                     ['Chạy cả tháng', 'Sản xuất clip affiliate in-house và nghiệm thu clip creator', 'mcn', 10, 100, 'Cao', 'Đủ số clip theo cam kết, tập trung sản phẩm chủ lực.'],
@@ -107,7 +108,7 @@ final class Playbooks
                     ['Giá trị đơn', 'Dựng combo và voucher theo mốc giá trị đơn, gợi ý mua kèm', 'ecom', 3, 15, 'Cao', 'Combo/voucher lên trang chủ shop.', 'lead'],
                     ['Chuyển đổi', 'Tối ưu trang sản phẩm chủ lực: ảnh chính, video, tiêu đề, mô tả', 'design', 3, 25, 'Cao', 'Sản phẩm chủ lực cập nhật đủ trước đợt sale đầu tiên.'],
                     ['Chuyển đổi', 'Quảng cáo sàn tập trung sản phẩm chủ lực theo ngưỡng hoà vốn', 'mkt', 5, 100, 'Bình thường', 'Tăng ngân sách khi đạt hoà vốn, giảm khi thấp hơn; báo cáo tuần.'],
-                    ['Live', 'Lên lịch live sàn (thử → 3 ca/ngày), kịch bản riêng ngày sale', 'media', 10, 100, 'Bình thường', 'Lịch ca live + kịch bản ngày đôi.'],
+                    ['Live', 'Lên lịch live sàn (thử → 3 ca/ngày), kịch bản riêng ngày sale', 'live', 10, 100, 'Bình thường', 'Lịch ca live + kịch bản ngày đôi.'],
                     ['Chương trình sàn', 'Đăng ký slot chương trình, flash sale cho các ngày sale lớn', 'ecom', 5, 90, 'Cao', 'Có slot cho sản phẩm chủ lực mỗi đợt.'],
                     ['Vận hành', 'Cập nhật tồn kho hằng ngày, xác nhận đơn trong ngày', 'kho', 0, 100, 'Bình thường', 'Không hết hàng sản phẩm chủ lực, đơn xác nhận trong ngày.'],
                     ['Vận hành', 'Theo dõi lý do huỷ đơn và phản hồi khách hằng tuần', 'cskh', 0, 100, 'Bình thường', 'Báo cáo lý do huỷ mỗi tuần + đề xuất xử lý.'],
@@ -132,7 +133,7 @@ final class Playbooks
                     ['Chuẩn bị', 'Chốt tồn kho và năng lực đóng gói cho ngày cao điểm', 'kho', 10, 60, 'Cao', 'Đủ hàng, đủ người đóng gói.'],
                     ['Khởi động', 'Video teaser, countdown trên các kênh', 'media', 40, 85, 'Bình thường', 'Đăng đủ video trước ngày sale.'],
                     ['Khởi động', 'Lịch đăng và quảng cáo đẩy chiến dịch', 'mkt', 50, 95, 'Bình thường', 'Ngân sách và lịch chạy rõ ràng.'],
-                    ['Cao điểm', 'Livestream đêm sale', 'media', 90, 95, 'Cao', 'Phiên live đúng kịch bản.'],
+                    ['Cao điểm', 'Livestream đêm sale', 'live', 90, 95, 'Cao', 'Phiên live đúng kịch bản.'],
                     ['Cao điểm', 'Kịch bản và tăng ca CSKH giờ cao điểm', 'cskh', 80, 100, 'Bình thường', 'Phản hồi nhanh, ghi nhận lý do huỷ.'],
                     ['Tổng kết', 'Báo cáo sau chiến dịch và bài học cho đợt sau', 'ecom', 95, 100, 'Cao', 'Báo cáo trong 3 ngày sau sale.', 'lead'],
                 ],
@@ -172,7 +173,7 @@ final class Playbooks
                     ['Sản xuất', 'Quay dựng và đăng theo lịch', 'media', 10, 100, 'Cao', 'Đăng đúng lịch.'],
                     ['Đo lường', 'Đo hiệu quả từng format mỗi tuần, chọn format win', 'mkt', 30, 100, 'Bình thường', 'Báo cáo tuần.'],
                     ['Nhân rộng', 'Hợp tác KOC/affiliate nhân bản format win', 'mcn', 50, 100, 'Bình thường', 'Danh sách kênh hợp tác.'],
-                    ['Nhân rộng', 'Mở livestream khi kênh ổn định', 'media', 70, 100, 'Bình thường', 'Lịch live định kỳ.'],
+                    ['Nhân rộng', 'Mở livestream khi kênh ổn định', 'live', 70, 100, 'Bình thường', 'Lịch live định kỳ.'],
                 ],
             ],
             'chung' => [
@@ -422,6 +423,9 @@ final class Playbooks
         foreach ($pb['tasks'] as $t) {
             [$phase, $title, $dk, , $endPct, $pri, $desc] = $t;
             $lead = ($t[7] ?? '') === 'lead';
+            if ($dk === 'live' && empty($staff[$depts['live'] ?? 0])) {
+                $dk = 'media'; // phòng Livestream chưa có người => Media làm như trước
+            }
             $deptId = $depts[$dk] ?? ($depts['bdh'] ?? null);
             [$user, $suggest] = self::pick($deptId, $lead, $staff, $load);
             $due = $start + (int) max(1, round($days * $endPct / 100)) * 86400;

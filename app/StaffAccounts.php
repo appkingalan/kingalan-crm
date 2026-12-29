@@ -14,7 +14,7 @@ final class StaffAccounts
         'position' => ['chuc danh', 'chuc vu'],
         'gender' => ['gioi tinh'],
     ];
-    private const DEPT_ALIAS = ['cskh' => 'cham soc khach hang', 'ke toan' => 'ke toan'];
+    private const DEPT_ALIAS = ['cskh' => 'cham soc khach hang', 'ke toan' => 'ke toan', 'live' => 'livestream', 'phong live' => 'livestream', 'team live' => 'livestream', 'live stream' => 'livestream'];
 
     private static function key(string $s): string
     {
