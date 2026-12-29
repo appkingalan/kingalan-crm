@@ -1088,6 +1088,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 2. iPhone: mở link bằng Safari > Chia sẻ (bản iOS mới nằm trong nút menu của trang) > Thêm vào Màn hình chính > bật "Mở dưới dạng ứng dụng web" nếu có > Thêm.
 3. Android: mở link bằng Chrome > bấm "Cài app ngay" (hoặc menu ba chấm > Thêm vào màn hình chính > Cài đặt).
 4. Mở KING ALAN từ màn hình chính, đăng nhập, rồi bấm "Bật thông báo".
+5. Nhân viên mở bằng điện thoại thấy ngay 5 mục vừa một màn hình: Chấm công (bấm "Vào ca" tại chỗ), Lịch làm việc, KA AI, Chat nội bộ, Thông báo. Thanh dưới ở mọi trang cũng là 5 mục này. Phần khác bấm "Xem thêm" hoặc nút menu ở góc trên, trong đó có Văn phòng ảo 3D.
+6. Đang mở KA AI hoặc menu mà vuốt quay lại thì chỉ đóng khung đó, không rời trang. App trên Android hỏi lại trước khi thoát ở trang chủ.
 
 ### Hệ thống tự làm
 

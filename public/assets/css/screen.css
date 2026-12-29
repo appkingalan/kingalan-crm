@@ -201,3 +201,17 @@
 }
 @media (min-width: 761px) and (max-height: 640px) { .hint { display: none; } }
 @media (max-width: 760px) { .olabel.season-label { padding: 6px 9px; } }
+
+/* Số chưa đọc trên thanh dưới và trang chủ điện thoại của nhân viên */
+.nb { position: absolute; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e5384f; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.nb[hidden] { display: none; }
+.mnav .nb { top: 0; left: calc(50% + 5px); }
+.nav-3d { display: none; }
+@media (max-width: 860px) {
+  .nav-3d { display: block; }
+  .has-mnav[data-page="chat"] .zl-list { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } /* nhân viên: thanh dưới có cả ở danh sách chat, vào hội thoại thì ẩn */
+}
+
+/* Kéo, lướt quá đầu / cuối trang không làm tải lại hay thoát trang */
+html, body { overscroll-behavior: none; }
+.main, .sidebar, .dock, .ai-messages, .notif-menu { overscroll-behavior: contain; }

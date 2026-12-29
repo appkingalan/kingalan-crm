@@ -706,6 +706,8 @@ return [
             'iPhone: mở link bằng Safari > Chia sẻ (bản iOS mới nằm trong nút menu của trang) > Thêm vào Màn hình chính > bật "Mở dưới dạng ứng dụng web" nếu có > Thêm.',
             'Android: mở link bằng Chrome > bấm "Cài app ngay" (hoặc menu ba chấm > Thêm vào màn hình chính > Cài đặt).',
             'Mở KING ALAN từ màn hình chính, đăng nhập, rồi bấm "Bật thông báo".',
+            'Nhân viên mở bằng điện thoại thấy ngay 5 mục vừa một màn hình: Chấm công (bấm "Vào ca" tại chỗ), Lịch làm việc, KA AI, Chat nội bộ, Thông báo. Thanh dưới ở mọi trang cũng là 5 mục này. Phần khác bấm "Xem thêm" hoặc nút menu ở góc trên, trong đó có Văn phòng ảo 3D.',
+            'Đang mở KA AI hoặc menu mà vuốt quay lại thì chỉ đóng khung đó, không rời trang. App trên Android hỏi lại trước khi thoát ở trang chủ.',
         ],
         'auto' => ['App luôn chạy bản CRM mới nhất, không phải cập nhật.', 'Mất mạng thì app báo rõ và tự mở lại khi có mạng; CRM không lưu số liệu trên điện thoại để xem ngoại tuyến.'],
         'note' => ['Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.', 'Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.'],

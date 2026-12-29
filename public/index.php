@@ -814,6 +814,11 @@ require APP_PATH . '/content-routes.php';
 // ---- KA Video Editor: lưu dự án + tệp video lên máy chủ ----
 require APP_PATH . '/video-routes.php';
 
+if ($page === 'office' && PhoneHome::show()) { // nhân viên mở bằng điện thoại: 5 ô gọn thay cho văn phòng 3D
+    echo view('layout', $shared + ['title' => 'Trang chủ', 'active' => 'trang-chu', 'content' => view('phone-home', $shared), 'bodyClass' => 'is-module']);
+    exit;
+}
+
 if ($page === 'office') {
     $content = view('office', $shared);
     echo view('layout', $shared + ['title' => 'Văn phòng ảo 3D', 'active' => 'office', 'content' => $content, 'bodyClass' => 'is-office']);
