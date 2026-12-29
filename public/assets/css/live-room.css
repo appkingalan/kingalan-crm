@@ -251,4 +251,4 @@
 .lr-res .lr-rep-head .panel-head { flex-wrap: wrap; gap: 10px; }
 .lr-res .lr-rep-head h2 { flex: 1 0 100%; }
 .lr-res td.lr-acts { display: table-cell; text-align: right; }
-.lr-res .lr-person td:first-child { min-width: 215px; }
+.lr-res .lr-person td:first-child { min-width: 165px; }
