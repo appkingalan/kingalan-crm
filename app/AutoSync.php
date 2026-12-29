@@ -153,6 +153,11 @@ final class AutoSync
             } catch (Throwable $e) {
                 $out[] = 'Ví sàn LỖI: ' . $e->getMessage();
             }
+            try {
+                $out = array_merge($out, AffChannels::auto(min($deadline - 30, time() + 90))); // kênh aff của công ty: số kênh, video mới (chừa giờ cho tin nhắn khách)
+            } catch (Throwable $e) {
+                $out[] = 'Kênh aff LỖI: ' . $e->getMessage();
+            }
             // Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) cho mục Chăm sóc khách hàng
             if (time() < $deadline - 15) {
                 try {

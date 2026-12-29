@@ -24,8 +24,9 @@ SHOPEE_PARTNER_ID=12345
 SHOPEE_PARTNER_KEY=testkey
 SHOPEE_HOST=http://127.0.0.1:8093
 LINK_ALLOW_PRIVATE=1
+TIKTOK_DEV_API_HOST=http://127.0.0.1:8098
 ENV
-trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $MOCK6 $LINKS 2>/dev/null || true' EXIT
+trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $MOCK6 $MOCK7 $LINKS 2>/dev/null || true' EXIT
 # Trên GitHub Actions: in lỗi thành chú thích để đọc được từ trang PR.
 report() { [ -n "${GITHUB_ACTIONS:-}" ] || return 0; grep -E "PHP |Uncaught|FAIL|ERR|Error" /tmp/ka_php.log /tmp/ka_test.out 2>/dev/null | tail -n 8 | while read -r l; do echo "::error::${l:0:400}"; done; }
 trap 'echo "::error::Lỗi ở dòng $LINENO: $BASH_COMMAND"; report' ERR
@@ -37,6 +38,7 @@ php "${PHPTZ[@]}" -S 127.0.0.1:8094 tests/mock_facebook.php >/tmp/ka_mock4.log 2
 php "${PHPTZ[@]}" -S 127.0.0.1:8095 tests/mock_anthropic.php >/tmp/ka_mock5.log 2>&1 & MOCK5=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8096 -t tests/fixtures/links >/tmp/ka_links.log 2>&1 & LINKS=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8097 tests/mock_zalo.php >/tmp/ka_mock6.log 2>&1 & MOCK6=$!
+php "${PHPTZ[@]}" -S 127.0.0.1:8098 tests/mock_tiktok_dev.php >/tmp/ka_mock7.log 2>&1 & MOCK7=$!
 sleep 1
 for f in app/*.php app/views/*.php app/views/*/*.php public/*.php; do php -l "$f" >/dev/null; done
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_business.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
@@ -169,6 +171,8 @@ php "${PHPTZ[@]}" tests/test_ship_print.php 2>&1 | tee /tmp/ka_test.out; [ "${PI
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_ship_print.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_shop_health.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_shop_health.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_aff_channels.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_aff_channels.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" bin/page-check.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { grep -a "^LỖI" /tmp/ka_test.out | while read -r l; do echo "::error::$l"; done; exit 1; }
 # Lịch trang trí theo mùa (Noel, năm mới, Tết, ngày đôi) bật và tắt đúng ngày
 node tests/test_season.js

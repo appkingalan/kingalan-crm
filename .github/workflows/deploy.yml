@@ -133,6 +133,10 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/kol-contacts.php ]; then
             timeout 120 $PHPCLI bin/kol-contacts.php 2>&1 | tail -n 10 || echo "::warning::Quét liên hệ KOL lỗi."
           fi
+          # Kênh aff của công ty: nhập danh sách ban đầu (đã mã hoá), lấy follower từ TikTok Shop (chỉ in số lượng)
+          if [ -n "$PHPCLI" ] && [ -f bin/aff-channels.php ]; then
+            timeout 90 $PHPCLI bin/aff-channels.php 2>&1 | tail -n 5 || echo "::warning::Nhập danh sách kênh aff lỗi."
+          fi
           # Sao lưu CSDL: chạy ngay nếu 24 giờ qua chưa có bản nào (chỉ in số lượng)
           if [ -n "$PHPCLI" ] && [ -f bin/backup.php ]; then
             timeout 240 $PHPCLI bin/backup.php --neu-chua 2>&1 | tail -n 5
