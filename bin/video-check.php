@@ -16,9 +16,8 @@ try {
     }
     foreach (TikTokShop::configured() ? TikTokShop::shops() : [] as $i => $shop) {
         $id = (string) $shop['shop_id'];
-        foreach (VideoReport::shapes($id) as $l) {
-            echo '  ' . $l . "\n";
-        }
+        $ms = MarketAnalytics::state(FlashSale::shop('tiktok:' . $id) ?? ['key' => '-']);
+        echo '  GMV theo loại nội dung: lấy lúc ' . ($ms['at'] ? date('d/m H:i', $ms['at']) : '-') . ($ms['error'] !== '' ? ', lỗi: ' . $ms['error'] : '') . "\n";
         $s = VideoReport::state($id);
         echo 'Shop #' . ($i + 1) . ': số tới ' . ($s['latest'] ?: '-') . ($s['error'] !== '' ? ', lỗi: ' . $s['error'] : '') . "\n";
         foreach (VideoReport::WINDOWS as $w) {

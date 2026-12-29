@@ -120,10 +120,12 @@ switch ($path) {
                 'orders' => 9, 'units_sold' => 10, 'buyers' => 8, 'product_impressions' => 5000, 'product_page_views' => 700];
         }
         $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-1 day'))]);
-    case '/analytics/202409/shop_videos/overview_performance': // mỗi ngày 1.000.000đ từ video, hôm qua chưa chốt
+    case '/analytics/202409/shop_videos/overview_performance': // giống TikTok thật: bản cũ chỉ có ngày, không có số
+        $out(['performance' => ['intervals' => [['start_date' => date('Y-m-d', strtotime('-2 day')), 'end_date' => date('Y-m-d', strtotime('-1 day'))]]], 'latest_available_date' => date('Y-m-d', strtotime('-2 day'))]);
+    case '/analytics/202509/shop_videos/overview_performance': // mỗi ngày 1.000.000đ từ video, hôm qua chưa chốt
         $rows = [];
         for ($t = strtotime($q['start_date_ge']); $t < strtotime($q['end_date_lt']); $t += 86400) {
-            $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'gmv' => $m(date('j', $t) === '1' ? '1500000' : '1000000'), 'sku_orders' => 9, 'units_sold' => 10];
+            $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'gmv' => $m(date('j', $t) === '1' ? '1500000' : '1000000'), 'sku_orders' => 9];
         }
         $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-2 day'))]);
     case '/analytics/202409/shop_videos/performance':

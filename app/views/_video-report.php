@@ -25,8 +25,8 @@ $vAdNote = $vr['ads'] ? '' : ($vr['adsError'] !== '' ? 'chưa lấy được s�
     </header>
     <div class="pts-cards">
         <div class="pts-card off"><span>GMV từ video</span><strong><?= $vMoney($vC['gmv']) ?></strong><?= $vChg($vC['gmv'], $vP['gmv'] ?? null) ?></div>
-        <div class="pts-card off"><span>Món bán qua video</span><strong><?= num($vC['units']) ?></strong><?= $vChg((float) $vC['units'], isset($vP['units']) ? (float) $vP['units'] : null) ?></div>
-        <div class="pts-card off"><span>Video có đơn</span><strong><?= num($vS['selling']) ?></strong><small class="muted"><?= num($vC['orders']) ?> đơn SKU</small></div>
+        <div class="pts-card off"><span>Đơn SKU qua video</span><strong><?= num($vC['orders']) ?></strong><?= $vChg((float) $vC['orders'], isset($vP['orders']) ? (float) $vP['orders'] : null) ?></div>
+        <div class="pts-card off"><span>Video có đơn</span><strong><?= num($vS['selling']) ?></strong><small class="muted"><?= num($vS['units']) ?> món bán ra</small></div>
         <div class="pts-card off"><span>Chi quảng cáo cho video</span><strong><?= $vr['ads'] ? $vMoney($vS['cost']) : '—' ?></strong><small class="muted"><?= e($vAdNote ?: num($vS['ad_orders']) . ' đơn từ quảng cáo') ?></small></div>
         <div class="pts-card off"><span>ROAS chung</span><strong><?= $vr['roas'] !== null ? num($vr['roas'], 2) : '—' ?></strong><small class="muted">doanh thu quảng cáo / tiền chi</small></div>
         <div class="pts-card off"><span>Tỷ lệ hoàn huỷ</span><strong><?= $vr['loss'] !== null ? num($vr['loss'], 1) . '%' : '—' ?></strong><small class="muted"><?= $vr['loss'] !== null ? num($vS['lost_units']) . ' / ' . num($vS['aff_units']) . ' món bán qua KOC' : 'chưa có đơn KOC' ?></small></div>

@@ -32,7 +32,7 @@ $ok($s['error'] === '' && $s['latest'] === $to && count($s['win']) === 3, 'all p
 $ok(VideoReport::state('VN0')['error'] !== '' && VideoReport::report('VN0', 30) === null, 'missing permission: error kept, no numbers shown');
 $r = VideoReport::report($shop, 30);
 $ones = count(array_filter(array_keys($r['days']), static fn ($d) => str_ends_with($d, '-01')));
-$ok(count($r['days']) === 30 && $r['to'] === $to && $r['cur']['gmv'] === 30e6 + $ones * 5e5 && $r['prev'] !== null && $r['prev']['units'] === 300, '30 closed days and the 30 before');
+$ok(count($r['days']) === 30 && $r['to'] === $to && $r['cur']['gmv'] === 30e6 + $ones * 5e5 && $r['prev'] !== null && $r['prev']['orders'] === 270 && $r['sum']['units'] === 77, '30 closed days and the 30 before');
 $id = static fn (string $n): string => '76000000000000000' . $n;
 $V = $r['videos'];
 $ok(count($V) === 7 && !isset($V[$id('06')]), 'sold, widely viewed or advertised videos only: ' . implode(',', array_keys($V)));

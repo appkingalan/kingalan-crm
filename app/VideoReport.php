@@ -61,7 +61,6 @@ final class VideoReport
                 day DATE NOT NULL,
                 gmv DECIMAL(16,2) NOT NULL DEFAULT 0,
                 orders INT NOT NULL DEFAULT 0,
-                units INT NOT NULL DEFAULT 0,
                 PRIMARY KEY (shop_id, day)
             )" . $t);
             self::$ready = true;
@@ -88,7 +87,7 @@ final class VideoReport
     public static function state(string $shopId): array
     {
         $s = json_decode((string) Settings::get('tt_video_' . $shopId, ''), true);
-        return (is_array($s) ? $s : []) + ['at' => 0, 'try' => 0, 'error' => '', 'latest' => '', 'win' => []];
+        return (is_array($s) ? $s : []) + ['at' => 0, 'try' => 0, 'error' => '', 'latest' => '', 'win' => [], 'v' => 1];
     }
 
     private static function save(string $shopId, array $s): void
@@ -114,7 +113,7 @@ final class VideoReport
             foreach (TikTokShop::shops() as $shop) {
                 $s = self::state((string) $shop['shop_id']);
                 // Lỗi thì 1 giờ sau thử lại; bình thường 1 giờ hỏi xem có ngày mới không
-                if (time() > $until - 60 || (!$force && time() - $s['try'] < 3600 && !self::missing($s))) {
+                if (time() > $until - 60 || (!$force && $s['v'] === 2 && time() - $s['try'] < 3600 && !self::missing($s))) {
                     continue;
                 }
                 $out[] = self::sync((string) $shop['shop_id'], $until, $force);
@@ -135,12 +134,25 @@ final class VideoReport
     {
         $s = self::state($shopId);
         $s['try'] = time();
+        if ($s['v'] !== 2) { // số theo ngày lấy bằng API cũ bị trống: lấy lại từ đầu
+            self::db()->prepare('DELETE FROM tiktok_video_days WHERE shop_id = ?')->execute([$shopId]);
+            $s['v'] = 2;
+        }
         self::save($shopId, $s);
         try {
             $shop = TikTokShop::freshShop($shopId);
             $s['latest'] = self::syncDays($shop) ?: $s['latest'];
             if ($s['latest'] === '') {
                 throw new RuntimeException('TikTok chưa trả số liệu video nào cho shop này.');
+            }
+            // GMV theo LIVE / Video / Thẻ sản phẩm của shop (để biết video chiếm mấy %); lỗi thì bỏ qua, lần sau lấy lại
+            try {
+                $fs = FlashSale::shop('tiktok:' . $shopId);
+                if ($fs && time() - MarketAnalytics::state($fs)['at'] > 21600) {
+                    MarketAnalytics::syncPerf($fs);
+                }
+            } catch (Throwable $e) {
+                error_log('phan-tich-video GMV theo loại: ' . $e->getMessage());
             }
             $done = 0;
             foreach ([...self::WINDOWS, self::BEFORE] as $w) {
@@ -169,52 +181,28 @@ final class VideoReport
         }
     }
 
-    /** Cấu trúc TikTok trả về (chỉ tên trường, kiểu, khác 0 hay không; không có giá trị) để dò khi số bị trống. @return string[] */
-    public static function shapes(string $shopId): array
-    {
-        $shape = static function (mixed $v) use (&$shape): string {
-            if (is_array($v)) {
-                return array_is_list($v) ? '[' . count($v) . ($v ? ' x ' . $shape($v[0]) : '') . ']' : '{' . implode(', ', array_map(static fn ($k) => $k . ':' . $shape($v[$k]), array_keys($v))) . '}';
-            }
-            return is_numeric($v) ? ((float) $v != 0 ? 'số' : 'số 0') : ($v === null || $v === '' ? 'trống' : gettype($v));
-        };
-        $shop = TikTokShop::freshShop($shopId);
-        $to = self::state($shopId)['latest'] ?: date('Y-m-d', strtotime('-2 day'));
-        $q = ['start_date_ge' => date('Y-m-d', strtotime($to . ' -1 day')), 'end_date_lt' => date('Y-m-d', strtotime($to . ' +1 day')), 'currency' => 'LOCAL'];
-        $out = [];
-        foreach (['202409/shop_videos/overview_performance' => ['granularity' => '1D', 'account_type' => 'ALL'], '202509/shop_videos/overview_performance' => ['granularity' => '1D', 'account_type' => 'ALL'],
-            '202409/shop_videos/performance' => ['page_size' => 2, 'sort_field' => 'views', 'sort_order' => 'DESC', 'account_type' => 'ALL'], '202405/shop/performance' => ['granularity' => '1D'], '202509/shop/performance' => ['granularity' => '1D']] as $path => $x) {
-            try {
-                $out[] = $path . ' ' . $shape(TikTokShop::shopCall($shop, 'GET', '/analytics/' . $path, $q + $x));
-            } catch (Throwable $e) {
-                $out[] = $path . ' LỖI ' . mb_substr($e->getMessage(), 0, 200);
-            }
-        }
-        return $out;
-    }
-
     private static function money(mixed $m): float
     {
         return (float) (is_array($m) ? ($m['amount'] ?? 0) : $m);
     }
 
-    /** GMV, đơn, món từ video từng ngày. Trả về ngày cuối TikTok đã chốt số. */
+    /** GMV, đơn SKU từ video từng ngày (bản API 202409 trả ngày trống nên dùng 202509). Trả về ngày cuối TikTok đã chốt số. */
     private static function syncDays(array $shop): string
     {
         $id = (string) $shop['shop_id'];
         $st = self::db()->prepare('SELECT COUNT(*) FROM tiktok_video_days WHERE shop_id = ?');
         $st->execute([$id]);
         $back = (int) $st->fetchColumn() >= self::DAYS_KEPT - 5 ? 14 : self::DAYS_KEPT; // số vài ngày gần nhất TikTok còn chỉnh
-        $ins = self::db()->prepare('REPLACE INTO tiktok_video_days (shop_id, day, gmv, orders, units) VALUES (?, ?, ?, ?, ?)');
+        $ins = self::db()->prepare('REPLACE INTO tiktok_video_days (shop_id, day, gmv, orders) VALUES (?, ?, ?, ?)');
         $latest = '';
         for ($a = strtotime("-$back day"); $a < time(); $a += 28 * 86400) {
-            $d = TikTokShop::shopCall($shop, 'GET', '/analytics/202409/shop_videos/overview_performance', ['start_date_ge' => date('Y-m-d', $a),
+            $d = TikTokShop::shopCall($shop, 'GET', '/analytics/202509/shop_videos/overview_performance', ['start_date_ge' => date('Y-m-d', $a),
                 'end_date_lt' => date('Y-m-d', min(strtotime('tomorrow'), $a + 28 * 86400)), 'granularity' => '1D', 'currency' => 'LOCAL', 'account_type' => 'ALL']);
             $latest = max($latest, substr((string) ($d['latest_available_date'] ?? ''), 0, 10));
             foreach ($d['performance']['intervals'] ?? [] as $i) {
                 $day = substr((string) ($i['start_date'] ?? ''), 0, 10);
-                if ($day !== '' && $latest !== '' && $day <= $latest) {
-                    $ins->execute([$id, $day, self::money($i['gmv'] ?? 0), (int) ($i['sku_orders'] ?? 0), (int) ($i['units_sold'] ?? 0)]);
+                if ($day !== '' && $latest !== '' && $day <= $latest && isset($i['gmv'])) { // ngày TikTok trả trống thì bỏ, không ghi thành 0đ
+                    $ins->execute([$id, $day, self::money($i['gmv'] ?? 0), (int) ($i['sku_orders'] ?? 0)]);
                 }
             }
         }
@@ -343,10 +331,10 @@ final class VideoReport
         $db = self::db();
         $pTo = date('Y-m-d', strtotime($w['from'] . ' -1 day'));
         $pFrom = date('Y-m-d', strtotime($w['from'] . " -$win day"));
-        $st = $db->prepare('SELECT day, gmv, orders, units FROM tiktok_video_days WHERE shop_id = ? AND day BETWEEN ? AND ? ORDER BY day');
+        $st = $db->prepare('SELECT day, gmv, orders FROM tiktok_video_days WHERE shop_id = ? AND day BETWEEN ? AND ? ORDER BY day');
         $st->execute([$shopId, $pFrom, $w['to']]);
         $days = [];
-        $cur = $prev = ['gmv' => 0.0, 'orders' => 0, 'units' => 0, 'n' => 0];
+        $cur = $prev = ['gmv' => 0.0, 'orders' => 0, 'n' => 0];
         foreach ($st->fetchAll() as $r) {
             $isCur = $r['day'] >= $w['from'];
             if ($isCur) {
@@ -357,14 +345,13 @@ final class VideoReport
             }
             $t['gmv'] += (float) $r['gmv'];
             $t['orders'] += (int) $r['orders'];
-            $t['units'] += (int) $r['units'];
             $t['n']++;
             unset($t);
         }
         $st = $db->prepare('SELECT * FROM tiktok_video_perf WHERE shop_id = ? AND win = ? ORDER BY gmv DESC, cost DESC, id');
         $st->execute([$shopId, $win]);
         $videos = [];
-        $sum = ['gmv' => 0.0, 'cost' => 0.0, 'ad_rev' => 0.0, 'ad_orders' => 0, 'aff_units' => 0, 'lost_units' => 0, 'selling' => 0];
+        $sum = ['units' => 0, 'gmv' => 0.0, 'cost' => 0.0, 'ad_rev' => 0.0, 'ad_orders' => 0, 'aff_units' => 0, 'lost_units' => 0, 'selling' => 0];
         while ($r = $st->fetch()) {
             foreach (['gmv', 'cost', 'ad_rev'] as $k) { $r[$k] = (float) $r[$k]; }
             foreach (['orders', 'units', 'ad_orders', 'aff_units', 'lost_units', 'posted'] as $k) { $r[$k] = (int) $r[$k]; }
@@ -373,7 +360,7 @@ final class VideoReport
             $r['roas'] = $r['cost'] > 0 ? $r['ad_rev'] / $r['cost'] : null;
             $r['loss'] = $r['aff_units'] > 0 ? 100.0 * $r['lost_units'] / $r['aff_units'] : null;
             $r['tags'] = [];
-            foreach (['gmv', 'cost', 'ad_rev', 'ad_orders', 'aff_units', 'lost_units'] as $k) { $sum[$k] += $r[$k]; }
+            foreach (['units', 'gmv', 'cost', 'ad_rev', 'ad_orders', 'aff_units', 'lost_units'] as $k) { $sum[$k] += $r[$k]; }
             $sum['selling'] += $r['gmv'] > 0 ? 1 : 0;
             $videos[$r['id']] = $r;
         }
