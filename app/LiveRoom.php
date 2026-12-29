@@ -137,6 +137,12 @@ final class LiveRoom
         return $u === '' ? null : (self::q('SELECT * FROM ka_live_hosts WHERE username = ? AND active = 1 ORDER BY id LIMIT 1', [$u])[0] ?? null);
     }
 
+    /** Tài khoản này đang là người live. */
+    public static function isHost(string $username): bool
+    {
+        return $username !== '' && self::q('SELECT 1 FROM ka_live_hosts WHERE username = ? AND active = 1 LIMIT 1', [$username]) !== [];
+    }
+
     /** Quản lý: mọi người live. Nhân viên: chỉ người live gắn với tài khoản mình. */
     public static function canAct(int $hostId): bool
     {

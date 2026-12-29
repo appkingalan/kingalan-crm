@@ -304,7 +304,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 9. Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.
 10. Hoa hồng phiên TikTok tính trên doanh thu TikTok trả riêng cho phiên live, về chậm khoảng 1 ngày nên phiên mới hiện "Hoa hồng chờ TikTok". Phiên không khớp phiên TikTok nào của công ty thì chưa có hoa hồng: kiểm tra giờ phiên hoặc tài khoản TikTok đã cài. Quản lý đổi lại cách cũ (mọi đơn của shop trong giờ live) ở cuối bảng tổng trong Báo cáo phiên.
 11. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
-12. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
+12. Ai xem được gì: người phòng Livestream và người có tên trong tab Người live xem hết Studio Live của cả đội (doanh thu, thu nhập, lương / giờ, tiền phạt của nhau), không cần mã PIN. Sửa lương, target, quy định, tiền phạt, gán phiên vẫn chỉ quản lý; mỗi người chỉ đăng ký ca và bấm live cho mình.
+13. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
 
 ### Hệ thống tự làm
 
@@ -1118,7 +1119,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Tài khoản & phân quyền (menu Nhân sự & KPI › Tài khoản đăng nhập, hoặc Cài đặt hệ thống): bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) rồi tích các mục nhân viên được làm. Mỗi mục lớn (Kho, TMĐT, Tài chính...) bấm vào mở ra các mục nhỏ; tích mục lớn là tích hết mục nhỏ bên trong, hoặc chỉ tích riêng từng mục nhỏ. Mục không tích thì nhân viên chỉ xem, số tiền hiện ***. Anh Hoàng có thể tích "Được cấp tài khoản, phân quyền cho nhân viên khác" ở một nhân viên để người đó cấp giúp (không cấp được Tài chính, Nhân sự, Kho; không sửa được tài khoản quản trị; anh được báo mỗi lần).
+1. Tài khoản & phân quyền (menu Nhân sự & KPI › Tài khoản đăng nhập, hoặc Cài đặt hệ thống): bấm "Thêm tài khoản", chọn cấp (Quản trị / Quản lý / Nhân viên) rồi tích các mục nhân viên được làm. Mỗi mục lớn (Kho, TMĐT, Tài chính...) bấm vào mở ra các mục nhỏ; tích mục lớn là tích hết mục nhỏ bên trong, hoặc chỉ tích riêng từng mục nhỏ. Mục không tích thì nhân viên chỉ xem, số tiền hiện ***. Người phòng Livestream và người có tên trong Phòng Live › Người live tự có đủ mục Studio Live, không cần tích. Anh Hoàng có thể tích "Được cấp tài khoản, phân quyền cho nhân viên khác" ở một nhân viên để người đó cấp giúp (không cấp được Tài chính, Nhân sự, Kho; không sửa được tài khoản quản trị; anh được báo mỗi lần).
 2. Bấm "Tạo link kích hoạt" (hoặc "cho tất cả") rồi gửi link qua Zalo cho nhân viên; link dùng một lần, hết hạn sau 7 hoặc 14 ngày.
 3. Cấp tài khoản nhiều người một lúc: bấm "Cấp theo danh sách", dán bảng nhân viên từ Excel (có cột Họ và tên, Số điện thoại), xem trước, nhập mật khẩu ban đầu rồi lưu. Nhân viên đăng nhập bằng số điện thoại và tự đổi mật khẩu ở lần vào đầu tiên. Ai đã dùng CRM thì giữ mật khẩu cũ.
 4. Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá). Việc, khách, đơn cũ của người đó vẫn giữ tên họ (ô người phụ trách ghi "tài khoản đã khoá") cho tới khi bàn giao, sửa các bản ghi đó không bị mất người phụ trách. Quản trị thấy nhắc trong Việc cần xử lý hôm nay nếu người đã nghỉ việc chưa bị khoá.
@@ -1160,6 +1161,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Lưu ý
 
 - Giá sản phẩm, tiền từng đơn, phiếu chi và bảng lương của mình vẫn hiện để nhân viên làm việc.
+- Đội live (phòng Livestream, người có tên trong Người live) xem số trong các trang Studio Live không cần mã PIN; trang khác vẫn hiện *** như mọi người.
 
 **Mở nhanh:** `/?p=ma-pin` (Mã PIN doanh thu)
 

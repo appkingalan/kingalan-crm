@@ -2,6 +2,7 @@
 /** Kết quả live từng bạn (app/LiveResults.php). $lrCompact = true: khung tóm tắt 30 ngày ở Studio Live KA; còn lại: tab đầy đủ trong Phòng Live. */
 $lrCompact ??= false;
 $lrMgr = Perm::isManager();
+$lrAll = Perm::seesLive(); // quản lý và cả đội live xem hết, gán phiên / đổi target chỉ quản lý
 $lrMe = LiveRoom::myHost();
 $isD = static fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v);
 $rTo = !$lrCompact && $isD($_GET['to'] ?? null) ? $_GET['to'] : date('Y-m-d');
@@ -9,7 +10,7 @@ $rFrom = !$lrCompact && $isD($_GET['from'] ?? null) ? $_GET['from'] : date('Y-m-
 if ($rTo < $rFrom) { [$rFrom, $rTo] = [$rTo, $rFrom]; }
 if (strtotime($rTo) - strtotime($rFrom) > 92 * 86400) { $rFrom = date('Y-m-d', strtotime($rTo . ' -92 day')); }
 $rWho = !$lrCompact && is_string($_GET['ban'] ?? null) && preg_match('/^[hu][\w.@-]+$/', $_GET['ban']) ? $_GET['ban'] : null;
-if (!$lrMgr) { $rWho = $lrMe ? 'h' . $lrMe['id'] : 'h0'; }
+if (!$lrAll) { $rWho = $lrMe ? 'h' . $lrMe['id'] : 'h0'; }
 $rep = LiveResults::report($rFrom, $rTo, $rWho);
 $ym = substr($rTo, 0, 7);
 $goal = LiveResults::goal();
@@ -18,7 +19,7 @@ $rMoney = static fn ($v) => RevLock::money(number_format((float) $v, 0, ',', '.'
 $rLock = RevLock::locked();
 $rDur = static fn (int $s) => intdiv($s, 3600) . 'h' . sprintf('%02d', intdiv($s % 3600, 60));
 $rNum = static fn ($v) => num((float) $v, abs($v - round($v)) > 0.04 ? 1 : 0);
-$rUrl = static fn (array $q = []) => url('phong-live', array_filter($q + ['tab' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo, 'ban' => $lrMgr ? $rWho : null], static fn ($v) => $v !== null));
+$rUrl = static fn (array $q = []) => url('phong-live', array_filter($q + ['tab' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo, 'ban' => $lrAll ? $rWho : null], static fn ($v) => $v !== null));
 $rSrc = ['phong' => 'Phòng Live', 'tay' => 'Nhập tay', 'tiktok' => 'TikTok', 'nhat-ky' => 'Nhật ký'];
 $rState = ['dang' => ['red', 'Đang live'], 'cho' => ['gold', 'Chờ TikTok'], 'khong' => ['gray', 'Không khớp phiên TikTok'], 'san' => ['gray', 'Shopee không có số riêng']];
 $rT = $rep['total'];
@@ -31,7 +32,7 @@ $rT = $rep['total'];
         $q1 = date('Y-m-01'); $p1 = date('Y-m-01', strtotime($q1 . ' -1 day'));
         $rBtns = [['7 ngày', date('Y-m-d', strtotime('-6 day')), date('Y-m-d')], ['30 ngày', date('Y-m-d', strtotime('-29 day')), date('Y-m-d')], ['Tháng này', $q1, date('Y-m-d')], ['Tháng trước', $p1, date('Y-m-t', strtotime($p1))]];
         $rOpt = '';
-        if ($lrMgr) {
+        if ($lrAll) {
             $rOpt = '<select name="ban" onchange="this.form.submit()"><option value="">Tất cả các bạn</option>';
             foreach (LiveRoom::hosts() as $h) { $rOpt .= '<option value="h' . (int) $h['id'] . '"' . ($rWho === 'h' . $h['id'] ? ' selected' : '') . '>' . e($h['name']) . '</option>'; }
             foreach ($rep['people'] as $p) { if ($p['who'][0] === 'u') { $rOpt .= '<option value="' . e($p['who']) . '"' . ($rWho === $p['who'] ? ' selected' : '') . '>' . e($p['name']) . '</option>'; } }
@@ -40,7 +41,7 @@ $rT = $rep['total'];
         $rNav = '';
         foreach ($rBtns as [$l, $a, $b]) { $rNav .= '<a class="' . ($a === $rFrom && $b === $rTo ? 'btn-gold' : 'btn-ghost') . ' sm" href="' . e($rUrl(['from' => $a, 'to' => $b])) . '">' . $l . '</a>'; }
         echo ph('trophy', 'Kết quả live từng bạn', '<form class="lr-range" method="get"><input type="hidden" name="p" value="phong-live"><input type="hidden" name="tab" value="ket-qua"><input type="date" name="from" value="' . e($rFrom) . '"> – <input type="date" name="to" value="' . e($rTo) . '">' . $rOpt . '<button class="btn-ghost sm">Xem</button>' . $rNav
-            . '<a class="btn-ghost sm" href="' . e(url('phong-live-csv', ['kieu' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo] + ($rWho && $lrMgr ? ['ban' => $rWho] : []))) . '">' . icon('download', 'ico sm') . ' Xuất Excel</a></form>');
+            . '<a class="btn-ghost sm" href="' . e(url('phong-live-csv', ['kieu' => 'ket-qua', 'from' => $rFrom, 'to' => $rTo] + ($rWho && $lrAll ? ['ban' => $rWho] : []))) . '">' . icon('download', 'ico sm') . ' Xuất Excel</a></form>');
         ?>
     </section>
     <?= kpi_row([
@@ -72,7 +73,7 @@ $rT = $rep['total'];
         <?php if (!$rep['people']): ?><p class="muted">Chưa có phiên live nào trong khoảng này. Bấm Bắt đầu ở Phòng Live khi lên live<?= $lrMgr && $rep['open'] ? ', hoặc gán phiên TikTok đã live cho từng bạn' . ($lrCompact ? ' ở trang Kết quả từng bạn' : ' ở bảng bên dưới') : '' ?>.</p><?php else: ?>
         <div class="table-wrap"><table class="table lr-table"><thead><tr><th>#</th><th>Người live</th><th class="num">Phiên</th><th class="num">Giờ live</th><th class="num">Đơn từ live</th><th class="num">Doanh thu live</th><th class="num">DT / giờ</th><th class="num">Người xem</th><th class="num">Xem ra đơn</th><th class="num">Phiên tốt nhất</th></tr></thead><tbody>
             <?php foreach ([...$rep['people'], ['who' => '', 'host' => null, 'name' => 'Tổng cộng', 'sum' => $rT]] as $i => $p): $s = $p['sum']; $all = $p['who'] === ''; ?>
-                <tr<?= $all ? ' class="sum"' : '' ?>><td><?= $all ? '' : $i + 1 ?></td><td><?php if ($all): ?><b>Tổng cộng</b><?php else: ?><a class="lr-who" href="<?= e($rUrl($lrMgr ? ['ban' => $p['who']] : [])) ?>"><?= LiveRoom::avatar($p['host'], 'lr-av sm') ?><?= e($p['name']) ?></a><?php endif; ?></td>
+                <tr<?= $all ? ' class="sum"' : '' ?>><td><?= $all ? '' : $i + 1 ?></td><td><?php if ($all): ?><b>Tổng cộng</b><?php else: ?><a class="lr-who" href="<?= e($rUrl($lrAll ? ['ban' => $p['who']] : [])) ?>"><?= LiveRoom::avatar($p['host'], 'lr-av sm') ?><?= e($p['name']) ?></a><?php endif; ?></td>
                     <td class="num"><?= num($s['n']) ?><?php if ($s['n'] > $s['n_ok']): ?><br><small class="muted"><?= $s['n'] - $s['n_ok'] ?> chưa có số</small><?php endif; ?></td><td class="num"><?= $rDur($s['sec']) ?></td><td class="num"><?= $rNum($s['orders']) ?></td><td class="num"><b><?= $rMoney($s['rev']) ?></b></td><td class="num"><?= $rMoney($s['per_hour']) ?></td>
                     <td class="num"><?= $rNum($s['viewers']) ?></td><td class="num"><?= $s['cvr'] !== null ? num($s['cvr'], 2) . '%' : '—' ?></td><td class="num"><?= $s['best'] ? $rMoney($s['best']['rev']) . '<br><small class="muted">' . e(date('d/m', $s['best']['start'])) . '</small>' : '—' ?></td></tr>
             <?php endforeach; ?></tbody></table></div>

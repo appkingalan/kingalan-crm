@@ -68,7 +68,21 @@ final class RevLock
         if (self::$system || PHP_SAPI === 'cli' || !Auth::check() || Perm::me()['username'] === Agents::AUTO_USER) {
             return false;
         }
-        return !self::isOwner() && self::openLeft() === 0;
+        return !self::livePage() && !self::isOwner() && self::openLeft() === 0;
+    }
+
+    /** Chữ ở khung chung (chuông thông báo) khi trang đang mở được miễn khoá: vẫn che doanh thu nơi khác. */
+    public static function aside(string $s): string
+    {
+        return self::livePage() && !self::isOwner() && self::openLeft() === 0 ? self::mask($s, false) : $s;
+    }
+
+    /** Trang Studio Live với đội live: anh Hoàng cho xem hết, không cần mã PIN. Trang khác vẫn khoá như mọi người. */
+    private static function livePage(): bool
+    {
+        $p = (string) ($_GET['p'] ?? '');
+        return (in_array($p, ['studio-live', 'phong-live', 'phong-live-api', 'phong-live-csv'], true)
+            || (in_array($p, ['ql', 'ql-csv'], true) && ($_GET['e'] ?? '') === 'live_sessions')) && Perm::liveTeam();
     }
 
     // ================= Mã PIN =================

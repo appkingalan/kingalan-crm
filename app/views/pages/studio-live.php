@@ -72,6 +72,7 @@ $names = Records::ready() ? Users::names() : [];
 $perHour = static fn (array $x) => $x['min'] > 0 ? $x['rev'] / ($x['min'] / 60) : 0;
 $hh = static fn (int $h) => sprintf('%02d:00', $h % 24);
 $mgr = Perm::isManager();
+$seeAll = Perm::seesLive(); // quản lý và đội live
 ?>
 <div class="dash">
     <section class="panel agents-head">
@@ -89,8 +90,8 @@ $mgr = Perm::isManager();
 
     <?= kpi_row([
         ['Phiên live 30 ngày', num($sess['n']), num($sess['min'] / 60, 1) . ' giờ live', ''],
-        ['Doanh thu live 30 ngày', $mgr ? vnd($sess['rev']) : '—', $mgr ? num($sess['orders']) . ' đơn' : 'Chỉ CEO / quản lý xem doanh thu', ''],
-        ['Doanh thu / giờ live', $mgr ? vnd($perHour($sess)) : '—', 'Từ nhật ký phiên live', ''],
+        ['Doanh thu live 30 ngày', $seeAll ? vnd($sess['rev']) : '—', $seeAll ? num($sess['orders']) . ' đơn' : 'Chỉ quản lý và đội live xem doanh thu', ''],
+        ['Doanh thu / giờ live', $seeAll ? vnd($perHour($sess)) : '—', 'Từ nhật ký phiên live', ''],
         ['Lượt xem 30 ngày', num($sess['viewers']), $sess['viewers'] > 0 ? num($sess['orders'] / $sess['viewers'] * 100, 2) . '% xem → đơn' : 'Chưa có số liệu', ''],
     ], ['video', 'coins', 'trending', 'users']) ?>
 
@@ -105,12 +106,12 @@ $mgr = Perm::isManager();
                 <p class="muted" style="margin-top:0">Hệ thống tự lấy số liệu từng phiên LIVE của shop TikTok mỗi 2 giờ (sau khi phiên kết thúc). Chưa có phiên nào trong 30 ngày, hoặc app CRM chưa được TikTok cấp quyền Analytics.</p>
             <?php else: ?>
                 <div class="table-wrap"><table class="table">
-                    <thead><tr><th>Bắt đầu</th><th>Ca</th><th>Phiên</th><th>Thời lượng</th><th>Người xem</th><th>Đỉnh</th><th>Xem TB</th><th>Click SP</th><th>Đơn</th><?php if ($mgr): ?><th>GMV</th><?php endif; ?></tr></thead>
+                    <thead><tr><th>Bắt đầu</th><th>Ca</th><th>Phiên</th><th>Thời lượng</th><th>Người xem</th><th>Đỉnh</th><th>Xem TB</th><th>Click SP</th><th>Đơn</th><?php if ($seeAll): ?><th>GMV</th><?php endif; ?></tr></thead>
                     <tbody><?php foreach (array_slice($tt, 0, 20) as $r): $dur = max(0, (int) $r['end_time'] - (int) $r['start_time']); ?>
                         <tr><td><?= e(date('H:i d/m', (int) $r['start_time'])) ?></td><td><?= e(TikTokLive::shiftOf((int) $r['start_time'], $plan['ca'] ?? [])) ?></td>
                             <td><?= e(mb_substr((string) $r['title'], 0, 60)) ?><br><small class="muted">@<?= e((string) $r['username']) ?></small></td>
                             <td><?= intdiv($dur, 3600) ?>h<?= sprintf('%02d', intdiv($dur % 3600, 60)) ?></td><td><?= num((int) $r['viewers']) ?></td><td><?= num((int) $r['pcu']) ?></td>
-                            <td><?= (int) $r['avg_view_sec'] ?>s</td><td><?= num((int) $r['product_clicks']) ?></td><td><?= num((int) $r['sku_orders']) ?></td><?php if ($mgr): ?><td><?= vnd((float) $r['gmv']) ?></td><?php endif; ?></tr>
+                            <td><?= (int) $r['avg_view_sec'] ?>s</td><td><?= num((int) $r['product_clicks']) ?></td><td><?= num((int) $r['sku_orders']) ?></td><?php if ($seeAll): ?><td><?= vnd((float) $r['gmv']) ?></td><?php endif; ?></tr>
                     <?php endforeach; ?></tbody>
                 </table></div>
             <?php endif; ?>
@@ -124,7 +125,7 @@ $mgr = Perm::isManager();
                 <ul class="list">
                     <?php foreach ($plan['ca'] as $s): ?>
                         <li><?= icon('video') ?><span class="t"><b><?= e($s['ten']) ?> · <?= $hh($s['tu']) ?>–<?= $hh($s['den']) ?></b><br><small class="muted">1 host + <?= (int) $s['tuong_tac'] ?> tương tác<?= $s['gio_hot'] ? ' · giờ hot ' . e(implode(', ', array_map($hh, $s['gio_hot']))) : '' ?></small></span>
-                            <?php if ($mgr && $s['ti_trong_dt'] !== null): ?><span class="muted"><?= num($s['ti_trong_dt'], 1) ?>% DT ngày</span><?php endif; ?></li>
+                            <?php if ($seeAll && $s['ti_trong_dt'] !== null): ?><span class="muted"><?= num($s['ti_trong_dt'], 1) ?>% DT ngày</span><?php endif; ?></li>
                     <?php endforeach; ?>
                     <li><?= icon('sparkles') ?><span class="t"><b>Ngày sale · 23:00–02:00</b><br><small class="muted">Ca đêm thêm: 1 host + 1 tương tác, phụ cấp <?= vnd($plan['cfg']['phu_cap_dem_sale']) ?>/người. Sắp tới: <?= e(implode(', ', array_map(static fn ($d) => $d[1] . ' (' . date('d/m', strtotime($d[0])) . ')', $plan['sale_days']))) ?></small></span></li>
                 </ul>
@@ -136,11 +137,11 @@ $mgr = Perm::isManager();
                 foreach ($plan['ca'] as $s) { foreach (range($s['tu'], $s['den'] - 1) as $i) { $liveH[$i] = true; } }
                 $colors = [];
                 foreach (range(0, 23) as $i) { $colors[] = in_array($i, $plan['gio_hot'], true) ? '#ff7a85' : (isset($liveH[$i]) ? '#f2c351' : 'rgba(154,166,194,.45)'); }
-                $series = array_map(static fn ($x) => $mgr ? round($x['rev']) : $x['orders'], $plan['du_lieu']['theo_gio']);
+                $series = array_map(static fn ($x) => $seeAll ? round($x['rev']) : $x['orders'], $plan['du_lieu']['theo_gio']);
                 ?>
                 <?= ka_chart('sl-hours', ['type' => 'bar', 'data' => ['labels' => array_map(static fn ($i) => sprintf('%02dh', $i), range(0, 23)),
-                    'datasets' => [['label' => $mgr ? 'Doanh thu' : 'Số đơn', 'fmt' => $mgr ? 'vnd' : 'num', 'data' => $series, 'backgroundColor' => $colors, 'borderRadius' => 4]]],
-                    'options' => ['plugins' => ['legend' => ['display' => false]], 'scales' => ['y' => ['beginAtZero' => true, 'fmt' => $mgr ? 'vnd' : 'num']]]], 230) ?>
+                    'datasets' => [['label' => $seeAll ? 'Doanh thu' : 'Số đơn', 'fmt' => $seeAll ? 'vnd' : 'num', 'data' => $series, 'backgroundColor' => $colors, 'borderRadius' => 4]]],
+                    'options' => ['plugins' => ['legend' => ['display' => false]], 'scales' => ['y' => ['beginAtZero' => true, 'fmt' => $seeAll ? 'vnd' : 'num']]]], 230) ?>
             </section>
         </div>
 
@@ -149,10 +150,10 @@ $mgr = Perm::isManager();
                 <?= ph('users', 'Nhân sự team live (' . (int) $plan['tong_nguoi'] . ' người)') ?>
                 <ul class="list">
                     <?php foreach ($plan['nhan_su'] as $r): ?>
-                        <li><?= icon('users') ?><span class="t"><b><?= e($r['vi_tri']) ?></b><br><small class="muted"><?= (int) $r['so_nguoi'] ?> người<?= $mgr ? ' × ' . vnd($r['luong']) . ($r['thuong_kpi'] > 0 ? ' (cố định ' . vnd($r['co_dinh']) . ' + KPI ' . vnd($r['thuong_kpi']) . ')' : ' (cố định)') : '' ?></small></span></li>
+                        <li><?= icon('users') ?><span class="t"><b><?= e($r['vi_tri']) ?></b><br><small class="muted"><?= (int) $r['so_nguoi'] ?> người<?= $seeAll ? ' × ' . vnd($r['luong']) . ($r['thuong_kpi'] > 0 ? ' (cố định ' . vnd($r['co_dinh']) . ' + KPI ' . vnd($r['thuong_kpi']) . ')' : ' (cố định)') : '' ?></small></span></li>
                     <?php endforeach; ?>
                 </ul>
-                <?php if ($mgr): ?>
+                <?php if ($seeAll): ?>
                     <p class="muted" style="margin:8px 0 0">Tổng chi <?= vnd($plan['tong_chi']) ?> / quỹ <?= vnd($plan['cfg']['quy_luong']) ?> (gồm dự phòng ca đêm sale <?= vnd($plan['du_phong_dem_sale']) ?>)<?= $plan['con_du'] > 0 ? ', dư ' . vnd($plan['con_du']) . ' làm thưởng vượt KPI' : '' ?>.</p>
                     <?php foreach ($plan['canh_bao'] as $w): ?><p class="muted" style="margin:4px 0 0"><?= icon('shield', 'ico sm') ?> <?= e($w) ?></p><?php endforeach; ?>
                 <?php endif; ?>
@@ -174,7 +175,7 @@ $mgr = Perm::isManager();
             <?= ph('chart', 'Hiệu quả theo ca (30 ngày' . ($tt ? ', số liệu TikTok' : ', nhật ký') . ')', '<a class="more" href="' . e(url('ql', ['e' => 'live_sessions'])) . '">Nhật ký</a>') ?>
             <?php if (!$byShift): ?><p class="muted">Chưa có phiên live nào. Sau mỗi ca, host / tương tác bấm "Ghi phiên live" để nhập thời lượng, lượt xem, đơn, doanh thu.</p><?php else: ?>
                 <ul class="list"><?php ksort($byShift); foreach ($byShift as $k => $x): ?>
-                    <li><?= icon('clock') ?><span class="t"><b><?= e($k) ?></b><br><small class="muted"><?= (int) $x['n'] ?> phiên · <?= num($x['min'] / 60, 1) ?> giờ · <?= num($x['orders']) ?> đơn</small></span><?php if ($mgr): ?><b class="gold"><?= vnd($perHour($x)) ?>/giờ</b><?php endif; ?></li>
+                    <li><?= icon('clock') ?><span class="t"><b><?= e($k) ?></b><br><small class="muted"><?= (int) $x['n'] ?> phiên · <?= num($x['min'] / 60, 1) ?> giờ · <?= num($x['orders']) ?> đơn</small></span><?php if ($seeAll): ?><b class="gold"><?= vnd($perHour($x)) ?>/giờ</b><?php endif; ?></li>
                 <?php endforeach; ?></ul>
             <?php endif; ?>
         </section>
@@ -185,7 +186,7 @@ $mgr = Perm::isManager();
             <?= ph('file', 'Phiên live gần đây') ?>
             <ul class="list"><?php foreach ($recent as $r): ?>
                 <li><?= icon('video') ?><a class="t" href="<?= e(url('ql', ['e' => 'live_sessions', 'id' => $r['id']])) ?>"><?= e($r['title']) ?></a>
-                    <span class="muted"><?= e(date('d/m', strtotime($r['live_date']))) ?> · <?= e($r['shift']) ?> · <?= e($names[$r['host']] ?? (string) $r['host']) ?> · <?= num((int) $r['orders']) ?> đơn<?= $mgr ? ' · ' . vnd((float) $r['revenue']) : '' ?></span></li>
+                    <span class="muted"><?= e(date('d/m', strtotime($r['live_date']))) ?> · <?= e($r['shift']) ?> · <?= e($names[$r['host']] ?? (string) $r['host']) ?> · <?= num((int) $r['orders']) ?> đơn<?= $seeAll ? ' · ' . vnd((float) $r['revenue']) : '' ?></span></li>
             <?php endforeach; ?></ul>
         </section>
     <?php endif; ?>

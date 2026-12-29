@@ -10,7 +10,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     if (!Perm::canPage('phong-live')) {
         http_response_code(403);
         if ($page === 'phong-live-luu') {
-            flash('live', 'bad|Tài khoản chưa được cấp quyền Phòng Live (phân hệ TMĐT hoặc Kinh doanh).');
+            flash('live', 'bad|Tài khoản chưa được cấp quyền Phòng Live (mục Studio Live).');
             redirect(url());
         }
         exit;
@@ -36,7 +36,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
         $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['to'] ?? '')) ? (string) $_GET['to'] : date('Y-m-d');
         $me = LiveRoom::myHost();
         if (($_GET['kieu'] ?? '') === 'ket-qua') { // kết quả live từng bạn: từng phiên + tổng
-            $who = Perm::isManager() ? (preg_match('/^[hu][\w.@-]+$/', (string) ($_GET['ban'] ?? '')) ? (string) $_GET['ban'] : null) : ($me ? 'h' . $me['id'] : 'h0');
+            $who = Perm::seesLive() ? (preg_match('/^[hu][\w.@-]+$/', (string) ($_GET['ban'] ?? '')) ? (string) $_GET['ban'] : null) : ($me ? 'h' . $me['id'] : 'h0');
             $rep = LiveResults::report($from, $to, $who);
             Records::log('xuat', 'live_runs', 0, 'Xuất kết quả live từng bạn ' . $from . ' → ' . $to);
             header('Content-Type: text/csv; charset=utf-8');
@@ -63,7 +63,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
             fclose($out);
             exit;
         }
-        $hid = Perm::isManager() ? ((int) ($_GET['host'] ?? 0) ?: null) : ($me ? (int) $me['id'] : -1);
+        $hid = Perm::seesLive() ? ((int) ($_GET['host'] ?? 0) ?: null) : ($me ? (int) $me['id'] : -1);
         $runs = array_reverse(LiveRoom::runs($from, $to, $hid));
         $hosts = LiveRoom::hosts();
         $fines = LiveRoom::fines($from, $to);
@@ -92,7 +92,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     if ($page === 'phong-live-api') { // phiên đang live + số đơn / doanh thu mới nhất (trang tự gọi 30 giây / lần)
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
-        $mgr = Perm::isManager();
+        $all = Perm::seesLive();
         $me = LiveRoom::myHost();
         $out = [];
         foreach (LiveRoom::active() as $r) {
@@ -100,7 +100,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
             $mine = $me && (int) $me['id'] === (int) $r['host_id'];
             $out[] = ['id' => (int) $r['id'], 'host_id' => (int) $r['host_id'], 'started_at' => (int) $r['started_at'],
                 'orders' => $m['orders'], 'cancel_orders' => $m['cancel_orders'],
-                'rev' => $mgr || $mine ? $m['rev'] : null, 'cancel_rev' => $mgr || $mine ? $m['cancel_rev'] : null, 'income' => $mgr || $mine ? $m['income'] : null];
+                'rev' => $all || $mine ? $m['rev'] : null, 'cancel_rev' => $all || $mine ? $m['cancel_rev'] : null, 'income' => $all || $mine ? $m['income'] : null];
         }
         echo json_encode(['now' => time(), 'runs' => $out, 'synced' => (int) Settings::get('tt_auto_at', '0')], JSON_UNESCAPED_UNICODE);
         try {

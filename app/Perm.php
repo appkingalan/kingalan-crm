@@ -176,6 +176,55 @@ final class Perm
         return array_values(array_filter(array_keys(self::SUBS), static fn ($k) => isset($on[$k])));
     }
 
+    /**
+     * Mục nhỏ tự có, không cần tích: người phòng Livestream và người live (Phòng Live › Người live) dùng đủ mục Studio Live.
+     * Rời phòng / ngừng live thì tự hết. @return list<string>
+     */
+    public static function autoSubs(array $u): array
+    {
+        if (($u['level'] ?? '') !== 'staff' || !self::inLiveTeam($u)) {
+            return [];
+        }
+        return array_keys(array_filter(self::SUBS, static fn ($s) => $s[0] === 'Studio Live KA'));
+    }
+
+    /** Tài khoản thuộc đội live: ở phòng Livestream hoặc đang có tên trong Người live. */
+    private static function inLiveTeam(array $u): bool
+    {
+        static $names = null;
+        if (!Records::ready()) {
+            return false;
+        }
+        $names ??= array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
+        return Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost((string) ($u['username'] ?? ''));
+    }
+
+    /** Người đang đăng nhập thuộc đội live: xem hết số trong Studio Live, của cả đội, không cần mã PIN (chỉ xem, sửa vẫn là quản lý). */
+    public static function liveTeam(): bool
+    {
+        static $r = [];
+        $me = self::me();
+        return $me['username'] !== '' && ($r[$me['username']] ??= self::inLiveTeam($me));
+    }
+
+    /** Xem được mọi số trong Studio Live. */
+    public static function seesLive(): bool
+    {
+        return self::isManager() || self::liveTeam();
+    }
+
+    /** Xem được cột chỉ dành cho quản lý; riêng nhật ký phiên live thì cả đội live xem được. */
+    public static function seesPrivate(array $def): bool
+    {
+        return self::isManager() || ($def['key'] === 'live_sessions' && self::liveTeam());
+    }
+
+    /** Mọi mục nhỏ tài khoản dùng được: được cấp + tự có. @return list<string> */
+    public static function allSubs(array $u): array
+    {
+        return array_values(array_unique([...self::subsFor($u), ...self::autoSubs($u)]));
+    }
+
     /** Đổi danh sách mục nhỏ được tích thành 2 cột để lưu: phân hệ đủ hết mục nhỏ + các mục nhỏ lẻ. @return array{modules:string, subs:string} */
     public static function pack(array $subs): array
     {
@@ -194,7 +243,7 @@ final class Perm
     /** Tài khoản này (dòng bảng users) có mục nhỏ đó không, dùng khi chọn người nhận thông báo. */
     public static function userHas(array $u, string $sub): bool
     {
-        return in_array($sub, self::subsFor($u), true);
+        return in_array($sub, self::allSubs($u), true);
     }
 
     /** Quyền cần có để dùng một loại dữ liệu: mục nhỏ của nó, chưa khai báo mục nhỏ thì cả phân hệ. */
@@ -244,7 +293,7 @@ final class Perm
             $me = array_merge($me, [
                 'id' => (int) $row['id'], 'name' => $row['name'], 'role' => $row['role'], 'level' => $level,
                 'modules' => $level === 'staff' ? array_values(array_unique(array_merge(self::BASE, $mods))) : array_keys(self::MODULES),
-                'subs' => array_flip(self::subsFor(['level' => $level] + $row)),
+                'subs' => array_flip(self::allSubs(['level' => $level] + $row)),
                 'department_id' => $row['department_id'] !== null ? (int) $row['department_id'] : null,
                 'active' => (int) $row['active'],
             ]);

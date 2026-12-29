@@ -22,7 +22,7 @@ $events = Records::query("SELECT id, title, start_at, location, kind FROM ka_eve
 $acts = $full ? Records::query('SELECT action, entity, record_id, summary, created_at FROM ka_activity WHERE username = ? ORDER BY id DESC LIMIT 15', [$un]) : [];
 $level = $acc['level'] ?? null;
 $mods = [];
-foreach ($level !== null ? Perm::subsFor(['level' => $level] + $acc) : [] as $k) { $mods[Perm::SUBS[$k][0]][] = Perm::SUBS[$k][1]; }
+foreach ($level !== null ? Perm::allSubs(['level' => $level] + $acc) : [] as $k) { $mods[Perm::SUBS[$k][0]][] = Perm::SUBS[$k][1]; }
 $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/u', trim($name)), -2))));
 ?>
 <div class="dash profile-page">

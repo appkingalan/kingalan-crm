@@ -1321,7 +1321,7 @@ switch ($page) {
         } while (count($part) === 1000 && count($rows) < 100000);
         Records::log('xuat', $e, 0, 'Xuất Excel ' . $def['title'] . ': ' . num(count($rows)) . ' dòng');
         $cols = array_merge(array_keys($def['fields']), array_keys($def['virtual'] ?? []), ['created_by', 'created_at']);
-        $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::isManager()));
+        $cols = array_values(array_filter($cols, static fn ($c) => empty($def['fields'][$c]['private']) || Perm::seesPrivate($def)));
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $e . '-' . date('Ymd-Hi') . '.csv"');
         $out = fopen('php://output', 'w');
