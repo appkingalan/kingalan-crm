@@ -699,7 +699,7 @@ return [
             'Mở KING ALAN từ màn hình chính, đăng nhập, rồi bấm "Bật thông báo".',
         ],
         'auto' => ['App luôn chạy bản CRM mới nhất, không phải cập nhật.', 'Mất mạng thì app báo rõ và tự mở lại khi có mạng; CRM không lưu số liệu trên điện thoại để xem ngoại tuyến.'],
-        'note' => ['App trên iPhone được tính là một máy mới: lần đăng nhập đầu cần quản trị bấm Cho phép ở Trung tâm bảo mật.', 'Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.', 'Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.'],
+        'note' => ['Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.', 'Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.'],
         'links' => [['Trang cài app', 'cai-app', []], ['Thông báo', 'thong-bao', []]],
     ],
     'cai-dat' => [

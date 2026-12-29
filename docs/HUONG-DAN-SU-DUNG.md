@@ -1085,7 +1085,6 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
-- App trên iPhone được tính là một máy mới: lần đăng nhập đầu cần quản trị bấm Cho phép ở Trung tâm bảo mật.
 - Mở link trong Zalo / Facebook thì không cài được, phải mở bằng Safari hoặc Chrome.
 - Mất điện thoại: quản trị vào Trung tâm bảo mật > Thiết bị, chặn máy đó.
 

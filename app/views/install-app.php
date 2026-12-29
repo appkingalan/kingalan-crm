@@ -62,7 +62,7 @@
                 <li><div>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).<small>Không thấy thì bấm nút menu của trang (ba chấm) cạnh thanh địa chỉ, rồi chọn Chia sẻ.</small></div></li>
                 <li><div>Kéo xuống, chọn <b>Thêm vào Màn hình chính</b>.<small>Một số máy ghi là "Thêm vào MH chính".</small></div></li>
                 <li><div>Nếu có dòng <b>Mở dưới dạng ứng dụng web</b> thì bật lên, rồi bấm <b>Thêm</b>.</div></li>
-                <li><div>Mở <b>KING ALAN</b> từ màn hình chính và đăng nhập.<small>Lần đầu app báo "Máy này chưa được xác nhận": chờ quản trị bấm Cho phép, app tự vào.</small></div></li>
+                <li><div>Mở <b>KING ALAN</b> từ màn hình chính và đăng nhập bằng số điện thoại.<small>Lần đầu CRM yêu cầu bạn tự đặt mật khẩu mới.</small></div></li>
                 <li><div>Bấm <b>Bật thông báo</b>, chọn <b>Cho phép</b>.</div></li>
             </ol>
         </section>
@@ -72,7 +72,7 @@
             <ol class="ia-steps">
                 <li><div>Mở trang này bằng <b>Chrome</b>.</div></li>
                 <li><div>Có nút <b>Cài app ngay</b> ở trên thì bấm nút đó.<small>Không có thì bấm nút ba chấm góc phải trên của Chrome, chọn Thêm vào màn hình chính, rồi Cài đặt.</small></div></li>
-                <li><div>Mở <b>KING ALAN</b> từ màn hình chính và đăng nhập.<small>Nếu báo "Máy này chưa được xác nhận": chờ quản trị bấm Cho phép, app tự vào.</small></div></li>
+                <li><div>Mở <b>KING ALAN</b> từ màn hình chính và đăng nhập bằng số điện thoại.<small>Lần đầu CRM yêu cầu bạn tự đặt mật khẩu mới.</small></div></li>
                 <li><div>Bấm <b>Bật thông báo</b>, chọn <b>Cho phép</b>.</div></li>
             </ol>
         </section>
