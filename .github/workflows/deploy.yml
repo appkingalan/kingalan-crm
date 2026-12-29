@@ -139,8 +139,6 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/page-check.php ]; then
             timeout 260 $PHPCLI bin/page-check.php 2>&1 | tail -n 40
             [ "${PIPESTATUS[0]}" = 0 ] || echo "::warning::Có trang lỗi trên máy chủ, xem danh sách ở trên."
-            for f in /www/wwwlogs/*kingalan*error*.log /www/server/php/8*/var/log/*.log; do [ -r "$f" ] && echo "Nhật ký $(basename "$f")" && tail -n 200000 "$f" | grep -aohE 'CRASH \?p=[a-z0-9-]*: [A-Za-z\\]+|PHP (Fatal error|Warning|Deprecated)|in /www/wwwroot/app[^ ]* on line [0-9]+|WARNING: \[pool [a-z0-9]+\] server reached|execution timed out' | sort | uniq -c | sort -rn | head -n 25; done || true
-            for f in /www/wwwlogs/*kingalan*.log; do case "$f" in *error*) ;; *) [ -r "$f" ] && echo "Trang trả lỗi 5xx" && tail -n 300000 "$f" | grep -aE '" 50[0-9] ' | grep -aohE '[?&]p=[a-z0-9-]+' | sort | uniq -c | sort -rn | head -n 15;; esac; done || true
           fi
           echo "Deployed commit: $(git rev-parse --short HEAD) - $(git log -1 --pretty=%s)"
           REMOTE
