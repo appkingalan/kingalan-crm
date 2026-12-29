@@ -44,16 +44,16 @@ ok(an.post('group',name=' ')['code']==400,'group needs a name')
 g=an.post('group',name='Nhóm <Thử>',**{'members[]':['tch_binh','tch_chi']})['room']
 ok(binh.room(g)['title']=='Nhóm <Thử>' and binh.room(g)['unread']==0,'members see the group, system line is not unread')
 # người ngoài không chạm được vào phòng, tin, tệp
-m1=an.post('send',room=g,body='Chào cả nhà',cid='abc1')['id']
-ok(an.post('send',room=g,body='Chào cả nhà',cid='abc1')['id']==m1 and len([m for m in an.get('messages',room=g)['messages'] if m['kind']=='text'])==1,'resending after a network error makes no duplicate')
+m1=an.post('send',room=g,body='Chào nhóm QZX',cid='abc1')['id']
+ok(an.post('send',room=g,body='Chào nhóm QZX',cid='abc1')['id']==m1 and len([m for m in an.get('messages',room=g)['messages'] if m['kind']=='text'])==1,'resending after a network error makes no duplicate')
 ok(dung.room(g) is None and all(dung.get(a,room=g)['code']==404 for a in ('messages','info','older')) and dung.post('send',room=g,body='x')['code']==404,'outsider cannot read or write')
 ok(all(dung.post(a,m=m1,e='👍')['code']==404 for a in ('react','recall','hide','pin','forward')),'outsider cannot act on a message')
-ok(dung.get('find',q='Chào cả')['messages']==[] and len(binh.get('find',q='chào cả')['messages'])==1,'search only covers own rooms')
-r=binh.room(g); ok(r['unread']==1 and 'Chào cả nhà' in r['last'],'unread counted')
-j=binh.get('messages',room=g); v=j['v']; ok(j['messages'][-1]['body']=='Chào cả nhà' and binh.room(g)['unread']==0,'read')
+ok(dung.get('find',q='Chào nhóm QZX')['messages']==[] and len(binh.get('find',q='chào nhóm qzx')['messages'])==1,'search only covers own rooms')
+r=binh.room(g); ok(r['unread']==1 and 'Chào nhóm QZX' in r['last'],'unread counted')
+j=binh.get('messages',room=g); v=j['v']; ok(j['messages'][-1]['body']=='Chào nhóm QZX' and binh.room(g)['unread']==0,'read')
 ok(['tch_binh',m1] in an.get('messages',room=g,after=m1,v=v)['readers'],'sender sees who has read it')
 # trả lời, cảm xúc
-m2=binh.post('send',room=g,body='Dạ em nhận',reply=m1)['id']; q=an.last(g)['reply']; ok(q['id']==m1 and q['body']=='Chào cả nhà','reply quotes the message')
+m2=binh.post('send',room=g,body='Dạ em nhận',reply=m1)['id']; q=an.last(g)['reply']; ok(q['id']==m1 and q['body']=='Chào nhóm QZX','reply quotes the message')
 other=an.post('dm',user='tch_dung')['room']; ok(an.post('send',room=other,body='y',reply=m1) and an.last(other)['reply'] is None,'cannot quote a message from another room')
 v=an.get('messages',room=g)['v']; ok(binh.post('react',m=m1,e='❤️').get('ok') and binh.post('react',m=m1,e='<b>')['code']==400,'react, only allowed emojis')
 c=[m for m in an.get('messages',room=g,after=m2,v=v)['messages'] if m['id']==m1]; ok(c and c[0]['reacts']==[{'e':'❤️','u':'tch_binh','n':'Bình Thử'}],'others receive the change to an old message')
@@ -82,7 +82,7 @@ ok(n('tch_chi')=='0' and binh.get('find',q='bí mật')['messages']==[],'recalle
 php('$p->exec("UPDATE ka_chat_messages SET created_at = NOW() - INTERVAL 2 DAY WHERE id = %d");'%m2); ok(binh.post('recall',m=m2)['code']==400,'too old to recall')
 binh.post('hide',m=m1); ok(all(m['id']!=m1 for m in binh.get('messages',room=g)['messages']) and any(m['id']==m1 for m in an.get('messages',room=g)['messages']),'deleted on my side only')
 # chuyển tiếp: chỉ tới phòng mình được vào
-fw=an.post('forward',m=m1,**{'rooms[]':[other,999999],'users[]':['tch_chi']}); ok(fw['n']==2 and dung.last(other)['body']=='Chào cả nhà' and binh.post('forward',m=m2,**{'rooms[]':[other]})['code']==400,'forward')
+fw=an.post('forward',m=m1,**{'rooms[]':[other,999999],'users[]':['tch_chi']}); ok(fw['n']==2 and dung.last(other)['body']=='Chào nhóm QZX' and binh.post('forward',m=m2,**{'rooms[]':[other]})['code']==400,'forward')
 # tắt thông báo, nhắc tên
 cnt=lambda: php('echo (int) $p->query("SELECT COALESCE(MAX(id),0) FROM ka_notifications WHERE username=\'tch_chi\'")->fetchColumn();')
 chi.post('leave',room=g); chi.post('mute',room=g,on=1); k=cnt(); an.post('send',room=g,body='tin thường'); ok(cnt()==k and chi.room(g)['muted'],'muted room stays quiet')
