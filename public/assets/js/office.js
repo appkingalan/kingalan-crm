@@ -626,13 +626,13 @@
     el('rect', { x: 0, y: 0, width: 520, height: 230, rx: 10, fill: '#fbf8f2', stroke: '#e7b64a', 'stroke-width': 8 }, p);
     el('image', { href: DATA.assets.qpLogo, x: 160, y: 14, width: 200, height: 202, preserveAspectRatio: 'xMidYMid meet' }, p);
     const g2 = drawable(2.1, 'wing-sign');
-    const p2 = planeY(g2, 26, 2.001, 5.6);
+    const p2 = planeY(g2, 17.8, 2.001, 5.6);
     softStroke('rect', { x: -6, y: -6, width: 652, height: 212, rx: 14, fill: 'none', stroke: '#ffcf5a', 'stroke-width': 18, opacity: 0.35 }, p2);
     el('rect', { x: 0, y: 0, width: 640, height: 200, rx: 10, fill: '#fbf8f2', stroke: '#e7b64a', 'stroke-width': 8 }, p2);
     el('image', { href: DATA.assets.farmLogo, x: 40, y: 58, width: 560, height: 82, preserveAspectRatio: 'xMidYMid meet' }, p2);
     // khung đỡ biển
     [[2, 23.5], [2, 18.3]].forEach(([px, py]) => box(g, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
-    [[26.1, 2], [32.3, 2]].forEach(([px, py]) => box(g2, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
+    [[17.9, 2], [24.1, 2]].forEach(([px, py]) => box(g2, px - 0.1, py - 0.1, 3.1, 0.2, 0.2, 0.6, '#2a2d35', { solid: false }));
   })();
 
   // ---- Nội thất từng phòng ----
@@ -1158,7 +1158,10 @@
   // NHÃN HTML (tên phòng, sự kiện chào cờ)
   // =====================================================================
   const labels = [];
-  function addLabel(wx, wy, wz, html, cls, onClick) {
+  // desk: vị trí riêng cho máy tính [x, y, z, góc, ô giữa sân cho điện thoại]. Góc = góc của nhãn chạm vào điểm neo, để nhãn nằm hẳn ra ngoài khuôn viên:
+  // br/bl: ngồi trên đỉnh tường sau, vươn ra trái/phải · tr/tl: dưới mép sân trước, vươn ra trái/phải · bc: giữa, phía trên điểm neo.
+  const CORNER = { br: ['-100%', '-100%', '100% 100%'], bl: ['0%', '-100%', '0% 100%'], tr: ['-100%', '0%', '100% 0%'], tl: ['0%', '0%', '0% 0%'], bc: ['-50%', '-100%', '50% 100%'] };
+  function addLabel(wx, wy, wz, html, cls, onClick, desk) {
     const n = document.createElement(onClick ? 'button' : 'div');
     if (onClick) n.type = 'button';
     n.className = 'olabel ' + (cls || '');
@@ -1166,7 +1169,9 @@
     if (onClick) n.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     labelsEl.appendChild(n);
     const [x, y] = iso(wx, wy, wz);
-    labels.push({ n, x, y });
+    const l = { n, x, y };
+    if (desk) { const [dx, dy] = iso(desk[0], desk[1], desk[2]); l.desk = { x: dx, y: dy, c: desk[3], my: desk[4] ? iso(desk[4], desk[4], 0)[1] : dy }; n.classList.add('at-' + desk[3]); }
+    labels.push(l);
     return n;
   }
   const LABEL_AT = {
@@ -1174,19 +1179,28 @@
     tmdt: [19.8, 7.6, 2.4], media: [25.3, 7.6, 2.4], rd: [30.8, 7.6, 2.4], live: [36.3, 7.6, 2.6], data: [34.8, 16.4, 2.2], design: [34.8, 21.4, 2.2],
     khovan: [35, 30, 1.8], chung: [24.8, 36.6, 1.4], thugian: [15.2, 35.4, 1.4],
   };
+  // Máy tính: nhãn xếp quanh viền khuôn viên, không đè lên phòng và nhân vật.
+  const LABEL_DESK = {
+    chienluoc: [2, 9.6, 3.1, 'br'], nhansu: [2, 20.4, 5.85, 'br'], marketing: [2, 25.25, 3.1, 'br'], kol: [2, 30.75, 3.1, 'br'], cskh: [2, 36.25, 3.1, 'br'],
+    ceo: [9.6, 2, 3.1, 'bl'], tmdt: [20.4, 2, 5.85, 'bl'], media: [25.25, 2, 3.1, 'bl'], rd: [30.75, 2, 3.1, 'bl'], live: [36.25, 2, 3.1, 'bl'],
+    cfo: [8.7, 8.7, 0, 'bc'], data: [39.6, 16.4, 0, 'tl'], design: [39.6, 21.9, 0, 'tl'], khovan: [39.6, 30, 0, 'tl'],
+    thugian: [15.2, 39.6, 0, 'tr'], chung: [24.8, 39.6, 0, 'tr'],
+  };
   rooms.forEach((room) => {
     const at = LABEL_AT[room.def.id];
     if (!at) return;
     const sub = room.info.sub ? `<small>${esc(room.info.sub)}</small>` : '';
-    room.labelEl = addLabel(at[0], at[1], at[2], `${room.info.iconSvg || ''}<span><b>${esc(room.info.name)}</b>${sub}</span>`, 'room-label', () => openRoom(room));
+    room.labelEl = addLabel(at[0], at[1], at[2], `${room.info.iconSvg || ''}<span><b>${esc(room.info.name).replace(/^Phòng /, '<i>Phòng </i>')}</b>${sub}</span>`, 'room-label', () => openRoom(room), LABEL_DESK[room.def.id]);
+    room.labelEl.title = room.info.name + (room.info.sub ? ' ' + room.info.sub : '');
     room.labelEl.dataset.room = room.def.id;
   });
   const cer = DATA.ceremony;
   const cerLine = cer ? `${esc(cer.time)} &nbsp;|&nbsp; ${esc(cer.when)}` : 'Chưa đặt lịch · bấm để xem';
   const sanco = { def: { id: 'sanco', x: 17, y: 17, w: 12, d: 12, area: true }, info: roomInfo.sanco || { name: 'Sân chào cờ' }, g: null, seats: [] };
-  sanco.labelEl = addLabel(17.4, 17.4, 3.4, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M12 14h2M16 14h0M8 18h2M12 18h2"/></svg></span><span><strong>CHÀO CỜ - KHAI TUẦN</strong><small class="ev-time">${cerLine}</small><small class="ev-motto">Đoàn kết - Kỷ luật - Tăng tốc - Bứt phá</small></span>`, 'event-label', () => openRoom(sanco));
+  sanco.labelEl = addLabel(17.4, 17.4, 3.4, `<span class="ev-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M12 14h2M16 14h0M8 18h2M12 18h2"/></svg></span><span><strong>CHÀO CỜ - KHAI TUẦN</strong><small class="ev-time">${cerLine}</small><small class="ev-motto">Đoàn kết - Kỷ luật - Tăng tốc - Bứt phá</small></span>`, 'event-label', () => openRoom(sanco), [29.7, 29.7, 0, 'bc', 26.2]);
+  sanco.labelEl.title = 'Chào cờ - Khai tuần: ' + (cer ? `${cer.time} | ${cer.when}` : 'chưa đặt lịch');
 
-  if (seasonDecor.label) { const L = seasonDecor.label; addLabel(L.at[0], L.at[1], L.at[2], L.html, L.cls); }
+  if (seasonDecor.label) { const L = seasonDecor.label; addLabel(L.at[0], L.at[1], L.at[2], L.html, L.cls, null, [33.4, 39.6, 0, 'tr']); }
   if (seasonDecor.fall) { // tuyết / kim tuyến rơi: lớp HTML chạy bằng GPU (không bắt vẽ lại cảnh SVG)
     const sn = document.createElement('div');
     sn.className = 'season-snow ' + seasonDecor.fall;
@@ -1315,7 +1329,7 @@
     // Thế giới: x từ -1440..1440, y từ khoảng -160 (đỉnh biển hiệu) tới 1500 (mũi trước).
     // Như ảnh CEO gửi: khuôn viên chiếm khoảng 2/3 bề ngang, biển bao quanh, không bị thanh dưới che.
     const availH = r.height - 112; // chừa chỗ thanh công cụ dưới
-    const s = Math.min(r.width * 0.68 / 2880, availH / 1680);
+    const s = Math.min(r.width * (r.width < 1300 ? 0.74 : 0.68) / 2880, availH / 1680);
     const [cx] = iso(20, 20);
     return { s, tx: r.width / 2 - cx * s, ty: Math.max(4, (availH - 1680 * s) / 2) + 165 * s, base: s };
   }
@@ -1324,12 +1338,30 @@
     fitS = p.base; cam.s = p.s; cam.tx = p.tx; cam.ty = p.ty; camAnim = null;
     document.getElementById('office')?.classList.toggle('cam-fixed', camFixed());
     apply();
+    tuckSchedule();
+  }
+  // Màn thấp / nhiều lịch: khung lịch đè nhãn phòng thì tự thu về nút "Lịch hôm nay" (người dùng mở lại thì giữ nguyên).
+  function tuckSchedule() {
+    const w = document.getElementById('schedule-widget'), re = document.getElementById('schedule-reopen');
+    if (mobile || !w || !re || w.hidden || w.dataset.kept) return;
+    const a = w.getBoundingClientRect();
+    const hit = labels.some((l) => { const b = l.n.getBoundingClientRect(); return b.width && b.right > a.left - 4 && b.left < a.right && b.bottom > a.top && b.top < a.bottom + 4; });
+    if (hit) { w.hidden = true; re.hidden = false; re.addEventListener('click', () => { w.dataset.kept = '1'; }, { once: true }); }
   }
   function apply() {
     world.setAttribute('transform', `translate(${cam.tx.toFixed(2)},${cam.ty.toFixed(2)}) scale(${cam.s.toFixed(5)})`);
-    const ls = Math.max(0.55, Math.min(1.05, cam.s / fitS * 0.72 + 0.1)) * (mobile ? 0.7 : 1);
+    // Máy tính: chữ co giãn theo khuôn viên (2 phòng liền nhau cách 99*s px), màn nhỏ thì nhãn gọn 1 dòng.
+    const compact = !mobile && cam.s < 0.36;
+    const ls = mobile ? Math.max(0.55, Math.min(1.05, cam.s / fitS * 0.72 + 0.1)) * 0.7
+      : compact ? Math.max(0.8, Math.min(1, cam.s * 3.05)) : Math.min(1.7, cam.s * 2.2);
+    labelsEl.classList.toggle('desk', !mobile);
+    labelsEl.classList.toggle('compact', compact);
     labelsEl.style.setProperty('--ls', ls.toFixed(3));
-    for (const l of labels) l.n.style.transform = `translate(${(l.x * cam.s + cam.tx).toFixed(1)}px,${(l.y * cam.s + cam.ty).toFixed(1)}px) translate(-50%,-100%) scale(var(--ls))`;
+    for (const l of labels) {
+      const d = mobile && l.n.classList.contains('room-label') ? null : l.desk, [ox, oy, org] = CORNER[d ? d.c : 'bc'], at = d || l;
+      l.n.style.transformOrigin = org;
+      l.n.style.transform = `translate(${(at.x * cam.s + cam.tx).toFixed(1)}px,${((mobile && d ? d.my : at.y) * cam.s + cam.ty).toFixed(1)}px) translate(${ox},${oy}) scale(var(--ls))`;
+    }
     stage.classList.toggle('zoomed', cam.s > fitS * 1.5);
     positionPop();
   }
