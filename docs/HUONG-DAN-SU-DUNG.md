@@ -395,7 +395,8 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 8. Gọi điện, họp nhóm: mở phòng chat rồi bấm ☎ (gọi thoại) hoặc nút máy quay (gọi video) ở đầu khung chat. Người trong nhóm / phòng ban thấy khung "Nghe / Từ chối" ở bất kỳ trang CRM nào đang mở và nhận thông báo; phòng Toàn công ty không đổ chuông, mọi người bấm "Vào họp" ở đầu khung chat. Trong cuộc họp có tắt / bật micro, camera, chia sẻ màn hình (máy tính), nhắn tin, gọi thêm nhân viên.
 9. Họp với đối tác: ở trang Trò chuyện, bấm nút máy quay cạnh ô tìm (Họp với đối tác), nhập tên cuộc họp (và giờ hẹn nếu có) > Tạo link mời > Chép link > gửi qua Zalo. Đối tác bấm link, nhập tên, chờ anh/chị bấm "Cho vào". Đối tác không cần tài khoản và không xem được gì khác trong CRM. Đang gọi dở cũng mời được: bấm nút thêm người > Chép link mời.
 10. Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.
-11. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.
+11. Tin nhắn mới khi đang ở trang khác: khung "Tin nhắn nội bộ mới" hiện ở góc màn hình (chậm nhất khoảng 8 giây), sáng nhấp nháy nhẹ và giữ nguyên khi chuyển trang, tới khi bấm "Mở trả lời", "Đã rõ" hoặc ×.
+12. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.
 
 ### Hệ thống tự làm
 

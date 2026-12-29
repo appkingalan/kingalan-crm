@@ -93,6 +93,15 @@
 .ntf { position: fixed; z-index: 70; top: calc(var(--top-h) + 12px); right: 16px; width: 360px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .ntf-card { pointer-events: auto; padding: 13px 14px; border-radius: 14px; background: #101b34; border: 1px solid rgba(231, 182, 74, .4); box-shadow: 0 14px 40px rgba(0, 0, 0, .55); animation: ntf-in .25s ease-out; transition: opacity .2s, transform .2s; }
 .ntf-card.task { border-color: var(--gold); box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 24px rgba(231, 182, 74, .3); }
+/* Tin nhắn nội bộ mới: sáng nhấp nháy nhẹ tới khi mở hoặc đóng */
+.ntf-card.ntf-chat { border-color: var(--gold); background: #14233f; animation: ntf-in .25s ease-out, ntf-glow 1.8s ease-in-out .25s infinite; }
+.ntf-card.ntf-chat:hover, .ntf-card.ntf-chat:focus-within { animation: none; box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 26px rgba(255, 214, 110, .55); }
+@keyframes ntf-glow {
+  0%, 100% { box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 4px rgba(255, 214, 110, .15); border-color: rgba(231, 182, 74, .45); }
+  50% { box-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 0 30px rgba(255, 214, 110, .75); border-color: #ffe08a; }
+}
+@media (prefers-reduced-motion: reduce) { .ntf-card.ntf-chat { animation: none; box-shadow: 0 0 26px rgba(255, 214, 110, .55); } }
+@media (max-width: 700px) { .ntf-card.ntf-chat ~ .ntf-card.ntf-chat { display: none; } } /* điện thoại: chỉ hiện tin mới nhất cho khỏi che màn hình */
 .ntf-card.out { opacity: 0; transform: translateX(20px); }
 .ntf-top { display: flex; align-items: center; gap: 8px; }
 .ntf-top b { color: var(--gold-2); font-size: 14px; }
