@@ -35,6 +35,7 @@ $ok($d['act'] === 'cat' && $d['roi_new'] === null, 'heavy loss: pause, no absurd
 $ok(GmvPlan::decide(['mk' => -0.1] + $c)['act'] === 'cat' && GmvPlan::decide(['mk' => null] + $c)['act'] === 'thieu' && GmvPlan::decide(['orders' => 5] + $c)['act'] === 'giu', 'loss before ads, missing cost, too few orders');
 $d = GmvPlan::decide(['budget' => 2e6, 'max' => 1.8e6, 'peak' => 5e6] + $c);
 $ok($near($d['budget_new'], 3e6), 'budget nearly used up is raised');
+$ok(GmvPlan::decide(['ran' => 1] + $c)['act'] === 'cho', 'a campaign in its first days is left alone');
 // Lần chỉnh trước
 $x = static fn (int $n): string => date('Y-m-d', strtotime("-$n day"));
 $daily = [];

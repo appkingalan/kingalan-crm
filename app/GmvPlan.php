@@ -109,6 +109,9 @@ final class GmvPlan
         $o['floor'] = round($o['need'] * self::SAFE, 1);
         $t = $c['target'];
         $roi = $c['roi'];
+        if (($c['ran'] ?? self::HOLD) < self::HOLD) {
+            return ['act' => 'cho', 'why' => 'Chiến dịch mới chạy ' . num($c['ran']) . ' ngày trọn. Để yên đủ ' . self::HOLD . ' ngày cho TikTok học xong rồi mới chỉnh ROI hay ngân sách.'] + $o;
+        }
         if ($c['orders'] < self::MIN_ORDERS && !($c['cost'] * $c['mk'] > 0 && $c['cost'] > 500000 && $roi < $o['need'])) {
             return ['why' => 'Mới có ' . num($c['orders']) . ' đơn trong 7 ngày, chưa đủ để kết luận. Để nguyên, thêm video mới.'] + $o;
         }
@@ -274,6 +277,7 @@ final class GmvPlan
                     continue;
                 }
                 $x['roi'] = $x['rev'] / $x['cost'];
+                $x['ran'] = count(array_filter($dd, static fn ($v) => $v[0] > 0)); // ngày trọn có tiêu tiền trong 30 ngày
                 $x['max'] = max(array_column($s7, 0));
                 $x['peak'] = max(array_column(array_filter($dd, static fn ($k) => $k >= date('Y-m-d', strtotime('-14 day')), ARRAY_FILTER_USE_KEY), 1));
                 $x['changed'] = self::effect($targets[$c['id']] ?? [], $dd, $x['mk']);

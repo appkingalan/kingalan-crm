@@ -38,7 +38,9 @@ $vlink = static fn (array $v): string => 'https://www.tiktok.com/@' . rawurlenco
         </div>
         <?php if ($p['vat'] > $p['vatSet']): ?><p class="pfr-say">VAT tính <?= num($p['vat'] * 100) ?>% vì mức 8% chỉ áp dụng tới hết 31/12/2026. Ô VAT trong Cài đặt quảng cáo vẫn đang là <?= num($p['vatSet'] * 100) ?>%.</p><?php endif; ?>
         <?php $tk = $g ? ($g['channels']['TikTok Shop'] ?? 0) : 0; if ($g && $g['target'] > 0 && $g['need'] > 0 && $tk > 0 && $cost > 0): $x = $g['need'] / max(1, array_sum($g['channels'])); ?>
-        <p class="pfr-say">Mục tiêu tháng <?= date('m/Y', strtotime($g['ym'] . '-01')) ?> cần TikTok Shop bán <b><?= $vnd($tk * $x) ?>/ngày</b>, gấp <?= num($x, 1) ?> lần hiện nay. Nếu mọi nguồn tăng đều và ROI giữ như bây giờ thì tiền quảng cáo khoảng <?= $vnd($cost * $x) ?>/ngày.</p>
+        <p class="pfr-say">Mục tiêu tháng <?= date('m/Y', strtotime($g['ym'] . '-01')) ?> cần TikTok Shop bán <b><?= $vnd($tk * $x) ?>/ngày</b>, gấp <?= num($x, 1) ?> lần hiện nay.<?php
+            $top = $p['weeks'] ? array_reduce($p['weeks'], static fn ($m, $w) => !$m || $w['cost'] > $m['cost'] ? $w : $m) : null;
+            if ($top && $top['rev'] < $tk * $x): ?> Tuần tiêu quảng cáo nhiều nhất gần đây (<?= $dm($top['from']) ?> đến <?= $dm($top['to']) ?>) chi <?= $vnd($top['cost']) ?>/ngày cũng chỉ bán <?= $vnd($top['rev']) ?>/ngày, nên riêng tăng tiền quảng cáo không đủ, cần thêm LIVE, KOC, video và sản phẩm.<?php endif; ?></p>
         <?php endif; ?>
     </section>
 
@@ -49,7 +51,7 @@ $vlink = static fn (array $v): string => 'https://www.tiktok.com/@' . rawurlenco
         <article class="gmp-c <?= $tn ?>">
             <div class="gmp-h"><span class="gmp-tag"><?= $lb ?></span><a href="<?= e($camp($c['id'])) ?>"><b><?= e($c['name']) ?></b></a><?php if ($c['live']): ?><small class="muted">LIVE</small><?php endif; ?></div>
             <dl>
-                <div><dt>Chi mỗi ngày</dt><dd><?= $vnd($c['cost'] / 7) ?></dd></div>
+                <div><dt>Chi mỗi ngày</dt><dd><?= $vnd($c['cost'] / min(7, max(1, $c['ran']))) ?></dd></div>
                 <div><dt>Đơn 7 ngày</dt><dd><?= num($c['orders']) ?></dd></div>
                 <div><dt>ROI đang đạt</dt><dd><?= $r1($c['roi']) ?></dd></div>
                 <div><dt>ROI hoà vốn</dt><dd><?= $r1($c['need']) ?></dd></div>
