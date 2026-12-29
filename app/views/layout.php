@@ -106,6 +106,9 @@ unset($navItem);
             <?php elseif ($att && $att['in_at']): ?>
                 <a class="top-att on" href="<?= e(url('cham-cong')) ?>" title="Đã vào ca <?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? ', ra ca ' . e(date('H:i', strtotime((string) $att['out_at']))) : '. Bấm để ra ca' ?>"><?= icon('clock', 'ico sm') ?> <span><?= e(date('H:i', strtotime((string) $att['in_at']))) ?><?= $att['out_at'] ? '–' . e(date('H:i', strtotime((string) $att['out_at']))) : '' ?></span></a>
             <?php endif; ?>
+            <?php $revLeft = $live && !RevLock::isOwner() ? RevLock::openLeft() : 0; if ($revLeft > 0): // đang mở doanh thu => nút khoá lại ?>
+                <form class="top-att" method="post" action="<?= e(url('ma-pin-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="khoa"><button type="submit" title="Doanh thu đang mở, còn <?= (int) ceil($revLeft / 60) ?> phút. Bấm để khoá lại"><?= icon('lock', 'ico sm') ?> <span>Khoá doanh thu</span></button></form>
+            <?php endif; ?>
             <a class="icon-btn" href="<?= e(url('tim')) ?>" data-ks-open aria-label="Tìm nhanh (Ctrl + K)" title="Tìm nhanh (Ctrl + K)"><?= icon('search') ?></a>
             <div class="dropdown">
                 <button class="icon-btn" type="button" data-dropdown data-bell aria-label="Thông báo">
@@ -137,6 +140,7 @@ unset($navItem);
                     <a href="<?= e(url('ho-so')) ?>"><?= icon('user', 'ico sm') ?> Hồ sơ của tôi</a>
                     <button type="button" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button>
                     <a class="not-in-app" href="<?= e(url('cai-app')) ?>"><?= icon('phone', 'ico sm') ?> Cài app lên điện thoại</a>
+                    <a href="<?= e(url('ma-pin')) ?>"><?= icon('lock', 'ico sm') ?> Mã PIN doanh thu</a>
                     <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
                         <?= csrf_field() ?>
@@ -249,6 +253,7 @@ unset($navItem);
 
     <main class="main" id="main">
         <?= Security::banner() ?>
+        <?php if ($live && $active !== 'office'): ?><?= view('partials/rev-bar', ['page' => (string) ($_GET['p'] ?? 'office')]) ?><?php endif; ?>
         <?= Perm::lockLinks($content) ?>
     </main>
 

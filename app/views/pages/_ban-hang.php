@@ -15,7 +15,7 @@ try {
     $brands = array_column(Records::query("SELECT DISTINCT brand FROM ka_products WHERE brand IS NOT NULL AND brand <> '' ORDER BY brand"), 'brand');
 } catch (Throwable) {
 }
-$vnd = static fn (float $v): string => num(round($v));
+$vnd = static fn (float $v): string => RevLock::money(num(round($v)));
 $chg = static function (float $a, float $b): string {
     if ($b <= 0) {
         return $a > 0 ? '<span class="bh-chg up">mới</span>' : '<span class="bh-chg">—</span>';

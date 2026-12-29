@@ -54,6 +54,7 @@ function chart_line(array $labels, array $values, array $opt = []): string
 {
     $w = 640; $h = $opt['height'] ?? 230; $pl = 52; $pr = 34; $pt = 20; $pb = 30;
     $fmt = $opt['fmt'] ?? static fn ($v) => num($v);
+    if (RevLock::hidesChart($fmt)) { return RevLock::chartStub($h); }
     $max = nice_max(max(1, ...array_merge($values, $opt['plan'] ?? [])) * 1.1);
     $n = max(2, count($values));
     $x = static fn (int $i) => $pl + ($w - $pl - $pr) * $i / ($n - 1);
@@ -101,6 +102,7 @@ function chart_bars(array $labels, array $values, array $opt = []): string
     }
     $w = 640; $h = $opt['height'] ?? 220; $pl = 44; $pr = 12; $pt = 18; $pb = 30;
     $fmt = $opt['fmt'] ?? static fn ($v) => num($v);
+    if (RevLock::hidesChart($fmt)) { return RevLock::chartStub($h); }
     $max = nice_max(max(1, ...array_merge($values, $opt['plan'] ?? [])) * 1.1);
     $n = count($values); $slot = ($w - $pl - $pr) / max(1, $n); $bw = $slot * 0.56;
     $y = static fn (float $v) => $pt + ($h - $pt - $pb) * (1 - $v / $max);
@@ -379,6 +381,7 @@ function chart_combo(array $labels, array $bars, ?array $line, array $opt = []):
     $w = 660; $h = $opt['height'] ?? 230; $pl = 50; $pr = $line !== null ? 54 : 14; $pt = 14; $pb = 28;
     $fl = $opt['fmtL'] ?? static fn ($v) => num($v);
     $fr = $opt['fmtR'] ?? $fl;
+    if (RevLock::hidesChart($fl) || ($line !== null && RevLock::hidesChart($fr))) { return RevLock::chartStub($h); }
     $all = [];
     foreach ($bars as [$vals]) { $all = array_merge($all, $vals); }
     $maxL = nice_max(max(1, ...($all ?: [0])) * 1.08);
@@ -432,6 +435,9 @@ function chart_combo(array $labels, array $bars, ?array $line, array $opt = []):
 function ka_chart(string $id, array $cfg, int $height = 300): string
 {
     static $loaded = false;
+    if (RevLock::locked() && str_contains((string) json_encode($cfg), '"fmt":"vnd"')) {
+        return RevLock::chartStub($height);
+    }
     $out = '';
     if (!$loaded) {
         $loaded = true;

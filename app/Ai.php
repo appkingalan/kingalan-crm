@@ -216,7 +216,11 @@ TXT;
             $rows = Records::query("SELECT e.code, e.name, e.position, d.name dept FROM ka_employees e LEFT JOIN ka_departments d ON d.id = e.department_id WHERE e.status IS NULL OR e.status <> 'Nghỉ việc' ORDER BY e.code LIMIT 60");
             $lines[] = "\nNhân sự (" . count($rows) . '): ' . implode('; ', array_map(static fn ($r) => trim(($r['code'] ? $r['code'] . ' ' : '') . $r['name'] . ' - ' . $r['position'] . ' ' . ($r['dept'] ?? '')), $rows));
         });
-        if (Perm::can('bao-cao') || Perm::can('tmdt')) {
+        $locked = RevLock::locked();
+        if ($locked) {
+            $lines[] = "\nDoanh thu, doanh số, lãi đang khoá bằng mã PIN với người hỏi: không nêu, không ước lượng, không suy ra từ dữ liệu khác. Muốn xem phải nhập mã PIN của anh Hoàng.";
+        }
+        if (!$locked && (Perm::can('bao-cao') || Perm::can('tmdt'))) {
             $safe(function () use (&$lines) {
                 $m = Metrics::ecom();
                 $lines[] = "\nTMĐT (TikTok Shop + Shopee): " . ($m['has']
@@ -225,7 +229,7 @@ TXT;
                     : 'chưa có dữ liệu đơn từ sàn.');
             });
         }
-        if (Perm::can('kinh-doanh') || Perm::can('bao-cao')) {
+        if (!$locked && (Perm::can('kinh-doanh') || Perm::can('bao-cao'))) {
             $safe(function () use (&$lines) {
                 $s = Live::salesNumbers();
                 $lines[] = 'Bán hàng đại lý/sỉ tháng này: ' . vnd($s['month']) . ' / ' . num($s['orders']) . ' đơn (tháng trước ' . vnd($s['prev']) . '); công nợ phải thu ' . vnd($s['debt'])
@@ -243,7 +247,7 @@ TXT;
                 $lines[] = 'Sản phẩm dưới mức tồn tối thiểu (' . count($low) . '): ' . ($low ? implode('; ', array_map(static fn ($r) => $r['name'] . ' còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')', $low)) : 'không có');
             });
         }
-        if (Perm::can('tai-chinh')) {
+        if (!$locked && Perm::can('tai-chinh')) {
             $safe(function () use (&$lines) {
                 $m = date('Y-m-01');
                 $thu = Records::scalar("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
@@ -278,10 +282,16 @@ TXT;
         $pdo = Records::pdo();
         $q = mb_substr(trim($q), 0, 4000);
         $hist = self::history($me['username'], 16);
+        if (RevLock::locked()) { // câu trả lời cũ lúc còn mở khoá không được dùng lại để lộ số
+            $hist = array_map(static fn ($h) => ['content' => RevLock::mask((string) $h['content'], true)] + $h, $hist);
+        }
         $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content) VALUES (?, ?, ?)')->execute([$me['username'], 'user', $q]);
 
         if (!self::ready()) {
             $answer = self::offline($q);
+            if (RevLock::locked()) {
+                $answer = RevLock::mask($answer, true);
+            }
             $pdo->prepare('INSERT INTO ka_ai_messages (username, role, content, model) VALUES (?, ?, ?, ?)')->execute([$me['username'], 'assistant', $answer, 'offline']);
             if (AiOffline::$used) {
                 Records::log('ai', 'ai', 0, 'KA AI (chưa có khoá) tra cứu: ' . implode(', ', array_unique(AiOffline::$used)));
@@ -313,6 +323,9 @@ TXT;
             // Máy chủ AI lỗi / quá giờ: câu hỏi số liệu quen thuộc vẫn trả lời được bằng bản tổng hợp CRM
             AiOffline::$used = [];
             $off = AiOffline::answer($q, true);
+            if ($off !== null && RevLock::locked()) {
+                $off = RevLock::mask($off, true);
+            }
             $answer = $off !== null ? $off . "\n\n(Máy chủ AI đang chậm / lỗi nên em trả lời bằng số liệu CRM có sẵn.)" : 'Em chưa trả lời được: ' . $r['error'];
             $r['tools'] = [...$r['tools'], ...AiOffline::$used];
         }

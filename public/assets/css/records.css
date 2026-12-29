@@ -407,3 +407,14 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .budget-spike{color:#ff6b6b;font-size:12px;font-weight:600;text-decoration:none}
 .budget-spike:hover{text-decoration:underline}
 .c360-note.rec-warn{color:#ff8a8a;border-left:3px solid #ff6b6b;padding-left:8px}
+
+/* Khoá doanh thu bằng mã PIN */
+.rev-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid rgba(242, 195, 81, .45); border-radius: 12px; background: rgba(242, 195, 81, .08); color: #ffe2a6; font-size: 13.5px; }
+.rev-bar form { display: flex; gap: 8px; margin: 0 0 0 auto; }
+.rev-pin { width: 130px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(8, 14, 30, .7); color: #fff; font: inherit; font-size: 16px; letter-spacing: 2px; }
+.rev-pin::placeholder { letter-spacing: 0; font-size: 13.5px; }
+.rev-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 12px 0; }
+.rev-form .rev-pin { width: 180px; }
+.rev-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px dashed rgba(242, 195, 81, .35); border-radius: 12px; color: #cfd6e6; text-decoration: none; text-align: center; padding: 12px; }
+.rev-stub b { font-size: 24px; letter-spacing: 4px; color: #f2c351; }
+@media (max-width: 760px) { .rev-bar form { margin: 0; width: 100%; } .rev-bar .rev-pin { flex: 1; min-width: 0; } }

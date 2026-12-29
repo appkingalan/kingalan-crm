@@ -45,7 +45,7 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
             <?= ph('target', 'Mục tiêu tháng ' . date('n'), icon('chevron-right', 'ico sm')) ?>
             <?php if ($o && $o['goal']): $gp = min(100, 100 * $o['goal']['current'] / $o['goal']['target']); ?>
                 <div class="line"><span class="big"><?= num($gp) ?>%</span><?= bar($gp, 'gold') ?></div>
-                <small><?= e($o['goal']['name']) ?>: <?= num((float) $o['goal']['current']) ?> / <?= num((float) $o['goal']['target']) ?> · <?= data_tag(true) ?></small>
+                <small><?= e($o['goal']['name']) ?>: <?= RevLock::goal($o['goal'], num((float) $o['goal']['current'])) ?> / <?= RevLock::goal($o['goal'], num((float) $o['goal']['target'])) ?> · <?= data_tag(true) ?></small>
             <?php elseif ($o): ?>
                 <div class="line"><span class="big">—</span><?= bar(0, 'gold') ?></div>
                 <small>Chưa đặt mục tiêu. Bấm để thêm ở Quản trị chiến lược · <?= data_tag(true) ?></small>

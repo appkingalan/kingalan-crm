@@ -695,6 +695,15 @@ final class Records
         };
     }
 
+    /** Cột doanh thu ('rev' trong entities.php) đang bị khoá bằng mã PIN với người đang xem. */
+    public static function revHidden(array $d, string $col, ?array $row = null): bool
+    {
+        if ($row && in_array($d['key'], ['kpis', 'goals'], true) && in_array($col, ['target', 'actual', 'current'], true)) {
+            return RevLock::hidesGoal($row);
+        }
+        return !empty(($d['fields'][$col] ?? $d['virtual'][$col] ?? [])['rev']) && RevLock::locked();
+    }
+
     /** Giá trị ô dạng HTML. */
     public static function display(array $d, string $col, array $row): string
     {
@@ -703,6 +712,9 @@ final class Records
         $f = $d['fields'][$col] ?? [];
         if ($v === null || $v === '') {
             return '<span class="muted">—</span>';
+        }
+        if (self::revHidden($d, $col, $row)) {
+            return '<span class="num">' . RevLock::STARS . '</span>';
         }
         switch ($type) {
             case 'money':
@@ -752,6 +764,9 @@ final class Records
         if ($v === null || $v === '') {
             return '';
         }
+        if (self::revHidden($d, $col, $row)) {
+            return RevLock::STARS;
+        }
         $f = $d['fields'][$col] ?? [];
         return match (self::colType($d, $col)) {
             'user' => Users::names()[$v] ?? (string) $v,
@@ -797,6 +812,10 @@ final class Records
                 continue;
             }
             if (!empty($f['private']) && !Perm::isManager()) {
+                continue;
+            }
+            if ($old && self::revHidden($d, $name, $old)) { // biểu mẫu chỉ hiện *** => giữ nguyên số cũ
+                $data[$name] = $old[$name] ?? null;
                 continue;
             }
             if ($f['type'] === 'file') {

@@ -161,7 +161,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
             <?php foreach ($cols3 as $name => $col): ?>
                 <?php $kbLateN = 0; if (!empty($def['overdue'])) { $col['rows'] = array_map(static fn ($r) => $r + ['_late' => Records::isOverdue($def, $r)], $col['rows']); $kbLateN = count(array_filter(array_column($col['rows'], '_late'))); usort($col['rows'], static fn ($a, $b) => $b['_late'] <=> $a['_late']); } // thẻ trễ hạn lên đầu cột ?>
                 <section class="kb-col" data-kb-col="<?= e($name) ?>">
-                    <header><b><?= e($name) ?></b> <span class="pill"><?= count($col['rows']) ?></span><?php if ($kbLateN): ?><span class="late-n" title="Thẻ quá hạn trong cột">⚠ <?= $kbLateN ?></span><?php endif; ?><?php if ($bc['sum']): ?><small data-kb-sum><?= $col['sum'] > 0 ? e(money_short($col['sum'])) : '' ?></small><?php endif; ?></header>
+                    <header><b><?= e($name) ?></b> <span class="pill"><?= count($col['rows']) ?></span><?php if ($kbLateN): ?><span class="late-n" title="Thẻ quá hạn trong cột">⚠ <?= $kbLateN ?></span><?php endif; ?><?php if ($bc['sum']): ?><small data-kb-sum><?= $col['sum'] > 0 ? e($def['key'] === 'orders' ? RevLock::money(money_short($col['sum'])) : money_short($col['sum'])) : '' ?></small><?php endif; ?></header>
                     <div class="kb-list">
                         <?php foreach ($col['rows'] as $r): ?>
                             <?php $kbLate = !empty($r['_late']); ?>
@@ -237,7 +237,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                         <tfoot><tr class="rec-sum">
                             <?php if ($bulk): ?><td></td><?php endif; ?>
                             <?php foreach ($cols as $i => $c): ?>
-                                <td class="<?= isset($res['sums'][$c]) ? 'num' : '' ?>"><?= $i === 0 ? '<b>Tổng ' . num($res['total']) . ' dòng' . e($res['sums_note'] ?? '') . '</b>' : (isset($res['sums'][$c]) ? '<b>' . e(vnd($res['sums'][$c])) . '</b>' : '') ?></td>
+                                <td class="<?= isset($res['sums'][$c]) ? 'num' : '' ?>"><?= $i === 0 ? '<b>Tổng ' . num($res['total']) . ' dòng' . e($res['sums_note'] ?? '') . '</b>' : (isset($res['sums'][$c]) ? '<b>' . e(in_array($def['key'], ['orders', 'transactions'], true) ? RevLock::money(vnd($res['sums'][$c])) : vnd($res['sums'][$c])) . '</b>' : '') ?></td>
                             <?php endforeach; ?>
                         </tr></tfoot>
                     <?php endif; ?>

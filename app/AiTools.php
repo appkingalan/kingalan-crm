@@ -259,6 +259,14 @@ final class AiTools
     /** Kết quả thô của một công cụ (dùng cho chế độ chưa có khoá AI). Lỗi quyền / đầu vào => AiToolError. */
     public static function data(string $name, array $in): array
     {
+        if (RevLock::aiBlocks($name, $in)) {
+            throw new AiToolError('Doanh thu đang khoá bằng mã PIN. Hãy nói người hỏi bấm "Mở doanh thu" ở đầu trang, nhập mã PIN của anh Hoàng rồi hỏi lại. Không đoán số, không suy ra từ dữ liệu khác.');
+        }
+        return RevLock::aiResult($name, $in, self::fetch($name, $in));
+    }
+
+    private static function fetch(string $name, array $in): array
+    {
         return match ($name) {
             'doanh_thu_san' => self::revenue($in),
             'doanh_thu_live' => self::liveRevenue($in),

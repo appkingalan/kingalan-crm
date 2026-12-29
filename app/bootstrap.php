@@ -134,6 +134,7 @@ require APP_PATH . '/ProductImages.php';
 require APP_PATH . '/Avatar.php';
 require APP_PATH . '/Launches.php';
 require APP_PATH . '/Security.php';
+require APP_PATH . '/RevLock.php';
 require APP_PATH . '/ContentEngine.php';
 require APP_PATH . '/VideoStore.php';
 require APP_PATH . '/Backup.php';

@@ -653,7 +653,7 @@ switch ($page) {
             ? Records::list($e, ['q' => $_GET['q'] ?? '', 'filters' => $filters, 'limit' => 1] + Records::andWhere($extra, Records::overdueWhere($def, ['qua_han' => '1'])))['total'] : 0;
         $data['sums_note'] = $data['sums'] && !empty($def['sums_where']) && ($filters['status'] ?? '') === '' ? ' (trừ đơn huỷ)' : '';
         if (!empty($def['unpaid']) && isset($data['sums']['total'], $data['sums']['paid']) && $data['sums']['total'] > $data['sums']['paid']) {
-            $data['sums_note'] .= ' · còn nợ ' . vnd($data['sums']['total'] - $data['sums']['paid']);
+            $data['sums_note'] .= ' · còn nợ ' . ($e === 'orders' ? RevLock::money(vnd($data['sums']['total'] - $data['sums']['paid'])) : vnd($data['sums']['total'] - $data['sums']['paid']));
         }
         $content = view('records/list', $shared + ['def' => $def, 'res' => $data, 'range' => $range, 'sort' => $sort, 'filters' => $filters, 'pg' => $pg, 'per' => $per, 'flash' => flash('rec'), 'board' => $board]);
         render_page($shared, $def['title'], $active, $content);

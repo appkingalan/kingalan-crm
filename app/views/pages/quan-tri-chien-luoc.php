@@ -80,9 +80,9 @@ $canDecide = static fn (array $a) => approval_can($a, $user);
                 <?php foreach (array_slice($goals, 0, 8) as $g): $v = (float) ($g['progress'] ?? 0); ?>
                     <form class="cl-goal" method="post" action="<?= e(url('cl-muc-tieu', ['id' => $g['id']])) ?>">
                         <?= csrf_field() ?>
-                        <span class="cl-goal-name"><?= e($g['name']) ?><small class="muted"><?= $g['target'] ? ' · chỉ tiêu ' . num((float) $g['target']) : '' ?><?= $g['metric'] ? ' ' . e($g['metric']) : '' ?></small></span>
+                        <span class="cl-goal-name"><?= e($g['name']) ?><small class="muted"><?= $g['target'] ? ' · chỉ tiêu ' . RevLock::goal($g, num((float) $g['target'])) : '' ?><?= $g['metric'] ? ' ' . e($g['metric']) : '' ?></small></span>
                         <?= bar($v, $toneOf($v)) ?><b><?= num($v) ?>%</b>
-                        <input name="current" inputmode="decimal" value="<?= e($g['current'] !== null ? (string) (float) $g['current'] : '') ?>" aria-label="Hiện đạt" placeholder="Hiện đạt">
+                        <input name="current" inputmode="decimal" value="<?= e($g['current'] !== null && !RevLock::hidesGoal($g) ? (string) (float) $g['current'] : '') ?>" aria-label="Hiện đạt" placeholder="Hiện đạt">
                         <select name="status" aria-label="Trạng thái"><?php foreach (['Đúng tiến độ', 'Chậm tiến độ', 'Hoàn thành', 'Tạm dừng'] as $s): ?><option <?= $g['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select>
                         <button class="btn-ghost sm" title="Lưu"><?= icon('check', 'ico sm') ?></button>
                     </form>

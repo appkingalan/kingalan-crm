@@ -30,6 +30,7 @@ final class AutoSync
         register_shutdown_function(static function (): void {
             WebPush::finish(); // thông báo vừa tạo phải tới nhân viên ngay, không chờ đồng bộ xong
             @fastcgi_finish_request();
+            RevLock::$system = true;
             ignore_user_abort(true);
             @set_time_limit(300);
             try {
