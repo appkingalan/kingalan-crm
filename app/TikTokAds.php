@@ -1820,6 +1820,60 @@ final class TikTokAds
         return $out;
     }
 
+    /**
+     * Chi phí + doanh thu quảng cáo của từng video trong khoảng ngày, cộng mọi chiến dịch GMV Max sản phẩm có tiêu tiền (đã đổi sang đồng).
+     * Dùng cho Phân tích video, chạy nền. Lỗi ở một chiến dịch thì dừng luôn, không trả số thiếu.
+     * @return array<string,array{cost:float,rev:float,orders:int,title:string,account:string,campaign:string}>
+     */
+    public static function videoCosts(string $from, string $to, string $storeId = ''): array
+    {
+        $st = self::db()->prepare("SELECT h.campaign_id FROM tiktok_ads_hourly h JOIN tiktok_ads_campaigns c USING (campaign_id)
+            WHERE h.stat_hour >= ? AND h.stat_hour < ? AND c.promotion_type <> 'LIVE_GMV_MAX' GROUP BY h.campaign_id HAVING SUM(h.cost) > 0 ORDER BY SUM(h.cost) DESC");
+        $st->execute([$from . ' 00:00:00', date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00']);
+        $out = [];
+        $top = [];
+        self::$maxPages = 6;
+        try {
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $cid) {
+                $c = self::campaign((string) $cid);
+                if (!$c) {
+                    continue;
+                }
+                $stores = self::storeIdsOf($c);
+                if ($storeId !== '' && !in_array($storeId, $stores, true)) {
+                    continue;
+                }
+                $rate = self::rateFor((string) $c['currency']);
+                $spu = array_values(array_unique(array_map('strval', json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [])));
+                foreach ($spu ? array_chunk($spu, 100) : [[]] as $chunk) {
+                    $rows = self::report((string) $c['advertiser_id'], (string) $c['access_token'], $stores, $chunk ? ['item_id'] : ['item_group_id', 'item_id'], $from, $to,
+                        ['title', 'tt_account_name', 'shop_content_type'], ['campaign_ids' => [(string) $cid]] + ($chunk ? ['item_group_ids' => $chunk] : []), ['sort_field' => 'cost', 'sort_type' => 'DESC']);
+                    foreach ($rows as $r) {
+                        $m = $r['metrics'] ?? [];
+                        $id = (string) ($r['dimensions']['item_id'] ?? '');
+                        $cost = (float) ($m['cost'] ?? 0) * $rate;
+                        if ($id === '' || $id === '-1' || ($m['shop_content_type'] ?? '') === 'PRODUCT_CARD' || $cost <= 0) {
+                            continue; // video không tiêu tiền thì không có ROAS
+                        }
+                        $x = &$out[$id];
+                        $x ??= ['cost' => 0.0, 'rev' => 0.0, 'orders' => 0, 'title' => self::clean($m['title'] ?? ''), 'account' => self::clean($m['tt_account_name'] ?? ''), 'campaign' => (string) $cid];
+                        $x['cost'] += $cost;
+                        $x['rev'] += (float) ($m['gross_revenue'] ?? 0) * $rate;
+                        $x['orders'] += (int) ($m['orders'] ?? 0);
+                        if ($cost > ($top[$id] ?? 0)) { // chiến dịch chi nhiều nhất cho video này
+                            $top[$id] = $cost;
+                            $x['campaign'] = (string) $cid;
+                        }
+                        unset($x);
+                    }
+                }
+            }
+        } finally {
+            self::$maxPages = 20;
+        }
+        return $out;
+    }
+
     /** Đếm video theo trạng thái. @return array{total:int, active:int, by:array<string,int>} */
     public static function countVideos(array $videos, ?array $exact = null): array
     {

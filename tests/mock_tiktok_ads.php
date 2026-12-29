@@ -89,6 +89,12 @@ switch ($path) {
             if (count($cids) !== 1) { $out([], 40002, 'Item level report must have at least 1 campaign ID'); }
             $metrics = json_decode($q['metrics'] ?? '[]', true);
             if (count($metrics) !== count(array_unique($metrics))) { $out([], 40002, 'duplicate metrics'); }
+            if ($cids[0] === '1880000000000077' && $dims === ['item_id']) { // Phân tích video
+                foreach ([['01', 100000, 500000, 5], ['03', 200000, 100000, 1], ['07', 160000, 0, 0], ['08', 1000, 0, 0]] as [$n, $c, $r, $o]) {
+                    $list[] = ['dimensions' => ['item_id' => '76000000000000000' . $n], 'metrics' => ['cost' => (string) $c, 'gross_revenue' => (string) $r, 'orders' => (string) $o, 'title' => 'QC ' . $n, 'tt_account_name' => 'qc.koc', 'shop_content_type' => 'VIDEO']];
+                }
+                $list[] = ['dimensions' => ['item_id' => '-1'], 'metrics' => ['cost' => '999999', 'gross_revenue' => '0', 'orders' => '0', 'shop_content_type' => 'PRODUCT_CARD']];
+            }
             if ($cids[0] === '1880085452773394') {
                 if ($dims === ['item_group_id']) {
                     $list[] = ['dimensions' => ['item_group_id' => 'P1'], 'metrics' => ['cost' => '200', 'gross_revenue' => '700', 'orders' => '7', 'product_name' => 'Serum Hana Heal 20ml', 'product_image_url' => '', 'product_status' => 'AVAILABLE']];

@@ -26,7 +26,7 @@ $p->exec("DELETE FROM ka_campaigns WHERE name = 'CD PIN'"); $p->exec("INSERT INT
 $p->exec("DELETE FROM ka_notifications WHERE body LIKE '%PINTEST%'"); Notify::send("pinql", "chart", "PINTEST doanh số 9.876.543 đ, đơn DH1 giá 45.000đ", "/");''')
 cid=php('echo (int) Records::scalar("SELECT id FROM ka_customers WHERE name = \'Khách PIN\'");')
 kid=php('echo (int) Records::scalar("SELECT id FROM ka_campaigns WHERE name = \'CD PIN\'");')
-REV=['tong-quan','bao-cao','kinh-doanh','tmdt','tai-chinh','marketing','phan-tich-san','tiktok-ads','shopee-ads','tiktok','shopee','kol-koc','hoa-hong','thuong-hieu','phong-live','bao-cao-quang-cao']
+REV=['tong-quan','bao-cao','kinh-doanh','tmdt','tai-chinh','marketing','phan-tich-san','phan-tich-video','tiktok-ads','shopee-ads','tiktok','shopee','kol-koc','hoa-hong','thuong-hieu','phong-live','bao-cao-quang-cao']
 MONEY=re.compile(r'(?<![\d.,])\d[\d.,]*\s*(?:đ|₫|triệu|tr|tỷ)(?![\wÀ-ỹ])')
 def visible(h):
     h=re.sub(r'<(script|style|textarea|option|svg)\b.*?</\1>|<input\b[^>]*>','',main(h),flags=re.S)
@@ -57,7 +57,7 @@ r,u=post('?p=ql-save',{'e':'campaigns','id':kid,'name':'CD PIN','channel':'Faceb
 ok(php('echo (int) Records::scalar("SELECT revenue FROM ka_campaigns WHERE id = '+kid+'"), "/", (int) Records::scalar("SELECT spend FROM ka_campaigns WHERE id = '+kid+'");')=='8765432/2000000','saving while locked keeps the real revenue')
 h=get('?p=thong-bao'); ok('PINTEST' in h and '9.876.543' not in h,'notification: revenue hidden')
 r=op.open(B+'?p=ql-csv&e=orders'); ok('ma-pin' in r.geturl(),'orders export needs PIN')
-for p in ['phan-tich-san-csv','phong-live-csv','tien-san-csv']:
+for p in ['phan-tich-san-csv','phan-tich-video-csv','phong-live-csv','tien-san-csv']:
     r=op.open(B+'?p='+p); ok('ma-pin' in r.geturl(),p+' needs PIN')
 r=get('?p=ql-csv&e=campaigns'); ok('8765432' not in r and '***' in r,'campaign export masks revenue column')
 r,u=post('?p=ai-api',{'a':'ask','q':'Doanh thu tháng này thế nào?'}); ok(not MONEY.search(json.loads(r).get('text','')),'KA AI does not tell revenue')
