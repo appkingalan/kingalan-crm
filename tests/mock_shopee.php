@@ -21,6 +21,15 @@ $orders = [
     'SP5' => ['PROCESSED', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 2, 200000)]],
     'SO4' => ['CANCELLED', [$item(102, 0, 'Serum Hana', '', 'SP-HANA', 1, 200000)]],
 ];
+// Như Shopee thật: mã lạ trong campaign_id_list làm hỏng cả lô, mỗi lần chỉ báo 1 mã
+if (str_contains($path, '/ads/get_product_campaign_')) {
+    foreach (['9004', '9005'] as $x) {
+        if (in_array($x, explode(',', (string) ($q['campaign_id_list'] ?? '')), true)) {
+            echo json_encode(['error' => 'error_param', 'message' => "Wrong parameters. campaign_id_list: has invalid product ads campaign ids- $x;"]);
+            exit;
+        }
+    }
+}
 switch ($path) {
     // ---- Seller Chat ----
     case '/api/v2/sellerchat/get_conversation_list':
@@ -143,7 +152,7 @@ switch ($path) {
         }
         $out(['response' => $rows]);
     case '/api/v2/ads/get_product_level_campaign_id_list':
-        $out(['response' => ['shop_id' => 777, 'has_next_page' => false, 'campaign_list' => [['ad_type' => 'auto', 'campaign_id' => 9001], ['ad_type' => 'manual', 'campaign_id' => 9002], ['ad_type' => 'manual', 'campaign_id' => 9003]]]]);
+        $out(['response' => ['shop_id' => 777, 'has_next_page' => false, 'campaign_list' => [['ad_type' => 'auto', 'campaign_id' => 9001], ['ad_type' => 'manual', 'campaign_id' => 9002], ['ad_type' => 'manual', 'campaign_id' => 9003], ['ad_type' => 'manual', 'campaign_id' => 9004], ['ad_type' => 'manual', 'campaign_id' => 9005]]]]);
     case '/api/v2/ads/get_product_level_campaign_setting_info':
         $out(['response' => ['shop_id' => 777, 'campaign_list' => [
             ['campaign_id' => 9001, 'common_info' => ['ad_type' => 'auto', 'ad_name' => 'QC Bông combo', 'campaign_status' => 'ongoing', 'bidding_method' => 'auto', 'campaign_budget' => 500000, 'item_id_list' => [101]], 'auto_bidding_info' => ['roas_target' => 6]],

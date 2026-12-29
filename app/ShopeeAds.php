@@ -129,6 +129,34 @@ final class ShopeeAds
         }
     }
 
+    /**
+     * Gọi API theo nhóm chiến dịch. Danh sách Shopee trả về có lẫn mã mà chính API số liệu từ chối
+     * ("has invalid product ads campaign ids- 123, 456") và 1 mã như vậy làm hỏng cả lô: bỏ đúng các mã đó rồi gọi lại.
+     * @param list<string> $chunk
+     * @param array<string,true> $bad mã bị từ chối, dùng chung cho các lần gọi sau
+     */
+    private static function apiIds(string $path, array $query, array $chunk, array &$bad, array $shop): mixed
+    {
+        while (true) {
+            $chunk = array_values(array_filter($chunk, static fn ($id) => !isset($bad[$id])));
+            if (!$chunk) {
+                return [];
+            }
+            try {
+                return self::api($path, $query + ['campaign_id_list' => implode(',', $chunk)], $shop)['response'] ?? [];
+            } catch (ShopeeAdsError $e) {
+                $drop = preg_match('/invalid product ads campaign ids?\s*[-:]\s*\[?([\d\s,]+)/i', $e->getMessage(), $m)
+                    ? array_intersect(preg_split('/\D+/', $m[1], -1, PREG_SPLIT_NO_EMPTY) ?: [], $chunk) : [];
+                if (!$drop) {
+                    throw $e; // lỗi khác: báo như cũ
+                }
+                foreach ($drop as $id) {
+                    $bad[$id] = true;
+                }
+            }
+        }
+    }
+
     private static function dmy(string $ymd): string
     {
         return date('d-m-Y', strtotime($ymd));
@@ -172,6 +200,12 @@ final class ShopeeAds
                 $offset += 100;
             } while (!empty($r['has_next_page']) && $offset < 5000);
             $ids = array_values(array_unique($ids));
+            // Mã Shopee từ chối được nhớ 1 ngày để không hỏi lại từng mã mỗi 10 phút.
+            $badKey = 'sp_ads_bad_' . $shopId;
+            $saved = json_decode((string) Settings::get($badKey, ''), true);
+            $fresh = is_array($saved) && ($saved['day'] ?? '') === date('Y-m-d');
+            $bad = $fresh ? array_fill_keys(array_map('strval', $saved['ids'] ?? []), true) : [];
+            $known = $fresh ? count($bad) : -1;
 
             // 2) Thông tin chiến dịch (tên, trạng thái, ngân sách, ROAS mục tiêu, sản phẩm)
             $up = $db->prepare('INSERT INTO shopee_ads_campaigns (campaign_id, shop_id, ad_type, ad_name, campaign_status, bidding_method, placement, budget, roas_target, item_ids, start_time, end_time)
@@ -179,7 +213,7 @@ final class ShopeeAds
                 campaign_status = VALUES(campaign_status), bidding_method = VALUES(bidding_method), placement = VALUES(placement), budget = VALUES(budget),
                 roas_target = VALUES(roas_target), item_ids = VALUES(item_ids), start_time = VALUES(start_time), end_time = VALUES(end_time)');
             foreach (array_chunk($ids, 100) as $chunk) {
-                $r = self::api('/api/v2/ads/get_product_level_campaign_setting_info', ['campaign_id_list' => implode(',', $chunk), 'info_type_list' => '1,3,4'], $shop)['response'] ?? [];
+                $r = self::apiIds('/api/v2/ads/get_product_level_campaign_setting_info', ['info_type_list' => '1,3,4'], $chunk, $bad, $shop);
                 foreach ($r['campaign_list'] ?? [] as $c) {
                     $ci = $c['common_info'] ?? [];
                     $items = array_map('strval', $ci['item_id_list'] ?? []);
@@ -206,8 +240,8 @@ final class ShopeeAds
             for ($s = $start; $s <= $end; $s = date('Y-m-d', strtotime($s . ' +30 day'))) {
                 $e = min($end, date('Y-m-d', strtotime($s . ' +29 day')));
                 foreach (array_chunk($ids, 100) as $chunk) {
-                    $rows = self::api('/api/v2/ads/get_product_campaign_daily_performance',
-                        ['start_date' => self::dmy($s), 'end_date' => self::dmy($e), 'campaign_id_list' => implode(',', $chunk)], $shop)['response'] ?? [];
+                    $rows = self::apiIds('/api/v2/ads/get_product_campaign_daily_performance',
+                        ['start_date' => self::dmy($s), 'end_date' => self::dmy($e)], $chunk, $bad, $shop);
                     foreach (self::campaignRows($rows) as $c) {
                         foreach ($c['metrics_list'] ?? [] as $m) {
                             $date = self::ymd((string) ($m['date'] ?? ''));
@@ -229,8 +263,8 @@ final class ShopeeAds
                 for ($i = 0; $i < min(3, $days); $i++) {
                     $day = date('Y-m-d', strtotime("-$i day"));
                     foreach (array_chunk($ids, 100) as $chunk) {
-                        $rows = self::api('/api/v2/ads/get_product_campaign_hourly_performance',
-                            ['performance_date' => self::dmy($day), 'campaign_id_list' => implode(',', $chunk)], $shop)['response'] ?? [];
+                        $rows = self::apiIds('/api/v2/ads/get_product_campaign_hourly_performance',
+                            ['performance_date' => self::dmy($day)], $chunk, $bad, $shop);
                         foreach (self::campaignRows($rows) as $c) {
                             foreach ($c['metrics_list'] ?? [] as $m) {
                                 $h = (int) ($m['hour'] ?? -1);
@@ -244,6 +278,9 @@ final class ShopeeAds
                         }
                     }
                 }
+            }
+            if (count($bad) !== $known) {
+                Settings::set($badKey, json_encode(['day' => date('Y-m-d'), 'ids' => array_map('strval', array_keys($bad))]));
             }
             self::state($shopId, null, true);
             return ['campaigns' => count($ids), 'hours' => $hours, 'warn' => ''];
