@@ -38,7 +38,7 @@ if ($page === 'login') {
         } else {
             $error = Auth::lockedFor() > 0
                 ? 'Bạn nhập sai quá nhiều lần. Thử lại sau 5 phút.'
-                : 'Tên đăng nhập hoặc mật khẩu không đúng.';
+                : 'Số điện thoại / tên đăng nhập hoặc mật khẩu không đúng.';
         }
     }
     $needsSetup = Auth::needsSetup();
@@ -177,6 +177,26 @@ if (!Security::enforce($user)) { // thiết bị đã bị quản trị chặn /
 if (Users::pdo() && Perm::me()['active'] === 0) { // tài khoản bị khoá giữa phiên => đăng xuất trước mọi trang (kể cả API nhỏ)
     Auth::logout();
     redirect(url('login'));
+}
+// Đang dùng mật khẩu ban đầu do quản trị cấp => phải tự đặt mật khẩu mới rồi mới vào được trang khác
+if (($first = Users::pdo() ? Users::find((string) $user['username']) : null) && (int) $first['must_change'] === 1) {
+    if ($page !== 'doi-mat-khau') {
+        redirect(url('doi-mat-khau'));
+    }
+    $error = null;
+    if ($method === 'POST') {
+        $error = !csrf_valid() ? 'Phiên làm việc đã hết hạn, vui lòng thử lại.'
+            : Users::validate(null, (string) ($_POST['password'] ?? ''), (string) ($_POST['password_confirm'] ?? ''));
+        if ($error === null && password_verify((string) $_POST['password'], $first['password_hash'])) {
+            $error = 'Mật khẩu mới phải khác mật khẩu ban đầu.';
+        }
+        if ($error === null) {
+            Users::setPassword($first['username'], (string) $_POST['password']);
+            redirect(url());
+        }
+    }
+    echo view('first-password', ['user' => $user, 'error' => $error]);
+    exit;
 }
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
 

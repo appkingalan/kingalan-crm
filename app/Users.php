@@ -76,6 +76,7 @@ final class Users
             'invite_token' => 'VARCHAR(64) NULL',
             'invite_expires' => 'DATETIME NULL',
             'avatar' => 'VARCHAR(120) NULL',
+            'must_change' => 'TINYINT(1) NOT NULL DEFAULT 0', // đang dùng mật khẩu ban đầu, vào là phải đổi
         ];
         if (array_diff(array_keys($add), $cols) && (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
             $pdo->exec('CREATE TABLE IF NOT EXISTS bak_users_' . date('Ymd_His') . ' AS SELECT * FROM users'); // sao lưu trước khi đổi bảng
@@ -94,7 +95,7 @@ final class Users
         if (!$pdo) {
             return [];
         }
-        return $pdo->query('SELECT id, username, name, role, level, department_id, email, phone, modules, active, last_seen, invite_expires, created_at FROM users'
+        return $pdo->query('SELECT id, username, name, role, level, department_id, email, phone, modules, active, last_seen, invite_expires, must_change, created_at FROM users'
             . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY active DESC, name')->fetchAll();
     }
 
@@ -144,7 +145,7 @@ final class Users
 
     public static function acceptInvite(int $id, string $password): void
     {
-        self::pdo()?->prepare('UPDATE users SET password_hash = ?, invite_token = NULL, invite_expires = NULL WHERE id = ?')
+        self::pdo()?->prepare('UPDATE users SET password_hash = ?, must_change = 0, invite_token = NULL, invite_expires = NULL WHERE id = ?')
             ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
     }
 
@@ -178,16 +179,35 @@ final class Users
         return $st->fetch() ?: null;
     }
 
+    /** Tìm theo ô đăng nhập: tên đăng nhập, hoặc số điện thoại (chỉ khi đúng một tài khoản đang mở có số đó). */
+    public static function findLogin(string $login): ?array
+    {
+        if ($row = self::find($login)) {
+            return $row;
+        }
+        $phone = Search::phone(trim($login));
+        if ($phone === null || strlen($phone) < 9 || !self::pdo()) {
+            return null;
+        }
+        $hit = [];
+        foreach (self::pdo()->query("SELECT * FROM users WHERE active = 1 AND phone IS NOT NULL AND phone <> ''")->fetchAll() as $u) {
+            if (Search::phone((string) $u['phone']) === $phone) {
+                $hit[] = $u;
+            }
+        }
+        return count($hit) === 1 ? $hit[0] : null;
+    }
+
     public static function create(string $username, string $name, string $password, string $role = 'Tổng Giám đốc', string $level = 'admin'): void
     {
         $st = self::pdo()?->prepare('INSERT INTO users (username, name, role, password_hash, level) VALUES (?, ?, ?, ?, ?)');
         $st?->execute([mb_strtolower(trim($username)), trim($name), $role, password_hash($password, PASSWORD_DEFAULT), $level]);
     }
 
-    public static function setPassword(string $username, string $password): void
+    public static function setPassword(string $username, string $password, bool $mustChange = false): void
     {
-        $st = self::pdo()?->prepare('UPDATE users SET password_hash = ? WHERE username = ?');
-        $st?->execute([password_hash($password, PASSWORD_DEFAULT), mb_strtolower($username)]);
+        $st = self::pdo()?->prepare('UPDATE users SET password_hash = ?, must_change = ? WHERE username = ?');
+        $st?->execute([password_hash($password, PASSWORD_DEFAULT), $mustChange ? 1 : 0, mb_strtolower($username)]);
     }
 
     /** Kiểm tra dữ liệu nhập khi tạo tài khoản / đổi mật khẩu. Trả về lỗi đầu tiên hoặc null. */

@@ -72,7 +72,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-wifi', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-wifi', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu', 'tai-khoan-danh-sach',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec', 'giao-viec-api', 'thong-bao-api'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -1403,6 +1403,14 @@ switch ($page) {
             flash('rec', 'bad|Vui lòng nhập họ tên.');
             redirect($back);
         }
+        if ($fields['phone'] !== null && ($p = Search::phone($fields['phone']))) { // SĐT dùng để đăng nhập nên không được trùng
+            foreach (Users::all(true) as $u) {
+                if ((int) $u['id'] !== $id && Search::phone((string) $u['phone']) === $p) {
+                    flash('rec', 'bad|Số điện thoại này đang thuộc tài khoản ' . $u['name'] . '. Mỗi người một số để đăng nhập.');
+                    redirect($back);
+                }
+            }
+        }
         $empId = (int) ($_POST['employee_id'] ?? 0);
         if ($id) {
             if ($id === Perm::me()['id'] && ($level !== 'admin' || !$fields['active'])) {
@@ -1455,6 +1463,36 @@ switch ($page) {
             flash('rec', 'ok|Đã tạo tài khoản ' . $username . '. Gửi tên đăng nhập và mật khẩu cho nhân viên để đăng nhập.');
         }
         redirect(url('tai-khoan', ['id' => $new['id']]));
+
+    case 'tai-khoan-danh-sach': // cấp tài khoản hàng loạt: dán danh sách => xem trước => lưu
+        if (!Perm::isAdmin() || $method !== 'POST') {
+            deny($shared);
+        }
+        $op = (string) ($_POST['op'] ?? '');
+        if ($op === 'xem') {
+            $text = is_string($_POST['text'] ?? null) ? $_POST['text'] : '';
+            $list = strlen($text) <= 200000 ? array_slice(StaffAccounts::read($text), 0, 200) : [];
+            if (!$list) {
+                flash('rec', 'bad|Chưa đọc được danh sách. Dán cả dòng tiêu đề, cần có cột "Họ và tên" và "Số điện thoại".');
+            } else {
+                $_SESSION['staff_list'] = $list;
+            }
+        } elseif ($op === 'luu' && !empty($_SESSION['staff_list'])) {
+            $pass = is_string($_POST['password'] ?? null) ? trim($_POST['password']) : '';
+            $force = isset($_POST['force']);
+            if (mb_strlen($pass) < 6) {
+                flash('rec', 'bad|Mật khẩu ban đầu cần ít nhất 6 ký tự.');
+                redirect(url('tai-khoan', ['ds' => 1]));
+            }
+            $r = StaffAccounts::apply($_SESSION['staff_list'], $pass, $force);
+            unset($_SESSION['staff_list']);
+            flash('rec', 'ok|Đã cấp ' . ($r['cap'] + $r['tao']) . ' tài khoản đăng nhập bằng số điện thoại (' . $r['tao'] . ' người mới)'
+                . ($r['giu'] ? ', ' . $r['giu'] . ' người đã dùng CRM giữ mật khẩu cũ' : '') . '.' . ($r['loi'] ? ' Chưa cấp được: ' . implode('; ', $r['loi']) . '.' : ''));
+            redirect(url('tai-khoan'));
+        } else {
+            unset($_SESSION['staff_list']);
+        }
+        redirect(url('tai-khoan', ['ds' => 1]));
 
     case 'tai-khoan-moi-all':
         if (!Perm::isAdmin() || $method !== 'POST') {

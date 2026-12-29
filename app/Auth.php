@@ -67,7 +67,7 @@ final class Auth
             return false;
         }
         // 1) Tài khoản trong cơ sở dữ liệu
-        $row = Users::pdo() ? Users::find($username) : null;
+        $row = Users::pdo() ? Users::findLogin($username) : null;
         if ($row && (int) ($row['active'] ?? 1) === 0) {
             self::registerFail();
             return false;
@@ -86,7 +86,7 @@ final class Auth
             }
         }
         self::registerFail();
-        Security::loginFailed($username);
+        Security::loginFailed($row['username'] ?? $username);
         return false;
     }
 
