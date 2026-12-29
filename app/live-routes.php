@@ -10,7 +10,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
     if (!Perm::canPage('phong-live')) {
         http_response_code(403);
         if ($page === 'phong-live-luu') {
-            flash('live', 'bad|Tài khoản chưa được cấp quyền Phòng Live (phân hệ TMĐT hoặc Kinh doanh).');
+            flash('live', 'bad|Tài khoản chưa được cấp quyền Phòng Live (mục Studio Live).');
             redirect(url());
         }
         exit;

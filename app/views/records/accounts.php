@@ -3,6 +3,7 @@
 $depts = Records::options('departments');
 $form = $edit ?? ($isNew ? ['id' => 0, 'username' => '', 'name' => '', 'role' => '', 'level' => 'staff', 'department_id' => null, 'email' => '', 'phone' => '', 'modules' => '', 'active' => 1] : null);
 $mods = $form ? array_flip(Perm::subsFor(['level' => 'staff'] + $form)) : [];
+$auto = $form ? array_flip(Perm::autoSubs(['level' => 'staff'] + $form)) : [];
 $tree = [];
 foreach (Perm::SUBS as $k => $s) { $tree[$s[0]][$k] = $s[1]; }
 $inviteLink = $_SESSION['invite_link'] ?? null;
@@ -122,12 +123,12 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                         <legend>Mục được làm (áp dụng cho cấp Nhân viên)</legend>
                         <input type="hidden" name="subs_form" value="1">
                         <div class="mods-bar"><button type="button" class="btn-ghost sm" data-mods-set="1">Chọn tất cả</button><button type="button" class="btn-ghost sm" data-mods-set="0">Bỏ hết</button><button type="button" class="btn-ghost sm" data-mods-open>Mở hết mục nhỏ</button></div>
-                        <?php foreach ($tree as $g => $list): $on = count(array_intersect_key($list, $mods)); ?>
+                        <?php foreach ($tree as $g => $list): $on = count(array_intersect_key($list, $mods + $auto)); ?>
                             <details class="mods-g" data-mods-g>
                                 <summary><input type="checkbox" data-mods-all aria-label="Chọn cả mục <?= e($g) ?>" <?= $on === count($list) ? 'checked' : '' ?>><b><?= e($g) ?></b><small data-mods-n><?= $on ?>/<?= count($list) ?></small></summary>
                                 <div>
                                     <?php foreach ($list as $k => $l): $lock = !Perm::isAdmin() && Perm::adminOnlySub($k); ?>
-                                        <label class="rec-check"<?= $lock ? ' title="Chỉ quản trị cấp được mục này"' : '' ?>><input type="checkbox" name="subs[]" value="<?= e($k) ?>" <?= isset($mods[$k]) ? 'checked' : '' ?> <?= $lock ? 'disabled' : '' ?>> <?= e($l) ?></label>
+                                        <label class="rec-check"<?= $lock ? ' title="Chỉ quản trị cấp được mục này"' : '' ?>><input type="checkbox" name="subs[]" value="<?= e($k) ?>" <?= isset($mods[$k]) || isset($auto[$k]) ? 'checked' : '' ?> <?= $lock || isset($auto[$k]) ? 'disabled' : '' ?>> <?= e($l) ?><?= isset($auto[$k]) ? ' <small class="muted">(nhân viên live tự có)</small>' : '' ?></label><?php if (isset($auto[$k], $mods[$k])): ?><input type="hidden" name="subs[]" value="<?= e($k) ?>"><?php endif; ?>
                                     <?php endforeach; ?>
                                 </div>
                             </details>

@@ -263,7 +263,7 @@
   // Cấp quyền: mục lớn có các mục nhỏ, tích mục lớn = tích hết mục nhỏ bên trong
   $$('[data-mods]').forEach((box) => {
     const groups = $$('[data-mods-g]', box);
-    const subs = (g) => $$('input[name="subs[]"]', g);
+    const subs = (g) => $$('input[type=checkbox][name="subs[]"]', g);
     const count = (g) => {
       const all = subs(g);
       const n = all.filter((i) => i.checked).length;

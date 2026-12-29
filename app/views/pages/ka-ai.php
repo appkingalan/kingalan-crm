@@ -247,7 +247,7 @@ if (!isset($tabs[$tab])) {
             <?= ph($ai, e($an), '<a class="more" href="' . e(url('ka-ai', ['muc' => $gSlug(Agents::LIST[$agentKey][3])])) . '">Các agent cùng nhóm</a>') ?>
             <p class="muted" style="margin-top:0"><?= e($ad) ?></p>
             <?php if (!Agents::can($agentKey)): ?>
-                <p class="muted"><?= icon('lock', 'ico sm') ?> Tài khoản chưa được dùng agent này (số liệu doanh số, quảng cáo, giá vốn chỉ CEO và quản lý).</p>
+                <p class="muted"><?= icon('lock', 'ico sm') ?> Tài khoản chưa được dùng agent này (số liệu doanh số, quảng cáo, giá vốn chỉ CEO và quản lý).<?php if ($agentKey === 'team-live'): ?> Lịch ca và giờ hot của phương án xem ở <a href="<?= e(url('studio-live')) ?>">Tổng quan studio</a>.<?php endif; ?></p>
             <?php elseif ($agentKey === 'cskh'): ?>
                 <p>Mở <a href="<?= e(url('tin-nhan-kh')) ?>">Tin nhắn khách hàng</a>, chọn hội thoại rồi bấm <b>AI soạn</b> cạnh nút Gửi: agent đọc hội thoại, bảng giá thật và chính sách để soạn câu trả lời (tư vấn, báo giá, chốt đơn, xin SĐT / địa chỉ). Anh/chị xem lại rồi bấm Gửi.</p>
                 <p>Tự động: cứ 10 phút agent đọc các tin khách nhắn chưa được trả lời (24 giờ qua) và <b>soạn sẵn</b> câu trả lời; mở hội thoại là thấy bản nháp trong ô trả lời.</p>
