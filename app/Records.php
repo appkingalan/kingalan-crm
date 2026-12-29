@@ -101,7 +101,7 @@ final class Records
             'ka_settings' => 'k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by VARCHAR(64) NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
             'ka_trash' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, entity VARCHAR(40) NOT NULL, record_id INT UNSIGNED NOT NULL, label VARCHAR(255) NULL,
                 data MEDIUMTEXT NOT NULL, comments MEDIUMTEXT NULL, deleted_by VARCHAR(64) NULL, deleted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY e (entity), KEY d (deleted_at)',
-            'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
+            'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, seen_at INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
         ];
     }
 
@@ -118,6 +118,9 @@ final class Records
         $opts = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
         foreach (self::systemTables() as $t => $cols) {
             $pdo->exec("CREATE TABLE IF NOT EXISTS $t ($cols)$opts");
+        }
+        if (!$pdo->query("SHOW COLUMNS FROM ka_chat_reads LIKE 'seen_at'")->fetch()) {
+            $pdo->exec('ALTER TABLE ka_chat_reads ADD COLUMN seen_at INT UNSIGNED NOT NULL DEFAULT 0');
         }
         foreach (array_keys(self::defs()) as $key) {
             $d = self::def($key);

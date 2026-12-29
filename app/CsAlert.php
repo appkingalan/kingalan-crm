@@ -39,12 +39,9 @@ final class CsAlert
         $msg = count($w) . ' khách nhắn chờ trả lời hơn ' . self::WAIT_MIN . ' phút (lâu nhất ' . ($max >= 60 ? intdiv($max, 60) . ' giờ ' . ($max % 60) . ' phút' : $max . ' phút') . ')'
             . ($names ? ': ' . implode(', ', $names) . (count($w) > count($names) ? '...' : '') : '') . '. Trả lời sớm để không mất đơn.';
         $sent = 0;
-        foreach (Users::all(true) as $u) {
-            $mods = array_map('trim', explode(',', (string) $u['modules']));
-            if (in_array($u['level'], ['admin', 'manager'], true) || array_intersect(['kinh-doanh', 'tmdt'], $mods)) {
-                Notify::send((string) $u['username'], 'chat', $msg, url('tin-nhan-kh', ['tab' => $w[0]['platform'], 'loc' => 'unreplied']));
-                $sent++;
-            }
+        foreach (CsNotify::people() as $u) {
+            Notify::send($u, 'chat', $msg, url('tin-nhan-kh', ['tab' => $w[0]['platform'], 'loc' => 'unreplied']));
+            $sent++;
         }
         return [$msg . ' (gửi ' . $sent . ' người)'];
     }

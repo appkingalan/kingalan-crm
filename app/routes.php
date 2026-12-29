@@ -1540,6 +1540,10 @@ switch ($page) {
         if ($method !== 'POST') {
             json_out(['error' => 'Sai phương thức'], 405);
         }
+        if ($a === 'leave') {
+            Chat::leave((int) $room['id']);
+            json_out(['ok' => true]);
+        }
         if ($a === 'dm') {
             $other = (string) ($_POST['user'] ?? '');
             if (!isset(Users::names()[$other]) || $other === $user['username']) {

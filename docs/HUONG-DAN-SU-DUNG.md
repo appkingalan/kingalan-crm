@@ -393,7 +393,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
-- Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.
+- Có tin nhắn mới là thành viên phòng chat nhận thông báo ngay (người gửi và người đang mở đúng phòng đó thì không). Muốn nhận cả khi đóng CRM: vào Thông báo > Bật thông báo trên từng máy.
 - Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.
 
 ### Lưu ý
@@ -564,6 +564,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
+- Khách vừa nhắn (TikTok Shop, Shopee, Facebook, Zalo OA) là quản lý và người có quyền Kinh doanh / TMĐT nhận thông báo kèm tên khách và nội dung, bấm vào mở đúng hội thoại. CRM dò tin mới mỗi phút (Facebook 2 phút). Khi một người đã trả lời từ CRM, thông báo đó tự tắt ở mọi người.
 - Cứ 10 phút CRM tự lấy hội thoại và tin mới từ các kênh đã kết nối (Zalo OA có webhook thì tin về ngay), lưu vào cơ sở dữ liệu; bấm "Cập nhật ngay" để lấy liền.
 - Ảnh đại diện khách được tải về máy chủ CRM (link của sàn hết hạn sau vài ngày).
 - Thẻ sản phẩm / đơn hàng trong tin hiện tên, ảnh, giá, trạng thái đơn lấy từ dữ liệu sàn đã đồng bộ.

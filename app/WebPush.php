@@ -96,13 +96,13 @@ final class WebPush
     // ================= Gửi =================
 
     /** Xếp hàng 1 thông báo vừa tạo; gửi khi trang đã trả xong. */
-    public static function queue(string $username, int $id, string $icon, string $body): void
+    public static function queue(string $username, int $id, string $icon, string $body, string $title = '', string $tag = ''): void
     {
         if (mb_strtolower($username) !== mb_strtolower(RevLock::owner())) { // tin nằm ngoài màn hình khoá điện thoại: không ghi doanh thu
             $body = RevLock::mask($body, false);
         }
-        self::$queue[$username][$id] = ['title' => self::TITLES[$icon] ?? 'KING ALAN AI OS', 'body' => $body, 'url' => url('thong-bao-mo', ['id' => $id]),
-            'tag' => 'ka-' . $id, 'keep' => $icon === 'assign'];
+        self::$queue[$username][$id] = ['title' => $title ?: (self::TITLES[$icon] ?? 'KING ALAN AI OS'), 'body' => $body, 'url' => url('thong-bao-mo', ['id' => $id]),
+            'tag' => $tag ?: 'ka-' . $id, 'keep' => $icon === 'assign'];
         if (!self::$hooked) {
             self::$hooked = true;
             register_shutdown_function([self::class, 'finish']);

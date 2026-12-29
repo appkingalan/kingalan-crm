@@ -32,6 +32,27 @@ final class Notify
         }
     }
 
+    /**
+     * Tin nhắn mới (chat nội bộ, khách nhắn): mỗi cuộc trò chuyện chỉ giữ 1 thông báo chưa đọc, tin sau thay tin trước
+     * và luôn báo lại (khác send(): 2 tin "ok" liền nhau vẫn phải kêu 2 lần).
+     */
+    public static function message(string $username, string $body, string $link, string $title = 'Tin nhắn mới'): void
+    {
+        $body = mb_substr($body, 0, 500);
+        try {
+            $pdo = Records::pdo();
+            if (!$pdo) {
+                return;
+            }
+            $pdo->prepare("DELETE FROM ka_notifications WHERE username = ? AND icon = 'chat' AND link = ? AND read_at < ?")->execute([$username, $link, date('Y-m-d H:i:s', time() - 3600)]);
+            $pdo->prepare("UPDATE ka_notifications SET read_at = NOW() WHERE username = ? AND read_at IS NULL AND icon = 'chat' AND link = ?")->execute([$username, $link]);
+            $pdo->prepare("INSERT INTO ka_notifications (username, icon, body, link) VALUES (?, 'chat', ?, ?)")->execute([$username, $body, $link]);
+            WebPush::queue($username, (int) $pdo->lastInsertId(), 'chat', $body, $title, 'ka-tin-' . substr(md5($link), 0, 16));
+        } catch (Throwable $e) {
+            error_log('Notify::message: ' . $e->getMessage());
+        }
+    }
+
     public static function unread(): int
     {
         return (int) Records::scalar('SELECT COUNT(*) FROM ka_notifications WHERE username = ? AND read_at IS NULL', [Perm::me()['username']]);

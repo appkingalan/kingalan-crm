@@ -39,6 +39,7 @@ if (in_array($page, ['cs-anh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-dong-bo', 'fb-k
                 $c = CsInbox::conversation($pf, $acc, $conv) ?? throw new RuntimeException('Không tìm thấy hội thoại.');
                 CsInbox::send($pf, $acc, $conv, (string) ($_POST['text'] ?? ''));
                 Records::log('create', 'cs_tin_nhan', 0, 'Trả lời khách ' . CsInbox::PLATFORMS[$pf] . ' "' . $c['buyer_name'] . '": ' . mb_substr(trim((string) $_POST['text']), 0, 200));
+                CsNotify::clear($pf, $acc, $conv);
                 flash('cs', 'ok|Đã gửi tin cho ' . ($c['buyer_name'] ?: 'khách') . ' qua ' . CsInbox::PLATFORMS[$pf] . '.');
                 break;
             case 'cs-mau':

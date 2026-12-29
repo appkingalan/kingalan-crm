@@ -136,7 +136,7 @@ final class Office
                     $imp[] = ['kind' => 'urgent', 'icon' => '🔔', 'text' => "Có {$nApp} đề xuất đang chờ phê duyệt", 'url' => url('ql', ['e' => 'approvals', 'status' => 'Chờ duyệt'])];
                 }
                 if ($un !== '') {
-                    foreach (Records::query('SELECT body, link FROM ka_notifications WHERE username = ? AND read_at IS NULL ORDER BY id DESC LIMIT 2', [$un]) as $r) {
+                    foreach (Records::query('SELECT body, link FROM ka_notifications WHERE username = ? AND read_at IS NULL AND COALESCE(link, \'\') NOT LIKE \'%p=chat&%\' ORDER BY id DESC LIMIT 2', [$un]) as $r) {
                         $imp[] = ['kind' => 'urgent', 'icon' => '📣', 'text' => (string) $r['body']] + (!empty($r['link']) ? ['url' => (string) $r['link']] : []);
                     }
                 }
