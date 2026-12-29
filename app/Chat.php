@@ -306,6 +306,18 @@ final class Chat
         }
     }
 
+    /**
+     * "Đã nhận": máy của người này đang mở CRM (trang nào cũng được) hoặc điện thoại vừa nhận thông báo đẩy, nên mọi tin tới lúc này đã tới nơi.
+     * Mã tin tăng dần toàn hệ thống nên chỉ cần 1 mốc cho mỗi người: dòng room_id = 0 trong ka_chat_reads.
+     */
+    public static function received(string $username): void
+    {
+        $max = (int) Records::scalar('SELECT MAX(id) FROM ka_chat_messages');
+        if ($max > (int) Records::scalar('SELECT last_id FROM ka_chat_reads WHERE room_id = 0 AND username = ?', [$username])) {
+            Records::pdo()->prepare('INSERT INTO ka_chat_reads (room_id, username, last_id) VALUES (0, ?, ?) ON DUPLICATE KEY UPDATE last_id = GREATEST(last_id, VALUES(last_id))')->execute([$username, $max]);
+        }
+    }
+
     // ================= API của trang chat =================
 
     public static function api(string $a, bool $post): array
@@ -313,6 +325,7 @@ final class Chat
         $in = static fn (string $k): string => is_string($_POST[$k] ?? $_GET[$k] ?? '') ? (string) ($_POST[$k] ?? $_GET[$k] ?? '') : '';
         $me = (string) Perm::me()['username'];
         if ($a === 'rooms') {
+            self::received($me);
             return ['rooms' => array_map([self::class, 'roomOut'], self::rooms())] + self::presence();
         }
         if ($a === 'find') {
@@ -434,15 +447,16 @@ final class Chat
         $names = array_column(self::members($room), 'username');
         $out['count'] = count($names);
         $out['on'] = count(array_intersect($names, self::presence()['online']));
-        $out['readers'] = $out['typing'] = [];
-        foreach (Records::query('SELECT username, last_id, typing_at FROM ka_chat_reads WHERE room_id = ? AND username <> ? AND (last_id > 0 OR typing_at > 0)', [$rid, $me]) as $r) {
-            if (in_array($r['username'], $names, true)) {
-                $out['readers'][] = [$r['username'], (int) $r['last_id']];
-                if ((int) $r['typing_at'] > time() - 6) {
-                    $out['typing'][] = $r['username'];
-                }
+        // Từng người: [tài khoản, đã xem tới tin nào, đã nhận tới tin nào]
+        $at = [];
+        $out['typing'] = [];
+        foreach (Records::query('SELECT room_id, username, last_id, typing_at FROM ka_chat_reads WHERE room_id IN (0, ?)', [$rid]) as $r) {
+            $at[$r['username']][(int) $r['room_id'] ? 'seen' : 'got'] = (int) $r['last_id'];
+            if ((int) $r['typing_at'] > time() - 6 && $r['username'] !== $me && in_array($r['username'], $names, true)) {
+                $out['typing'][] = $r['username'];
             }
         }
+        $out['readers'] = array_map(static fn ($u) => [$u, $s = $at[$u]['seen'] ?? 0, max($s, $at[$u]['got'] ?? 0)], array_values(array_diff($names, [$me])));
         $pin = $room['pin_msg'] ? (Records::query('SELECT * FROM ka_chat_messages WHERE id = ? AND room_id = ? AND recalled = 0', [(int) $room['pin_msg'], $rid])[0] ?? null) : null;
         $out['pin'] = $pin ? ['id' => (int) $pin['id'], 'user' => self::name($pin['username']), 'body' => self::preview($pin, 160)] : null;
         $meet = Meet::activeFor($rid);

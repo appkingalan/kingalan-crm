@@ -34,8 +34,11 @@ self.addEventListener('push', (e) => {
       vibrate: [180, 80, 180],
       data: { url: d.url || '/?p=thong-bao' },
     });
+    // Báo máy chủ: điện thoại đã nhận (chat hiện "Đã nhận"). Lỗi mạng thì bỏ qua
+    const got = fetch('/?p=hop-goi&nhan=1', { credentials: 'same-origin' }).catch(() => {});
     // Trang CRM đang mở thì cập nhật chuông ngay, không chờ lượt hỏi tiếp theo
     (await self.clients.matchAll({ type: 'window' })).forEach((c) => c.postMessage({ ka: 'thong-bao' }));
+    await got;
   })());
 });
 

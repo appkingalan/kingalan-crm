@@ -95,7 +95,7 @@ $ib = static fn (string $ico, string $label, string $attr, string $cls = '') => 
             <?php if (!$myMeets): ?><li class="muted">Gửi link cho đối tác qua Zalo. Đối tác bấm link là vào họp, không cần tài khoản và không xem được gì khác trong CRM.</li><?php endif; ?>
         </ul>
     </dialog>
-    <template data-icons><?php foreach (['chat', 'more', 'x', 'search', 'users', 'megaphone', 'user-plus', 'edit', 'pushpin', 'bell', 'volume-x', 'logout', 'file', 'download', 'link', 'image', 'calendar', 'assign', 'arrow-left', 'arrow-right', 'send', 'trash', 'check', 'phone', 'crown', 'refresh', 'chevron-right', 'paperclip', 'mic', 'sparkles', 'contacts'] as $i): ?><span data-i="<?= $i ?>"><?= icon($i) ?></span><?php endforeach; ?></template>
+    <template data-icons><?php foreach (['chat', 'more', 'x', 'search', 'users', 'megaphone', 'user-plus', 'edit', 'pushpin', 'bell', 'volume-x', 'logout', 'file', 'download', 'link', 'image', 'calendar', 'assign', 'arrow-left', 'arrow-right', 'send', 'trash', 'check', 'phone', 'crown', 'refresh', 'chevron-right', 'paperclip', 'mic', 'sparkles', 'eye', 'contacts'] as $i): ?><span data-i="<?= $i ?>"><?= icon($i) ?></span><?php endforeach; ?></template>
 </div>
 <script type="application/json" id="chat-boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="<?= e(asset('js/chat.js')) ?>" defer></script>

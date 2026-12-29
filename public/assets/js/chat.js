@@ -338,6 +338,18 @@
     n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!touch.matches) fn(e.clientX, e.clientY); });
   }
 
+  /** Ai đã xem / đã nhận mà chưa xem / chưa nhận tin này. */
+  function reach(m) {
+    const r = { seen: [], got: [], none: [] };
+    (state.readers || []).forEach(([u, seen, got]) => { if (u !== m.u) r[seen >= m.id ? 'seen' : got >= m.id ? 'got' : 'none'].push(u); }); return r;
+  }
+  const tick = (k) => { const t = el('i', 'tick ' + k, k ? '✓✓' : '✓'); return t; };
+  function whoSaw(m) {
+    const r = reach(m), out = [], sec = (t, k, us) => { if (!us.length) return; const h = el('h4'); h.append(tick(k), t + ' (' + us.length + ')'); out.push(h, ...us.map((u) => { const b = personRow(u); b.addEventListener('click', () => profile(u)); return b; })); };
+    sec('Đã xem', 'seen', r.seen); sec('Đã nhận, chưa xem', 'got', r.got); sec('Chưa nhận', '', r.none);
+    dialog('Tình trạng tin nhắn', out.length ? out : [el('p', '', 'Cuộc trò chuyện chưa có thành viên khác.')]);
+  }
+
   /** Vẽ lại phần thay đổi: tin nào không đổi thì giữ nguyên (video đang phát không bị ngắt). */
   function draw() {
     const all = [...msgs.values()].sort((a, b) => a.id - b.id).concat(pending);
@@ -354,14 +366,15 @@
     });
     const end = [...msgs.values()].reduce((x, m) => (m.kind !== 'sys' && (!x || m.id > x.id) ? m : x), null);
     if (end && !pending.length && state.readers) {
-      const seen = state.readers.filter(([u, id]) => id >= end.id && u !== end.u).map(([u]) => u);
-      if (seen.length || end.me) put('seen', JSON.stringify([seen, end.id]), () => {
-        const s = el('div', 'zl-seen');
-        if (!seen.length) s.textContent = 'Đã gửi'; else if (cur && cur.kind === 'dm') s.textContent = 'Đã xem'; else {
-          s.append('Đã xem '); seen.slice(0, 6).forEach((u) => { const f = face(u); f.title = nameOf(u); s.append(f); }); if (seen.length > 6) s.append('+' + (seen.length - 6));
-          s.addEventListener('click', () => dialog('Đã xem', seen.map((u) => personRow(u))));
+      const { seen, got, none } = reach(end), all = seen.length + got.length + none.length;
+      if ((seen.length && !cur?.kind.startsWith('dm')) || end.me) put('seen', JSON.stringify([seen, got, none, end.id, end.me]), () => {
+        const s = el('button', 'zl-seen'); s.type = 'button';
+        if (cur && cur.kind === 'dm') s.append(tick(seen.length ? 'seen' : got.length ? 'got' : ''), seen.length ? 'Đã xem' : got.length ? 'Đã nhận, chưa xem' : 'Đã gửi, chưa nhận');
+        else {
+          if (seen.length) { s.append(tick('seen'), 'Đã xem '); seen.slice(0, 5).forEach((u) => { const f = face(u); f.title = nameOf(u); s.append(f); }); if (seen.length > 5) s.append('+' + (seen.length - 5)); if (end.me && seen.length < all) s.append(' · ' + (all - seen.length) + ' chưa xem'); }
+          else s.append(tick(got.length ? 'got' : ''), got.length ? 'Đã nhận ' + got.length + '/' + all + ', chưa ai xem' : 'Đã gửi, chưa ai nhận');
         }
-        return s;
+        s.addEventListener('click', () => whoSaw(end)); return s;
       });
     }
     const keep = new Set(want);
@@ -604,6 +617,7 @@
     menu([
       !m.gone && ['Trả lời', 'chat', () => setQuote(m)],
       !m.gone && ['Chuyển tiếp', 'arrow-right', () => forward(m)],
+      !m.gone && m.me && ['Ai đã xem', 'eye', () => whoSaw(m)],
       text && ['Sao chép', 'file', () => copy(readable(text), 'Đã chép tin nhắn.')],
       m.file && ['Tải về', 'download', () => { location.href = m.file.url + '&dl=1'; }],
       !m.gone && ['Ghim tin nhắn', 'pushpin', async () => { if (await run(act('pin', { m: m.id }))) poll(); }],

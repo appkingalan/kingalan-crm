@@ -398,7 +398,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
-- Dưới tin cuối có "Đã gửi" / "Đã xem"; người kia đang gõ thì hiện "đang soạn tin". Tin đang gõ dở được giữ lại khi chuyển sang cuộc trò chuyện khác.
+- Dưới tin cuối có ✓ Đã gửi (máy người kia chưa nhận), ✓✓ Đã nhận, chưa xem (CRM đang mở hoặc điện thoại đã nhận thông báo) và ✓✓ xanh Đã xem; trong nhóm bấm vào dòng đó, hoặc chọn "Ai đã xem" ở menu của tin mình gửi, để thấy tên từng người đã xem / đã nhận / chưa nhận; người kia đang gõ thì hiện "đang soạn tin". Tin đang gõ dở được giữ lại khi chuyển sang cuộc trò chuyện khác.
 - Có tin nhắn mới là thành viên phòng chat nhận thông báo ngay (người gửi, người đang mở đúng phòng đó và người đã tắt thông báo phòng thì không; được @nhắc tên thì vẫn báo). Muốn nhận cả khi đóng CRM: vào Thông báo > Bật thông báo trên từng máy.
 - Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.
 

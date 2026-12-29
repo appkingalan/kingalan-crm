@@ -51,7 +51,10 @@ ok(all(dung.post(a,m=m1,e='👍')['code']==404 for a in ('react','recall','hide'
 ok(dung.get('find',q='Chào nhóm QZX')['messages']==[] and len(binh.get('find',q='chào nhóm qzx')['messages'])==1,'search only covers own rooms')
 r=binh.room(g); ok(r['unread']==1 and 'Chào nhóm QZX' in r['last'],'unread counted')
 j=binh.get('messages',room=g); v=j['v']; ok(j['messages'][-1]['body']=='Chào nhóm QZX' and binh.room(g)['unread']==0,'read')
-ok(['tch_binh',m1] in an.get('messages',room=g,after=m1,v=v)['readers'],'sender sees who has read it')
+st=lambda i: {u:('xem' if s>=i else 'nhận' if n>=i else 'chưa') for u,s,n in an.get('messages',room=g,after=1)['readers']}
+ok(st(m1)=={'tch_binh':'xem','tch_chi':'chưa'},'sender sees who has read it and who has not received it')
+chi.raw('?p=hop-goi&nhan=1'); ok(st(m1)['tch_chi']=='nhận','received (any open page, or the phone got the push), not read yet')
+chi.get('messages',room=g); ok(st(m1)['tch_chi']=='xem','then read'); chi.post('leave',room=g)
 # ai đang online
 j=an.get('rooms'); ok({'tch_binh','tch_chi'}<=set(j['online']) and j['seen']['tch_binh']>0 and an.get('messages',room=g)['on']==3,'who is online')
 php('$p->exec("UPDATE users SET last_seen = NOW() - INTERVAL 10 MINUTE WHERE username=\'tch_chi\'");'); j=an.get('rooms'); ok('tch_chi' not in j['online'] and 'tch_chi' in j['seen'],'gone offline')

@@ -132,7 +132,9 @@
 .zl-m:hover .tools, .tools:focus-within { opacity: 1; }
 .zl-m .st { color: var(--sub); font-size: 12px; margin-top: 3px; } .zl-m .st.bad { color: #ff8a94; }
 .zl-m .st button { border: 0; background: none; text-decoration: underline; padding: 4px 6px; }
-.zl-seen { align-self: flex-end; display: flex; align-items: center; gap: 3px; margin-top: 5px; min-height: 20px; color: var(--sub); font-size: 12px; cursor: default; }
+.zl-seen { align-self: flex-end; display: flex; align-items: center; gap: 3px; margin-top: 5px; min-height: 20px; color: var(--sub) !important; font-size: 12px !important; border: 0; background: none; padding: 0; }
+.tick { font-style: normal; font-size: 12px; letter-spacing: -4px; margin-right: 6px; color: var(--sub); } .tick.seen { color: #59b0ff; }
+.zl-dlg h4 { margin: 8px 0 0; font-size: 14px; }
 .zl-seen .zl-ava { width: 18px; height: 18px; font-size: 9px; }
 .zl-m.flash .bub { animation: zl-flash 1.6s ease-out; }
 @keyframes zl-flash { 0%, 45% { box-shadow: 0 0 0 3px var(--gold); } 100% { box-shadow: 0 0 0 3px transparent; } }
