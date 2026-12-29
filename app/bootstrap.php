@@ -78,6 +78,7 @@ require APP_PATH . '/Checklist.php';
 require APP_PATH . '/Invoices.php';
 require APP_PATH . '/CrossSell.php';
 require APP_PATH . '/WhCheck.php';
+require APP_PATH . '/PhoneHome.php';
 require APP_PATH . '/Deliveries.php';
 require APP_PATH . '/Regions.php';
 require APP_PATH . '/SupplierScore.php';

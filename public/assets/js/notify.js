@@ -24,7 +24,10 @@
 
   // ---- Chuông: số chưa đọc ----
   const bell = document.querySelector('[data-bell]');
+  const nb = (k, n) => document.querySelectorAll('[data-nb="' + k + '"]').forEach((b) => { b.dataset.v = n; b.textContent = n > 99 ? '99+' : n; b.hidden = !n; });
+  const nbOf = (k) => { const b = document.querySelector('[data-nb="' + k + '"]'); return b ? +(b.dataset.v || parseInt(b.textContent, 10) || 0) : 0; };
   function setUnread(n) {
+    nb('ntf', n);
     if (!bell) return;
     let b = bell.querySelector('.badge');
     if (!n) { if (b) b.remove(); } else {
@@ -107,6 +110,8 @@
       const news = j.items.filter((i) => i.id > seen).reverse();
       news.filter((i) => !i.room).slice(-3).forEach(card);
       chatCards(j.chat || []);
+      const newChat = news.filter((i) => i.room).length;
+      if (!first && newChat) nb('chat', nbOf('chat') + newChat);
       news.forEach(addToMenu);
       if (news.length) { root.dataset.shown = j.last; ding(); }
       if (first) { first = false; pushState = j.push; syncPush(); }
@@ -191,6 +196,14 @@
       }
       const t = el('div'); t.append(el('b', '', TEXT[st][0]), el('p', '', TEXT[st][1]));
       panel.replaceChildren(t, act); panel.className = 'card push-panel ' + st; panel.hidden = false;
+    }
+    // Trang chủ điện thoại của nhân viên: nút nhỏ ở cuối trang, không che 5 ô
+    const strip = document.querySelector('[data-push-strip]');
+    if (strip) {
+      strip.hidden = !['off', 'ios'].includes(st);
+      strip.textContent = st === 'ios' ? 'Nhận thông báo' : 'Bật thông báo';
+      strip.onclick = st === 'ios' ? () => { location.href = '/?p=cai-app'; } : turnOn;
+      return;
     }
     // Lời mời bật thông báo ở góc màn hình (bấm "Để sau" thì 3 ngày sau mới hỏi lại)
     let ask = root.querySelector('.ntf-ask');
