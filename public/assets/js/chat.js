@@ -58,11 +58,19 @@
   }
   function roomAva(r, cls) {
     const w = el('span', 'zl-rava ' + (cls || ''));
-    if (r.kind === 'dm') { w.append(face(r.other)); if (online.has(r.other)) w.append(el('i', 'on')); } else if (r.kind === 'group' && r.faces.length > 1) {
+    if (r.img) { const s = el('span', 'zl-ava'), i = el('img'); i.src = r.img; i.alt = ''; s.append(i); w.append(s); } else if (r.kind === 'dm') { w.append(face(r.other)); if (online.has(r.other)) w.append(el('i', 'on')); } else if (r.kind === 'group' && r.faces.length > 1) {
       w.classList.add('multi', 'n' + Math.min(4, r.faces.length)); r.faces.slice(0, 4).forEach((u) => w.append(face(u)));
     } else { const s = el('span', 'zl-ava ico-ava ' + r.kind); s.append(ico(r.kind === 'all' ? 'megaphone' : 'users')); w.append(s); }
     return w;
   }
+
+  /** Bọc ảnh thành nút đổi ảnh, có dấu máy ảnh ở góc. */
+  function camera(ava, title, fn) { const b = btn('zl-cam', '', fn); const c = el('i', 'cam'); c.append(ico('camera')); b.append(ava, c); b.title = title; b.setAttribute('aria-label', title); return b; }
+  /** Đổi ảnh nhóm / phòng. */
+  const roomPhoto = (r) => KAAvatar.open({ title: 'Ảnh ' + r.title, api: api + '&a=photo', data: { a: 'photo', room: r.id }, removeData: { a: 'photo', room: r.id, off: 1 }, now: roomAva({ ...r, id: r.id }, 'big'), has: !!r.img, done: async () => { await loadRooms(); poll(); if (r.id === room && !right.hidden) info(true); } });
+  /** Đổi ảnh của mình: mọi người thấy ở chat và khắp CRM. */
+  const myPhoto = () => KAAvatar.open({ title: 'Ảnh đại diện của tôi' });
+  const canPhoto = (r) => r.kind === 'group' || (r.kind !== 'dm' && boot.manager);
 
   // ================= Thời gian =================
   const day = (t) => { const d = new Date(t * 1000); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
@@ -107,13 +115,13 @@
   /** Hàng "Đang online" trên đầu danh sách: bấm vào ai là nhắn riêng người đó. */
   let onSig = '';
   function drawOnline() {
-    const w = $('[data-online]'), us = [...online].filter((u) => u !== boot.me && people[u]).sort((a, b) => people[a].name.localeCompare(people[b].name, 'vi')), sig = us.join();
+    const w = $('[data-online]'), us = [...online].filter((u) => u !== boot.me && people[u]).sort((a, b) => people[a].name.localeCompare(people[b].name, 'vi')), sig = JSON.stringify([us.map((u) => [u, people[u].img]), people[boot.me]?.img]);
     w.hidden = tab !== 'chat' || !!findBox.value.trim();
     if (sig === onSig && w.firstChild) return;
     onSig = sig; const y = $('.who-on', w)?.scrollLeft || 0;
     const h = btn('hd', '', () => { tab = 'people'; tabs(); }); h.append(el('i'), el('span', '', us.length ? us.length + ' người đang online' : 'Chưa có đồng nghiệp nào online'), el('small', '', 'Xem tất cả'));
-    const l = el('div', 'who-on'); us.forEach((u) => { const b = btn('', '', () => talk(u)), f = el('span', 'zl-rava'); f.append(face(u), el('i', 'on')); b.append(f, el('small', '', shortName(people[u].name))); b.title = 'Nhắn cho ' + people[u].name; l.append(b); });
-    w.replaceChildren(h); if (us.length) w.append(l); l.scrollLeft = y;
+    const l = el('div', 'who-on'); const my = camera(face(boot.me), 'Đổi ảnh đại diện của tôi', myPhoto); my.append(el('small', '', 'Đổi ảnh')); l.append(my); us.forEach((u) => { const b = btn('', '', () => talk(u)), f = el('span', 'zl-rava'); f.append(face(u), el('i', 'on')); b.append(f, el('small', '', shortName(people[u].name))); b.title = 'Nhắn cho ' + people[u].name; l.append(b); });
+    w.replaceChildren(h, l); l.scrollLeft = y;
   }
   const talk = async (u) => { const j = await run(act('dm', { user: u })); if (j) { await loadRooms(); findBox.value = ''; found = null; tab = 'chat'; tabs(); open(j.room); } };
   const inKind = (r) => !chip || (chip === 'unread' ? r.unread > 0 && r.id !== room : chip === 'dept' ? r.kind === 'dept' || r.kind === 'all' : r.kind === chip);
@@ -161,7 +169,7 @@
   async function loadRooms() {
     try {
       const j = await call({ a: 'rooms' });
-      rooms = j.rooms; online = new Set(j.online); seen = j.seen; drawOnline();
+      rooms = j.rooms; Object.keys(people).forEach((u) => { people[u].img = j.img[u] || null; }); online = new Set(j.online); seen = j.seen; drawOnline();
       const c = rooms.find((r) => r.id === room);
       if (c) { cur = c; head(); } else if (room && cur) { close(); toast('Bạn không còn trong cuộc trò chuyện này.'); }
       drawList(); badge();
@@ -176,7 +184,7 @@
     if (q.length > 1) findTimer = setTimeout(async () => { const j = await run(call({ a: 'find', q })); if (j && findBox.value.trim() === q) { found = j.messages; drawList(); } }, 300);
   });
   function roomMenu(r, x, y) {
-    menu([[r.pinned ? 'Bỏ ghim hội thoại' : 'Ghim hội thoại lên đầu', 'pushpin', () => roomSet('pin-room', r, !r.pinned)], [r.muted ? 'Bật lại thông báo' : 'Tắt thông báo', r.muted ? 'bell' : 'volume-x', () => roomSet('mute', r, !r.muted)]], x, y);
+    menu([[r.pinned ? 'Bỏ ghim hội thoại' : 'Ghim hội thoại lên đầu', 'pushpin', () => roomSet('pin-room', r, !r.pinned)], [r.muted ? 'Bật lại thông báo' : 'Tắt thông báo', r.muted ? 'bell' : 'volume-x', () => roomSet('mute', r, !r.muted)], canPhoto(r) && ['Đổi ảnh ' + (r.kind === 'group' ? 'nhóm' : 'phòng'), 'camera', () => roomPhoto(r)]], x, y);
   }
   async function roomSet(a, r, on) { if (await run(act(a, { room: r.id, on: on ? 1 : 0 }))) { await loadRooms(); if (r.id === room && !right.hidden) info(true); } }
 
@@ -670,8 +678,9 @@
   function profile(u) {
     const p = people[u]; if (!p) return;
     const w = el('div', 'zl-card'); w.append(face(u, 'xl'), el('strong', '', p.name), el('small', '', [p.role, p.dept].filter(Boolean).join(' · ')), el('small', online.has(u) ? 'ok' : '', status(u)));
+    if (u === boot.me) w.firstChild.replaceWith(camera(face(u, 'xl'), 'Đổi ảnh đại diện', () => { dlg.close(); myPhoto(); }));
     const link = el('a', 'btn-ghost sm', 'Xem hồ sơ'); link.href = '/?p=ho-so&u=' + encodeURIComponent(u);
-    dialog('Thông tin', [w], u === boot.me ? [link] : [link, btn('btn-gold sm', 'Nhắn riêng', () => { dlg.close(); talk(u); })]);
+    dialog('Thông tin', [w], u === boot.me ? [link, btn('btn-gold sm', 'Đổi ảnh', () => { dlg.close(); myPhoto(); })] : [link, btn('btn-gold sm', 'Nhắn riêng', () => { dlg.close(); talk(u); })]);
   }
   /** Xem ảnh lớn, bấm trái / phải để sang ảnh khác trong cuộc trò chuyện. */
   function viewer(id, pics) {
@@ -703,9 +712,10 @@
     const j = await run(call({ a: 'info', room: r.id }));
     if (!j || g !== gen || right.hidden) return;
     memberCache[r.id] = Promise.resolve(j.members);
-    const card = el('div', 'zl-card'); card.append(roomAva(r, 'xl'), el('strong', '', r.title)); if (r.topic && r.kind !== 'dm') card.append(el('small', '', r.topic)); if (r.kind === 'dm') card.append(el('small', '', [people[r.other]?.role, people[r.other]?.dept].filter(Boolean).join(' · ')));
+    const card = el('div', 'zl-card'); card.append(j.photo ? camera(roomAva(r, 'xl'), 'Đổi ảnh', () => roomPhoto(r)) : roomAva(r, 'xl'), el('strong', '', r.title)); if (r.topic && r.kind !== 'dm') card.append(el('small', '', r.topic)); if (r.kind === 'dm') card.append(el('small', '', [people[r.other]?.role, people[r.other]?.dept].filter(Boolean).join(' · ')));
     const acts = el('div', 'zl-acts');
     acts.append(btn(j.muted ? 'on' : '', j.muted ? 'Bật thông báo' : 'Tắt thông báo', () => roomSet('mute', r, !j.muted), j.muted ? 'volume-x' : 'bell'), btn(j.pinned ? 'on' : '', j.pinned ? 'Bỏ ghim' : 'Ghim hội thoại', () => roomSet('pin-room', r, !j.pinned), 'pushpin'));
+    if (j.photo) acts.append(btn('', 'Đổi ảnh', () => roomPhoto(r), 'camera'));
     if (r.kind === 'group') acts.append(btn('', 'Thêm người', () => { const c = chooser(staff(j.members)); dialog('Thêm vào nhóm', c.nodes, [btn('btn-gold', 'Thêm', async () => { if (await run(act('add', { room: r.id, members: c.get() }))) { dlg.close(); again(); } })]); }, 'user-plus'),
       btn('', 'Đổi tên', () => { const n = el('input', 'zl-q'); n.value = r.title; n.maxLength = 120; dialog('Đổi tên nhóm', [n], [btn('btn-gold', 'Lưu', async () => { if (await run(act('rename', { room: r.id, name: n.value }))) { dlg.close(); again(); } })]); n.select(); }, 'edit'));
     if (r.kind === 'dm') acts.append(btn('', 'Hồ sơ', () => { location.href = '/?p=ho-so&u=' + encodeURIComponent(r.other); }, 'contacts'));

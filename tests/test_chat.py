@@ -30,10 +30,10 @@ class Web:
     def get(s,a,**d):
         b,c,_=s.raw('?p=chat-api&'+urllib.parse.urlencode({'a':a,**d})); j=json.loads(b); j['code']=c; return j
     def upload(s,room,name,data,**d):
-        bd=uuid.uuid4().hex; d.update(a='send',room=room,_csrf=s.csrf)
+        bd=uuid.uuid4().hex; act=d.get('a','send'); d.update(a=act,room=room,_csrf=s.csrf)
         body=b''.join(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'%(bd,k,v)).encode() for k,v in d.items())
         body+=('--%s\r\nContent-Disposition: form-data; name="file"; filename="%s"\r\nContent-Type: application/octet-stream\r\n\r\n'%(bd,name)).encode()+data+('\r\n--%s--\r\n'%bd).encode()
-        try: r=s.o.open(urllib.request.Request(B+'?p=chat-api&a=send',body,{'Content-Type':'multipart/form-data; boundary='+bd}))
+        try: r=s.o.open(urllib.request.Request(B+'?p=chat-api&a='+act,body,{'Content-Type':'multipart/form-data; boundary='+bd}))
         except urllib.error.HTTPError as e: r=e
         return json.loads(r.read())
     def last(s,room): return s.get('messages',room=room)['messages'][-1]
@@ -100,6 +100,17 @@ binh.post('pin-room',room=g,on=1); ok(binh.get('rooms')['rooms'][0]['id']==g,'pi
 ok(binh.post('remove',room=g,user='tch_chi')['code']==403 and dung.post('add',room=g,**{'members[]':['tch_dung']})['code']==404,'only the owner removes, outsiders cannot join themselves')
 binh.post('add',room=g,**{'members[]':['tch_dung']}); ok(dung.room(g)['unread']==0,'added member sees the group'); an.post('remove',room=g,user='tch_dung'); ok(dung.room(g) is None,'removed member loses access')
 an.post('rename',room=g,name='Tên mới'); ok(binh.room(g)['title']=='Tên mới','renamed')
+# ảnh nhóm
+import zlib,struct
+def png(w,h):
+    c=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+    return b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress((b'\0'+b'\x40\x90\xf0'*w)*h))+c(b'IEND',b'')
+ok(an.room(g)['img'] is None and 'error' in binh.upload(g,'x.png',b'<?php echo 1; ?>',a='photo'),'group photo must be a real image')
+ok(binh.upload(g,'x.png',png(60,40),a='photo').get('ok') and an.room(g)['img'],'any member changes the group photo')
+im=an.room(g)['img'].split('?')[1]; b,c,h=an.raw('?'+im); ok(c==200 and h['Content-Type'].startswith('image/') and dung.raw('?'+im)[1]==403,'group photo only for members')
+ok('error' in dung.upload(g,'x.png',png(9,9),a='photo') and 'error' in an.upload(other,'x.png',png(9,9),a='photo'),'outsider and private chat cannot set a photo')
+al=next(x['id'] for x in an.get('rooms')['rooms'] if x['kind']=='all'); ok('error' in an.upload(al,'x.png',png(9,9),a='photo') and not an.get('info',room=al)['photo'],'staff cannot change the company room photo')
+ok(binh.post('photo',room=g,off=1).get('ok') and an.room(g)['img'] is None,'photo removed')
 an.post('out',room=g); ok(an.room(g) is None and binh.get('info',room=g)['owner']=='tch_binh','owner leaves, next member takes over')
 ok(an.post('rename',room=other,name='x')['code']==400,'private chat has no group actions')
 # tải tin cũ
