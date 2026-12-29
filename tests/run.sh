@@ -24,7 +24,6 @@ SHOPEE_PARTNER_ID=12345
 SHOPEE_PARTNER_KEY=testkey
 SHOPEE_HOST=http://127.0.0.1:8093
 LINK_ALLOW_PRIVATE=1
-KA_DEVICE_GUARD=0
 ENV
 trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $MOCK6 $LINKS 2>/dev/null || true' EXIT
 # Trên GitHub Actions: in lỗi thành chú thích để đọc được từ trang PR.

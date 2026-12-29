@@ -24,6 +24,28 @@ def sql(q):
 cj.clear(); h=get('?p=login'); post('?p=login',{'username':'hoang','password':'matkhau123'},h)
 for t in ['tong-quan','thiet-bi','kho','canh-bao']:
     h=get('?p=bao-mat&tab='+t); ok('Trung tâm bảo mật' in h and not bad(h),'tab '+t+' renders')
+# Mặc định: đúng tài khoản + mật khẩu là vào được từ máy mới, kể cả khi CSDL còn cài đặt cũ device_guard = 1
+sql("REPLACE INTO ka_settings (k, v, updated_by) VALUES ('device_guard','1','hoang')")
+h=get('?p=bao-mat'); ok('ĐANG TẮT' in h and 'Máy lạ chờ xác nhận' not in h,'approval off by default, old setting ignored')
+nw=Client(); r,u=nw.login('thuy','thuypass123'); ok('cho-xac-nhan' not in u and 'name="password"' not in r,'new device logs in directly with correct password')
+ok('Thiết bị của bạn' in nw.get('?p=bao-mat&tab=thiet-bi')[0],'new device opens CRM pages')
+r,u=Client().login('thuy','sai-mat-khau'); ok('name="password"' in r,'wrong password still refused')
+ok('Đăng nhập CRM từ máy mới' in get('?p=bao-mat&tab=canh-bao&kind=thiet-bi-moi'),'new device login logged')
+ok('đang chờ xác nhận' not in get('?p=tong-quan'),'no approval banner')
+nid=sql("SELECT MAX(id) FROM ka_devices WHERE username='thuy'")
+h=get('?p=bao-mat&tab=thiet-bi')
+r,u=post('?p=bao-mat-luu',{'op':'thiet-bi','id':nid,'do':'xoa','tab':'thiet-bi'},h); ok('Đã gỡ thiết bị' in r,'admin removes device')
+r,u=nw.get('?p=bao-mat'); ok('p=login' in u,'removed device logged out')
+r,u=nw.login('thuy','thuypass123'); ok('name="password"' not in r,'removed device logs in again with password')
+nid=sql("SELECT MAX(id) FROM ka_devices WHERE username='thuy'")
+post('?p=bao-mat-luu',{'op':'thiet-bi','id':nid,'do':'chan','tab':'thiet-bi'},h)
+r,u=nw.login('thuy','thuypass123'); ok('đã bị quản trị chặn' in r,'blocked device stays blocked while approval is off')
+# Người đang chờ duyệt mà quản trị tắt duyệt => vào luôn
+h=get('?p=bao-mat'); post('?p=bao-mat-luu',{'op':'bat-tat','on':'1','tab':'tong-quan'},h)
+wt=Client(); r,u=wt.login('thuy','thuypass123'); ok('cho-xac-nhan' in u,'waits while approval on')
+h=get('?p=bao-mat'); post('?p=bao-mat-luu',{'op':'bat-tat','on':'0','tab':'tong-quan'},h)
+ok(json.loads(wt.get('?p=cho-xac-nhan&poll=1')[0])['st']=='ok','waiting device enters once approval is turned off')
+
 h=get('?p=bao-mat')
 r,u=post('?p=bao-mat-luu',{'op':'bat-tat','on':'1','tab':'tong-quan'},h)
 ok('ĐANG BẬT' in r,'admin turns device guard on')
