@@ -2,8 +2,9 @@
 /**
  * Kênh aff của công ty: số liệu kênh, video đã đăng, tình trạng, người quản lý.
  * @var ?string $flash @var ?string $error @var string $tab @var list<array> $apps @var list<array> $all @var list<array> $list @var ?array $ch @var list<string> $staff
- * @var ?array $vids @var list<array> $sold @var ?array $chart @var array<string,string> $f @var string $sort @var string $dir @var int $trang @var bool $canEdit
+ * @var array{on:bool,time:string,target:int} $set @var ?array $daily @var ?array $vids @var list<array> $sold @var ?array $chart @var array<string,string> $f @var string $sort @var string $dir @var int $trang @var bool $canEdit
  */
+$set ??= ['on' => true, 'time' => '17:00', 'target' => 1];
 [$flashTone, $flashMsg] = $flash ? (explode('|', $flash, 2) + [1 => '']) : [null, null];
 $ago = static function (int $t): string {
     $d = (int) floor((strtotime('today') - strtotime(date('Y-m-d', $t))) / 86400);
@@ -12,7 +13,7 @@ $ago = static function (int $t): string {
 $n = static fn ($v): string => $v === null ? '—' : num((int) $v);
 $money = static fn (float $v): string => RevLock::money(vnd($v));
 $title = static fn (array $c): string => $c['name'] !== '' ? $c['name'] : ($c['display_name'] !== '' ? $c['display_name'] : '@' . $c['username']);
-$keep = array_filter(['tab' => $tab === 'video' ? 'video' : '', 'kenh' => $ch['id'] ?? '', 'q' => $f['q'], 'ql' => $f['ql'], 'tt' => $f['tt'], 'tu' => $f['tu'], 'den' => $f['den'], 'xep' => $sort, 'chieu' => $sort !== '' && $dir === 'asc' ? 'tang' : ''], static fn ($v) => $v !== '');
+$keep = array_filter(['tab' => $tab !== 'kenh' ? $tab : '', 'kenh' => $ch['id'] ?? '', 'q' => $f['q'], 'ql' => $f['ql'], 'tt' => $f['tt'], 'tu' => $f['tu'], 'den' => $f['den'], 'xep' => $sort, 'chieu' => $sort !== '' && $dir === 'asc' ? 'tang' : ''], static fn ($v) => $v !== '');
 $back = url('kenh-aff', $keep + ($trang > 1 ? ['trang' => $trang] : []));
 $th = static function (string $k, string $label, bool $num = true) use ($keep, $sort, $dir): string {
     $on = $sort === $k;
@@ -38,9 +39,25 @@ $connect = static function (array $c, string $cls = 'btn-ghost sm') use ($apps, 
     }
     return $h . '<button class="' . $cls . '" type="submit">' . icon('link', 'ico sm') . ' ' . ($c['connected'] ? 'Kết nối lại' : 'Kết nối') . '</button></form>';
 };
+// Hôm nay đã đăng mấy video; chưa đủ thì có nút Nhắc người quản lý
+$todayCell = static function (array $c) use ($form, $canEdit, $set): string {
+    if ($c['today'] === null) {
+        return '<span class="muted">' . (!$c['connected'] ? 'Chưa kết nối' : ($c['need_login'] ? 'Lỗi kết nối' : 'Chưa có số')) . '</span>';
+    }
+    if ($c['today'] >= $set['target']) {
+        return '<span class="pill ok">' . num($c['today']) . ' video</span>';
+    }
+    $h = '<span class="pill bad">' . ($c['today'] ? num($c['today']) . '/' . num($set['target']) . ' video' : 'Chưa đăng') . '</span>';
+    if ($c['user'] === '') {
+        $h .= '<small class="muted kaf-d">' . ($c['manager'] === '' ? 'Chưa có người quản lý' : 'Người quản lý chưa có tài khoản') . '</small>';
+    } elseif ($canEdit) {
+        $h .= str_replace('<form ', '<form class="kaf-noi" ', $form('nhac', (int) $c['id'])) . '<button class="btn-gold sm" type="submit">' . icon('bell', 'ico sm') . ' Nhắc</button></form>';
+    }
+    return $h . ($c['reminded'] ? '<small class="muted kaf-d">Đã nhắc ' . date('H:i', $c['reminded']) . '</small>' : '');
+};
+$known = array_filter($all, static fn ($c) => $c['today'] !== null);
 $on = array_filter($all, static fn ($c) => (int) $c['synced_at'] > 0);
 $sum = static fn (string $k): int => (int) array_sum(array_map(static fn ($c) => (int) ($c[$k] ?? 0), $all));
-$slow = array_filter($all, static fn ($c) => in_array($c['status'], ['cham', 'ngung', 'trong', 'loi'], true));
 $mgr = array_values(array_unique(array_filter(array_column($all, 'manager'))));
 sort($mgr);
 ?>
@@ -70,9 +87,9 @@ sort($mgr);
     <div class="tta-kpis kaf-kpis">
         <div class="tta-kpi"><small>Kênh aff</small><strong><?= num(count($all)) ?></strong><em><?= num(count($on)) ?> kênh có số liệu video</em></div>
         <div class="tta-kpi"><small>Người theo dõi</small><strong><?= $all ? num($sum('followers')) : '—' ?></strong><em>cộng các kênh có số</em></div>
+        <div class="tta-kpi"><small>Video đăng hôm nay</small><strong><?= $known ? num($sum('today')) : '—' ?></strong><em><?= $known ? num(count(array_filter($known, static fn ($c) => $c['today'] < $set['target']))) . ' kênh chưa đăng đủ' : 'cần kết nối kênh' ?></em></div>
         <div class="tta-kpi"><small>Video đăng 7 ngày</small><strong><?= $on ? num($sum('v7')) : '—' ?></strong><em><?= $on ? num($sum('v30')) . ' video trong 30 ngày' : 'cần kết nối kênh' ?></em></div>
         <div class="tta-kpi"><small>Lượt xem video 30 ngày</small><strong><?= $on ? num($sum('views30')) : '—' ?></strong><em>của video đăng trong 30 ngày</em></div>
-        <div class="tta-kpi<?= $slow ? ' neg' : '' ?>"><small>Kênh cần nhắc</small><strong><?= $on || $slow ? num(count($slow)) : '—' ?></strong><em>chậm, ngưng đăng hoặc lỗi kết nối</em></div>
         <div class="tta-kpi"><small>Đơn cho shop mình 30 ngày</small><strong><?= num($sum('orders30')) ?></strong><em>Doanh số <?= $money((float) array_sum(array_column($all, 'gmv30'))) ?></em></div>
     </div>
     <?php endif; ?>
@@ -118,12 +135,12 @@ sort($mgr);
     <?php if (!$ch): ?>
     <section class="panel tta-bar">
         <div class="tta-bar-row">
-            <nav class="tta-presets"><a href="<?= e(url('kenh-aff')) ?>"<?= $tab === 'kenh' ? ' class="on"' : '' ?>>Kênh</a><a href="<?= e(url('kenh-aff', ['tab' => 'video'])) ?>"<?= $tab === 'video' ? ' class="on"' : '' ?>>Video đã đăng</a></nav>
+            <nav class="tta-presets"><a href="<?= e(url('kenh-aff')) ?>"<?= $tab === 'kenh' ? ' class="on"' : '' ?>>Kênh</a><a href="<?= e(url('kenh-aff', ['tab' => 'ngay'])) ?>"<?= $tab === 'ngay' ? ' class="on"' : '' ?>>Báo cáo mỗi ngày</a><a href="<?= e(url('kenh-aff', ['tab' => 'video'])) ?>"<?= $tab === 'video' ? ' class="on"' : '' ?>>Video đã đăng</a></nav>
             <form method="get" action="/" class="tta-tools">
-                <input type="hidden" name="p" value="kenh-aff"><?php if ($tab === 'video'): ?><input type="hidden" name="tab" value="video"><?php endif; ?>
+                <input type="hidden" name="p" value="kenh-aff"><?php if ($tab !== 'kenh'): ?><input type="hidden" name="tab" value="<?= e($tab) ?>"><?php endif; ?>
                 <input class="tta-q" type="search" name="q" value="<?= e($f['q']) ?>" placeholder="<?= $tab === 'video' ? 'Tìm video, kênh' : 'Tìm kênh, người quản lý' ?>">
                 <select name="ql" aria-label="Người quản lý"><option value="">Mọi người quản lý</option><?php foreach ($mgr as $m): ?><option<?= $m === $f['ql'] ? ' selected' : '' ?>><?= e($m) ?></option><?php endforeach; ?></select>
-                <?php if ($tab === 'kenh'): ?>
+                <?php if ($tab !== 'video'): ?>
                 <select name="tt" aria-label="Tình trạng"><option value="">Mọi tình trạng</option><?php foreach (AffChannels::STATUS as $k => [$lb]): ?><option value="<?= $k ?>"<?= $k === $f['tt'] ? ' selected' : '' ?>><?= e($lb) ?></option><?php endforeach; ?></select>
                 <?php else: ?>
                 <input type="date" name="tu" value="<?= e($f['tu']) ?>" aria-label="Đăng từ ngày"><input type="date" name="den" value="<?= e($f['den']) ?>" aria-label="Đến ngày">
@@ -138,14 +155,15 @@ sort($mgr);
     <section class="panel tta-panel">
         <div class="tta-wrap">
             <table class="tbl tta-tbl kaf-tbl">
-                <thead><tr><?= $th('ten', 'Kênh', false) ?><th>Người quản lý</th><th>Tình trạng</th><?= $th('dang', 'Đăng gần nhất', false) ?><?= $th('v7', '7 ngày') ?><?= $th('v30', '30 ngày') ?><?= $th('fl', 'Theo dõi') ?><?= $th('xem', 'Lượt xem') ?><?= $th('don', 'Đơn') ?><?= $th('gmv', 'Doanh số') ?></tr></thead>
+                <thead><tr><?= $th('ten', 'Kênh', false) ?><th>Người quản lý</th><th>Tình trạng</th><?= $th('nay', 'Hôm nay', false) ?><?= $th('dang', 'Đăng gần nhất', false) ?><?= $th('v7', '7 ngày') ?><?= $th('v30', '30 ngày') ?><?= $th('fl', 'Theo dõi') ?><?= $th('xem', 'Lượt xem') ?><?= $th('don', 'Đơn') ?><?= $th('gmv', 'Doanh số') ?></tr></thead>
                 <tbody>
-                <?php if (!$list): ?><tr><td colspan="10" class="tta-empty"><?= $all ? 'Không có kênh nào khớp bộ lọc.' : 'Chưa có kênh nào. Thêm kênh ở khung bên dưới.' ?></td></tr><?php endif; ?>
+                <?php if (!$list): ?><tr><td colspan="11" class="tta-empty"><?= $all ? 'Không có kênh nào khớp bộ lọc.' : 'Chưa có kênh nào. Thêm kênh ở khung bên dưới.' ?></td></tr><?php endif; ?>
                 <?php foreach ($list as $c): ?>
                     <tr>
                         <td class="tta-name"><a class="kaf-ch" href="<?= e(url('kenh-aff', ['kenh' => $c['id']])) ?>"><?= $face($c) ?><span><b><?= e($title($c)) ?></b><small>@<?= e($c['username']) ?></small></span></a></td>
                         <td data-l="Người quản lý"><?php if ($canEdit): ?><?= str_replace('<form ', '<form class="kaf-ql" ', $form('sua', (int) $c['id'])) ?><input type="hidden" name="name" value="<?= e($c['name']) ?>"><input type="hidden" name="note" value="<?= e($c['note']) ?>"><input type="text" name="manager" value="<?= e($c['manager']) ?>" list="kaf-nv" maxlength="190" placeholder="Chọn người" aria-label="Người quản lý <?= e($title($c)) ?>" onchange="this.form.requestSubmit()"></form><?php else: ?><?= $c['manager'] !== '' ? e($c['manager']) : '<span class="muted">Chưa có</span>' ?><?php endif; ?></td>
                         <td data-l="Tình trạng"><?= $pill($c['status']) ?><?= $canEdit && (!$c['connected'] || $c['need_login']) ? $connect($c) : '' ?></td>
+                        <td data-l="Hôm nay"><?= $todayCell($c) ?></td>
                         <td data-l="Đăng gần nhất"><?= $c['last_post'] ? '<b>' . e($ago($c['last_post'])) . '</b><small class="muted kaf-d">' . e(date('H:i d/m', $c['last_post'])) . '</small>' : '—' ?></td>
                         <td class="num" data-l="Video 7 ngày"><?= $n($c['v7']) ?></td>
                         <td class="num" data-l="Video 30 ngày"><?= $n($c['v30']) ?></td>
@@ -162,7 +180,42 @@ sort($mgr);
     </section>
     <?php endif; ?>
 
-    <?php if ($chart && array_sum($chart['n'])): ?>
+    <?php if ($daily && !$ch): ?>
+    <section class="panel tta-panel">
+        <div class="tta-head"><h2><?= icon('calendar') ?> Số video đăng mỗi ngày <small>14 ngày gần nhất</small></h2></div>
+        <div class="tta-wrap">
+            <table class="tbl tta-tbl kaf-day">
+                <thead><tr><th>Kênh</th><th>Hôm nay</th><?php foreach (array_slice($daily['days'], 1) as $d): ?><th class="num"><?= e(date('d/m', strtotime($d))) ?></th><?php endforeach; ?><th class="num">Tổng</th></tr></thead>
+                <tbody>
+                <?php if (!$list): ?><tr><td colspan="16" class="tta-empty">Không có kênh nào khớp bộ lọc.</td></tr><?php endif; ?>
+                <?php $tot = []; foreach ($list as $c): $has = (int) $c['synced_at'] > 0; $x = $daily['n'][(int) $c['id']] ?? []; ?>
+                    <tr>
+                        <td class="tta-name"><a class="kaf-ch" href="<?= e(url('kenh-aff', ['kenh' => $c['id']])) ?>"><span><b><?= e($title($c)) ?></b><small><?= $c['manager'] !== '' ? e($c['manager']) : 'Chưa có người quản lý' ?></small></span></a></td>
+                        <td data-l="Hôm nay"><?= $todayCell($c) ?></td>
+                        <?php foreach (array_slice($daily['days'], 1) as $d): $v = $x[$d] ?? 0; $tot[$d] = ($tot[$d] ?? 0) + $v; $late = $has && strtotime($d) >= (int) $c['synced_at']; ?><td class="num" data-l="<?= e(date('d/m', strtotime($d))) ?>"><?= !$has || $late ? '<span class="muted">—</span>' : '<b class="' . ($v >= $set['target'] ? 'kaf-ok' : 'kaf-no') . '">' . num($v) . '</b>' ?></td><?php endforeach; ?>
+                        <td class="num" data-l="Tổng 14 ngày"><?= $has ? num(array_sum($x)) : '—' ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p class="tta-hint">Đỏ là ngày chưa đủ <?= num($set['target']) ?> video. Dấu gạch là kênh chưa kết nối nên chưa biết số.</p>
+    </section>
+    <?php if (Perm::isManager()): ?>
+    <section class="panel tta-panel">
+        <div class="tta-head"><h2><?= icon('bell') ?> Nhắc tự động mỗi ngày</h2></div>
+        <?= str_replace('<form ', '<form class="tta-set" ', $form('dat-nhac')) ?>
+            <label>Tình trạng<select name="on"><option value="1">Đang bật</option><option value="0"<?= $set['on'] ? '' : ' selected' ?>>Đang tắt</option></select></label>
+            <label>Giờ nhắc<input type="time" name="time" min="06:00" max="22:59" required value="<?= e($set['time']) ?>"></label>
+            <label>Số video mỗi kênh mỗi ngày<input type="number" name="target" min="1" max="50" required value="<?= (int) $set['target'] ?>"></label>
+            <button class="btn-gold sm" type="submit">Lưu</button>
+        </form>
+        <p class="tta-hint">Tới giờ, CRM lấy số mới từ TikTok rồi nhắc người quản lý của kênh chưa đăng đủ, qua chuông CRM và điện thoại đã bật thông báo. Anh Hoàng nhận báo cáo chung.</p>
+    </section>
+    <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if ($chart && ($ch || $tab === 'kenh') && array_sum($chart['n'])): ?>
     <section class="panel tta-panel">
         <div class="tta-head"><h2><?= icon('calendar') ?> Video đăng mỗi ngày <small>30 ngày gần nhất</small></h2></div>
         <?= ka_chart('kaf-ngay', ['type' => 'bar', 'data' => ['labels' => $chart['labels'], 'datasets' => [['label' => 'Video đăng', 'fmt' => 'num', 'data' => $chart['n'], 'backgroundColor' => KA_COLORS[0], 'borderRadius' => 4]]],

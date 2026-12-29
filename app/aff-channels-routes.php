@@ -20,7 +20,7 @@ if ($page === 'kenh-aff-luu') {
     $ch = $id ? AffChannels::find($id) : null;
     $op = $s('op');
     try {
-        if (in_array($op, ['sua', 'xoa', 'noi', 'ngat', 'tai'], true) && !$ch) {
+        if (in_array($op, ['sua', 'xoa', 'noi', 'ngat', 'tai', 'nhac'], true) && !$ch) {
             throw new AffChannelError('Kênh này không còn trong danh sách.');
         }
         if (in_array($op, ['khoa', 'xoa-khoa'], true) && !Perm::isAdmin()) {
@@ -62,6 +62,20 @@ if ($page === 'kenh-aff-luu') {
                 set_time_limit(90);
                 flash('kenh-aff', 'ok|Đã cập nhật @' . $ch['username'] . ': ' . num(AffChannels::sync($id, time() + 40)) . ' video.');
                 break;
+            case 'nhac':
+                set_time_limit(90);
+                $m = AffChannels::remind($id);
+                Records::log('Nhắc đăng video', 'ka_aff_channels', $id, $m);
+                flash('kenh-aff', 'ok|' . $m);
+                break;
+            case 'dat-nhac':
+                if (!Perm::isManager()) {
+                    throw new AffChannelError('Chỉ quản lý mới đổi được giờ nhắc.');
+                }
+                AffChannels::saveRemindSet($s('on') === '1', $s('time'), (int) $s('target'));
+                Records::log('update', 'ka_aff_channels', 0, 'Nhắc đăng video: ' . ($s('on') === '1' ? $s('time') . ', ' . (int) $s('target') . ' video / ngày' : 'tắt'));
+                flash('kenh-aff', 'ok|Đã lưu cài đặt nhắc.');
+                break;
             case 'khoa':
                 AffChannels::saveApp($s('label'), $s('client_key'), $s('client_secret'));
                 Records::log('update', 'ka_aff_apps', 0, 'Lưu khoá TikTok for Developers: ' . mb_substr($s('label'), 0, 80));
@@ -84,9 +98,9 @@ if ($page === 'kenh-aff') {
         deny($shared);
     }
     $g = static fn (string $k): string => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
-    $tab = $g('tab') === 'video' ? 'video' : 'kenh';
+    $tab = in_array($g('tab'), ['video', 'ngay'], true) ? $g('tab') : 'kenh';
     $day = static fn (string $d): int => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? (int) strtotime($d) : 0;
-    $data = ['flash' => flash('kenh-aff'), 'error' => null, 'tab' => $tab, 'apps' => [], 'all' => [], 'list' => [], 'ch' => null, 'staff' => [], 'vids' => null, 'sold' => [], 'chart' => null,
+    $data = ['flash' => flash('kenh-aff'), 'error' => null, 'tab' => $tab, 'apps' => [], 'all' => [], 'list' => [], 'ch' => null, 'staff' => [], 'vids' => null, 'sold' => [], 'chart' => null, 'daily' => null, 'set' => null,
         'f' => ['q' => mb_substr($g('q'), 0, 80), 'ql' => $g('ql'), 'tt' => isset(AffChannels::STATUS[$g('tt')]) ? $g('tt') : '', 'tu' => $day($g('tu')) ? $g('tu') : '', 'den' => $day($g('den')) ? $g('den') : ''],
         'sort' => $g('xep'), 'dir' => $g('chieu') === 'tang' ? 'asc' : 'desc', 'trang' => max(1, (int) $g('trang')), 'canEdit' => Perm::grants('marketing')];
     try {
@@ -108,6 +122,8 @@ if ($page === 'kenh-aff') {
         if ($data['ch'] && !(int) $data['ch']['synced_at']) {
             $data['sold'] = AffChannels::soldVideos($data['ch']['username']);
         }
+        $data['set'] = AffChannels::remindSet();
+        $data['daily'] = $tab === 'ngay' && !$data['ch'] ? AffChannels::daily(14) : null;
         $data['chart'] = AffChannels::perDay(30, (int) ($data['ch']['id'] ?? 0));
     } catch (Throwable $e) {
         error_log('kenh-aff: ' . $e->getMessage());

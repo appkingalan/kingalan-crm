@@ -37,6 +37,15 @@ try {
     fwrite(STDERR, 'CsAlert: ' . $e->getMessage() . "\n");
 }
 
+// Kênh aff: tới giờ đã đặt thì nhắc người quản lý kênh chưa đăng đủ video, gửi báo cáo ngày cho anh Hoàng
+try {
+    foreach (AffChannels::remindCron() as $m) {
+        printf("[%s] Nhắc kênh aff: %s\n", date('Y-m-d H:i'), $m);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'AffChannels: ' . $e->getMessage() . "\n");
+}
+
 // KPI tự tính thực đạt từ dữ liệu thật (30 phút/lần)
 try {
     if ($n = KpiAuto::cron()) {

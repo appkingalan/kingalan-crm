@@ -1915,3 +1915,10 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
 .kaf-key { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .kaf-app code { overflow-wrap: anywhere; }
 @media (max-width: 760px) { .kaf-acts { margin-left: 0; } .kaf-ql input { width: 100%; } .kaf-tbl .tta-name { grid-column: 1 / -1; } }
+.kaf-day td { vertical-align: middle; }
+.kaf-day .tta-name { min-width: 160px; }
+.kaf-day td.num, .kaf-day th.num { padding-left: 5px; padding-right: 5px; }
+.kaf-day .kaf-noi { margin-top: 6px; }
+.kaf-ok { color: var(--ok); }
+.kaf-no { color: var(--bad); }
+@media (max-width: 760px) { .kaf-day.tta-tbl tr { grid-template-columns: repeat(5, minmax(0, 1fr)); } .kaf-day .tta-name, .kaf-day td:nth-child(2) { grid-column: 1 / -1; } }
