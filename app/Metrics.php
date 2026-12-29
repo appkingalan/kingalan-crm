@@ -71,24 +71,29 @@ final class Metrics
         [$table, $excluded] = self::SOURCES[$channel];
         try {
             $channel === 'Shopee' ? Shopee::shops() : TikTokShop::shops(); // bảng đơn đã nâng cấp đủ cột
-            $where = "FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}";
-            $st = $pdo->prepare("SELECT create_time - MOD(create_time, 3600) h, SUM(items_value) v, COUNT(items_value) n, COUNT(*) a {$where} GROUP BY h");
-            $st->execute([$fromTs, $toTs]);
-            $out = [];
-            $old = false;
-            foreach ($st->fetchAll() as $r) {
-                if ((int) $r['n'] > 0) {
-                    $out[] = [max($fromTs, (int) $r['h']), (float) $r['v'], (int) $r['n']];
-                }
-                $old = $old || $r['a'] > $r['n'];
-            }
-            if ($old) {
-                $st = $pdo->prepare("SELECT create_time, items_json {$where} AND items_value IS NULL");
+            $calc = static function () use ($pdo, $table, $excluded, $fromTs, $toTs): array {
+                $where = "FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}";
+                $st = $pdo->prepare("SELECT create_time - MOD(create_time, 3600) h, SUM(items_value) v, COUNT(items_value) n, COUNT(*) a {$where} GROUP BY h");
                 $st->execute([$fromTs, $toTs]);
-                foreach ($st as $row) {
-                    $out[] = [(int) $row['create_time'], self::orderValue($row['items_json']), 1];
+                $out = [];
+                $old = false;
+                foreach ($st->fetchAll() as $r) {
+                    if ((int) $r['n'] > 0) {
+                        $out[] = [max($fromTs, (int) $r['h']), (float) $r['v'], (int) $r['n']];
+                    }
+                    $old = $old || $r['a'] > $r['n'];
                 }
-            }
+                if ($old) {
+                    $st = $pdo->prepare("SELECT create_time, items_json {$where} AND items_value IS NULL");
+                    $st->execute([$fromTs, $toTs]);
+                    foreach ($st as $row) {
+                        $out[] = [(int) $row['create_time'], self::orderValue($row['items_json']), 1];
+                    }
+                }
+                return $out;
+            };
+            // Mốc đầu lẻ giây (60 ngày tính từ bây giờ...) thì không bao giờ gặp lại: khỏi nhớ
+            $out = $fromTs % 60 === 0 ? DataCache::get('don ' . $memo, [$table], $calc) : $calc();
             return $done[$memo] = $out;
         } catch (Throwable) {
             return []; // bảng chưa tồn tại
@@ -575,8 +580,35 @@ final class Metrics
                 continue;
             }
             try {
-                $st = $pdo->prepare("SELECT shop_id, create_time, items_json FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}");
-                $st->execute([$from, $end]);
+                // 28 ngày trước hôm qua chỉ cần tổng từng ngày: nhớ lại tới khi có đơn mới
+                $sql = "SELECT shop_id, create_time, items_json FROM {$table} WHERE create_time >= ? AND create_time < ? AND order_status NOT IN {$excluded}";
+                $old = DataCache::get('ban-ngay ' . json_encode([$table, $from, $day0 - 86400, date('P'), $brand, $brand !== '' ? $brandOf : 0]), [$table], static function () use ($pdo, $sql, $from, $day0, $brand, $brandOf): array {
+                    $st = $pdo->prepare($sql);
+                    $st->execute([$from, $day0 - 86400]);
+                    $sum = [];
+                    foreach ($st as $o) {
+                        if ($l = self::lines($o['items_json'], $brand, $brandOf)) {
+                            $x = &$sum[(string) $o['shop_id']][date('Y-m-d', (int) $o['create_time'])];
+                            $x ??= [0.0, 0, 0];
+                            foreach ($l as [, , $q, $lv]) { $x[0] += $lv; $x[2] += $q; }
+                            $x[1]++;
+                            unset($x);
+                        }
+                    }
+                    return $sum;
+                });
+                foreach ($old as $id => $days) {
+                    $key = $ch . ':' . $id;
+                    if ($shop !== '' && $shop !== $key) {
+                        continue;
+                    }
+                    $res['shopRank'][$key] = ['name' => $res['shops'][$key]['name'] ?? $key, 'channel' => $ch, 'id' => (string) $id, 'label' => $short, 'rev' => 0.0, 'orders' => 0, 'rev_p' => 0.0, 'orders_p' => 0];
+                    foreach ($days as $d => [$v, $n, $u]) {
+                        if (isset($res['days'][$d])) { $res['days'][$d]['rev'] += $v; $res['days'][$d]['orders'] += $n; $res['days'][$d]['units'] += $u; }
+                    }
+                }
+                $st = $pdo->prepare($sql);
+                $st->execute([$day0 - 86400, $end]);
             } catch (Throwable) {
                 continue;
             }
@@ -586,20 +618,12 @@ final class Metrics
                     continue;
                 }
                 $t = (int) $o['create_time'];
-                $v = 0.0; $u = 0; $lines = [];
-                foreach (json_decode((string) $o['items_json'], true) ?: [] as $it) {
-                    $code = (string) ($it['sku'] ?? '');
-                    if ($brand !== '' && ($brandOf[$code] ?? '') !== $brand) {
-                        continue;
-                    }
-                    $q = (int) ($it['qty'] ?? 1);
-                    $lv = (float) ($it['price'] ?? 0) * $q;
-                    $v += $lv; $u += $q;
-                    $lines[] = [$code !== '' ? $code : '#' . ($it['product_id'] ?? ''), (string) ($it['name'] ?? ''), $q, $lv];
-                }
+                $lines = self::lines($o['items_json'], $brand, $brandOf);
                 if (!$lines) {
                     continue;
                 }
+                $v = (float) array_sum(array_column($lines, 3));
+                $u = (int) array_sum(array_column($lines, 2));
                 $d = date('Y-m-d', $t);
                 if (isset($res['days'][$d])) { $res['days'][$d]['rev'] += $v; $res['days'][$d]['orders']++; $res['days'][$d]['units'] += $u; }
                 $res['shopRank'][$key] ??= ['name' => $res['shops'][$key]['name'] ?? $key, 'channel' => $ch, 'id' => (string) $o['shop_id'], 'label' => $short, 'rev' => 0.0, 'orders' => 0, 'rev_p' => 0.0, 'orders_p' => 0];
@@ -636,6 +660,21 @@ final class Metrics
         $res['skuRank'] = array_slice($sku, 0, 30);
         $res['skuCount'] = count($sku);
         return $res;
+    }
+
+    /** Dòng hàng của 1 đơn (lọc theo thương hiệu nếu có). @return list<array{0:string,1:string,2:int,3:float}> mã, tên, số lượng, tiền */
+    private static function lines(?string $json, string $brand, array $brandOf): array
+    {
+        $lines = [];
+        foreach (json_decode((string) $json, true) ?: [] as $it) {
+            $code = (string) ($it['sku'] ?? '');
+            if ($brand !== '' && ($brandOf[$code] ?? '') !== $brand) {
+                continue;
+            }
+            $q = (int) ($it['qty'] ?? 1);
+            $lines[] = [$code !== '' ? $code : '#' . ($it['product_id'] ?? ''), (string) ($it['name'] ?? ''), $q, (float) ($it['price'] ?? 0) * $q];
+        }
+        return $lines;
     }
 
     /** Số SKU đang có trên các sàn đã kết nối (null nếu chưa có dữ liệu). */

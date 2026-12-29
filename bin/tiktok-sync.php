@@ -207,6 +207,15 @@ try {
 } catch (Throwable $e) {
     fwrite(STDERR, 'FillValues: ' . $e->getMessage() . "\n");
 }
+// Vừa có số mới: tính sẵn các trang nặng để người mở đầu tiên không phải chờ (DataCache)
+try {
+    DataCache::prune();
+    foreach (['p=tong-quan', 'p=bao-cao', 'p=kol-koc', 'p=hoa-hong'] as $u) {
+        exec('timeout 60 ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/page-check.php') . ' --mot ' . escapeshellarg($u) . ' >/dev/null 2>&1');
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'DataCache: ' . $e->getMessage() . "\n");
+}
 // Sao lưu cơ sở dữ liệu mỗi đêm sau 2h (chạy cuối cùng để không làm chậm nhắc việc và đồng bộ)
 try {
     foreach (Backup::cron() as $line) {

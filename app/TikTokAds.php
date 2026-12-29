@@ -1114,89 +1114,12 @@ final class TikTokAds
             }
         } catch (Throwable) {
         }
-        $real = []; // groupKey => rev, payout, orders, cancelled, cogs
-        $missingCost = [];
-        // Tiền về ví: đơn đã quyết toán = số thật, chưa quyết toán = TikTok ước tính; đơn TikTok chưa có số
-        // thì tạm tính theo tỉ lệ (tiền về ví ÷ giá trị đơn) thực tế trung bình 30 ngày gần nhất.
-        $fin = [];
-        $avgRatio = null;
-        try {
-            $st = $db->prepare('SELECT s.order_id, s.status, s.settlement FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
-                WHERE o.create_time >= ? AND o.create_time < ?');
-            $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
-            foreach ($st->fetchAll() as $f) {
-                $fin[(string) $f['order_id']] = [(string) $f['status'], (float) $f['settlement']];
-            }
-            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(COALESCE(o.items_value, o.total_amount)) tot, COUNT(*) n FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
-                WHERE s.status = ? AND o.create_time >= ? AND o.order_status NOT IN ('CANCELLED', 'UNPAID') AND o.total_amount > 0 AND s.settlement > 0");
-            static $ratio = null; // không phụ thuộc kỳ đang xem: trang so 2 kỳ chỉ tính 1 lần
-            if ($ratio === null || $ratio[0] < time() - 60) {
-                $ratio = [time(), null];
-                foreach (['SETTLED', 'UNSETTLED'] as $stt) {
-                    $st->execute([$stt, time() - 30 * 86400]);
-                    $a = $st->fetch();
-                    if ($a && (int) $a['n'] >= 5 && (float) $a['tot'] > 0) {
-                        $ratio[1] = min(1.0, (float) $a['st'] / (float) $a['tot']);
-                        break;
-                    }
-                }
-            }
-            $avgRatio = $ratio[1];
-        } catch (Throwable) {
-        }
-        $finCount = ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0];
-        $st = $db->prepare('SELECT order_id, order_status, items_json FROM tiktok_orders WHERE create_time >= ? AND create_time < ?');
-        $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
-        $totalOrders = 0;
-        $totalCancelled = 0;
-        $totalUnpaid = 0;
-        foreach ($st->fetchAll() as $o) {
-            $items = json_decode((string) $o['items_json'], true) ?: [];
-            $status = (string) $o['order_status'];
-            $isCancel = $status === 'CANCELLED';
-            $skip = $status === 'UNPAID';
-            $totalOrders++;
-            $totalCancelled += $isCancel ? 1 : 0;
-            $totalUnpaid += $skip ? 1 : 0;
-            $lineRev = [];
-            foreach ($items as $it) {
-                $k = $gkey((string) ($it['product_id'] ?? ''));
-                $lineRev[$k] = ($lineRev[$k] ?? 0) + (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 1);
-                $real[$k] ??= ['rev' => 0.0, 'payout' => 0.0, 'orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0];
-                if (!$isCancel && !$skip) {
-                    $sku = (string) ($it['sku'] ?? '');
-                    if (isset($costBySku[$sku])) {
-                        $real[$k]['cogs'] += $costBySku[$sku] * (int) ($it['qty'] ?? 1);
-                    } else {
-                        $missingCost[$sku !== '' ? $sku : ('#' . ($it['product_id'] ?? ''))] = (string) ($it['name'] ?? '');
-                    }
-                }
-            }
-            $sum = array_sum($lineRev) ?: 1;
-            $payout = null;
-            if (!$isCancel && !$skip) {
-                $f = $fin[(string) $o['order_id']] ?? null;
-                if ($f !== null) {
-                    $payout = $f[1];
-                    $finCount[$f[0] === 'SETTLED' ? 'settled' : 'est']++;
-                } elseif ($avgRatio !== null) {
-                    $payout = array_sum($lineRev) * $avgRatio;
-                    $finCount['avg']++;
-                } else {
-                    $finCount['none']++;
-                }
-            }
-            foreach ($lineRev as $k => $v) {
-                $share = count($lineRev) > 1 ? $v / $sum : 1.0; // đơn nhiều nhóm thì chia theo giá trị
-                if ($isCancel) {
-                    $real[$k]['cancelled'] += $share;
-                } elseif (!$skip) {
-                    $real[$k]['rev'] += $v;
-                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v / $sum);
-                    $real[$k]['orders'] += $share;
-                }
-            }
-        }
+        // Phần nặng (đọc từng đơn): nhớ lại tới khi có đơn / tiền về ví mới
+        [$real, $missingCost, $finCount, $avgRatio, $totalOrders, $totalCancelled, $totalUnpaid] = DataCache::get(
+            'tta-don ' . json_encode([$from, $toNext, date('Y-m-d H'), $map, array_keys($groups), $costBySku]),
+            ['tiktok_orders', 'tiktok_settlements'],
+            static fn (): array => self::realOrders($db, $from, $toNext, $gkey, $costBySku)
+        );
 
         // --- Chia đơn thực cho chiến dịch ---
         $groupTotal = [];
@@ -1307,6 +1230,99 @@ final class TikTokAds
             'shop' => self::shopTotals($real, $totalOrders, $totalCancelled, $totalUnpaid, $sum['cost'], $vat),
             'missingCost' => array_slice($missingCost, 0, 20, true), 'missingCostCount' => count($missingCost),
         ];
+    }
+
+    /**
+     * Đơn thực theo nhóm sản phẩm trong [$from, $toNext): doanh thu, tiền về ví, đơn huỷ, giá vốn. Chỉ đọc tiktok_orders + tiktok_settlements (DataCache).
+     * @return array{0:array,1:array,2:array,3:?float,4:int,5:int,6:int}
+     */
+    private static function realOrders(PDO $db, string $from, string $toNext, callable $gkey, array $costBySku): array
+    {
+        $real = []; // groupKey => rev, payout, orders, cancelled, cogs
+        $missingCost = [];
+        // Tiền về ví: đơn đã quyết toán = số thật, chưa quyết toán = TikTok ước tính; đơn TikTok chưa có số
+        // thì tạm tính theo tỉ lệ (tiền về ví ÷ giá trị đơn) thực tế trung bình 30 ngày gần nhất.
+        $fin = [];
+        $avgRatio = null;
+        try {
+            $st = $db->prepare('SELECT s.order_id, s.status, s.settlement FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
+                WHERE o.create_time >= ? AND o.create_time < ?');
+            $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
+            foreach ($st->fetchAll() as $f) {
+                $fin[(string) $f['order_id']] = [(string) $f['status'], (float) $f['settlement']];
+            }
+            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(COALESCE(o.items_value, o.total_amount)) tot, COUNT(*) n FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
+                WHERE s.status = ? AND o.create_time >= ? AND o.order_status NOT IN ('CANCELLED', 'UNPAID') AND o.total_amount > 0 AND s.settlement > 0");
+            static $ratio = null; // không phụ thuộc kỳ đang xem: trang so 2 kỳ chỉ tính 1 lần
+            if ($ratio === null || $ratio[0] < time() - 60) {
+                $ratio = [time(), null];
+                foreach (['SETTLED', 'UNSETTLED'] as $stt) {
+                    $st->execute([$stt, time() - 30 * 86400]);
+                    $a = $st->fetch();
+                    if ($a && (int) $a['n'] >= 5 && (float) $a['tot'] > 0) {
+                        $ratio[1] = min(1.0, (float) $a['st'] / (float) $a['tot']);
+                        break;
+                    }
+                }
+            }
+            $avgRatio = $ratio[1];
+        } catch (Throwable) {
+            DataCache::$skip = true;
+        }
+        $finCount = ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0];
+        $st = $db->prepare('SELECT order_id, order_status, items_json FROM tiktok_orders WHERE create_time >= ? AND create_time < ?');
+        $st->execute([strtotime($from . ' 00:00:00'), strtotime($toNext . ' 00:00:00')]);
+        $totalOrders = 0;
+        $totalCancelled = 0;
+        $totalUnpaid = 0;
+        foreach ($st->fetchAll() as $o) {
+            $items = json_decode((string) $o['items_json'], true) ?: [];
+            $status = (string) $o['order_status'];
+            $isCancel = $status === 'CANCELLED';
+            $skip = $status === 'UNPAID';
+            $totalOrders++;
+            $totalCancelled += $isCancel ? 1 : 0;
+            $totalUnpaid += $skip ? 1 : 0;
+            $lineRev = [];
+            foreach ($items as $it) {
+                $k = $gkey((string) ($it['product_id'] ?? ''));
+                $lineRev[$k] = ($lineRev[$k] ?? 0) + (float) ($it['price'] ?? 0) * (int) ($it['qty'] ?? 1);
+                $real[$k] ??= ['rev' => 0.0, 'payout' => 0.0, 'orders' => 0.0, 'cancelled' => 0.0, 'cogs' => 0.0];
+                if (!$isCancel && !$skip) {
+                    $sku = (string) ($it['sku'] ?? '');
+                    if (isset($costBySku[$sku])) {
+                        $real[$k]['cogs'] += $costBySku[$sku] * (int) ($it['qty'] ?? 1);
+                    } else {
+                        $missingCost[$sku !== '' ? $sku : ('#' . ($it['product_id'] ?? ''))] = (string) ($it['name'] ?? '');
+                    }
+                }
+            }
+            $sum = array_sum($lineRev) ?: 1;
+            $payout = null;
+            if (!$isCancel && !$skip) {
+                $f = $fin[(string) $o['order_id']] ?? null;
+                if ($f !== null) {
+                    $payout = $f[1];
+                    $finCount[$f[0] === 'SETTLED' ? 'settled' : 'est']++;
+                } elseif ($avgRatio !== null) {
+                    $payout = array_sum($lineRev) * $avgRatio;
+                    $finCount['avg']++;
+                } else {
+                    $finCount['none']++;
+                }
+            }
+            foreach ($lineRev as $k => $v) {
+                $share = count($lineRev) > 1 ? $v / $sum : 1.0; // đơn nhiều nhóm thì chia theo giá trị
+                if ($isCancel) {
+                    $real[$k]['cancelled'] += $share;
+                } elseif (!$skip) {
+                    $real[$k]['rev'] += $v;
+                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v / $sum);
+                    $real[$k]['orders'] += $share;
+                }
+            }
+        }
+        return [$real, $missingCost, $finCount, $avgRatio, $totalOrders, $totalCancelled, $totalUnpaid];
     }
 
     /**

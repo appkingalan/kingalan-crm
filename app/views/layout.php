@@ -165,7 +165,8 @@ $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, $staffPhone 
             for (i = 1; i < 6 && bar.scrollWidth > bar.clientWidth; i++) bar.classList.add('t' + i);
         }
         fit();
-        if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else addEventListener('resize', fit);
+        var af = 0;
+        if (window.ResizeObserver) new ResizeObserver(function () { cancelAnimationFrame(af); af = requestAnimationFrame(fit); }).observe(bar); else addEventListener('resize', fit);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     })();
     </script>
