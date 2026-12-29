@@ -1,5 +1,6 @@
 /**
  * Đổi ảnh đại diện: chọn ảnh -> kéo để căn, thanh trượt để phóng to -> cắt vuông 320px ngay trên trình duyệt -> gửi lên máy chủ.
+ * Trang chat dùng chung hộp này cho ảnh nhóm: KAAvatar.open({ title, api, data, removeData, now, has, done }).
  */
 (() => {
   const dlg = document.getElementById('avatar-dlg');
@@ -11,7 +12,15 @@
   const N = canvas.width;
   let img = null, z = 1, ox = 0, oy = 0, drag = null;
 
-  const open = () => { msg.textContent = ''; msg.className = 'avatar-msg'; if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
+  const rm = $('[data-avatar-remove]'), title = $('[data-avatar-title]'), nowBox = $('[data-avatar-now]');
+  const mine = { title: title.textContent, api: dlg.dataset.api, data: {}, removeData: { action: 'remove' }, now: nowBox.firstElementChild, has: !rm.hidden };
+  let job = mine;
+  const open = (o) => {
+    job = { ...mine, ...o }; title.textContent = job.title; rm.hidden = !job.has; nowBox.replaceChildren(job.now);
+    img = null; fileEl.value = ''; crop.classList.remove('has-img'); empty.hidden = false; zoomEl.hidden = true; saveBtn.disabled = true;
+    msg.textContent = ''; msg.className = 'avatar-msg'; if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  };
+  window.KAAvatar = { open };
   document.querySelectorAll('[data-avatar-open]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open(); }));
   $('[data-avatar-pick]').addEventListener('click', () => fileEl.click());
 
@@ -54,29 +63,30 @@
   canvas.addEventListener('pointerup', () => { drag = null; });
   canvas.addEventListener('pointercancel', () => { drag = null; });
 
+  const form = (o) => { const fd = new FormData(); Object.entries(o).forEach(([k, v]) => fd.append(k, v)); return fd; };
   async function send(fd) {
     fd.append('_csrf', document.querySelector('meta[name="csrf-token"]').content);
     try {
-      const res = await fetch(dlg.dataset.api, { method: 'POST', body: fd });
-      return await res.json();
+      const res = await fetch(job.api, { method: 'POST', body: fd });
+      const j = await res.json();
+      return j.error ? { ok: false, msg: j.error } : j;
     } catch (err) { return { ok: false, msg: 'Mất kết nối, chưa lưu được ảnh.' }; }
   }
   async function done(j) {
     msg.textContent = (j && j.msg) || 'Có lỗi.';
     msg.className = 'avatar-msg ' + (j && j.ok ? 'ok' : 'err');
-    if (j && j.ok) setTimeout(() => location.reload(), 600);
+    if (j && j.ok) setTimeout(() => { if (job.done) { dlg.close(); job.done(); } else location.reload(); }, 600);
   }
   saveBtn.addEventListener('click', () => {
     if (!img) return;
     saveBtn.disabled = true; msg.textContent = 'Đang lưu...'; msg.className = 'avatar-msg';
     canvas.toBlob(async (blob) => {
-      const fd = new FormData();
+      const fd = form(job.data);
       fd.append('file', blob, 'avatar.jpg');
       const j = await send(fd);
       saveBtn.disabled = false;
       done(j);
     }, 'image/jpeg', 0.9);
   });
-  const rm = $('[data-avatar-remove]');
-  if (rm) rm.addEventListener('click', async () => { const fd = new FormData(); fd.append('action', 'remove'); done(await send(fd)); });
+  rm.addEventListener('click', async () => done(await send(form(job.removeData))));
 })();

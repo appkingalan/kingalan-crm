@@ -26,6 +26,10 @@
 .zl-rava.n2 .zl-ava:nth-child(1) { top: 3px; } .zl-rava.n2 .zl-ava:nth-child(2) { top: auto; bottom: 3px; }
 .zl-rava.n3 .zl-ava:nth-child(3) { left: 10.5px; }
 .zl-rava.xl { zoom: 1.6; }
+.zl-rava > .zl-ava:only-child, .zl-rava:not(.multi) > .zl-ava { width: 100%; height: 100%; }
+.zl-cam { position: relative; padding: 0; border: 0; background: none; border-radius: 12px; } .zl-cam .cam { position: absolute; right: -3px; bottom: -3px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--gold-grad); color: #1a1205; border: 2px solid var(--side); } .zl-cam .cam .ico { width: 14px; height: 14px; }
+.who-on .zl-cam .cam { right: 3px; bottom: 21px; width: 20px; height: 20px; } .who-on .zl-cam .cam .ico { width: 10px; height: 10px; }
+.avatar-dlg .zl-rava.big { zoom: 2.4; --side: #151a28; }
 .zl-ava.xl { width: 84px; height: 84px; font-size: 34px; }
 
 /* Cột trái */

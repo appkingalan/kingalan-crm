@@ -89,7 +89,7 @@ final class Records
                 endpoint VARCHAR(1000) NOT NULL, p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, label VARCHAR(120) NOT NULL DEFAULT \'\', last_ok DATETIME NULL, last_error VARCHAR(250) NULL,
                 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY ep (ep_hash), KEY u (username, dev_hash)',
             'ka_chat_rooms' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, kind VARCHAR(20) NOT NULL DEFAULT \'group\',
-                department_id INT UNSIGNED NULL, members TEXT NULL, topic VARCHAR(255) NULL, created_by VARCHAR(64) NULL, pin_msg INT UNSIGNED NULL,
+                department_id INT UNSIGNED NULL, members TEXT NULL, topic VARCHAR(255) NULL, created_by VARCHAR(64) NULL, pin_msg INT UNSIGNED NULL, photo VARCHAR(160) NULL,
                 last_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'ka_chat_messages' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL,
                 body TEXT NOT NULL, file VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, kind VARCHAR(10) NOT NULL DEFAULT \'text\', meta TEXT NULL,
@@ -125,7 +125,7 @@ final class Records
         }
         // Bảng chat đã có từ trước: thêm cột / chỉ mục mới (không đụng dữ liệu cũ)
         foreach ([
-            'ka_chat_rooms' => ['pin_msg' => 'INT UNSIGNED NULL'],
+            'ka_chat_rooms' => ['pin_msg' => 'INT UNSIGNED NULL', 'photo' => 'VARCHAR(160) NULL'],
             'ka_chat_messages' => ['kind' => "VARCHAR(10) NOT NULL DEFAULT 'text'", 'meta' => 'TEXT NULL', 'reply_to' => 'INT UNSIGNED NULL', 'recalled' => 'TINYINT(1) NOT NULL DEFAULT 0',
                 'cid' => 'VARCHAR(32) NULL, ADD KEY c (username, cid)', 'rev' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0, ADD KEY rv (room_id, rev)'],
             'ka_chat_reads' => ['seen_at' => 'INT UNSIGNED NOT NULL DEFAULT 0', 'typing_at' => 'INT UNSIGNED NOT NULL DEFAULT 0', 'pinned' => 'TINYINT(1) NOT NULL DEFAULT 0', 'muted' => 'TINYINT(1) NOT NULL DEFAULT 0'],
