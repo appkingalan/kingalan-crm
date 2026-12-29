@@ -115,7 +115,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
             'y1' => ['position' => 'right', 'beginAtZero' => true, 'fmt' => 'num', 'display' => 'auto', 'grid' => ['display' => false], 'ticks' => ['precision' => 0, 'maxTicksLimit' => 6]],
         ]]], 300) ?>
         <p class="pts-legend" data-pts-legend><?php foreach ($cards as $k => [$lb]): ?><span data-k="<?= e($k) ?>"<?= in_array($k, $on, true) ? '' : ' hidden' ?>><i style="background:<?= $color[$k] ?>"></i><?= e($lb) ?><i style="background:<?= $color[$k] ?>55"></i>kỳ trước</span><?php endforeach; ?></p>
-        <small class="muted">GMV tính như Seller Center: giá bán sau giảm giá, gồm cả đơn đặt rồi huỷ và đơn chờ thanh toán.<?= $C['free'] ? ' Không đếm ' . num($C['free']) . ' đơn 0đ (hàng mẫu).' : '' ?> Đơn TikTok về CRM mỗi 10 phút.</small>
+        <small class="muted">GMV tính như Seller Center: giá bán sau giảm giá, gồm cả đơn đặt rồi huỷ và đơn chờ thanh toán.<?= $C['free'] ? ' Không đếm ' . num($C['free']) . ' đơn 0đ (hàng mẫu).' : '' ?> Đơn <?= $pf ?> về CRM mỗi 10 phút.</small>
     </section>
 
     <?php if ($money):
@@ -200,6 +200,37 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
                 <p class="muted">TikTok chưa chốt đủ số cho khoảng ngày này. Số thường có sau 1 ngày, thử chọn Hôm qua hoặc khoảng ngày trước đó.</p>
             <?php endif; ?>
         </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if (!$tt):
+        $as = ShopeeAffiliate::state($shop['id']);
+        $affT = array_sum($C['aff']); $affP = array_sum($P['aff']);
+        $src = [];
+        foreach (['LIVE' => ['Liên kết · LIVE', '#35d0c8'], 'VIDEO' => ['Liên kết · Shopee Video', '#f2c351'], 'SOCIAL' => ['Liên kết · mạng xã hội', '#b06bff']] as $k => [$lb, $cl]) { $src[] = [$lb, $C['aff'][$k] ?? 0.0, $P['aff'][$k] ?? 0.0, $cl]; }
+        $src[] = ['Không qua liên kết', max(0.0, $t['gmv'] - $affT), max(0.0, $p['gmv'] - $affP), '#ff7a59'];
+    ?>
+    <section class="panel tta-panel">
+        <header class="bh-head pts-h"><h2>Tiếp thị liên kết (KOL/KOC) Shopee</h2></header>
+        <?php if ($as['scope']): ?>
+            <div class="alert warn"><?= icon('shield', 'ico sm') ?><div><b>App Shopee chưa có quyền xem đơn tiếp thị liên kết.</b> Vào <a class="gold" href="https://open.shopee.com" target="_blank" rel="noopener">open.shopee.com</a> &gt; app CRM, bật nhóm quyền <b>AMS (Affiliate Marketing Solution)</b>, rồi vào trang <a class="gold" href="<?= e(url('shopee')) ?>">Shopee</a> kết nối lại shop. Số tự hiện ở đây trong vòng 6 giờ.</div></div>
+        <?php elseif (!$as['full']): ?>
+            <p class="muted"><?= $as['error'] !== '' ? 'Shopee chưa trả số: ' . e($as['error']) : 'Đang tải đơn tiếp thị liên kết từ Shopee.' ?></p>
+        <?php else: ?>
+            <?php if ($as['error'] !== ''): ?><div class="alert warn">Lần tải gần nhất lỗi: <?= e($as['error']) ?></div><?php endif; ?>
+            <p class="bh-note">Khớp từng đơn với báo cáo liên kết Shopee trả về. Đơn liên kết: <?= $vnd($affT) ?> (<?= $pct($affT, $t['gmv']) ?> GMV) <?= $chg($affT, $affP) ?></p>
+            <ul class="pts-src"><?php foreach ($src as [$lb, $v, $pv, $cl]): if ($v <= 0 && $pv <= 0) { continue; } ?>
+                <li><span><i style="background:<?= $cl ?>"></i><?= e($lb) ?> <small>đóng góp <?= $pct($v, $t['gmv']) ?></small></span><b><?= $vnd($v) ?></b><?= $chg($v, $pv) ?></li>
+            <?php endforeach; ?></ul>
+            <?php if ($C['creators']): ?>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Creator (<?= num(count($C['creators'])) ?>)</th><th class="num">GMV</th><th class="num">Đơn</th><th class="num">Món</th><th class="num">Hoa hồng (trừ đơn huỷ)</th></tr></thead>
+                <tbody><?php foreach (array_slice($C['creators'], 0, 30, true) as $u => $c): ?>
+                    <tr><td><b><?= e((string) ($c['name'] ?: $u)) ?></b><?= $c['name'] !== '' && $c['name'] !== (string) $u ? '<br><small class="muted">' . e((string) $u) . '</small>' : '' ?></td><td class="num"><?= $vnd($c['gmv']) ?></td><td class="num"><?= num(count($c['oids'])) ?></td><td class="num"><?= num($c['units']) ?></td><td class="num"><?= $vnd($c['comm']) ?></td></tr>
+                <?php endforeach; ?></tbody>
+            </table></div>
+            <?php endif; ?>
+        <?php endif; ?>
     </section>
     <?php endif; ?>
 

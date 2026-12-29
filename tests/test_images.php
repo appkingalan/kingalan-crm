@@ -24,6 +24,12 @@ $ok(str_contains(Records::display(Records::def('products'), 'image', $p1), 'xem=
 Records::pdo()->prepare('UPDATE ka_products SET image = ? WHERE id = ?')->execute(['products/2026-12/abc_tu-tai.jpg', $p2['id']]);
 ProductImages::apply();
 $ok($p('IMG-2')['image'] === 'products/2026-12/abc_tu-tai.jpg' && $p('IMG-1')['image'] === $p1['image'], 'manual image kept');
+// SKU chỉ bán trên Shopee: lấy ảnh Shopee
+Shopee::db()->exec("REPLACE INTO shopee_products (shop_id, sku_id, item_id, title, seller_sku, product_status, image_url) VALUES (1, 'SPI1', 1, 'Chỉ Shopee', 'IMG-SP', 'NORMAL', 'http://127.0.0.1:8092/img/goi.png')");
+Records::pdo()->exec("INSERT INTO ka_products (sku, name, shopee_sku, status) VALUES ('IMG-SP', 'Chỉ Shopee', 'IMG-SP', 'Đang bán')");
+ProductImages::apply();
+$ok(str_starts_with((string) $p('IMG-SP')['image'], 'products/shopee/'), 'Shopee-only SKU gets the Shopee image');
+Shopee::db()->exec('DELETE FROM shopee_products WHERE shop_id = 1');
 // GMV như Seller Center cho đơn cũ: giá gốc - giảm giá shop
 // Giữ trong hôm nay (không rơi sang hôm qua khi chạy lúc 0h–1h), để phần tự đối chiếu ngày hôm qua bên dưới đúng 2 đơn
 $t = min(time() - 30, max(time() - 3600, strtotime('today') + 1));

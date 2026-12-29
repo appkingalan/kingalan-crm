@@ -84,6 +84,12 @@ switch ($path) {
         $out(['response' => ['flash_sale_id' => $body['flash_sale_id'], 'status' => 0]]);
     case '/api/v2/auth/access_token/get':
         $out(['access_token' => 'new-tok', 'refresh_token' => 'new-ref', 'expire_in' => 14400]);
+    case '/api/v2/ams/get_conversion_report':
+        if ($q['access_token'] === 'no-ams') { echo json_encode(['error' => 'error_permission', 'message' => 'No permission to current api.']); exit; }
+        if ($q['place_order_time_end'] - $q['place_order_time_start'] > 90 * 86400 || $q['page_no'] * $q['page_size'] > 10000) { echo json_encode(['error' => 'error_param', 'message' => 'range']); exit; }
+        $in = $t >= $q['place_order_time_start'] && $t <= $q['place_order_time_end'];
+        $out(['response' => ['list' => $in ? [['order_sn' => 'SO1', 'affiliate_username' => 'koc_linh', 'affiliate_name' => 'Linh Review', 'affiliate_id' => 5, 'channel' => 'ShopeeVideo',
+            'items' => [['item_id' => 101, 'model_id' => 1011, 'purchase_value' => '8000000', 'item_brand_commission' => '800000']]]] : [], 'total_count' => $in ? 1 : 0, 'has_more' => false]]);
     case '/api/v2/order/get_order_list':
         if (isset($q['order_status'])) { // In đơn sàn: hỏi theo trạng thái, tối đa 15 ngày
             if ($q['time_to'] - $q['time_from'] > 15 * 86400) { echo json_encode(['error' => 'error_param', 'message' => 'time range too long']); exit; }

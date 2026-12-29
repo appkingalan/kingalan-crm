@@ -92,7 +92,8 @@ final class Notify
         return array_map(static function (array $n): array {
             parse_str((string) parse_url((string) $n['link'], PHP_URL_QUERY), $q);
             return ['id' => (int) $n['id'], 'icon' => (string) $n['icon'], 'body' => (string) $n['body'], 'ago' => self::ago((string) $n['created_at']), 'url' => url('thong-bao-mo', ['id' => $n['id']]),
-                'task' => $n['icon'] === 'assign' && ($q['e'] ?? '') === 'tasks' ? (int) ($q['id'] ?? 0) : 0];
+                'task' => $n['icon'] === 'assign' && ($q['e'] ?? '') === 'tasks' ? (int) ($q['id'] ?? 0) : 0,
+                'room' => ($q['p'] ?? '') === 'chat' ? (int) ($q['room'] ?? 0) : 0];
         }, $rows);
     }
 

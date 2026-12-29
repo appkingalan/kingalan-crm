@@ -188,6 +188,18 @@ final class AutoSync
                 $out[] = 'Shopee ' . $id . ' LỖI: ' . $e->getMessage();
                 continue;
             }
+            try {
+                if (time() < $deadline - 60) {
+                    $fresh = Shopee::freshShop($id);
+                    $c = Shopee::selfCheck($fresh, min($deadline - 40, time() + 60)); // thiếu đơn nào thì tải bù
+                    $out[] = 'Đối chiếu Shopee ' . $shop['shop_name'] . ': ' . (($c['bad'] ?? []) ? 'lệch ' . implode(', ', $c['bad']) : 'khớp');
+                    if ($old = Shopee::backfillOrders($fresh, min($deadline - 40, time() + 90))) {
+                        $out[] = 'Shopee đơn cũ: thêm ' . $old;
+                    }
+                }
+            } catch (Throwable $e) {
+                $out[] = 'Đối chiếu Shopee ' . $id . ' LỖI: ' . $e->getMessage();
+            }
             if (time() > $deadline - 15) {
                 continue;
             }
@@ -198,6 +210,21 @@ final class AutoSync
             } catch (Throwable $e) {
                 $out[] = 'QC Shopee ' . $id . ' LỖI: ' . $e->getMessage();
             }
+            if (time() < $deadline - 40) {
+                try {
+                    $n = ShopeeAffiliate::sync(Shopee::freshShop($id), min($deadline - 30, time() + 90));
+                    if ($n !== null) {
+                        $out[] = 'Tiếp thị liên kết Shopee ' . $shop['shop_name'] . ': ' . $n . ' dòng';
+                    }
+                } catch (Throwable $e) {
+                    $out[] = 'Tiếp thị liên kết Shopee ' . $id . ' LỖI: ' . $e->getMessage();
+                }
+            }
+        }
+        try {
+            TikTokShop::rebuildSkuStats('shopee'); // số bán 30 ngày từng SKU cho Sản phẩm / SKU, Kho
+        } catch (Throwable $e) {
+            $out[] = 'Thống kê SKU Shopee LỖI: ' . $e->getMessage();
         }
         return $out;
     }

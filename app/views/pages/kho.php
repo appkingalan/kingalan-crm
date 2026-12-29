@@ -52,7 +52,7 @@
                                 <td style="text-align:right"><b class="gold"><?= num($r['qty']) ?></b></td><td style="text-align:right"><?= $r['amount'] !== null ? vnd($r['amount']) : '<span class="muted">chưa có giá vốn</span>' ?></td></tr>
                         <?php endforeach; ?></tbody>
                     </table></div>
-                    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nên nhập = đủ bán 30 ngày (theo số bán trên TikTok Shop) nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có và hàng đã đặt NCC đang về. Bấm "Tạo đề xuất mua hàng" để mở phiếu đề xuất đã điền sẵn; khoản trong hạn mức tự chuyển CFO duyệt, vượt hạn mức chuyển CEO.<?= $noCost ? ' ' . $noCost . ' SKU chưa có giá vốn nên chưa tính tiền: nhập giá vốn ở Sản phẩm / SKU.' : '' ?></p>
+                    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nên nhập = đủ bán 30 ngày (theo số bán trên TikTok Shop + Shopee) nhưng không dưới 2 × mức tối thiểu, trừ tồn hiện có và hàng đã đặt NCC đang về. Bấm "Tạo đề xuất mua hàng" để mở phiếu đề xuất đã điền sẵn; khoản trong hạn mức tự chuyển CFO duyệt, vượt hạn mức chuyển CEO.<?= $noCost ? ' ' . $noCost . ' SKU chưa có giá vốn nên chưa tính tiền: nhập giá vốn ở Sản phẩm / SKU.' : '' ?></p>
                 </section>
             <?php endif; ?>
             <?php $pos = Live::openPurchases(); if ($pos): $today = date('Y-m-d'); ?>
@@ -101,7 +101,7 @@
             <?php endif; ?>
             <?php $slow = Live::slowStock(); if ($slow): $sv = array_sum(array_map(static fn ($r) => (float) ($r['value'] ?? 0), $slow)); ?>
                 <section class="panel" id="cham-ban">
-                    <?= ph('clock', 'Hàng tồn chậm bán', '<span class="pill gold">' . count($slow) . ' SKU · vốn ≈ ' . e(money_short($sv)) . '</span>', 'Còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop') ?>
+                    <?= ph('clock', 'Hàng tồn chậm bán', '<span class="pill gold">' . count($slow) . ' SKU · vốn ≈ ' . e(money_short($sv)) . '</span>', 'Còn tồn nhưng 60 ngày không xuất kho và 30 ngày không bán trên TikTok Shop / Shopee') ?>
                     <div class="tbl-wrap"><table class="tbl rec-tbl">
                         <thead><tr><th>SKU</th><th>Sản phẩm</th><th style="text-align:right">Tồn</th><th style="text-align:right">Vốn nằm kho</th><th>Xuất kho gần nhất</th></tr></thead>
                         <tbody><?php foreach ($slow as $r): ?>

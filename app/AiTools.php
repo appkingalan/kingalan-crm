@@ -189,7 +189,7 @@ final class AiTools
             ],
             [
                 'name' => 'ton_kho',
-                'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
+                'description' => 'Tồn kho của sản phẩm cụ thể (theo tên hoặc mã SKU): tồn hiện tại, mức tối thiểu, bán 30 ngày (TikTok, Shopee + đơn tay), tồn đủ bán bao nhiêu ngày, hàng đang về từ đơn mua NCC, lô sắp hết hạn (≤ 90 ngày), số lượng nên nhập, giá nhập gần nhất của từng nhà cung cấp (rẻ nhất trước), sản phẩm khách hay mua kèm. Dùng cho câu hỏi "serum còn bao nhiêu", "tồn kho QPBSM120", "bông xơ tre đủ bán mấy ngày", "NCC nào bán bông rẻ nhất", "giá nhập serum".',
                 'inputSchema' => ['type' => 'object', 'properties' => ['san_pham' => ['type' => 'string', 'description' => 'Tên hoặc mã SKU sản phẩm']], 'required' => ['san_pham']],
             ],
             [
@@ -898,7 +898,7 @@ final class AiTools
         ];
     }
 
-    /** Tồn kho từng sản phẩm khớp tên / SKU: tồn, bán 30 ngày (TikTok + đơn tay), đủ bán bao nhiêu ngày, hàng đang về, lô sắp hết hạn, nên nhập. */
+    /** Tồn kho từng sản phẩm khớp tên / SKU: tồn, bán 30 ngày (TikTok, Shopee + đơn tay), đủ bán bao nhiêu ngày, hàng đang về, lô sắp hết hạn, nên nhập. */
     public static function stockOf(string $q): array
     {
         self::need(Perm::can('kho'), 'Kho');
@@ -933,7 +933,7 @@ final class AiTools
             $unit = (string) ($p['unit'] ?? '');
             $out[] = array_filter([
                 'san_pham' => $p['name'] . ($p['sku'] ? ' (' . $p['sku'] . ')' : ''), 'ton' => num($stock) . ($unit !== '' ? ' ' . $unit : ''), 'toi_thieu' => $min > 0 ? num($min) : null,
-                'ban_30_ngay' => num($sold) . ($tt > 0 && $manual > 0 ? ' (TikTok ' . num($tt) . ', đơn tay ' . num($manual) . ')' : ''),
+                'ban_30_ngay' => num($sold) . ($tt > 0 && $manual > 0 ? ' (các sàn ' . num($tt) . ', đơn tay ' . num($manual) . ')' : ''),
                 'du_ban' => $stock <= 0 ? 'đã hết hàng' : ($days === null ? 'chưa có bán 30 ngày qua' : ($days > 365 ? 'đủ bán hơn 1 năm' : 'đủ bán ' . $days . ' ngày')),
                 'dang_ve' => ($inc[$id] ?? 0) > 0 ? num($inc[$id]) . ' (đơn mua NCC đã đặt)' : null,
                 'sap_het_han' => $lots[$id] ?? null,
