@@ -63,7 +63,7 @@ for q in ['tai-chinh','ql&e=transactions','ql&e=transactions&id='+ids['transacti
     h=page('?p='+q)[1]; ok(not re.search(r'6\D?543\D?217|8\D?642\D?097|2\D?880\D?699|19\D?753\D?086|23\D?457(?!\d)',h),'still hidden with PIN: '+q)
 php('Settings::set("rev_pin", ""); RevLock::closeAll(); foreach (["orders"=>"code","customers"=>"name","suppliers"=>"name","candidates"=>"name","products"=>"name","stock_moves"=>"code","transactions"=>"code","purchase_orders"=>"code","employees"=>"name"] as $t=>$c) Records::pdo()->exec("DELETE FROM ka_$t WHERE $c LIKE \'XEM %\'");')
 # Người được anh uỷ quyền cấp tài khoản
-php('foreach (["xemnv2"=>["","staff"],"xemkt"=>["tai-chinh","staff"],"xemql"=>["","manager"]] as $u=>[$m,$l]) { if (!Users::find($u)) Users::create($u,$u,"matkhau123","NV",$l); Users::update((int)Users::find($u)["id"],["modules"=>$m,"level"=>$l,"active"=>1]); } Users::update((int)Users::find("xemnv")["id"],["level"=>"staff","modules"=>"","active"=>1]); Settings::set("account_granters","");')
+php('foreach (["xemnv2"=>["","staff"],"xemkt"=>["tai-chinh","staff"],"xemql"=>["","manager"]] as $u=>[$m,$l]) { if (!Users::find($u)) Users::create($u,$u,"matkhau123","NV",$l); Users::update((int)Users::find($u)["id"],["modules"=>$m,"level"=>$l,"active"=>1]); } Users::update((int)Users::find("xemnv")["id"],["level"=>"staff","modules"=>"","active"=>1]); Settings::set("account_granters",""); Records::pdo()->exec("DELETE FROM ka_notifications WHERE body LIKE \'%xemnv2%\'");')
 def uid(u): return php('echo (int) Users::find("'+u+'")["id"];')
 def row(u,c): return php('echo Users::find("'+u+'")["'+c+'"];')
 def login(u):
