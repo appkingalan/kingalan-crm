@@ -32,6 +32,12 @@ final class TikTokLive
         return $pdo;
     }
 
+    /** Tạo bảng nếu chưa có. */
+    public static function ready(): void
+    {
+        self::db();
+    }
+
     /** Lỗi gần nhất (VD chưa có quyền) để trang Studio Live hiện hướng dẫn. */
     public static function state(): array
     {

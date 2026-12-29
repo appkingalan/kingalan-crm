@@ -294,13 +294,15 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 ### Các bước
 
 1. Quản lý mở tab Người live: thêm tên, ảnh, lương / giờ, % hoa hồng và gắn tài khoản đăng nhập (để người live tự bấm Bắt đầu / Kết thúc và tự đăng ký ca).
-2. Tab Lịch live: chọn người, ngày, khung giờ (Cố định theo khung đã cài, hoặc Tuỳ chọn giờ bất kỳ) rồi bấm Đăng ký; hoặc bấm ô "Ca trống" trên lịch tuần. Một khung giờ / ngày chỉ một người. "Copy ca trống" chép danh sách ca còn trống để gửi nhóm. Quản lý bấm "Cài đặt khung giờ" để đổi khung (VD 08:00-11:00, 23:00-02:00).
-3. Tab Đang live: chọn người live + kênh tính doanh thu, bấm "Bắt đầu live". Trang hiện đồng hồ, tổng đơn, doanh thu, đơn huỷ và tự làm mới 30 giây / lần. Xuống live bấm "Kết thúc live".
-4. Khung "Xem live" (tab Đang live, có cả ở Studio Live KA): bấm tên tài khoản để mở live TikTok ở cửa sổ riêng cạnh CRM; bấm "LIVE Dashboard" để mở Seller Center, vào "Trình quản lý LIVE" ở menu trái rồi chọn phiên đang chạy để xem hình, bình luận và số liệu theo thời gian thực (cần đăng nhập Seller Center và kênh TikTok đang live). Quản lý bấm "Cài tài khoản" để thêm / bớt tài khoản.
-5. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
-6. Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.
-7. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
-8. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
+2. Tab Kết quả từng bạn: chọn 7 ngày, 30 ngày, Tháng này, Tháng trước hoặc khoảng ngày bất kỳ để xem tổng hợp từng bạn (phiên, giờ, đơn từ live, doanh thu live, doanh thu mỗi giờ, người xem) và mở từng phiên của mỗi bạn. Bấm tên một bạn để chỉ xem bạn đó, bấm Xuất Excel để tải về. Quên bấm Bắt đầu thì phiên nằm ở khung "Phiên TikTok chưa rõ ai live": quản lý tick phiên, chọn bạn rồi bấm Gán.
+3. Target tháng (tab Kết quả từng bạn): mỗi bạn 200 triệu doanh thu live / tháng, vượt thì thưởng 6% của phần vượt (VD 210 triệu thưởng 6% của 10 triệu). Quản lý đổi target và % ở ngay khung đó. Tab Báo cáo phiên bấm "Tháng này" thì cột tổng thu nhập đã cộng thưởng.
+4. Tab Lịch live: chọn người, ngày, khung giờ (Cố định theo khung đã cài, hoặc Tuỳ chọn giờ bất kỳ) rồi bấm Đăng ký; hoặc bấm ô "Ca trống" trên lịch tuần. Một khung giờ / ngày chỉ một người. "Copy ca trống" chép danh sách ca còn trống để gửi nhóm. Quản lý bấm "Cài đặt khung giờ" để đổi khung (VD 08:00-11:00, 23:00-02:00).
+5. Tab Đang live: chọn người live + kênh tính doanh thu, bấm "Bắt đầu live". Trang hiện đồng hồ, tổng đơn, doanh thu, đơn huỷ và tự làm mới 30 giây / lần. Xuống live bấm "Kết thúc live".
+6. Khung "Xem live" (tab Đang live, có cả ở Studio Live KA): bấm tên tài khoản để mở live TikTok ở cửa sổ riêng cạnh CRM; bấm "LIVE Dashboard" để mở Seller Center, vào "Trình quản lý LIVE" ở menu trái rồi chọn phiên đang chạy để xem hình, bình luận và số liệu theo thời gian thực (cần đăng nhập Seller Center và kênh TikTok đang live). Quản lý bấm "Cài tài khoản" để thêm / bớt tài khoản.
+7. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
+8. Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.
+9. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
+10. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
 
 ### Hệ thống tự làm
 
@@ -314,7 +316,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Đơn trong giờ live gồm mọi đơn của shop trong khung giờ đó (sàn chưa cho biết đơn nào đến từ live), nên phù hợp khi kênh live là nguồn đơn chính lúc đó.
 - Nhân viên chỉ thấy và thao tác phiên, ca, thu nhập của chính mình; quản lý thấy tất cả. Xoá phiên / quy định / vi phạm vẫn giữ dữ liệu trong hệ thống.
 
-**Mở nhanh:** `/?p=phong-live` (Phòng Live) · `/?p=phong-live&tab=lich` (Lịch live) · `/?p=phong-live&tab=bao-cao` (Báo cáo phiên live)
+**Mở nhanh:** `/?p=phong-live` (Phòng Live) · `/?p=phong-live&tab=lich` (Lịch live) · `/?p=phong-live&tab=bao-cao` (Báo cáo phiên live) · `/?p=phong-live&tab=ket-qua` (Kết quả live từng bạn)
 
 <a id="studio-live"></a>
 

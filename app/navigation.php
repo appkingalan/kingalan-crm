@@ -90,6 +90,7 @@ return [
             ]],
             ['page' => 'studio-live', 'label' => 'Studio Live KA', 'icon' => 'video', 'sub' => [
                 ['label' => 'Phòng Live (đang live)', 'page' => 'phong-live'],
+                ['label' => 'Kết quả live từng bạn', 'page' => 'phong-live', 'q' => ['tab' => 'ket-qua']],
                 ['label' => 'Đăng ký lịch live', 'page' => 'phong-live', 'q' => ['tab' => 'lich']],
                 ['label' => 'Báo cáo phiên live', 'page' => 'phong-live', 'q' => ['tab' => 'bao-cao']],
                 ['label' => 'Quy định & vi phạm', 'page' => 'phong-live', 'q' => ['tab' => 'vi-pham']],

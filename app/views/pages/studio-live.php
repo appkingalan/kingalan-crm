@@ -4,7 +4,6 @@
 $plan = null;
 $sess = ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0, 'viewers' => 0];
 $byShift = [];
-$byHost = [];
 $recent = [];
 if (Records::ready()) {
     try {
@@ -18,15 +17,11 @@ if (Records::ready()) {
             $sess['orders'] += (int) $r['orders'];
             $sess['viewers'] += (int) $r['viewers'];
             $ks = (string) $r['shift'];
-            $kh = (string) ($r['host'] ?: '(chưa ghi)');
             $byShift[$ks] ??= ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0];
-            $byHost[$kh] ??= ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0];
             foreach (['n' => 1, 'min' => (int) $r['duration_min'], 'rev' => (float) $r['revenue'], 'orders' => (int) $r['orders']] as $f => $v) {
                 $byShift[$ks][$f] += $v;
-                $byHost[$kh][$f] += $v;
             }
         }
-        uasort($byHost, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
         $recent = Records::query('SELECT id, live_date, shift, title, host, duration_min, orders, revenue FROM ka_live_sessions ORDER BY live_date DESC, id DESC LIMIT 8');
     } catch (Throwable) {
     }
@@ -56,16 +51,9 @@ try {
     }
 } catch (Throwable) {
 }
-// Phòng Live (bấm Bắt đầu / Kết thúc): cộng vào xếp hạng host + hiệu quả theo ca
+// Phòng Live (bấm Bắt đầu / Kết thúc): cộng vào hiệu quả theo ca
 try {
-    $lrHosts = LiveRoom::hosts();
     foreach (LiveRoom::runs(date('Y-m-d', strtotime('-29 day')), date('Y-m-d')) as $r) {
-        $kh = $lrHosts[(int) $r['host_id']]['name'] ?? '?';
-        $byHost[$kh] ??= ['n' => 0, 'min' => 0, 'rev' => 0.0, 'orders' => 0];
-        $byHost[$kh]['n']++;
-        $byHost[$kh]['min'] += $r['m']['sec'] / 60;
-        $byHost[$kh]['rev'] += $r['m']['rev'];
-        $byHost[$kh]['orders'] += $r['m']['orders'];
         if (!$tt) {
             $sess['n']++;
             $sess['min'] += $r['m']['sec'] / 60;
@@ -78,7 +66,6 @@ try {
             foreach (['n' => 1, 'min' => $r['m']['sec'] / 60, 'rev' => $r['m']['rev'], 'orders' => $r['m']['orders']] as $f => $v) { $byShift[$ks][$f] += $v; }
         }
     }
-    uasort($byHost, static fn ($a, $b) => $b['rev'] <=> $a['rev']);
 } catch (Throwable) {
 }
 $names = Records::ready() ? Users::names() : [];
@@ -106,6 +93,8 @@ $mgr = Perm::isManager();
         ['Doanh thu / giờ live', $mgr ? vnd($perHour($sess)) : '—', 'Từ nhật ký phiên live', ''],
         ['Lượt xem 30 ngày', num($sess['viewers']), $sess['viewers'] > 0 ? num($sess['orders'] / $sess['viewers'] * 100, 2) . '% xem → đơn' : 'Chưa có số liệu', ''],
     ], ['video', 'coins', 'trending', 'users']) ?>
+
+    <?php $lrCompact = true; require __DIR__ . '/../partials/live-results.php'; ?>
 
     <?php if ($ttState !== null): ?>
         <section class="panel">
@@ -180,20 +169,12 @@ $mgr = Perm::isManager();
         </div>
     <?php endif; ?>
 
-    <div class="grid-2">
+    <div>
         <section class="panel">
             <?= ph('chart', 'Hiệu quả theo ca (30 ngày' . ($tt ? ', số liệu TikTok' : ', nhật ký') . ')', '<a class="more" href="' . e(url('ql', ['e' => 'live_sessions'])) . '">Nhật ký</a>') ?>
             <?php if (!$byShift): ?><p class="muted">Chưa có phiên live nào. Sau mỗi ca, host / tương tác bấm "Ghi phiên live" để nhập thời lượng, lượt xem, đơn, doanh thu.</p><?php else: ?>
                 <ul class="list"><?php ksort($byShift); foreach ($byShift as $k => $x): ?>
                     <li><?= icon('clock') ?><span class="t"><b><?= e($k) ?></b><br><small class="muted"><?= (int) $x['n'] ?> phiên · <?= num($x['min'] / 60, 1) ?> giờ · <?= num($x['orders']) ?> đơn</small></span><?php if ($mgr): ?><b class="gold"><?= vnd($perHour($x)) ?>/giờ</b><?php endif; ?></li>
-                <?php endforeach; ?></ul>
-            <?php endif; ?>
-        </section>
-        <section class="panel">
-            <?= ph('crown', 'Xếp hạng host (30 ngày)') ?>
-            <?php if (!$byHost): ?><p class="muted">Chưa có dữ liệu.</p><?php else: ?>
-                <ul class="list"><?php foreach (array_slice($byHost, 0, 8, true) as $k => $x): ?>
-                    <li><?= icon('users') ?><span class="t"><b><?= e($names[$k] ?? $k) ?></b><br><small class="muted"><?= (int) $x['n'] ?> phiên · <?= num($x['min'] / 60, 1) ?> giờ · <?= num($x['orders']) ?> đơn</small></span><?php if ($mgr): ?><b class="gold"><?= vnd($perHour($x)) ?>/giờ</b><?php endif; ?></li>
                 <?php endforeach; ?></ul>
             <?php endif; ?>
         </section>

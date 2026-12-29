@@ -1,7 +1,7 @@
 <?php
 /** @var array $user @var array $info */
 // Phòng Live (app/LiveRoom.php): đang live / lịch đăng ký / báo cáo / quy định & vi phạm / người live
-$tabs = ['hoat-dong' => ['Đang live', 'video'], 'lich' => ['Lịch live', 'calendar'], 'bao-cao' => ['Báo cáo phiên', 'chart'], 'vi-pham' => ['Quy định & vi phạm', 'shield'], 'nguoi-live' => ['Người live', 'users']];
+$tabs = ['hoat-dong' => ['Đang live', 'video'], 'ket-qua' => ['Kết quả từng bạn', 'trophy'], 'lich' => ['Lịch live', 'calendar'], 'bao-cao' => ['Báo cáo phiên', 'chart'], 'vi-pham' => ['Quy định & vi phạm', 'shield'], 'nguoi-live' => ['Người live', 'users']];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? (string) $_GET['tab'] : 'hoat-dong';
 $mgr = Perm::isManager();
 $err = null;
@@ -41,7 +41,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     <?php if ($flMsg !== ''): ?><div class="lr-flash <?= $flTone === 'ok' ? 'ok' : 'bad' ?>"><?= e($flMsg) ?></div><?php endif; ?>
     <?php if ($err !== null): ?><section class="panel"><p class="bad">Chưa mở được Phòng Live: <?= e($err) ?></p></section></div><?php return; endif; ?>
 
-    <?php if (!$active && $tab !== 'nguoi-live'): ?>
+    <?php if (!$active && !in_array($tab, ['nguoi-live', 'ket-qua'], true)): ?>
         <section class="panel lr-empty"><?= icon('users') ?><div><b>Chưa có người live nào.</b><br><span class="muted"><?= $mgr ? 'Thêm người live (tên, ảnh, lương / giờ, % hoa hồng, tài khoản đăng nhập) để bắt đầu.' : 'Nhờ quản lý thêm bạn vào danh sách người live.' ?></span></div>
             <?php if ($mgr): ?><a class="btn-gold" href="<?= e(url('phong-live', ['tab' => 'nguoi-live'])) ?>"><?= icon('plus', 'ico sm') ?> Thêm người live</a><?php endif; ?></section>
     <?php endif; ?>
@@ -204,6 +204,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     })();
     </script>
 
+<?php elseif ($tab === 'ket-qua'): require __DIR__ . '/../partials/live-results.php'; ?>
+
 <?php elseif ($tab === 'lich'):
     $w = (int) ($_GET['w'] ?? 0);
     $w = max(-52, min(8, $w));
@@ -299,6 +301,10 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $runs = LiveRoom::runs($from, $to, $mgr ? $fh : ($me ? (int) $me['id'] : -1));
     $agg = LiveRoom::byHost($runs);
     $fines = LiveRoom::fines($from, $to);
+    // Thưởng vượt target tính theo tháng: chỉ cộng khi đang xem từ ngày 1 đến hôm nay / hết tháng
+    $bonus = [];
+    $fullM = substr($from, 8) === '01' && substr($from, 0, 7) === substr($to, 0, 7) && ($to === date('Y-m-t', strtotime($from)) || $to === date('Y-m-d'));
+    if ($fullM) { foreach (LiveResults::month(substr($from, 0, 7)) as $mm) { $bonus[$mm['who']] = $mm['bonus']; } }
     $tot = ['tt_orders' => 0, 'sp_orders' => 0, 'tt_rev' => 0.0, 'sp_rev' => 0.0, 'sec' => 0, 'income' => 0.0, 'orders' => 0, 'rev' => 0.0];
     foreach ($agg as $x) { foreach ($tot as $f => $_) { $tot[$f] += $x[$f]; } }
     $myInc = 0.0;
@@ -325,14 +331,14 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     <section class="panel">
         <?= ph('chart', 'Báo cáo tổng các phiên Live', '<span class="pill">' . count($agg) . ' người</span>', 'Phiên tự động tính theo đơn sàn của kênh trong giờ live; báo cáo thủ công tính theo số đã nhập. Xếp theo doanh thu mỗi giờ.') ?>
         <?php if (!$agg): ?><p class="muted">Chưa có phiên live nào trong khoảng này.</p><?php else: ?>
-        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>#</th><th>Người live</th><th class="num">Giờ live</th><th class="num">Đơn TikTok</th><th class="num">DT TikTok (đ)</th><th class="num">Đơn Shopee</th><th class="num">DT Shopee (đ)</th><th class="num">DT / giờ (đ)</th><?php if ($kpiH): ?><th class="num">Đạt mục tiêu</th><?php endif; ?><th class="num">Phạt (đ)</th><th class="num">Tổng thu nhập (đ)</th></tr></thead><tbody>
-            <?php foreach ($agg as $i => $x): $h = $hosts[$x['host_id']] ?? null; $fn = $fines[$x['host_id']]['sum'] ?? 0; ?>
-                <tr><td><?= $i + 1 ?></td><td><span class="lr-who"><?= LiveRoom::avatar($h, 'lr-av sm') ?><?= e($h['name'] ?? '?') ?></span></td><td class="num"><?= e($hrs((int) $x['sec'])) ?></td><td class="num"><?= num($x['tt_orders']) ?></td><td class="num"><?= $money($x['tt_rev']) ?></td><td class="num"><?= num($x['sp_orders']) ?></td><td class="num"><?= $money($x['sp_rev']) ?></td><td class="num"><?= $money($x['per_hour']) ?></td><?php if ($kpiH): $kp = $x['per_hour'] / $kpiH * 100; ?><td class="num <?= $kp >= 100 ? 'ok' : ($kp < 70 ? 'bad' : '') ?>"><?= num($kp) ?>%</td><?php endif; ?><td class="num <?= $fn ? 'bad' : 'muted' ?>"><?= $fn ? '-' . $money($fn) : '0' ?></td><td class="num ok"><b><?= $money($x['income'] - $fn) ?></b></td></tr>
+        <div class="table-wrap"><table class="table lr-table"><thead><tr><th>#</th><th>Người live</th><th class="num">Giờ live</th><th class="num">Đơn TikTok</th><th class="num">DT TikTok (đ)</th><th class="num">Đơn Shopee</th><th class="num">DT Shopee (đ)</th><th class="num">DT / giờ (đ)</th><?php if ($kpiH): ?><th class="num">Đạt mục tiêu</th><?php endif; ?><?php if ($fullM): ?><th class="num">Thưởng vượt target (đ)</th><?php endif; ?><th class="num">Phạt (đ)</th><th class="num">Tổng thu nhập (đ)</th></tr></thead><tbody>
+            <?php foreach ($agg as $i => $x): $h = $hosts[$x['host_id']] ?? null; $fn = $fines[$x['host_id']]['sum'] ?? 0; $bn = $bonus['h' . $x['host_id']] ?? 0; ?>
+                <tr><td><?= $i + 1 ?></td><td><span class="lr-who"><?= LiveRoom::avatar($h, 'lr-av sm') ?><?= e($h['name'] ?? '?') ?></span></td><td class="num"><?= e($hrs((int) $x['sec'])) ?></td><td class="num"><?= num($x['tt_orders']) ?></td><td class="num"><?= $money($x['tt_rev']) ?></td><td class="num"><?= num($x['sp_orders']) ?></td><td class="num"><?= $money($x['sp_rev']) ?></td><td class="num"><?= $money($x['per_hour']) ?></td><?php if ($kpiH): $kp = $x['per_hour'] / $kpiH * 100; ?><td class="num <?= $kp >= 100 ? 'ok' : ($kp < 70 ? 'bad' : '') ?>"><?= num($kp) ?>%</td><?php endif; ?><?php if ($fullM): ?><td class="num ok"><?= $money($bn) ?></td><?php endif; ?><td class="num <?= $fn ? 'bad' : 'muted' ?>"><?= $fn ? '-' . $money($fn) : '0' ?></td><td class="num ok"><b><?= $money($x['income'] + $bn - $fn) ?></b></td></tr>
             <?php endforeach; ?>
-            <?php $fnAll = array_sum(array_map(static fn ($x) => $fines[$x['host_id']]['sum'] ?? 0, $agg)); ?>
-            <tr class="sum"><td></td><td><b>Tổng cộng</b></td><td class="num"><b><?= e($hrs((int) $tot['sec'])) ?></b></td><td class="num"><b><?= num($tot['tt_orders']) ?></b></td><td class="num"><b><?= $money($tot['tt_rev']) ?></b></td><td class="num"><b><?= num($tot['sp_orders']) ?></b></td><td class="num"><b><?= $money($tot['sp_rev']) ?></b></td><td class="num"><b><?= $money($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) : 0) ?></b></td><?php if ($kpiH): ?><td class="num"><b><?= num($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) / $kpiH * 100 : 0) ?>%</b></td><?php endif; ?><td class="num bad"><b><?= $fnAll ? '-' . $money($fnAll) : '0' ?></b></td><td class="num ok"><b><?= $money($tot['income'] - $fnAll) ?></b></td></tr>
+            <?php $fnAll = array_sum(array_map(static fn ($x) => $fines[$x['host_id']]['sum'] ?? 0, $agg)); $bnAll = array_sum(array_map(static fn ($x) => $bonus['h' . $x['host_id']] ?? 0, $agg)); ?>
+            <tr class="sum"><td></td><td><b>Tổng cộng</b></td><td class="num"><b><?= e($hrs((int) $tot['sec'])) ?></b></td><td class="num"><b><?= num($tot['tt_orders']) ?></b></td><td class="num"><b><?= $money($tot['tt_rev']) ?></b></td><td class="num"><b><?= num($tot['sp_orders']) ?></b></td><td class="num"><b><?= $money($tot['sp_rev']) ?></b></td><td class="num"><b><?= $money($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) : 0) ?></b></td><?php if ($kpiH): ?><td class="num"><b><?= num($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) / $kpiH * 100 : 0) ?>%</b></td><?php endif; ?><?php if ($fullM): ?><td class="num ok"><b><?= $money($bnAll) ?></b></td><?php endif; ?><td class="num bad"><b><?= $fnAll ? '-' . $money($fnAll) : '0' ?></b></td><td class="num ok"><b><?= $money($tot['income'] + $bnAll - $fnAll) ?></b></td></tr>
         </tbody></table></div>
-        <p class="muted lr-note">Thu nhập = giờ live × lương / giờ + doanh thu × % hoa hồng (lương, hoa hồng lấy theo lúc bắt đầu phiên), trừ tiền phạt vi phạm trong khoảng ngày. Đơn huỷ / chưa thanh toán không tính doanh thu; khi sàn cập nhật đơn huỷ, số ở đây tự giảm theo.</p>
+        <p class="muted lr-note">Thu nhập = giờ live × lương / giờ + doanh thu × % hoa hồng (lương, hoa hồng lấy theo lúc bắt đầu phiên), trừ tiền phạt vi phạm trong khoảng ngày. Xem trọn tháng (nút Tháng này) thì cộng thêm thưởng vượt target. Đơn huỷ / chưa thanh toán không tính doanh thu; khi sàn cập nhật đơn huỷ, số ở đây tự giảm theo.</p>
         <?php endif; ?>
     </section>
 
@@ -498,7 +504,8 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     <?php endif; ?>
 <?php endif; ?>
 <?php
-$aiAsks = ['hoat-dong' => ['Phiên live hôm nay đang thế nào so với hôm qua?', 'Ai đang live hiệu quả nhất tuần này (doanh thu / giờ)?'],
+$aiAsks = ['ket-qua' => ['Ai đang live hiệu quả nhất tuần này (doanh thu / giờ)?', 'Tóm tắt báo cáo live 7 ngày qua và 3 việc cần cải thiện'],
+    'hoat-dong' => ['Phiên live hôm nay đang thế nào so với hôm qua?', 'Ai đang live hiệu quả nhất tuần này (doanh thu / giờ)?'],
     'lich' => ['Khung giờ nào bán chạy nhất 30 ngày qua để xếp thêm ca live?', 'Tuần sau còn ca live trống nào cần người?'],
     'bao-cao' => ['Tóm tắt báo cáo live 7 ngày qua và 3 việc cần cải thiện', 'So sánh doanh thu / giờ giữa các người live tháng này'],
     'vi-pham' => ['Người live nào vi phạm nhiều nhất tháng này?', 'Gợi ý thêm quy định cho phòng live']][$tab] ?? ['Phiên live hôm nay thế nào?'];

@@ -233,3 +233,22 @@
 .bl-slip dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 12px 0 0; font-size: 13.5px; }
 .bl-slip dt { color: var(--muted, #9aa4b2); }
 .bl-slip dd { margin: 0; text-align: right; }
+
+/* Kết quả từng bạn */
+.lr-res { display: grid; gap: 16px; min-width: 0; }
+.lr-res > * { min-width: 0; }
+.lr-res a.lr-who { color: inherit; text-decoration: none; }
+.lr-res a.lr-who:hover { color: var(--gold-2); }
+.lr-goal { display: flex; align-items: center; gap: 10px; min-width: 150px; }
+.lr-goal .lr-kpi-bar { flex: 1; }
+.lr-goal b { min-width: 44px; text-align: right; }
+.lr-person > summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; cursor: pointer; }
+.lr-person[open] > summary { margin-bottom: 10px; }
+.lr-res .pill { white-space: nowrap; }
+.lr-res td label { cursor: pointer; }
+.lr-assign { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.lr-kpiform label { display: inline-flex; align-items: center; gap: 6px; }
+.lr-res .lr-rep-head .panel-head { flex-wrap: wrap; gap: 10px; }
+.lr-res .lr-rep-head h2 { flex: 1 0 100%; }
+.lr-res td.lr-acts { display: table-cell; text-align: right; }
+.lr-res .lr-person td:first-child { min-width: 165px; }
