@@ -79,6 +79,8 @@ foreach ([['SO1', 'COMPLETED', 'SETTLED', 60000], ['SX2', 'SHIPPED', 'UNSETTLED'
     $db->prepare('INSERT INTO shopee_orders (shop_id, order_sn, order_status, create_time) VALUES (778, ?, ?, ?)')->execute([$sn, $os, time() - 86400]);
     $db->prepare('INSERT INTO shopee_settlements (shop_id, order_sn, status, revenue, fee_tax, affiliate, settlement, order_create_time) VALUES (778, ?, ?, ?, 15000, 5000, ?, ?)')->execute([$sn, $fs, $amt + 20000, $amt, time() - 86400]);
 }
+$ok(MarketWallet::runShopee('778', time() - 1) === false && MarketWallet::settled(['platform' => 'shopee', 'id' => '778'], $yest, $today)['rows'] === [], 'Shopee history unfinished: no partial settled figure');
+$ok(MarketWallet::runShopee('778', time() + 60) === true, 'next run resumes and finishes');
 MarketWallet::auto(time() + 200);
 $sp = ['key' => 'shopee:778', 'platform' => 'shopee', 'id' => '778', 'name' => 'Shopee ví'];
 $ok(MarketWallet::wallet($sp)['balance'] === 340000.0, 'Shopee balance = latest wallet transaction');

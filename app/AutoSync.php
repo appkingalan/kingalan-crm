@@ -183,6 +183,13 @@ final class AutoSync
                 $out[] = 'Shopee ' . $id . ' LỖI: ' . $e->getMessage();
                 continue;
             }
+            try { // ví chạy ngay sau đơn: để cuối lượt thì hay hết giờ
+                if (!MarketWallet::runShopee((string) $id, min($deadline - 60, time() + 150))) {
+                    $out[] = 'Ví Shopee ' . $shop['shop_name'] . ': đang tải lịch sử, còn tiếp lần sau';
+                }
+            } catch (Throwable $e) {
+                $out[] = 'Ví Shopee ' . $id . ' LỖI: ' . mb_substr($e->getMessage(), 0, 160);
+            }
             try {
                 if (time() < $deadline - 60) {
                     $fresh = Shopee::freshShop($id);

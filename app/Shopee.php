@@ -428,7 +428,7 @@ final class Shopee
         $fin = 0;
         if ($done && time() < $deadline - 8) {
             try {
-                [$fin, $fDone] = self::syncFinance($shop, $deadline);
+                [$fin, $fDone] = self::syncFinance($shop, min($deadline, time() + 150));
                 $done = $fDone;
             } catch (ShopeeError $e) {
                 self::finState($shopId, ['last_error' => $e->getMessage()]);
@@ -760,7 +760,7 @@ final class Shopee
             LEFT JOIN shopee_settlements s ON s.shop_id = o.shop_id AND s.order_sn = o.order_sn
             WHERE o.shop_id = ? AND o.create_time >= ? AND o.order_status NOT IN ('UNPAID', 'CANCELLED', 'IN_CANCEL')
               AND (s.order_sn IS NULL OR (s.status <> 'SETTLED' AND (o.order_status = 'COMPLETED' OR s.updated_at < NOW() - INTERVAL 6 HOUR)))
-            ORDER BY o.create_time DESC LIMIT 1000");
+            ORDER BY o.create_time DESC LIMIT 5000");
         $st->execute([$shopId, time() - self::HISTORY_DAYS * 86400]);
         $rows = $st->fetchAll();
         $n = 0;

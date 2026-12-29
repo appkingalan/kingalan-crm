@@ -1127,7 +1127,7 @@ final class TikTokAds
             foreach ($st->fetchAll() as $f) {
                 $fin[(string) $f['order_id']] = [(string) $f['status'], (float) $f['settlement']];
             }
-            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(o.total_amount) tot, COUNT(*) n FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
+            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(COALESCE(o.items_value, o.total_amount)) tot, COUNT(*) n FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
                 WHERE s.status = ? AND o.create_time >= ? AND o.order_status NOT IN ('CANCELLED', 'UNPAID') AND o.total_amount > 0 AND s.settlement > 0");
             static $ratio = null; // không phụ thuộc kỳ đang xem: trang so 2 kỳ chỉ tính 1 lần
             if ($ratio === null || $ratio[0] < time() - 60) {
