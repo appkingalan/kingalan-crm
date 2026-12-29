@@ -1257,6 +1257,21 @@ final class TikTokShop
         return $n;
     }
 
+    /** Lý do huỷ của đơn đã huỷ (trang Lợi nhuận). */
+    public static function cancelReasons(string $shopId, int $deadline): int
+    {
+        $shop = self::freshShop($shopId);
+        return ProfitRadar::fillCancel('tiktok_orders', 'order_id', $shopId, $deadline, static function (array $ids) use ($shop): array {
+            $d = self::call('GET', '/order/' . self::VERSION . '/orders', ['ids' => implode(',', $ids)], (string) $shop['access_token'], (string) $shop['shop_cipher']);
+            $out = [];
+            foreach ($d['orders'] ?? [] as $o) {
+                $li = $o['line_items'][0] ?? [];
+                $out[(string) ($o['id'] ?? '')] = [(string) ($o['cancellation_initiator'] ?? $li['cancel_user'] ?? ''), (string) ($o['cancel_reason'] ?? $li['cancel_reason'] ?? '')];
+            }
+            return $out;
+        });
+    }
+
     private static function saveOrders(string $shopId, array $orders): int
     {
         $st = self::db()->prepare('INSERT INTO tiktok_orders

@@ -43,7 +43,7 @@ final class Perm
         'kinh-doanh' => 'kinh-doanh', 'khach-trung' => 'kinh-doanh', 'sp-trung' => 'kho', 'ncc-trung' => 'kho', 'cskh' => 'kinh-doanh', 'tin-nhan-kh' => ['kinh-doanh', 'tmdt'], 'studio-live' => ['tmdt', 'kinh-doanh'], 'phong-live' => ['tmdt', 'kinh-doanh'],
         'thuong-hieu' => 'kho', 'san-pham-san' => ['kho', 'tmdt'], 'in-don-san' => ['kho', 'tmdt'], 'kho' => 'kho', 'kiem-ke' => 'kho', 'chuyen-kho' => 'kho',
         'marketing' => 'marketing', 'kol-koc' => 'marketing', 'kenh-aff' => 'marketing', 'noi-dung' => 'marketing',
-        'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'tiktok-doi-chieu' => 'tmdt', 'shopee-ads' => 'tmdt', 'flash-sale' => 'tmdt', 'tinh-trang-shop' => 'tmdt', 'phan-tich-san' => ['tmdt', 'bao-cao'], 'phan-tich-video' => 'tmdt', 'shopee-check' => 'tmdt', 'sp-shopee' => 'kho', 'sp-tiktok' => 'kho', 'gia-von-quy-cach' => 'kho', 'ka-ket-noi' => 'tmdt',
+        'loi-nhuan' => 'tmdt', 'tmdt' => 'tmdt', 'shopee' => 'tmdt', 'tiktok' => 'tmdt', 'tiktok-ads' => 'tmdt', 'tiktok-ads-check' => 'tmdt', 'tiktok-check' => 'tmdt', 'tiktok-doi-chieu' => 'tmdt', 'shopee-ads' => 'tmdt', 'flash-sale' => 'tmdt', 'tinh-trang-shop' => 'tmdt', 'phan-tich-san' => ['tmdt', 'bao-cao'], 'phan-tich-video' => 'tmdt', 'shopee-check' => 'tmdt', 'sp-shopee' => 'kho', 'sp-tiktok' => 'kho', 'gia-von-quy-cach' => 'kho', 'ka-ket-noi' => 'tmdt',
         'tai-chinh' => 'tai-chinh',
         'nhan-su' => 'nhan-su', 'bang-diem' => 'cong-viec', 'cham-cong' => 'cong-viec', 'bang-luong' => 'cong-viec',
         'quan-tri-chien-luoc' => 'chien-luoc', 'y-tuong' => 'chien-luoc',
@@ -59,6 +59,7 @@ final class Perm
     public const SUBS = [
         'dashboard' => ['Tổng quan & Báo cáo', 'Dashboard CEO', ['bao-cao'], ['tong-quan']],
         'bao-cao-nhanh' => ['Tổng quan & Báo cáo', 'Báo cáo nhanh, doanh thu', ['bao-cao'], ['bao-cao']],
+        'loi-nhuan' => ['Tổng quan & Báo cáo', 'Lợi nhuận & mục tiêu', ['tmdt'], ['loi-nhuan']],
         'thu-ky-ceo' => ['Tổng quan & Báo cáo', 'Thư ký CEO', ['bao-cao'], ['thu-ky-ceo']],
 
         'ban-do-cl' => ['Quản trị chiến lược', 'Bản đồ chiến lược', ['chien-luoc'], ['quan-tri-chien-luoc']],

@@ -133,6 +133,11 @@ final class AutoSync
                 $out = array_merge($out, self::runShopee($deadline));
             }
             try {
+                $out = array_merge($out, ProfitRadar::auto($deadline)); // lý do huỷ đơn cho trang Lợi nhuận
+            } catch (Throwable $e) {
+                $out[] = 'Lý do huỷ LỖI: ' . $e->getMessage();
+            }
+            try {
                 $out = array_merge($out, ShipPrint::auto($deadline)); // đơn chờ giao cho trang In đơn sàn
             } catch (Throwable $e) {
                 $out[] = 'Đơn chờ in LỖI: ' . $e->getMessage();
