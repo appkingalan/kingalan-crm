@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 set_exception_handler(static fn (Throwable $ex) => show_crash($ex, is_string($_GET['p'] ?? null) ? $_GET['p'] : ''));
+register_shutdown_function('fatal_guard'); // hết bộ nhớ / quá giờ: vẫn hiện trang báo lỗi và ghi sổ lỗi, không để trang trắng
 $_GET = clean_query($_GET);
 Backup::webShareKey(); // gói khoá Kho mật khẩu cho phần sao lưu (chỉ khi có khoá mới)
 
@@ -602,6 +603,7 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 flash('tiktok-ads', 'ok|' . TikTokAds::updateProducts($cid, (array) ($_POST['spu'] ?? [])));
                 redirect(url('tiktok-ads', ['c' => $cid]));
             case 'tiktok-ads-video':
+                set_time_limit(300); // chọn nhiều video: gửi TikTok từng đợt 400
                 $cid = preg_replace('/\D/', '', (string) ($_POST['campaign_id'] ?? ''));
                 $items = [];
                 foreach ((array) ($_POST['item'] ?? []) as $it) {

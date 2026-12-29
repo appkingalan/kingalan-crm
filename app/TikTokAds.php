@@ -2503,15 +2503,28 @@ final class TikTokAds
             ->execute([$campaignId, 'video', $action === 'REMOVE' ? 'Đang dùng' : 'Đã loại', mb_substr(($action === 'REMOVE' ? 'Loại ' : 'Thêm lại ') . $label, 0, 60), Perm::me()['username'] ?? '']);
         Records::log('Sửa video quảng cáo TikTok', 'tiktok_ads', 0, $msg);
         // Đánh dấu trạng thái mới ngay trong bộ nhớ tạm để trang hiện đúng trước khi TikTok cập nhật.
-        foreach (self::db()->query('SELECT k, data FROM tiktok_ads_cache WHERE campaign_id = ' . self::db()->quote($campaignId) . " AND k LIKE 'v%'")->fetchAll() as $r) {
-            $v = json_decode((string) $r['data'], true) ?: [];
+        // Mỗi khoảng ngày đã xem là một dòng vài MB: đọc từng dòng một (đọc hết một lượt từng làm máy chủ hết bộ nhớ, trang trắng lỗi 500).
+        // Số quá 6 giờ thì bỏ qua vì mở lại là tự tải mới; riêng bản 7 ngày luôn sửa vì đang dùng để đánh giá video.
+        $ks = self::db()->prepare("SELECT k FROM tiktok_ads_cache WHERE campaign_id = ? AND k LIKE 'v%' AND (fetched_at > ? OR k = ?)");
+        $ks->execute([$campaignId, time() - 21600, 'v7:' . $campaignId]);
+        $get = self::db()->prepare('SELECT data FROM tiktok_ads_cache WHERE k = ?');
+        $put = self::db()->prepare('UPDATE tiktok_ads_cache SET data = ? WHERE k = ?');
+        foreach ($ks->fetchAll(PDO::FETCH_COLUMN) as $k) {
+            $get->execute([$k]);
+            $v = json_decode((string) $get->fetchColumn(), true) ?: [];
+            $get->closeCursor();
+            $hit = false;
             foreach ($v as &$x) {
                 if (isset($items[$x['id']])) {
                     $x['status'] = $action === 'REMOVE' ? 'EXCLUDED' : 'IN_QUEUE';
+                    $hit = true;
                 }
             }
             unset($x);
-            self::db()->prepare('UPDATE tiktok_ads_cache SET data = ? WHERE k = ?')->execute([json_encode($v, JSON_UNESCAPED_UNICODE), $r['k']]);
+            if ($hit) {
+                $put->execute([json_encode($v, JSON_UNESCAPED_UNICODE), $k]);
+            }
+            unset($v);
         }
         return $msg;
     }

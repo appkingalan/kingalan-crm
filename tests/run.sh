@@ -30,7 +30,7 @@ trap 'rm -f .env; kill $SRV $MOCK $MOCK2 $MOCK3 $MOCK4 $MOCK5 $MOCK6 $MOCK7 $LIN
 # Trên GitHub Actions: in lỗi thành chú thích để đọc được từ trang PR.
 report() { [ -n "${GITHUB_ACTIONS:-}" ] || return 0; grep -E "PHP |Uncaught|FAIL|ERR|Error" /tmp/ka_php.log /tmp/ka_test.out 2>/dev/null | tail -n 8 | while read -r l; do echo "::error::${l:0:400}"; done; }
 trap 'echo "::error::Lỗi ở dòng $LINENO: $BASH_COMMAND"; report' ERR
-php "${PHPTZ[@]}" -S 127.0.0.1:8080 -t public >/tmp/ka_php.log 2>&1 & SRV=$!
+php "${PHPTZ[@]}" -d memory_limit=128M -S 127.0.0.1:8080 -t public >/tmp/ka_php.log 2>&1 & SRV=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8091 tests/mock_tiktok_ads.php >/tmp/ka_mock.log 2>&1 & MOCK=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8092 tests/mock_tiktok_shop.php >/tmp/ka_mock2.log 2>&1 & MOCK2=$!
 php "${PHPTZ[@]}" -S 127.0.0.1:8093 tests/mock_shopee.php >/tmp/ka_mock3.log 2>&1 & MOCK3=$!
