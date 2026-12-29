@@ -115,7 +115,7 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
             'y1' => ['position' => 'right', 'beginAtZero' => true, 'fmt' => 'num', 'display' => 'auto', 'grid' => ['display' => false], 'ticks' => ['precision' => 0, 'maxTicksLimit' => 6]],
         ]]], 300) ?>
         <p class="pts-legend" data-pts-legend><?php foreach ($cards as $k => [$lb]): ?><span data-k="<?= e($k) ?>"<?= in_array($k, $on, true) ? '' : ' hidden' ?>><i style="background:<?= $color[$k] ?>"></i><?= e($lb) ?><i style="background:<?= $color[$k] ?>55"></i>kỳ trước</span><?php endforeach; ?></p>
-        <small class="muted">GMV tính như Seller Center: giá bán sau giảm giá, gồm cả đơn đặt rồi huỷ và đơn chờ thanh toán.<?= $C['free'] ? ' Không đếm ' . num($C['free']) . ' đơn 0đ (hàng mẫu).' : '' ?> Đơn TikTok về CRM mỗi 10 phút.</small>
+        <small class="muted">GMV tính như Seller Center: giá bán sau giảm giá, gồm cả đơn đặt rồi huỷ và đơn chờ thanh toán.<?= $C['free'] ? ' Không đếm ' . num($C['free']) . ' đơn 0đ (hàng mẫu).' : '' ?> Đơn <?= $pf ?> về CRM mỗi 10 phút.</small>
     </section>
 
     <?php if ($money):

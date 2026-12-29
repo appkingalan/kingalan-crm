@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * "Khách hay mua kèm": cặp sản phẩm hay nằm chung 1 đơn (đơn bán tay 365 ngày + đơn TikTok 90 ngày, bỏ huỷ / chưa trả).
+ * "Khách hay mua kèm": cặp sản phẩm hay nằm chung 1 đơn (đơn bán tay 365 ngày + đơn TikTok / Shopee 90 ngày, bỏ huỷ / chưa trả).
  * Tính lại mỗi ngày (cron) vào ka_settings cross_sell: {at, map: {product_id: [[id, số đơn chung], ...]}}.
  */
 final class CrossSell
@@ -79,17 +79,20 @@ final class CrossSell
         foreach (Records::query("SELECT items FROM ka_orders WHERE status <> 'Đã huỷ' AND order_date >= ?", [date('Y-m-d', strtotime('-365 day'))]) as $o) {
             $baskets[] = array_map(static fn ($i) => (int) ($i['product_id'] ?? 0), json_decode((string) $o['items'], true) ?: []);
         }
-        try {
-            $bySku = [];
-            foreach (Records::query("SELECT id, sku, tiktok_sku FROM ka_products") as $p) {
-                foreach ([$p['sku'] ?? '', $p['tiktok_sku'] ?? ''] as $k) {
-                    if (trim((string) $k) !== '') {
-                        $bySku[trim((string) $k)] = (int) $p['id'];
+        foreach (['tiktok' => "('UNPAID','CANCELLED')", 'shopee' => "('UNPAID','CANCELLED','IN_CANCEL')"] as $san => $skip) {
+            try {
+                $bySku = [];
+                foreach (Records::query("SELECT id, sku, {$san}_sku code FROM ka_products") as $p) {
+                    foreach ([$p['sku'] ?? '', $p['code'] ?? ''] as $k) {
+                        if (trim((string) $k) !== '') {
+                            $bySku[trim((string) $k)] = (int) $p['id'];
+                        }
                     }
                 }
-            }
-            if ($bySku) {
-                $st = Records::pdo()->prepare("SELECT items_json FROM tiktok_orders WHERE create_time >= ? AND item_count > 1 AND order_status NOT IN ('UNPAID','CANCELLED') LIMIT 50000");
+                if (!$bySku) {
+                    continue;
+                }
+                $st = Records::pdo()->prepare("SELECT items_json FROM {$san}_orders WHERE create_time >= ? AND item_count > 1 AND order_status NOT IN $skip LIMIT 50000");
                 $st->execute([time() - 90 * 86400]);
                 while (($j = $st->fetchColumn()) !== false) {
                     $b = [];
@@ -98,9 +101,9 @@ final class CrossSell
                     }
                     $baskets[] = $b;
                 }
+            } catch (Throwable) {
+                // sàn này chưa có bảng đơn: bỏ qua
             }
-        } catch (Throwable) {
-            // chưa có bảng TikTok / cột tiktok_sku: chỉ dùng đơn tay
         }
         $map = self::pairs($baskets);
         Settings::set('cross_sell', json_encode(['at' => time(), 'map' => (object) $map]));

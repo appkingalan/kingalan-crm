@@ -40,6 +40,18 @@ $row = $pdo->query("SELECT shopee_sku, cost FROM ka_products WHERE sku = 'BONG-2
 $ok($row['shopee_sku'] === 'QP-BONG-2H', 'existing product linked by shared SKU code');
 $hana = $pdo->query("SELECT cost, shopee_sku, name FROM ka_products WHERE sku = 'SP-HANA'")->fetch();
 $ok($hana && $hana['cost'] === null && $hana['shopee_sku'] === 'SP-HANA', 'new product with empty cost');
+// Bán 30 ngày từng SKU, tự đối chiếu, lấy đơn cũ, tìm đơn
+TikTokShop::rebuildSkuStats('shopee');
+$ok((int) $pdo->query("SELECT qty30 FROM shopee_sku_stats WHERE sku = 'QP-BONG-2H'")->fetchColumn() === 2, 'Shopee 30-day units per SKU (cancelled excluded)');
+$ok((int) (Records::find('products', (int) $pdo->query("SELECT id FROM ka_products WHERE sku = 'BONG-2H'")->fetchColumn())['sold30'] ?? 0) >= 2, 'product page 30-day sales include Shopee');
+$db->exec("DELETE FROM shopee_orders WHERE order_sn = 'SO1'");
+$chk = Shopee::selfCheck(Shopee::shop(777), time() + 30, true);
+$ok(!$chk['bad'] && array_sum(array_column($chk['days'], 'fixed')) === 1 && (int) $db->query('SELECT COUNT(*) FROM shopee_orders')->fetchColumn() === 4, 'self-check re-pulls the missing order');
+$db->exec("DELETE FROM shopee_orders WHERE order_sn = 'SO1'");
+$ok(Shopee::backfillOrders(Shopee::shop(777), time() + 60) === 1 && Shopee::backfillOrders(Shopee::shop(777), time() + 60) === 0, 'older orders backfilled once');
+$_SESSION['user'] = ['username' => 'hoang', 'name' => 'H', 'role' => '', 'initials' => 'H'];
+$ok(str_contains(json_encode(Search::run('khach_SO1'), JSON_UNESCAPED_UNICODE), 'Đơn SO1'), 'search finds Shopee order by buyer');
+unset($_SESSION['user']);
 // Quảng cáo
 $a = ShopeeAds::sync(777, 1);
 $ok($a['campaigns'] === 5 && $a['hours'] === 2, 'ads sync: rejected campaign ids are skipped, the rest still load');

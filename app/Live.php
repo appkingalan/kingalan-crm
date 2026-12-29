@@ -366,18 +366,18 @@ final class Live
     }
 
     /**
-     * Hàng tồn chậm bán: SKU đang bán còn tồn nhưng 60 ngày không có phiếu xuất và 30 ngày không bán trên TikTok Shop.
+     * Hàng tồn chậm bán: SKU đang bán còn tồn nhưng 60 ngày không có phiếu xuất và 30 ngày không bán trên TikTok Shop / Shopee.
      * Vốn nằm kho = tồn × giá vốn. Gợi ý xả: live, combo, quà tặng kèm.
      * @return list<array{id:int,sku:string,name:string,stock:float,cost:?float,value:?float,last_out:?string}>
      */
     public static function slowStock(int $limit = 20): array
     {
         try {
-            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'tiktok_sku_stats'");
+            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'shopee_sku_stats'");
             $rows = Records::query("SELECT p.id, p.sku, p.name, p.cost,
                 (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock,
                 (SELECT MAX(m.move_date) FROM ka_stock_moves m WHERE m.product_id = p.id AND m.qty < 0 AND m.kind = 'Xuất') last_out"
-                . ($hasStats ? ", (SELECT COALESCE(SUM(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku IN (p.sku, p.tiktok_sku)) sold30" : ', 0 sold30')
+                . ($hasStats ? ", ((SELECT COALESCE(SUM(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku IN (p.sku, p.tiktok_sku)) + (SELECT COALESCE(SUM(s.qty30),0) FROM shopee_sku_stats s WHERE s.sku IN (p.sku, p.shopee_sku))) sold30" : ', 0 sold30')
                 . " FROM ka_products p WHERE (p.status IS NULL OR p.status = 'Đang bán')
                 HAVING stock > 0 AND sold30 = 0 AND (last_out IS NULL OR last_out < ?)
                 ORDER BY stock * COALESCE(p.cost, 0) DESC, stock DESC LIMIT " . max(1, $limit), [date('Y-m-d', strtotime('-60 day'))]);
@@ -423,10 +423,10 @@ final class Live
     public static function reorder(): array
     {
         try {
-            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'tiktok_sku_stats'");
+            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'shopee_sku_stats'");
             $rows = Records::query("SELECT p.id, p.sku, p.name, p.cost, COALESCE(p.min_stock,0) min_stock,
                 (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock"
-                . ($hasStats ? ", (SELECT COALESCE(SUM(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku IN (p.sku, p.tiktok_sku)) sold30" : ', 0 sold30')
+                . ($hasStats ? ", ((SELECT COALESCE(SUM(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku IN (p.sku, p.tiktok_sku)) + (SELECT COALESCE(SUM(s.qty30),0) FROM shopee_sku_stats s WHERE s.sku IN (p.sku, p.shopee_sku))) sold30" : ', 0 sold30')
                 . " FROM ka_products p WHERE (p.status IS NULL OR p.status = 'Đang bán') AND COALESCE(p.min_stock,0) > 0
                 HAVING stock <= min_stock ORDER BY stock - min_stock, name LIMIT 30");
         } catch (Throwable) {
@@ -798,11 +798,11 @@ final class Live
         usort($top, static fn ($a, $b) => $b['revenue'] <=> $a['revenue']);
         $dev = array_values(array_filter($prod, static fn ($p) => in_array($p['status'], ['Đang phát triển', 'Chuẩn bị ra mắt'], true)));
         usort($dev, static fn ($a, $b) => strcmp((string) ($a['launch_date'] ?: '9999'), (string) ($b['launch_date'] ?: '9999')));
-        // Ảnh thật của sản phẩm cho banner thương hiệu: ưu tiên đang bán, bán chạy 30 ngày (TikTok); mỗi ảnh chỉ lấy 1 lần
+        // Ảnh thật của sản phẩm cho banner thương hiệu: ưu tiên đang bán, bán chạy 30 ngày (các sàn); mỗi ảnh chỉ lấy 1 lần
         $show = [];
         try {
-            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'tiktok_sku_stats'");
-            $rows = Records::query('SELECT p.id, p.name, p.brand, p.image' . ($hasStats ? ', (SELECT COALESCE(MAX(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(p.tiktok_sku,\'\'), p.sku)) q' : ', 0 q')
+            $hasStats = (bool) Records::query("SHOW TABLES LIKE 'shopee_sku_stats'");
+            $rows = Records::query('SELECT p.id, p.name, p.brand, p.image' . ($hasStats ? ', ((SELECT COALESCE(MAX(s.qty30),0) FROM tiktok_sku_stats s WHERE s.sku = COALESCE(NULLIF(p.tiktok_sku,\'\'), p.sku)) + (SELECT COALESCE(MAX(s.qty30),0) FROM shopee_sku_stats s WHERE s.sku = COALESCE(NULLIF(p.shopee_sku,\'\'), p.sku))) q' : ', 0 q')
                 . " FROM ka_products p WHERE p.image IS NOT NULL AND p.image <> '' ORDER BY p.status = 'Đang bán' DESC, q DESC, p.id");
             $seen = [];
             foreach ($rows as $r) {
