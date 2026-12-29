@@ -113,6 +113,7 @@ require APP_PATH . '/Office.php';
 require APP_PATH . '/DataCache.php';
 require APP_PATH . '/Metrics.php';
 require APP_PATH . '/ProfitRadar.php';
+require APP_PATH . '/GmvPlan.php';
 require APP_PATH . '/Prefs.php';
 require APP_PATH . '/Game.php';
 require APP_PATH . '/Lounge.php';

@@ -82,6 +82,7 @@ return [
                 ['label' => 'Phân tích video TikTok', 'page' => 'phan-tich-video'],
                 ['label' => 'TikTok Shop', 'page' => 'tiktok'],
                 ['label' => 'Quảng cáo TikTok (GMV Max)', 'page' => 'tiktok-ads'],
+                ['label' => 'Kế hoạch GMV Max', 'page' => 'ke-hoach-gmv'],
                 ['label' => 'Shopee', 'page' => 'shopee'],
                 ['label' => 'Quảng cáo Shopee', 'page' => 'shopee-ads'],
                 ['label' => 'Tình trạng tài khoản Shopee', 'page' => 'tinh-trang-shop'],

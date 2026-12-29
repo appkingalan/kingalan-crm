@@ -129,6 +129,13 @@ final class AutoSync
             } catch (Throwable $e) {
                 $out[] = 'Hiệu suất sản phẩm LỖI: ' . $e->getMessage();
             }
+            if (TikTokAds::configured() && time() < $deadline - 40) {
+                try {
+                    $out = array_merge($out, GmvPlan::auto($deadline)); // mục tiêu ROI hôm nay, video nên nhân / loại
+                } catch (Throwable $e) {
+                    $out[] = 'Kế hoạch GMV Max LỖI: ' . $e->getMessage();
+                }
+            }
             if (Shopee::configured()) {
                 $out = array_merge($out, self::runShopee($deadline));
             }

@@ -18,7 +18,7 @@ final class ProfitRadar
     ];
 
     /** Giá vốn theo mã SKU sàn (mã của đúng sàn được ưu tiên, giống trang Quảng cáo). @return array<string, float> */
-    private static function costs(string $ch): array
+    public static function costs(string $ch): array
     {
         $out = [];
         $keys = $ch === 'shopee' ? ['shopee_sku', 'sku', 'tiktok_sku'] : ['tiktok_sku', 'sku'];
