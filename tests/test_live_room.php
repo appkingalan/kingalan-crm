@@ -11,6 +11,7 @@ $pdo = LiveRoom::db();
 foreach (['ka_live_hosts', 'ka_live_shifts', 'ka_live_runs', 'ka_live_rules', 'ka_live_violations'] as $t) { $pdo->exec("DELETE FROM $t"); }
 $pdo->exec("DELETE FROM tiktok_orders WHERE shop_id = 'LIVE1'");
 Settings::set('live_nhac', null);
+Settings::set('live_comm_base', 'shop'); // hoa hồng theo phiên LIVE: xem test_live_results.php
 
 $s = LiveRoom::parseSlots("08:00-11:00, 23h-02h\n14-17");
 $ok($s === [[480, 660], [840, 1020], [1380, 1560]], 'parse slots incl. overnight');
@@ -104,5 +105,6 @@ try { LiveRoom::saveRule(['title' => 'x']); $ok(false, 'staff rule blocked'); } 
 $asAdmin();
 $pdo->exec("DELETE FROM tiktok_orders WHERE shop_id = 'LIVE1'");
 $pdo->exec("DELETE FROM tiktok_shops WHERE shop_id = 'LIVE1'");
+Settings::set('live_comm_base', null);
 echo $fails ? "LIVE ROOM FAIL\n" : "LIVE ROOM OK\n";
 exit($fails ? 1 : 0);

@@ -741,6 +741,12 @@ final class LiveRoom
         return intdiv($sec, 3600) . ' tiếng ' . intdiv($sec % 3600, 60) . ' phút';
     }
 
+    /** Hoa hồng phiên TikTok tính trên: 'live' = doanh thu TikTok trả riêng cho phiên LIVE (anh Hoàng chọn 29/12/2026), 'shop' = mọi đơn của shop trong giờ live. */
+    public static function commBase(): string
+    {
+        return Settings::get('live_comm_base', 'live') === 'shop' ? 'shop' : 'live';
+    }
+
     /** Đơn / doanh thu của 1 phiên: tự động = tính lại từ đơn sàn trong giờ live; thủ công = số đã nhập. */
     public static function metrics(array $r, ?int $now = null): array
     {
@@ -765,7 +771,11 @@ final class LiveRoom
         $m['orders'] = $m['tt_orders'] + $m['sp_orders'];
         $m['rev'] = $m['tt_rev'] + $m['sp_rev'];
         $m['wage'] = round($sec / 3600 * (int) $r['wage_hour']);
-        $m['commission'] = round($m['rev'] * (float) $r['commission_pct'] / 100);
+        // Hoa hồng theo số riêng của phiên LIVE: TikTok trả sau, runs() điền vào; ở đây chưa biết thì chưa cộng
+        $wait = $r['kind'] === 'auto' && str_starts_with((string) $r['channel'], 'tiktok:') && self::commBase() === 'live';
+        $m['comm_state'] = $wait ? ($r['ended_at'] === null ? 'dang' : 'cho') : 'ok';
+        $m['comm_rev'] = $wait ? 0.0 : $m['rev'];
+        $m['commission'] = round($m['comm_rev'] * (float) $r['commission_pct'] / 100);
         $m['income'] = $m['wage'] + $m['commission'];
         $m['per_hour'] = $sec > 0 ? $m['rev'] / ($sec / 3600) : 0;
         return $m;
@@ -823,8 +833,8 @@ final class LiveRoom
         }
     }
 
-    /** Phiên trong khoảng ngày (theo giờ bắt đầu), kèm số liệu. Nhân viên chỉ thấy phiên của mình. */
-    public static function runs(string $from, string $to, ?int $hostId = null): array
+    /** Phiên trong khoảng ngày (theo giờ bắt đầu), kèm số liệu. Nhân viên chỉ thấy phiên của mình. $raw: không tính hoa hồng theo phiên LIVE (LiveResults dùng). */
+    public static function runs(string $from, string $to, ?int $hostId = null, bool $raw = false): array
     {
         $p = [strtotime($from . ' 00:00:00'), strtotime($to . ' 00:00:00 +1 day')];
         $sql = 'SELECT * FROM ka_live_runs WHERE deleted_at IS NULL AND started_at >= ? AND started_at < ?';
@@ -836,6 +846,22 @@ final class LiveRoom
         foreach (self::q($sql . ' ORDER BY started_at DESC', $p) as $r) {
             $r['m'] = self::metrics($r);
             $out[] = $r;
+        }
+        if (!$raw && array_filter($out, static fn ($r) => $r['m']['comm_state'] === 'cho')) {
+            $live = LiveResults::byRun($from, $to);
+            foreach ($out as &$r) {
+                $l = $live[(int) $r['id']] ?? null;
+                if ($r['m']['comm_state'] !== 'cho' || !$l) {
+                    continue;
+                }
+                $r['m']['comm_state'] = $l['state'];
+                if ($l['state'] === 'ok') {
+                    $r['m']['comm_rev'] = $l['rev'];
+                    $r['m']['commission'] = round($l['rev'] * (float) $r['commission_pct'] / 100);
+                    $r['m']['income'] = $r['m']['wage'] + $r['m']['commission'];
+                }
+            }
+            unset($r);
         }
         return $out;
     }

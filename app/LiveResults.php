@@ -64,7 +64,7 @@ final class LiveResults
         $hosts = LiveRoom::hosts();
         $lives = self::lives($t0 - 86400, $t1 + 86400);
         // Lấy dư 1 ngày hai đầu để chia đúng phiên TikTok vắt qua mép khoảng ngày
-        $runs = LiveRoom::runs(date('Y-m-d', $t0 - 86400), date('Y-m-d', $t1));
+        $runs = LiveRoom::runs(date('Y-m-d', $t0 - 86400), date('Y-m-d', $t1), null, true);
         $used = array_fill(0, count($lives), 0);   // tổng giây các phiên Phòng Live phủ lên phiên TikTok
         $match = [];
         foreach ($runs as $i => $r) {
@@ -186,6 +186,20 @@ final class LiveResults
         unset($p);
         usort($people, static fn ($a, $b) => [$b['sum']['rev'], $b['sum']['sec']] <=> [$a['sum']['rev'], $a['sum']['sec']]);
         return ['people' => $people, 'total' => self::sum($rows), 'open' => $open, 'latest' => $latest];
+    }
+
+    /** Doanh thu LIVE của từng phiên Phòng Live: id phiên => ['rev', 'state'] (để tính hoa hồng). */
+    public static function byRun(string $from, string $to): array
+    {
+        $out = [];
+        foreach (self::report($from, $to)['people'] as $p) {
+            foreach ($p['rows'] as $r) {
+                if ($r['src'] === 'phong') {
+                    $out[$r['id']] = ['rev' => (float) $r['rev'], 'state' => $r['state']];
+                }
+            }
+        }
+        return $out;
     }
 
     /** TikTok chốt số theo ngày: phiên sau ngày mới nhất TikTok đã có số thì chưa đọc là 0 được. */

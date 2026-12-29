@@ -301,8 +301,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 6. Khung "Xem live" (tab Đang live, có cả ở Studio Live KA): bấm tên tài khoản để mở live TikTok ở cửa sổ riêng cạnh CRM; bấm "LIVE Dashboard" để mở Seller Center, vào "Trình quản lý LIVE" ở menu trái rồi chọn phiên đang chạy để xem hình, bình luận và số liệu theo thời gian thực (cần đăng nhập Seller Center và kênh TikTok đang live). Quản lý bấm "Cài tài khoản" để thêm / bớt tài khoản.
 7. Tab Báo cáo phiên: chọn khoảng ngày để xem tổng theo người live (giờ live, đơn và doanh thu TikTok / Shopee, doanh thu mỗi giờ, tiền phạt, tổng thu nhập) và từng phiên. Live Shopee / Facebook hoặc kênh chưa kết nối thì bấm "Tạo báo cáo phiên Live" để nhập tay. Quên bấm Kết thúc thì quản lý bấm Sửa để chỉnh giờ.
 8. Khung "Hiệu quả theo khung giờ" (trong Báo cáo phiên) gom phiên theo khung giờ bắt đầu và xếp theo doanh thu mỗi giờ, có nhãn Tốt nhất / Yếu nhất và % so với trung bình: dồn người live giỏi vào khung đứng đầu, khung cuối nên đổi giờ hoặc đổi người.
-9. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
-10. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
+9. Hoa hồng phiên TikTok tính trên doanh thu TikTok trả riêng cho phiên live, về chậm khoảng 1 ngày nên phiên mới hiện "Hoa hồng chờ TikTok". Phiên không khớp phiên TikTok nào của công ty thì chưa có hoa hồng: kiểm tra giờ phiên hoặc tài khoản TikTok đã cài. Quản lý đổi lại cách cũ (mọi đơn của shop trong giờ live) ở cuối bảng tổng trong Báo cáo phiên.
+10. Tab Quy định & vi phạm: quản lý thêm quy định kèm tiền phạt / lần, ghi vi phạm cho người live (người có tài khoản nhận thông báo). Tiền phạt trong khoảng ngày được trừ vào tổng thu nhập ở báo cáo.
+11. Cuối mỗi tab có dòng "Hỏi KA AI về phòng live": bấm một câu hỏi gợi ý (VD: tóm tắt báo cáo 7 ngày, ai live hiệu quả nhất, khung giờ nào nên thêm ca) để KA AI trả lời bằng số liệu thật của phòng live.
 
 ### Hệ thống tự làm
 

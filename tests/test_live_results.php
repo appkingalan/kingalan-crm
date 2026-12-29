@@ -8,7 +8,7 @@ $me('admin');
 $pdo = LiveRoom::db();
 TikTokLive::ready();
 $keep = [];
-foreach (['live_watch', 'tt_live_latest', 'live_target_month', 'live_bonus_pct'] as $k) { $keep[$k] = Settings::get($k); }
+foreach (['live_watch', 'tt_live_latest', 'live_target_month', 'live_bonus_pct', 'live_comm_base'] as $k) { $keep[$k] = Settings::get($k); }
 $clean = static function () use ($pdo): void {
     $pdo->exec("DELETE FROM tiktok_lives WHERE shop_id = 'LR1'");
     $pdo->exec("DELETE FROM ka_live_runs WHERE channel = 'tiktok:LR1' OR note = 'LRTEST'");
@@ -61,6 +61,18 @@ $live('5', 'kenh.cty', '2025-03-21 08:00', '2025-03-21 10:00', 0, 0, 0);
 $run($a, '2025-03-21 08:00', '2025-03-21 10:00');
 $p = $get('2025-03-10', '2025-03-21', $a);
 $ok($p['rows'][0]['state'] === 'cho' && $p['sum']['n'] === 3 && $p['sum']['n_ok'] === 2 && abs($p['sum']['per_hour'] - 6000000 / ($p['sum']['sec_ok'] / 3600)) < 1, 'pending session not averaged as zero');
+
+// 4b) Hoa hồng theo doanh thu riêng của phiên LIVE; chờ số thì chưa cộng; chuyển lại cách cũ được
+Settings::set('live_comm_base', null);
+$pdo->exec("UPDATE ka_live_runs SET commission_pct = 2, wage_hour = 100000 WHERE channel = 'tiktok:LR1'");
+$byDay = static function (string $d) use ($a): array { return LiveRoom::runs($d, $d, $a)[0]['m']; };
+$x = $byDay('2025-03-11');
+$ok((int) $x['commission'] === 60000 && (int) $x['income'] === 360000 && $x['comm_state'] === 'ok', 'commission on the host share of the LIVE revenue');
+$x = $byDay('2025-03-21');
+$ok($x['comm_state'] === 'cho' && (int) $x['income'] === 200000, 'pending LIVE: hourly pay only');
+Settings::set('live_comm_base', 'shop');
+$ok((int) $byDay('2025-03-11')['commission'] === 0 && $byDay('2025-03-11')['comm_state'] === 'ok', 'switch back to shop orders in the window');
+Settings::set('live_comm_base', null);
 
 // 5) Nhập tay
 LiveRoom::saveManual(['host_id' => $b, 'date' => '2025-03-12', 'from' => '08:00', 'to' => '10:00', 'sp_orders' => '7', 'sp_revenue' => '700.000', 'note' => 'LRTEST']);
