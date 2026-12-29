@@ -18,6 +18,8 @@ final class Chat
 {
     public const EMOJIS = ['👍', '❤️', '😆', '😮', '😢', '😡'];
     public const RECALL_HOURS = 24;
+    /** last_seen chỉ ghi mỗi phút, tab ẩn hỏi mỗi phút => 3 phút không thấy gì mới coi là đã tắt. */
+    private const ONLINE_SECONDS = 180;
     private const PAGE = 50;
     private const IMG = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     private const VID = ['mp4', 'webm', 'mov', 'm4v'];
@@ -311,7 +313,7 @@ final class Chat
         $in = static fn (string $k): string => is_string($_POST[$k] ?? $_GET[$k] ?? '') ? (string) ($_POST[$k] ?? $_GET[$k] ?? '') : '';
         $me = (string) Perm::me()['username'];
         if ($a === 'rooms') {
-            return ['rooms' => array_map([self::class, 'roomOut'], self::rooms()), 'online' => self::online()];
+            return ['rooms' => array_map([self::class, 'roomOut'], self::rooms())] + self::presence();
         }
         if ($a === 'find') {
             return ['messages' => self::find(trim($in('q')), (int) $in('room'))];
@@ -395,10 +397,18 @@ final class Chat
         return (string) preg_replace('/^.*\s/u', '', trim($name));
     }
 
-    /** @return list<string> tài khoản vừa hoạt động */
-    private static function online(): array
+    /** Ai đang mở CRM (trang nào cũng tự hỏi máy chủ ít nhất mỗi phút, last_seen ghi mỗi phút) và lần cuối của người còn lại. @return array{online:list<string>,seen:array<string,int>|stdClass} */
+    private static function presence(): array
     {
-        return array_column(Records::query('SELECT username FROM users WHERE active = 1 AND last_seen > ?', [date('Y-m-d H:i:s', time() - 300)]), 'username');
+        $on = $seen = [];
+        foreach (Records::query('SELECT username, last_seen FROM users WHERE active = 1 AND last_seen IS NOT NULL ORDER BY last_seen DESC') as $u) {
+            $t = strtotime($u['last_seen']);
+            $seen[$u['username']] = $t;
+            if ($t > time() - self::ONLINE_SECONDS) {
+                $on[] = (string) $u['username'];
+            }
+        }
+        return ['online' => $on, 'seen' => $seen ?: new stdClass()];
     }
 
     /** Tin mới hơn $after + tin cũ vừa đổi (thu hồi, cảm xúc) từ mốc $v, kèm ai đã xem / đang soạn / ghim / cuộc gọi. */
@@ -423,6 +433,7 @@ final class Chat
         }
         $names = array_column(self::members($room), 'username');
         $out['count'] = count($names);
+        $out['on'] = count(array_intersect($names, self::presence()['online']));
         $out['readers'] = $out['typing'] = [];
         foreach (Records::query('SELECT username, last_id, typing_at FROM ka_chat_reads WHERE room_id = ? AND username <> ? AND (last_id > 0 OR typing_at > 0)', [$rid, $me]) as $r) {
             if (in_array($r['username'], $names, true)) {

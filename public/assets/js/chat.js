@@ -24,7 +24,7 @@
   const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   const store = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* trình duyệt chặn lưu */ } } };
 
-  let rooms = [], online = new Set();
+  let rooms = [], online = new Set(), seen = {};
   let room = 0, cur = null;           // phòng đang mở
   let msgs = new Map(), nodes = new Map(), pending = [];
   let ver = 0, more = false, newFrom = 0, state = {}, gen = 0;
@@ -76,6 +76,8 @@
     return s < 60 ? 'Vừa xong' : s < 3600 ? Math.floor(s / 60) + ' phút' : day(t) === day(now()) ? Math.floor(s / 3600) + ' giờ' : day(t) === day(now() - 86400) ? 'Hôm qua' : dm(t);
   }
 
+  const status = (u) => (online.has(u) ? 'Đang online' : seen[u] ? 'Online ' + (now() - seen[u] < 3600 ? Math.max(3, Math.floor((now() - seen[u]) / 60)) + ' phút trước' : hm(seen[u]) + ' ' + dayName(seen[u]).toLowerCase()) : 'Chưa đăng nhập');
+
   // ================= Cột trái =================
   const list = $('[data-list]'), findBox = $('[data-find]');
   let tab = 'chat', chip = '', found = null, findTimer, listSig = '';
@@ -102,6 +104,17 @@
     t.append(l1, l2); b.append(w, t); if (extra) b.append(extra);
     return b;
   }
+  /** Hàng "Đang online" trên đầu danh sách: bấm vào ai là nhắn riêng người đó. */
+  let onSig = '';
+  function drawOnline() {
+    const w = $('[data-online]'), us = [...online].filter((u) => u !== boot.me && people[u]).sort((a, b) => people[a].name.localeCompare(people[b].name, 'vi')), sig = us.join();
+    w.hidden = tab !== 'chat' || !!findBox.value.trim();
+    if (sig === onSig && w.firstChild) return;
+    onSig = sig; const y = $('.who-on', w)?.scrollLeft || 0;
+    const h = btn('hd', '', () => { tab = 'people'; tabs(); }); h.append(el('i'), el('span', '', us.length ? us.length + ' người đang online' : 'Chưa có đồng nghiệp nào online'), el('small', '', 'Xem tất cả'));
+    const l = el('div', 'who-on'); us.forEach((u) => { const b = btn('', '', () => talk(u)), f = el('span', 'zl-rava'); f.append(face(u), el('i', 'on')); b.append(f, el('small', '', shortName(people[u].name))); b.title = 'Nhắn cho ' + people[u].name; l.append(b); });
+    w.replaceChildren(h); if (us.length) w.append(l); l.scrollLeft = y;
+  }
   const talk = async (u) => { const j = await run(act('dm', { user: u })); if (j) { await loadRooms(); findBox.value = ''; found = null; tab = 'chat'; tabs(); open(j.room); } };
   const inKind = (r) => !chip || (chip === 'unread' ? r.unread > 0 && r.id !== room : chip === 'dept' ? r.kind === 'dept' || r.kind === 'all' : r.kind === chip);
   function drawList(force) {
@@ -119,9 +132,10 @@
       if (found && found.length) { head('Tin nhắn'); found.forEach((m) => box.append(foundRow(m, true))); }
       if (!rs.length && !ps.length && found && !found.length) box.append(el('p', 'zl-none', 'Không tìm thấy kết quả nào.'));
     } else if (tab === 'people') {
-      const by = {};
-      others.forEach((u) => { (by[people[u].dept || 'Khác'] ||= []).push(u); });
-      Object.keys(by).sort((a, b) => a.localeCompare(b, 'vi')).forEach((d) => { head(d); by[d].forEach((u) => { const b = personRow(u); b.addEventListener('click', () => talk(u)); box.append(b); }); });
+      const by = {}, ons = others.filter((u) => online.has(u)), row = (u) => { const b = personRow(u); const s = el('small', 'pres' + (online.has(u) ? ' ok' : ''), status(u)); b.querySelector('.t').append(s); b.addEventListener('click', () => talk(u)); box.append(b); };
+      head('Đang online (' + ons.length + ')'); ons.forEach(row); if (!ons.length) box.append(el('p', 'zl-none', 'Chưa có đồng nghiệp nào online.'));
+      others.filter((u) => !online.has(u)).forEach((u) => { (by[people[u].dept || 'Khác'] ||= []).push(u); });
+      Object.keys(by).sort((a, b) => a.localeCompare(b, 'vi')).forEach((d) => { head(d); by[d].forEach(row); });
       if (!others.length) box.append(el('p', 'zl-none', 'Chưa có đồng nghiệp nào có tài khoản.'));
     } else {
       const rs = rooms.filter(inKind); rs.forEach((r) => box.append(roomRow(r)));
@@ -147,13 +161,13 @@
   async function loadRooms() {
     try {
       const j = await call({ a: 'rooms' });
-      rooms = j.rooms; online = new Set(j.online);
+      rooms = j.rooms; online = new Set(j.online); seen = j.seen; drawOnline();
       const c = rooms.find((r) => r.id === room);
       if (c) { cur = c; head(); } else if (room && cur) { close(); toast('Bạn không còn trong cuộc trò chuyện này.'); }
       drawList(); badge();
     } catch (e) { if (!rooms.length) list.replaceChildren(el('p', 'zl-none', e.message)); }
   }
-  function tabs() { $$('[data-tabs] button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); $('[data-chips]').hidden = tab !== 'chat' || !!findBox.value.trim(); drawList(); }
+  function tabs() { $$('[data-tabs] button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); $('[data-chips]').hidden = tab !== 'chat' || !!findBox.value.trim(); drawOnline(); drawList(); }
   $$('[data-tabs] button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; findBox.value = ''; found = null; tabs(); }));
   $$('[data-chips] button').forEach((b) => b.addEventListener('click', () => { chip = b.dataset.k; $$('[data-chips] button').forEach((x) => x.classList.toggle('on', x === b)); drawList(); }));
   findBox.addEventListener('input', () => {
@@ -175,7 +189,7 @@
     $('[data-h-ava]').replaceChildren(roomAva(cur));
     $('[data-h-title]').textContent = cur.title;
     const p = cur.kind === 'dm' ? people[cur.other] : null;
-    $('[data-h-sub]').textContent = p ? (online.has(cur.other) ? 'Đang hoạt động' : p.seen ? 'Truy cập ' + p.seen : 'Chưa đăng nhập') : (state.count ? state.count + ' thành viên' : cur.topic);
+    $('[data-h-sub]').textContent = p ? status(cur.other) : (state.count ? state.count + ' thành viên' + (state.on ? ' · ' + state.on + ' đang online' : '') : cur.topic);
     $('[data-h-sub]').classList.toggle('ok', !!p && online.has(cur.other));
     input.placeholder = phone.matches ? 'Tin nhắn' : 'Nhập tin nhắn tới ' + cur.title;
   }
@@ -223,7 +237,7 @@
       msgs.set(m.id, m);
     });
     if (j.v) {
-      ver = j.v; state = { readers: j.readers, typing: j.typing, count: j.count, pin: j.pin, meet: j.meet };
+      ver = j.v; state = { readers: j.readers, typing: j.typing, count: j.count, on: j.on, pin: j.pin, meet: j.meet };
       const bar = $('[data-meet-bar]'); bar.hidden = !j.meet;
       if (j.meet) { bar.href = j.meet.url; $('[data-meet-text]').textContent = (j.meet.mode === 'audio' ? 'Đang gọi thoại' : 'Đang họp video') + (j.meet.n ? ' · ' + j.meet.n + ' người' : ''); }
       const pin = $('[data-pin]'); pin.hidden = !j.pin;
@@ -641,7 +655,7 @@
   }
   function profile(u) {
     const p = people[u]; if (!p) return;
-    const w = el('div', 'zl-card'); w.append(face(u, 'xl'), el('strong', '', p.name), el('small', '', [p.role, p.dept].filter(Boolean).join(' · ')));
+    const w = el('div', 'zl-card'); w.append(face(u, 'xl'), el('strong', '', p.name), el('small', '', [p.role, p.dept].filter(Boolean).join(' · ')), el('small', online.has(u) ? 'ok' : '', status(u)));
     const link = el('a', 'btn-ghost sm', 'Xem hồ sơ'); link.href = '/?p=ho-so&u=' + encodeURIComponent(u);
     dialog('Thông tin', [w], u === boot.me ? [link] : [link, btn('btn-gold sm', 'Nhắn riêng', () => { dlg.close(); talk(u); })]);
   }
@@ -686,7 +700,7 @@
     const back = '/?p=chat&room=' + r.id;
     const out = [h, card, acts, link('Tạo lịch họp', 'calendar', '/?p=ql&e=events&new=1&' + new URLSearchParams({ title: 'Họp: ' + r.title, back })), btn('zl-line', 'KA AI tóm tắt hôm nay', () => summary(r), 'sparkles')];
     const sec = (t, n, rows, start) => { const d = el('details', 'zl-sec'); d.open = start; const s = el('summary', '', t + ' (' + n + ')'); d.append(s, ...rows); out.push(d); };
-    if (r.kind !== 'dm') sec('Thành viên', j.members.length, j.members.map((u) => {
+    if (r.kind !== 'dm') sec('Thành viên', j.members.length, j.members.slice().sort((a, b) => online.has(b) - online.has(a)).map((u) => {
       const tag = u === j.owner ? el('em', 'gold', 'Trưởng nhóm') : null, b = personRow(u, tag); b.addEventListener('click', () => profile(u));
       if (j.manage && u !== boot.me) b.addEventListener('contextmenu', (e) => { e.preventDefault(); kick(u, r, again); });
       if (!j.manage || u === boot.me || u === j.owner) return b;

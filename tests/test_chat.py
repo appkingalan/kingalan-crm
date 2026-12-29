@@ -52,6 +52,10 @@ ok(dung.get('find',q='Chào nhóm QZX')['messages']==[] and len(binh.get('find',
 r=binh.room(g); ok(r['unread']==1 and 'Chào nhóm QZX' in r['last'],'unread counted')
 j=binh.get('messages',room=g); v=j['v']; ok(j['messages'][-1]['body']=='Chào nhóm QZX' and binh.room(g)['unread']==0,'read')
 ok(['tch_binh',m1] in an.get('messages',room=g,after=m1,v=v)['readers'],'sender sees who has read it')
+# ai đang online
+j=an.get('rooms'); ok({'tch_binh','tch_chi'}<=set(j['online']) and j['seen']['tch_binh']>0 and an.get('messages',room=g)['on']==3,'who is online')
+php('$p->exec("UPDATE users SET last_seen = NOW() - INTERVAL 10 MINUTE WHERE username=\'tch_chi\'");'); j=an.get('rooms'); ok('tch_chi' not in j['online'] and 'tch_chi' in j['seen'],'gone offline')
+chi.raw('?p=hop-goi'); ok('tch_chi' in an.get('rooms')['online'],'any open CRM page counts as online')
 # trả lời, cảm xúc
 m2=binh.post('send',room=g,body='Dạ em nhận',reply=m1)['id']; q=an.last(g)['reply']; ok(q['id']==m1 and q['body']=='Chào nhóm QZX','reply quotes the message')
 other=an.post('dm',user='tch_dung')['room']; ok(an.post('send',room=other,body='y',reply=m1) and an.last(other)['reply'] is None,'cannot quote a message from another room')

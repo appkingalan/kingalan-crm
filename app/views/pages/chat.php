@@ -15,8 +15,7 @@ $cur = in_array($want, $ids, true) ? $want : ($ids[0] ?? 0);
 $depts = array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
 $people = [];
 foreach (Users::all() as $u) {
-    $people[$u['username']] = ['name' => $u['name'], 'role' => (string) $u['role'], 'dept' => $depts[$u['department_id']] ?? '', 'img' => Avatar::url($u['username']), 'on' => (bool) $u['active'],
-        'seen' => $u['last_seen'] ? Notify::ago($u['last_seen']) : ''];
+    $people[$u['username']] = ['name' => $u['name'], 'role' => (string) $u['role'], 'dept' => $depts[$u['department_id']] ?? '', 'img' => Avatar::url($u['username']), 'on' => (bool) $u['active']];
 }
 $boot = ['me' => $user['username'], 'people' => $people, 'emojis' => Chat::EMOJIS, 'max' => Chat::maxUpload(), 'recall' => Chat::RECALL_HOURS, 'asked' => $want === $cur && $want > 0,
     'admin' => Perm::isAdmin(), 'tasks' => Perm::can('cong-viec')];
@@ -35,6 +34,7 @@ $ib = static fn (string $ico, string $label, string $attr, string $cls = '') => 
             <button type="button" class="on" data-tab="chat"><?= icon('chat', 'ico sm') ?> Tin nhắn <b data-total hidden></b></button>
             <button type="button" data-tab="people"><?= icon('contacts', 'ico sm') ?> Danh bạ</button>
         </nav>
+        <div class="zl-online" data-online hidden></div>
         <nav class="zl-chips" data-chips>
             <button type="button" class="on" data-k="">Tất cả</button><button type="button" data-k="unread">Chưa đọc</button><button type="button" data-k="dm">Cá nhân</button><button type="button" data-k="group">Nhóm</button><button type="button" data-k="dept">Phòng ban</button>
         </nav>

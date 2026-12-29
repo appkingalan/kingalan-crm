@@ -57,6 +57,15 @@
 .zl-row.new .l1 strong { font-weight: 700; } .zl-row.new .p { color: #eef1f7; font-weight: 600; }
 .zl-row.mute .l2 b { background: #5b6785; }
 
+.zl-online { flex: none; padding: 8px 0 6px; border-bottom: 1px solid var(--l); }
+.zl-online .hd { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 14px; border: 0; background: none; font-size: 13.5px; font-weight: 600; text-align: left; }
+.zl-online .hd span { flex: 1; } .zl-online .hd small { color: var(--gold-2); font-weight: 500; }
+.zl-online .hd i { width: 9px; height: 9px; border-radius: 50%; background: #2fd07f; }
+.who-on { display: flex; gap: 4px; padding: 6px 10px 2px; overflow-x: auto; scrollbar-width: none; } .who-on::-webkit-scrollbar { display: none; }
+.who-on button { width: 60px; flex: none; display: grid; justify-items: center; gap: 4px; padding: 5px 0; border: 0; border-radius: 10px; background: none; } .who-on button:hover { background: rgba(255, 255, 255, .06); }
+.who-on small { max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #c6d0e6; }
+.zl-row .pres { display: block; margin-top: 2px; font-size: 12px; color: var(--sub); } .zl .pres.ok, .zl-card small.ok { color: #45d98f; }
+
 /* Khung chat */
 .zl-mid { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .zl-head { display: flex; align-items: center; gap: 4px; height: 66px; flex: none; padding: 0 12px; background: var(--side); border-bottom: 1px solid var(--l); }
