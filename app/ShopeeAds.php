@@ -500,7 +500,8 @@ final class ShopeeAds
             foreach ($st->fetchAll() as $f) {
                 $fin[(string) $f['order_sn']] = [(string) $f['status'], (float) $f['settlement']];
             }
-            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(o.total_amount) tot, COUNT(*) n FROM shopee_settlements s JOIN shopee_orders o ON o.shop_id = s.shop_id AND o.order_sn = s.order_sn
+            // Tỉ lệ tính trên giá bán × số lượng, cùng cách với doanh thu bên dưới (total_amount đã trừ voucher sàn, dùng nó thì tiền về ví bị cao)
+            $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(COALESCE(o.items_value, o.total_amount)) tot, COUNT(*) n FROM shopee_settlements s JOIN shopee_orders o ON o.shop_id = s.shop_id AND o.order_sn = s.order_sn
                 WHERE s.status = ? AND o.create_time >= ? AND o.order_status NOT IN ('CANCELLED', 'UNPAID') AND o.total_amount > 0 AND s.settlement > 0");
             foreach (['SETTLED', 'UNSETTLED'] as $stt) {
                 $st->execute([$stt, time() - 30 * 86400]);

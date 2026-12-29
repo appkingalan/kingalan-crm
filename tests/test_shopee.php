@@ -74,6 +74,13 @@ $ok(abs($c['9001']['cogs'] - 40000) < 1, 'COGS from Products/SKU cost (shared co
 $ok($c['9001']['status'] === 'ENABLE' && $c['9003']['verdict'] === 'idle' && $d['counts']['all'] === 2, 'idle campaign counted separately');
 $ok($c['9002']['verdict'] === 'loss', 'serum campaign losing (ads 150k vs payout 150k)');
 $ok($d['hourly'][9]['has'] && abs($d['hourly'][9]['cost'] - 170000) < 1, 'hourly totals');
+$db->exec("UPDATE shopee_orders SET total_amount = total_amount / 2"); // voucher sàn: khách trả ít hơn giá bán
+for ($i = 1; $i <= 5; $i++) { $db->exec("INSERT INTO shopee_orders (shop_id, order_sn, order_status, total_amount, items_value, items_json, create_time) VALUES (777, 'RT$i', 'COMPLETED', 50000, 100000, '[]', " . (time() - 5 * 86400) . ')'); $db->exec("INSERT INTO shopee_settlements (shop_id, order_sn, status, settlement, order_create_time) VALUES (777, 'RT$i', 'SETTLED', 40000, " . (time() - 5 * 86400) . ')'); }
+$rt = ShopeeAds::dashboard(date('Y-m-d'), date('Y-m-d'))['avgRatio'];
+$ok(abs($rt - (200000 + 120000) / (500000 + 160000)) < 0.001, 'fallback payout ratio is per sale price, not per amount after vouchers (' . $rt . ')');
+$db->exec("DELETE FROM shopee_orders WHERE order_sn LIKE 'RT%'");
+$db->exec("DELETE FROM shopee_settlements WHERE order_sn LIKE 'RT%'");
+$db->exec('UPDATE shopee_orders SET total_amount = total_amount * 2');
 $ok($d['fin']['settled'] === 2 && $d['fin']['est'] === 1, 'payout sources counted');
 $msg = ShopeeAds::update('9001', 'budget', '600000');
 $ok(str_contains($msg, '600.000') && (float) ShopeeAds::campaign('9001')['budget'] === 600000.0, 'budget edit');
