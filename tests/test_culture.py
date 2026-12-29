@@ -14,7 +14,9 @@ r,u=post('?p=van-hoa-dan',{'text':'KA001 - %s/1996 - 0900000001\nKhông Có Ai -
 ok('Xem trước, chưa lưu' in r and t.strftime('%d/%m')+'/1996' in r and 'không tìm thấy nhân viên' in r and not bad(r),'paste preview')
 r,u=post('?p=van-hoa-luu',{'paste':'1'},r); ok('Đã lưu 2 thông tin của 1 người' in r and 'value="0900000001"' in r and 'Xem trước, chưa lưu' not in r,'paste saved')
 eid=re.search(r'name="hs\[(\d+)\]\[birthday\]" value="1996',r).group(1)
-h=get('?p=van-hoa'); ok('Hôm nay có gì vui' in h and 'top-joy' in h and '1996' not in h and not bad(h),'birthday today shown without the year')
+# mã bảo mật (chuỗi hex ngẫu nhiên) và ?v=<giờ file> thỉnh thoảng cũng chứa "1996": bỏ ra trước khi tìm năm sinh
+year=lambda x: '1996' in re.sub(r'[0-9a-f]{32,}|\?v=\d+','',x)
+h=get('?p=van-hoa'); ok('Hôm nay có gì vui' in h and 'top-joy' in h and not year(h) and not bad(h),'birthday today shown without the year')
 ev=re.search(r'name="emp" value="%s"><input type="hidden" name="event" value="(sn-\d+)"'%eid,h).group(1)
 r,u=post('?p=van-hoa-chuc',{'emp':eid,'event':ev,'body':'Chúc mừng <b>sinh nhật</b>'},h); ok('Đã gửi lời chúc' in r and 'Chúc mừng &lt;b&gt;' in r and '1 lời chúc' in r,'wish sent, escaped')
 r,u=post('?p=van-hoa-khen',{'emp':eid,'value':'Chủ động','body':'Hỗ trợ cả đội xong việc sớm'},h); ok('Đã gửi lời khen' in r and 'Hỗ trợ cả đội' in r,'praise sent')

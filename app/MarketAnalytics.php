@@ -61,7 +61,7 @@ final class MarketAnalytics
         return $out;
     }
 
-    /** GMV theo loại nội dung, lượt hiển thị, khách mua từng ngày (GET /analytics/202405/shop/performance). */
+    /** GMV theo loại nội dung (trực tiếp + gián tiếp), lượt hiển thị, khách mua từng ngày. Bản API 202405 đứng số từ 11/08/2026 nên dùng 202609. */
     public static function syncPerf(array $shop): int
     {
         $save = static fn (string $err, bool $scope) => Settings::set('mkt_shop_perf_' . $shop['key'], json_encode(['at' => time(), 'error' => mb_substr($err, 0, 400), 'scope' => $scope], JSON_UNESCAPED_UNICODE));
@@ -73,9 +73,8 @@ final class MarketAnalytics
             $s = TikTokShop::freshShop($shop['id']);
             $rows = [];
             $last = '';
-            // Hỏi từng đoạn 28 ngày: kỳ dài hơn 30 ngày TikTok không nhận
             for ($a = strtotime("today -$days day"); $a < strtotime('tomorrow'); $a = strtotime('+28 day', $a)) {
-                $d = TikTokShop::shopCall($s, 'GET', '/analytics/202405/shop/performance',
+                $d = TikTokShop::shopCall($s, 'GET', '/analytics/202609/shop/performance',
                     ['start_date_ge' => date('Y-m-d', $a), 'end_date_lt' => date('Y-m-d', min(strtotime('tomorrow'), strtotime('+28 day', $a))), 'granularity' => '1D', 'currency' => 'LOCAL']);
                 array_push($rows, ...($d['performance']['intervals'] ?? []));
                 $last = max($last, (string) ($d['latest_available_date'] ?? ''));
@@ -91,12 +90,10 @@ final class MarketAnalytics
             if ($day === '' || ($last !== '' && $day > $last)) {
                 continue; // TikTok chưa chốt ngày này
             }
-            $types = [];
-            foreach ($i['gmv_breakdowns'] ?? [] as $b) {
-                $types[strtoupper((string) ($b['type'] ?? ''))] = (float) ($b['amount'] ?? $b['gmv']['amount'] ?? 0);
-            }
-            $st->execute([$shop['platform'], $shop['id'], $day, json_encode(['gmv' => (float) ($i['gmv']['amount'] ?? 0), 'types' => $types, 'views' => (int) ($i['product_impressions'] ?? 0),
-                'page_views' => (int) ($i['product_page_views'] ?? 0), 'buyers' => (int) ($i['buyers'] ?? 0)]), time()]);
+            $m = static fn (string $k): float => (float) ($i['sales'][$k]['amount'] ?? 0);
+            $types = ['LIVE' => $m('live_attributed_gmv'), 'VIDEO' => $m('video_attributed_gmv'), 'PRODUCT_CARD' => $m('product_card_attributed_gmv')];
+            $st->execute([$shop['platform'], $shop['id'], $day, json_encode(['gmv' => $m('gmv'), 'types' => $types, 'views' => (int) ($i['traffic']['product_impressions'] ?? 0),
+                'clicks' => (int) ($i['traffic']['product_clicks'] ?? 0), 'buyers' => (int) ($i['sales']['customers_count'] ?? 0)]), time()]);
             $n++;
         }
         $save($n ? '' : 'TikTok chưa trả số ngày nào.', false);
@@ -112,9 +109,9 @@ final class MarketAnalytics
         if (count($rows) < self::days($from, $to)) {
             return null;
         }
-        $out = ['gmv' => 0.0, 'types' => array_fill_keys(array_keys(self::CONTENT), 0.0), 'views' => 0, 'page_views' => 0, 'buyers' => count($rows) === 1 ? (int) ($rows[0]['buyers'] ?? 0) : null];
+        $out = ['gmv' => 0.0, 'types' => array_fill_keys(array_keys(self::CONTENT), 0.0), 'views' => 0, 'clicks' => 0, 'buyers' => count($rows) === 1 ? (int) ($rows[0]['buyers'] ?? 0) : null];
         foreach ($rows as $r) {
-            foreach (['gmv', 'views', 'page_views'] as $k) {
+            foreach (['gmv', 'views', 'clicks'] as $k) {
                 $out[$k] += $r[$k] ?? 0;
             }
             foreach ($r['types'] ?? [] as $t => $v) {

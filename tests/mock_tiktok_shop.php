@@ -113,11 +113,11 @@ switch ($path) {
     case '/analytics/202509/shop_products/performance':
         $out(['products' => [['id' => ($q['page_token'] ?? '') === 'p2' ? '9002' : '9001', 'total_performance' => ['gmv' => $m('900000'), 'items_sold' => 9, 'product_impressions' => 12000, 'product_clicks' => 600, 'add_cart_count' => 40]]],
             'next_page_token' => ($q['page_token'] ?? '') === 'p2' ? '' : 'p2']);
-    case '/analytics/202405/shop/performance': // 1 dòng / ngày, hôm nay chưa chốt
+    case '/analytics/202609/shop/performance': // 1 dòng / ngày, hôm nay chưa chốt
         $rows = [];
         for ($t = strtotime($q['start_date_ge']); $t < strtotime($q['end_date_lt']); $t += 86400) {
-            $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'gmv' => $m('1000000'), 'gmv_breakdowns' => [$m('250000') + ['type' => 'LIVE'], $m('600000') + ['type' => 'VIDEO'], $m('150000') + ['type' => 'PRODUCT_CARD']],
-                'orders' => 9, 'units_sold' => 10, 'buyers' => 8, 'product_impressions' => 5000, 'product_page_views' => 700];
+            $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'sales' => ['gmv' => $m('1000000'), 'live_attributed_gmv' => $m('250000'), 'video_attributed_gmv' => $m('600000'), 'video_gmv' => $m('500000'),
+                'product_card_attributed_gmv' => $m('150000'), 'orders_count' => 9, 'items_sold' => 10, 'customers_count' => 8], 'traffic' => ['product_impressions' => 5000, 'product_clicks' => 700]];
         }
         $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-1 day'))]);
     case '/analytics/202409/shop_videos/overview_performance': // giống TikTok thật: bản cũ chỉ có ngày, không có số
