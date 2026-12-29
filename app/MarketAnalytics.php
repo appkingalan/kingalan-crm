@@ -160,7 +160,7 @@ final class MarketAnalytics
         for ($i = 0, $m = $hourly ? 24 : self::days($from, $to); $i < $m; $i++) {
             $s[$hourly ? $i : date('Y-m-d', strtotime("$from +$i day"))] = $zero + ['refund' => 0.0, 'refund_known' => 0];
         }
-        $out = ['t' => $zero, 'full' => $zero, 's' => $s, 'products' => [], 'status' => [], 'aff' => [], 'unpaid' => 0, 'free' => 0,
+        $out = ['t' => $zero, 'full' => $zero, 's' => $s, 'products' => [], 'status' => [], 'aff' => [], 'creators' => [], 'unpaid' => 0, 'free' => 0,
             'fin' => ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0, 'settled_amt' => 0.0, 'est_amt' => 0.0, 'avg_amt' => 0.0],
             'fee' => ['fee' => 0.0, 'affiliate' => 0.0, 'shipping' => 0.0], 'refund' => ['orders' => 0, 'amount' => 0.0, 'known' => 0]];
 
@@ -180,6 +180,9 @@ final class MarketAnalytics
             while ($r = $st->fetch()) {
                 $aff[$r['order_id'] . '|' . $r['sku_id']] = (string) $r['content_type'];
             }
+        } else {
+            $spAff = ShopeeAffiliate::map($shop['id'], $a, $b);
+            $aff = array_map(static fn (array $r) => (string) $r['channel'], $spAff);
         }
         $st = $db->prepare("SELECT $id oid, order_status, create_time, items_json FROM " . ($tt ? 'tiktok_orders' : 'shopee_orders') . ' WHERE shop_id = ? AND create_time >= ? AND create_time < ?');
         $st->execute([$shop['id'], $a, $b]);
@@ -260,10 +263,21 @@ final class MarketAnalytics
                 $type = $aff[$o['oid'] . '|' . ($it['sku_id'] ?? '')] ?? null;
                 if ($type !== null) {
                     $out['aff'][$type] = ($out['aff'][$type] ?? 0) + $line;
+                    if (!$tt) {
+                        $c = $spAff[$o['oid'] . '|' . ($it['sku_id'] ?? '')];
+                        $x = &$out['creators'][$c['creator']];
+                        $x ??= ['name' => $c['creator_name'], 'gmv' => 0.0, 'units' => 0, 'comm' => 0.0, 'oids' => []];
+                        $x['gmv'] += $line;
+                        $x['units'] += $q;
+                        $x['comm'] += $lost ? 0.0 : $line * (float) $c['comm_rate'];
+                        $x['oids'][(string) $o['oid']] = true;
+                        unset($x);
+                    }
                 }
             }
         }
         arsort($out['aff']);
+        uasort($out['creators'], static fn ($x, $y) => $y['gmv'] <=> $x['gmv']);
         arsort($out['status']);
         return $out;
     }
