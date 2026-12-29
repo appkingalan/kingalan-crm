@@ -169,6 +169,30 @@ final class VideoReport
         }
     }
 
+    /** Cấu trúc TikTok trả về (chỉ tên trường, kiểu, khác 0 hay không; không có giá trị) để dò khi số bị trống. @return string[] */
+    public static function shapes(string $shopId): array
+    {
+        $shape = static function (mixed $v) use (&$shape): string {
+            if (is_array($v)) {
+                return array_is_list($v) ? '[' . count($v) . ($v ? ' x ' . $shape($v[0]) : '') . ']' : '{' . implode(', ', array_map(static fn ($k) => $k . ':' . $shape($v[$k]), array_keys($v))) . '}';
+            }
+            return is_numeric($v) ? ((float) $v != 0 ? 'số' : 'số 0') : ($v === null || $v === '' ? 'trống' : gettype($v));
+        };
+        $shop = TikTokShop::freshShop($shopId);
+        $to = self::state($shopId)['latest'] ?: date('Y-m-d', strtotime('-2 day'));
+        $q = ['start_date_ge' => date('Y-m-d', strtotime($to . ' -1 day')), 'end_date_lt' => date('Y-m-d', strtotime($to . ' +1 day')), 'currency' => 'LOCAL'];
+        $out = [];
+        foreach (['202409/shop_videos/overview_performance' => ['granularity' => '1D', 'account_type' => 'ALL'], '202509/shop_videos/overview_performance' => ['granularity' => '1D', 'account_type' => 'ALL'],
+            '202409/shop_videos/performance' => ['page_size' => 2, 'sort_field' => 'views', 'sort_order' => 'DESC', 'account_type' => 'ALL'], '202405/shop/performance' => ['granularity' => '1D'], '202509/shop/performance' => ['granularity' => '1D']] as $path => $x) {
+            try {
+                $out[] = $path . ' ' . $shape(TikTokShop::shopCall($shop, 'GET', '/analytics/' . $path, $q + $x));
+            } catch (Throwable $e) {
+                $out[] = $path . ' LỖI ' . mb_substr($e->getMessage(), 0, 200);
+            }
+        }
+        return $out;
+    }
+
     private static function money(mixed $m): float
     {
         return (float) (is_array($m) ? ($m['amount'] ?? 0) : $m);
