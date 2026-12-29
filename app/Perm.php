@@ -90,6 +90,36 @@ final class Perm
         return self::me()['level'] === 'admin';
     }
 
+    /** Phân hệ có tiền, lương, giá nhập: chỉ quản trị cấp, người được uỷ quyền cấp tài khoản không cấp được. */
+    public const ADMIN_ONLY_MODULES = ['tai-chinh', 'nhan-su', 'kho'];
+
+    /** Những người anh Hoàng cho cấp tài khoản, phân quyền nhân viên. @return list<string> */
+    public static function granters(): array
+    {
+        return array_values(array_filter(explode(',', (string) Settings::get('account_granters', ''))));
+    }
+
+    public static function setGranter(string $username, bool $on): void
+    {
+        $l = array_diff(self::granters(), [$username]);
+        Settings::set('account_granters', implode(',', $on ? [...$l, $username] : $l));
+    }
+
+    /** Hồ sơ CEO, CFO: gắn vào tài khoản nào là tài khoản đó có quyền duyệt chi, nên chỉ quản trị gắn. */
+    public const ADMIN_ONLY_CODES = ['KA000', 'KA014'];
+
+    public static function managesAccounts(): bool
+    {
+        return self::isAdmin() || in_array(self::me()['username'], self::granters(), true);
+    }
+
+    /** Sửa, đặt lại mật khẩu được tài khoản này không. Người được uỷ quyền chỉ đụng tới nhân viên thường, không có phân hệ tiền / lương (kẻo đăng nhập hộ là xem được số). */
+    public static function canManageUser(array $u): bool
+    {
+        return self::isAdmin() || (self::managesAccounts() && ($u['level'] ?? '') === 'staff' && $u['username'] !== self::me()['username'] && !in_array($u['username'], self::granters(), true)
+            && $u['username'] !== Finance::cfo() && !array_intersect(explode(',', (string) ($u['modules'] ?? '')), ['tai-chinh', 'nhan-su']));
+    }
+
     public static function isManager(): bool
     {
         return in_array(self::me()['level'], ['admin', 'manager'], true);
@@ -135,7 +165,7 @@ final class Perm
             return $d !== null && !self::grants($d['module']);
         }
         return match ($page) {
-            'tai-khoan' => !self::isAdmin(),
+            'tai-khoan' => !self::managesAccounts(),
             'nhat-ky' => !self::isManager(),
             default => !self::grantsPage($page),
         };
@@ -165,8 +195,8 @@ final class Perm
             $d = Records::def((string) ($q['e'] ?? ''));
             return $d === null || (isset($q['new']) ? self::grants($d['module']) : self::can($d['module']));
         }
-        if ($page === 'tai-khoan') { // danh sách thì ai cũng xem, thêm / sửa thì chỉ quản trị
-            return self::isAdmin() || !array_diff_key($q, ['p' => 1]);
+        if ($page === 'tai-khoan') { // danh sách thì ai cũng xem, thêm / sửa thì quản trị và người được uỷ quyền
+            return self::managesAccounts() || !array_diff_key($q, ['p' => 1]);
         }
         if (in_array($page, ['tiktok-check', 'shopee-check', 'tiktok-ads-check'], true)) {
             return self::isAdmin();

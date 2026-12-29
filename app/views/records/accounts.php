@@ -6,7 +6,7 @@ $mods = $form ? array_filter(explode(',', (string) $form['modules'])) : [];
 $inviteLink = $_SESSION['invite_link'] ?? null;
 $inviteLinks = $_SESSION['invite_links'] ?? null;
 unset($_SESSION['invite_link'], $_SESSION['invite_links']);
-$waiting = count(array_filter($users, static fn ($u) => $u['active'] && $u['last_seen'] === null && $u['username'] !== Perm::me()['username']));
+$waiting = count(array_filter($users, static fn ($u) => $u['active'] && $u['last_seen'] === null && $u['username'] !== Perm::me()['username'] && Perm::canManageUser($u)));
 // Hồ sơ nhân sự để gắn tài khoản (đặc tả V2.0: tài khoản gắn với nhân sự có thật)
 $emps = Records::query('SELECT id, code, name, position, department_id, phone, email, username FROM ka_employees WHERE status IS NULL OR status <> \'Nghỉ việc\' ORDER BY code, name');
 $linked = $form && !empty($form['username']) ? (array_values(array_filter($emps, static fn ($x) => $x['username'] === $form['username']))[0]['id'] ?? 0) : 0;
@@ -115,15 +115,16 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                     <label><span>Phòng ban</span><select name="department_id"><option value="">—</option><?php foreach ($depts as $id => $n): ?><option value="<?= (int) $id ?>" <?= (int) $form['department_id'] === $id ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?></select></label>
                     <label><span>Điện thoại (dùng để đăng nhập)</span><input name="phone" value="<?= e($form['phone']) ?>" type="tel"></label>
                     <label><span>Email</span><input name="email" value="<?= e($form['email']) ?>" type="email"></label>
-                    <label class="span-2"><span>Cấp quyền</span><select name="level" data-level><?php foreach (Perm::LEVELS as $k => $l): ?><option value="<?= e($k) ?>" <?= $form['level'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
+                    <label class="span-2"><span>Cấp quyền</span><select name="level" data-level><?php foreach (Perm::isAdmin() ? Perm::LEVELS : ['staff' => Perm::LEVELS['staff']] as $k => $l): ?><option value="<?= e($k) ?>" <?= $form['level'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
                     <fieldset class="span-2 rec-mods" data-mods>
                         <legend>Phân hệ được vào (áp dụng cho cấp Nhân viên)</legend>
-                        <?php foreach (Perm::MODULES as $k => $l): $base = in_array($k, Perm::BASE, true); ?>
-                            <label class="rec-check"><input type="checkbox" name="modules[]" value="<?= e($k) ?>" <?= $base || in_array($k, $mods, true) ? 'checked' : '' ?> <?= $base ? 'disabled' : '' ?>> <?= e($l) ?></label>
+                        <?php foreach (Perm::MODULES as $k => $l): $base = in_array($k, Perm::BASE, true) || (!Perm::isAdmin() && in_array($k, Perm::ADMIN_ONLY_MODULES, true)); $isBase = in_array($k, Perm::BASE, true); ?>
+                            <label class="rec-check"><input type="checkbox" name="modules[]" value="<?= e($k) ?>" <?= $isBase || in_array($k, $mods, true) ? 'checked' : '' ?> <?= $base ? 'disabled' : '' ?>> <?= e($l) ?></label>
                         <?php endforeach; ?>
                     </fieldset>
                     <label><span><?= $form['id'] ? 'Đặt mật khẩu mới (bỏ trống nếu giữ nguyên)' : 'Mật khẩu (bỏ trống = gửi link để nhân viên tự đặt)' ?></span><input name="password" type="password" minlength="8" autocomplete="new-password"></label>
                     <label><span>Nhập lại mật khẩu</span><input name="password_confirm" type="password" minlength="8" autocomplete="new-password"></label>
+                    <?php if ($form['id'] && $form['level'] === 'staff' && RevLock::isOwner()): ?><label class="rec-check span-2"><input type="hidden" name="granter_form" value="1"><input type="checkbox" name="granter" value="1" <?= in_array($form['username'], Perm::granters(), true) ? 'checked' : '' ?>> Được cấp tài khoản, phân quyền cho nhân viên khác (không cấp được Tài chính, Nhân sự, Kho; không đụng được tài khoản quản trị)</label><?php endif; ?>
                     <label class="rec-check span-2"><input type="checkbox" name="active" value="1" <?= $form['active'] ? 'checked' : '' ?>> Đang hoạt động (bỏ chọn để khoá tài khoản)</label>
                 </div>
                 <div class="form-foot"><?php if ($form['id']): ?><button class="btn-ghost" type="submit" form="invite-form"><?= icon('link', 'ico sm') ?> Tạo link kích hoạt</button><?php endif; ?><a class="btn-ghost" href="<?= e(url('tai-khoan')) ?>">Đóng</a><button class="btn-gold" type="submit"><?= icon('check', 'ico sm') ?> Lưu tài khoản</button></div>
