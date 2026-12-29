@@ -146,6 +146,7 @@ $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, $staffPhone 
                     <button type="button" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button>
                     <a class="not-in-app" href="<?= e(url('cai-app')) ?>"><?= icon('phone', 'ico sm') ?> Cài app lên điện thoại</a>
                     <a href="<?= e(url('ma-pin')) ?>"><?= icon('lock', 'ico sm') ?> Mã PIN doanh thu</a>
+                    <a href="<?= e(url('mo-khoa')) ?>"><?= icon('user', 'ico sm') ?> Mở bằng khuôn mặt</a>
                     <a href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a>
                     <form method="post" action="<?= e(url('logout')) ?>">
                         <?= csrf_field() ?>
@@ -348,6 +349,15 @@ $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, $staffPhone 
     </form>
 </dialog>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<?php if (in_array($active, ['trang-chu', 'office', 'cham-cong'], true) && Passkey::offer((string) $user['username'])): // điện thoại chưa bật: mời 1 lần, "Để sau" thì 7 ngày sau hỏi lại ?>
+<dialog class="pk-ask" data-pk-ask>
+    <h2>Mở app bằng khuôn mặt?</h2>
+    <p>Lần sau chỉ cần quét khuôn mặt hoặc vân tay, không phải gõ mật khẩu. Điện thoại tự kiểm tra, CRM không lưu ảnh khuôn mặt.</p>
+    <?= view('partials/passkey-form', ['user' => $user]) ?>
+    <button type="button" class="btn-ghost" data-pk-later>Để sau</button>
+</dialog>
+<script src="<?= e(asset('js/passkey.js')) ?>" defer></script>
+<?php endif; ?>
 <script src="<?= e(asset('js/install.js')) ?>" defer></script>
 <script src="<?= e(asset('js/notify.js')) ?>" defer></script>
 <script src="<?= e(asset('js/avatar.js')) ?>" defer></script>

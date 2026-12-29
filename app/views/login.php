@@ -1,4 +1,4 @@
-<?php /** @var ?string $error @var bool $needsSetup @var bool $noAccount @var ?string $dbError @var string $old */ ?>
+<?php /** @var ?string $error @var bool $needsSetup @var bool $noAccount @var ?string $dbError @var string $old @var list<array> $faces @var bool $auto */ ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -46,12 +46,20 @@
                 <div class="alert bad"><?= e($error) ?></div>
             <?php endif; ?>
 
+            <?php if ($faces): ?>
+            <div class="pk-in" data-pk-login="<?= e(json_encode(Passkey::loginOptions($faces))) ?>"<?= $auto ? ' data-auto' : '' ?>>
+                <p>Chào <b><?= e(count($faces) === 1 ? $faces[0]['name'] : implode(', ', array_column($faces, 'name'))) ?></b></p>
+                <button type="button" class="btn-gold block" data-pk-go><?= icon('user', 'ico sm') ?> Quét khuôn mặt / vân tay để vào</button>
+                <p class="pk-err" data-pk-err role="alert" hidden></p>
+            </div>
+            <details class="pk-other" data-pk-other<?= $error ? ' open' : '' ?>><summary>Dùng mật khẩu</summary>
+            <?php endif; ?>
             <form method="post" action="<?= e(url('login')) ?>" class="form">
                 <?= csrf_field() ?>
                 <label>
                     <span>Số điện thoại hoặc tên đăng nhập</span>
                     <span class="input-ico"><?= icon('user', 'ico sm') ?>
-                        <input type="text" name="username" value="<?= e($old) ?>" autocomplete="username" required autofocus>
+                        <input type="text" name="username" value="<?= e($old !== '' ? $old : ($faces[0]['username'] ?? '')) ?>" autocomplete="username" required<?= $faces ? '' : ' autofocus' ?>>
                     </span>
                 </label>
                 <label>
@@ -62,10 +70,12 @@
                 </label>
                 <button type="submit" class="btn-gold block">Vào văn phòng <?= icon('arrow-right', 'ico sm') ?></button>
             </form>
+            <?php if ($faces): ?></details><?php endif; ?>
             <a class="install-link not-in-app" href="<?= e(url('cai-app')) ?>" data-install><?= icon('phone', 'ico sm') ?> Cài app KING ALAN lên điện thoại</a>
             <p class="login-foot">CHANGE OR BE REPLACED.</p>
         </section>
     </main>
 <script src="<?= e(asset('js/install.js')) ?>" defer></script>
+<?php if ($faces): ?><script src="<?= e(asset('js/passkey.js')) ?>" defer></script><?php endif; ?>
 </body>
 </html>

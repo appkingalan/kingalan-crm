@@ -17,7 +17,7 @@ final class Security
     public const PLATFORMS = ['TikTok Shop', 'Kênh TikTok (live)', 'Shopee', 'Facebook', 'Email', 'Ngân hàng / ví', 'Khác'];
     public const KINDS = [
         'thiet-bi-moi' => 'Thiết bị lạ đăng nhập CRM', 'thiet-bi-chan' => 'Thiết bị bị chặn thử vào', 'sai-mat-khau' => 'Sai mật khẩu nhiều lần',
-        'xem-mat-khau' => 'Xem mật khẩu tài khoản', 'live-ngoai-lich' => 'Live ngoài lịch', 'canh-bao-san' => 'Cảnh báo từ sàn', 'cau-hinh' => 'Đổi cài đặt bảo mật',
+        'xem-mat-khau' => 'Xem mật khẩu tài khoản', 'live-ngoai-lich' => 'Live ngoài lịch', 'canh-bao-san' => 'Cảnh báo từ sàn', 'cau-hinh' => 'Đổi cài đặt bảo mật', 'khuon-mat' => 'Mở CRM bằng khuôn mặt',
     ];
     private const PENDING_TTL = 1800;
 
@@ -305,6 +305,7 @@ final class Security
         $me = Perm::me()['username'];
         if ($op === 'xoa') {
             WebPush::forget((string) $d['username'], (string) $d['token_hash']);
+            Passkey::forget((string) $d['username'], (string) $d['token_hash']);
             self::x('DELETE FROM ka_devices WHERE id = ?', [$id]);
             Records::log('delete', 'devices', $id, 'Xoá thiết bị ' . $d['label'] . ' của ' . $d['username']);
             return 'Đã gỡ thiết bị. Máy đó (nếu đang đăng nhập) bị đăng xuất' . (self::guardOn() ? ', lần sau phải được xác nhận lại.' : ', muốn vào lại phải nhập đúng mật khẩu.');
@@ -315,6 +316,7 @@ final class Security
         }
         if ($st === 'blocked') { // máy bị chặn => ngừng gửi thông báo tới máy đó
             WebPush::forget((string) $d['username'], (string) $d['token_hash']);
+            Passkey::forget((string) $d['username'], (string) $d['token_hash']);
         }
         self::x('UPDATE ka_devices SET status = ?, decided_by = ?, decided_at = NOW() WHERE id = ?', [$st, $me, $id]);
         self::x('UPDATE ka_security_events SET resolved_by = ?, resolved_at = NOW(), resolved_note = ? WHERE ref = ? AND resolved_at IS NULL', [$me, $st === 'trusted' ? 'Đã cho phép' : 'Đã chặn', 'dev-' . $id]);

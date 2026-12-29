@@ -1118,12 +1118,13 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 3. Cấp tài khoản nhiều người một lúc: bấm "Cấp theo danh sách", dán bảng nhân viên từ Excel (có cột Họ và tên, Số điện thoại), xem trước, nhập mật khẩu ban đầu rồi lưu. Nhân viên đăng nhập bằng số điện thoại và tự đổi mật khẩu ở lần vào đầu tiên. Ai đã dùng CRM thì giữ mật khẩu cũ.
 4. Nhân viên nghỉ việc: bỏ chọn "Đang hoạt động" để khoá tài khoản (không xoá). Việc, khách, đơn cũ của người đó vẫn giữ tên họ (ô người phụ trách ghi "tài khoản đã khoá") cho tới khi bàn giao, sửa các bản ghi đó không bị mất người phụ trách. Quản trị thấy nhắc trong Việc cần xử lý hôm nay nếu người đã nghỉ việc chưa bị khoá.
 5. Đổi mật khẩu: menu tài khoản > Đổi mật khẩu.
-6. Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.
-7. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
-8. Sao lưu dữ liệu hằng ngày: CRM tự sao lưu toàn bộ dữ liệu mỗi đêm sau 2 giờ sáng, khôi phục thử ngay để chắc là dùng được, giữ 14 ngày và 6 tháng gần nhất. Dòng "Sao lưu dữ liệu hằng ngày" cho biết bản gần nhất; lỗi thì quản trị nhận thông báo. Bản sao lưu nằm trên cùng máy chủ và không gồm ảnh, tệp đính kèm.
-9. Lỗi nhân viên gặp trong 7 ngày: CRM tự ghi lại trang bị lỗi hoặc tải lâu trên máy nhân viên (chỉ tên trang và loại lỗi, không ghi nội dung), quản trị xem ở đây.
-10. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
-11. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
+6. Mở CRM bằng khuôn mặt / vân tay (điện thoại): lần đầu vào app bấm "Bật trên máy này", hoặc menu tài khoản > Mở bằng khuôn mặt. Từ đó hết phiên chỉ cần quét, không phải gõ mật khẩu; máy không quét được thì bấm "Dùng mật khẩu". CRM không nhận, không lưu ảnh khuôn mặt. Đổi mật khẩu, tắt tài khoản, hoặc quản trị Chặn / Gỡ thiết bị trong Trung tâm bảo mật thì máy đó phải đăng nhập lại bằng mật khẩu.
+7. Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.
+8. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
+9. Sao lưu dữ liệu hằng ngày: CRM tự sao lưu toàn bộ dữ liệu mỗi đêm sau 2 giờ sáng, khôi phục thử ngay để chắc là dùng được, giữ 14 ngày và 6 tháng gần nhất. Dòng "Sao lưu dữ liệu hằng ngày" cho biết bản gần nhất; lỗi thì quản trị nhận thông báo. Bản sao lưu nằm trên cùng máy chủ và không gồm ảnh, tệp đính kèm.
+10. Lỗi nhân viên gặp trong 7 ngày: CRM tự ghi lại trang bị lỗi hoặc tải lâu trên máy nhân viên (chỉ tên trang và loại lỗi, không ghi nội dung), quản trị xem ở đây.
+11. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
+12. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
 
 ### Lưu ý
 

@@ -73,6 +73,7 @@ final class Auth
             return false;
         }
         if ($row && password_verify($password, $row['password_hash'])) {
+            $_SESSION['_pw_at'] = time(); // vừa gõ đúng mật khẩu (Passkey::fresh)
             return self::passDevice($row['username'], $row['name'], $row['role']);
         }
         // 2) Tài khoản dự phòng trong .env
@@ -88,6 +89,12 @@ final class Auth
         self::registerFail();
         Security::loginFailed($row['username'] ?? $username);
         return false;
+    }
+
+    /** Đã quét khuôn mặt / vân tay đúng (Passkey::verify): vào như đăng nhập bằng mật khẩu, vẫn kiểm tra khoá tài khoản và thiết bị. */
+    public static function byPasskey(array $row): bool
+    {
+        return (int) ($row['active'] ?? 1) === 1 && self::passDevice($row['username'], $row['name'], $row['role']);
     }
 
     /** Đúng mật khẩu là vào; trừ máy bị quản trị chặn, hoặc máy lạ khi quản trị bật duyệt máy lạ (Security). */

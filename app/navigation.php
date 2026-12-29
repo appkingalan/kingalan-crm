@@ -181,6 +181,7 @@ return [
                 ['label' => 'Thùng rác', 'page' => 'thung-rac'],
                 ['label' => 'Mã PIN doanh thu', 'page' => 'ma-pin'],
                 ['label' => 'Đổi mật khẩu', 'page' => 'doi-mat-khau'],
+                ['label' => 'Mở bằng khuôn mặt', 'page' => 'mo-khoa'],
                 ['label' => 'Hướng dẫn sử dụng', 'page' => 'huong-dan'],
             ]],
             ['page' => 'bao-mat', 'label' => 'Trung tâm bảo mật', 'icon' => 'shield', 'sub' => [
