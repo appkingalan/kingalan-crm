@@ -45,6 +45,7 @@ $ok(GmvPlan::decide(['target' => 10.8, 'changed' => $e] + $c)['act'] === 'lui' &
 $ok(GmvPlan::decide(['changed' => ['days' => 2] + $e] + $c)['act'] === 'cho', 'wait three full days after a change');
 $ok(GmvPlan::decide(['target' => 10.8, 'changed' => ['after' => 2e6] + $e] + $c)['roi_new'] === 9.7, 'step that raised profit: next one');
 $ok(GmvPlan::effect([$x(3) => 12.0, $x(1) => 12.0], $daily, 0.2) === null, 'no change, no verdict');
+$ok(GmvPlan::covered(['A' => 90.0, 'B' => 10.0], ['B' => 'phụ']) === [] && GmvPlan::covered(['A' => 90.0, 'B' => 10.0], ['A' => 'chính']) === ['chính'], 'a stopped best seller is not replaced by a side product');
 GmvPlan::snapshot();
 GmvPlan::snapshot();
 $ok(is_array(GmvPlan::build()['on']), 'plan builds');

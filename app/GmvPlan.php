@@ -289,7 +289,7 @@ final class GmvPlan
                 $x += ['cost' => $c['cost'], 'rev' => $c['tt_rev'], 'orders' => $c['tt_orders'], 'roi' => $c['tt_rev'] / $c['cost'], 'last' => $last, 'days' => count($act)];
                 $x['need'] = $x['mk'] > 0 ? 1 / $x['mk'] : null;
                 $x['left'] = $x['mk'] !== null ? ($x['rev'] * $x['mk'] - $x['cost']) / max(1, count($act)) : null;
-                $x['by'] = array_values(array_unique(array_filter(array_map(static fn ($p) => $running[(string) $p] ?? null, $live ? [] : array_keys($w[$c['id']] ?? [])))));
+                $x['by'] = $live ? [] : self::covered($w[$c['id']] ?? [], $running);
                 $x['good'] = $x['need'] !== null && $x['roi'] >= $x['need'] * self::SAFE;
                 $x['roi_new'] = $x['good'] ? max(round($x['need'] * self::SAFE, 1), round($x['roi'], 1)) : null;
                 $x['budget_new'] = $x['good'] ? max(500000.0, ceil(2 * max(array_column($act, 1)) / $x['roi_new'] / 100000) * 100000) : null;
@@ -301,6 +301,13 @@ final class GmvPlan
         usort($off, static fn ($a, $b) => ($b['left'] ?? 0) <=> ($a['left'] ?? 0));
         return ['from' => $f7, 'to' => $y, 'from30' => $f30, 'vat' => $vat, 'vatSet' => $set, 'on' => $on, 'off' => $off, 'idle' => $idle, 'keep' => $shopKeep, 'titles' => $title,
             'weeks' => self::weeks($products, $set, array_sum($rates) > 0 ? $rates : []), 'write' => $d30['writeOk']];
+    }
+
+    /** Chiến dịch đang bật đã gánh từ 70% doanh thu của các sản phẩm này; dưới mức đó coi như chưa có thay thế. @return list<string> */
+    public static function covered(array $weights, array $running): array
+    {
+        $on = array_intersect_key($weights, $running);
+        return $on && array_sum($on) >= array_sum($weights) * 0.7 ? array_values(array_unique(array_intersect_key($running, $on))) : [];
     }
 
     /** 8 tuần gần nhất: tiêu quảng cáo nhiều hơn thì cả shop có lãi hơn không. Chỉ lấy tuần có đủ số quảng cáo và đơn. */
