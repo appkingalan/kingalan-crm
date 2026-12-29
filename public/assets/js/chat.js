@@ -591,7 +591,7 @@
     items.filter(Boolean).forEach(([t, i, fn, cls]) => pop.append(btn(cls || '', t, () => { shut(); fn(); }, i)));
     root.append(pop); place(x, y);
   }
-  function place(x, y) { const r = pop.getBoundingClientRect(); pop.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; pop.style.top = Math.max(8, y + r.height > innerHeight - 8 ? y - r.height - 30 : y) + 'px'; }
+  function place(x, y) { const r = pop.getBoundingClientRect(), z = pop.currentCSSZoom || 1; pop.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) / z + 'px'; pop.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) / z + 'px'; }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(); });
   function faces(m) {
     const w = el('div', 'zl-react'), mine = (m.reacts.find((x) => x.u === boot.me) || {}).e;

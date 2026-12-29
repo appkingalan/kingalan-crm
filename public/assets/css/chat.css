@@ -215,3 +215,8 @@
 }
 @media (prefers-reduced-motion: reduce) { .zl-m.flash .bub, .zl-rec i { animation: none; } }
 .zl-dlg .sum { white-space: pre-wrap; }
+/* Màn hình lớn (2K, 4K): phóng theo --z ở screen.css, phóng từng cột để chiều cao vẫn khít khung */
+@media (min-width: 2200px) and (min-height: 850px) {
+  .zl { grid-template-columns: calc(340px * var(--z)) minmax(0, 1fr); } .zl.with-info { grid-template-columns: calc(340px * var(--z)) minmax(0, 1fr) calc(330px * var(--z)); }
+  .zl-left, .zl-mid, .zl-right, .zl-menu, .zl-dlg { zoom: var(--z); }
+}
