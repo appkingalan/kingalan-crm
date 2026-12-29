@@ -70,16 +70,23 @@ final class MarketAnalytics
             $has = $db->prepare('SELECT COUNT(*) FROM mkt_shop_perf WHERE platform = ? AND shop_id = ?');
             $has->execute([$shop['platform'], $shop['id']]);
             $days = (int) $has->fetchColumn() ? 7 : self::PERF_DAYS;
-            $d = TikTokShop::shopCall(TikTokShop::freshShop($shop['id']), 'GET', '/analytics/202405/shop/performance',
-                ['start_date_ge' => date('Y-m-d', strtotime("-$days day")), 'end_date_lt' => date('Y-m-d', strtotime('+1 day')), 'granularity' => '1D', 'currency' => 'LOCAL']);
+            $s = TikTokShop::freshShop($shop['id']);
+            $rows = [];
+            $last = '';
+            // Hỏi từng đoạn 28 ngày: kỳ dài hơn 30 ngày TikTok không nhận
+            for ($a = strtotime("today -$days day"); $a < strtotime('tomorrow'); $a = strtotime('+28 day', $a)) {
+                $d = TikTokShop::shopCall($s, 'GET', '/analytics/202405/shop/performance',
+                    ['start_date_ge' => date('Y-m-d', $a), 'end_date_lt' => date('Y-m-d', min(strtotime('tomorrow'), strtotime('+28 day', $a))), 'granularity' => '1D', 'currency' => 'LOCAL']);
+                array_push($rows, ...($d['performance']['intervals'] ?? []));
+                $last = max($last, (string) ($d['latest_available_date'] ?? ''));
+            }
         } catch (Throwable $e) {
             $save($e->getMessage(), FlashSale::isScope($e->getMessage()));
             throw $e;
         }
-        $last = (string) ($d['latest_available_date'] ?? '');
         $st = $db->prepare('REPLACE INTO mkt_shop_perf (platform, shop_id, day, data_json, updated_at) VALUES (?, ?, ?, ?, ?)');
         $n = 0;
-        foreach ($d['performance']['intervals'] ?? [] as $i) {
+        foreach ($rows as $i) {
             $day = substr((string) ($i['start_date'] ?? ''), 0, 10);
             if ($day === '' || ($last !== '' && $day > $last)) {
                 continue; // TikTok chưa chốt ngày này
@@ -92,7 +99,7 @@ final class MarketAnalytics
                 'page_views' => (int) ($i['product_page_views'] ?? 0), 'buyers' => (int) ($i['buyers'] ?? 0)]), time()]);
             $n++;
         }
-        $save('', false);
+        $save($n ? '' : 'TikTok chưa trả số ngày nào.', false);
         return $n;
     }
 

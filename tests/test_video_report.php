@@ -53,5 +53,11 @@ $ok(VideoReport::state($shop)['error'] !== '' && count(VideoReport::report($shop
 $db->exec("UPDATE tiktok_shops SET access_token = 'fin-tok' WHERE shop_id = '$shop'");
 VideoReport::cron(240, true);
 $ok(VideoReport::state($shop)['error'] === '', 'recovers');
+// Số lấy theo cách tính cũ (bản lưu cũ): vừa cập nhật là lấy lại, dù chưa tới giờ
+$old = VideoReport::state($shop);
+Settings::set('tt_video_' . $shop, json_encode(['v' => 1] + $old));
+$db->exec("UPDATE tiktok_video_perf SET gmv = 1 WHERE shop_id = '$shop'");
+VideoReport::cron(240);
+$ok(VideoReport::report($shop, 30)['videos'][$id('01')]['gmv'] === 6000000.0 && VideoReport::report($shop, 7)['sum']['gmv'] > 100000, 'numbers saved by an older version are fetched again at once');
 echo $fail ? "FAIL\n" : "ALL OK\n";
 exit($fail ? 1 : 0);
