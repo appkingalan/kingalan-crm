@@ -120,7 +120,7 @@ final class Facebook
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
         }
-        $raw = curl_exec($ch);
+        $raw = off_session(static fn () => curl_exec($ch));
         $err = curl_error($ch);
         curl_close($ch);
         if ($raw === false) {
@@ -162,7 +162,7 @@ final class Facebook
         }
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $video ? 300 : 60, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $fields]);
-        $raw = curl_exec($ch);
+        $raw = off_session(static fn () => curl_exec($ch));
         $err = curl_error($ch);
         curl_close($ch);
         if ($raw === false) {

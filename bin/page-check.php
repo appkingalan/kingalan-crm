@@ -176,6 +176,6 @@ if ($v) {
 $log = ErrorLog::recent();
 echo 'Lỗi người dùng gặp 7 ngày qua: ' . count($log) . "\n";
 foreach (array_slice($log, 0, 15) as $l) {
-    echo "  {$l['n']} lần, {$l['kind']}, {$l['page']}" . ($l['kind'] === 'may-chu' || $l['kind'] === 'cham' ? ', ' . $l['what'] : '') . "\n";
+    echo "  {$l['n']} lần, {$l['kind']}, {$l['page']}" . ', ' . preg_replace('/([\'"`])[^\'"`]*\1/u', '..', $l['what']) . ', lúc ' . substr($l['last'], 5, 11) . "\n"; // bỏ phần trong ngoặc kép: có thể là dữ liệu
 }
 exit($bad ? 1 : 0);

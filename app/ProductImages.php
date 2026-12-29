@@ -79,7 +79,7 @@ final class ProductImages
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_TIMEOUT => 15,
             CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'KingAlanCRM/1.0']);
-        $data = curl_exec($ch);
+        $data = off_session(static fn () => curl_exec($ch));
         $type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);

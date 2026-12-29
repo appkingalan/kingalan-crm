@@ -340,7 +340,7 @@ final class TikTokShop
             if ($json !== null) {
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
             }
-            $raw = curl_exec($ch);
+            $raw = off_session(static fn () => curl_exec($ch));
             $err = curl_error($ch);
             curl_close($ch);
             if ($raw === false) {
@@ -770,7 +770,7 @@ final class TikTokShop
             if ($u !== '') { // thử tải 1 ảnh để biết vì sao chưa có ảnh
                 $ch = curl_init($u);
                 curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 15, CURLOPT_USERAGENT => 'KingAlanCRM/1.0']);
-                $data = curl_exec($ch);
+                $data = off_session(static fn () => curl_exec($ch));
                 $out['aff_avatar_try'] = ['http' => curl_getinfo($ch, CURLINFO_HTTP_CODE), 'type' => curl_getinfo($ch, CURLINFO_CONTENT_TYPE),
                     'bytes' => is_string($data) ? strlen($data) : 0, 'error' => curl_error($ch), 'dir_ok' => Records::ensureDir(Records::uploadDir() . '/creators')];
                 curl_close($ch);

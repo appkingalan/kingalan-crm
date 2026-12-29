@@ -117,6 +117,25 @@ function flash(string $key, ?string $message = null): ?string
     return $msg;
 }
 
+/**
+ * Chờ máy chủ ngoài (TikTok, Shopee, Facebook, KA AI...) mà không giữ khoá phiên: các tab CRM khác của cùng người vẫn chạy bình thường.
+ * Xong thì mở lại phiên (đọc lại bản mới nhất) để ghi tiếp được thông báo, trạng thái biểu mẫu.
+ */
+function off_session(callable $do): mixed
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        return $do();
+    }
+    session_write_close();
+    try {
+        return $do();
+    } finally {
+        if (!headers_sent()) {
+            session_start();
+        }
+    }
+}
+
 /** Hiển thị một view trong app/views, truyền biến qua $data. */
 function view(string $name, array $data = []): string
 {

@@ -88,7 +88,7 @@ final class Ai
             if ($context !== '') {
                 $system[] = ['type' => 'text', 'text' => $context];
             }
-            $msg = $client->beta->messages->create(
+            $msg = off_session(static fn () => $client->beta->messages->create(
                 model: self::MODEL,
                 maxTokens: (int) ($o['max_tokens'] ?? 4000),
                 system: $system,
@@ -96,7 +96,7 @@ final class Ai
                 outputConfig: $outputConfig,
                 fallbacks: 'default',
                 betas: ['server-side-fallback-2026-07-01'],
-            );
+            ));
             $out['ms'] = (int) round((microtime(true) - $t0) * 1000);
             $out['tokens_in'] = (int) $msg->usage->inputTokens;
             $out['tokens_out'] = (int) $msg->usage->outputTokens;
@@ -384,7 +384,7 @@ TXT;
         try {
             $client = self::client((float) ($opt['timeout'] ?? 90));
             for ($step = 0; $step < $maxSteps; $step++) {
-                $req = static fn (bool $withWeb, bool $withFetch = false) => $client->beta->messages->create(
+                $req = static fn (bool $withWeb, bool $withFetch = false) => off_session(static fn () => $client->beta->messages->create(
                     model: self::MODEL,
                     maxTokens: (int) ($opt['max_tokens'] ?? 8000),
                     system: $system,
@@ -393,7 +393,7 @@ TXT;
                     outputConfig: ['effort' => 'low'],
                     fallbacks: 'default',
                     betas: ['server-side-fallback-2026-07-01'],
-                );
+                ));
                 try {
                     $msg = $req($web, $fetch);
                 } catch (APIStatusException $e) {
