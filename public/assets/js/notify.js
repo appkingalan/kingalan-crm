@@ -95,7 +95,7 @@
       setUnread(j.unread);
       const seen = +(root.dataset.shown || 0);
       const news = j.items.filter((i) => i.id > seen).reverse();
-      news.slice(-3).forEach(card);
+      news.filter((i) => !(i.room && document.querySelector('[data-live-chat]'))).slice(-3).forEach(card); // đang ở trang chat: danh sách bên trái đã hiện tin mới
       news.forEach(addToMenu);
       if (news.length) { root.dataset.shown = j.last; ding(); }
       if (first) { first = false; pushState = j.push; syncPush(); }

@@ -42,6 +42,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/call.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
+    <?php if ($active === 'chat'): ?><link rel="stylesheet" href="<?= e(asset('css/chat.css')) ?>"><?php endif; ?>
     <?php if ($active !== 'office'): // trang chủ 3D nặng nên không chụp hiệu ứng chuyển trang ?><style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style><?php endif; ?>
     <script>document.documentElement.classList.add('js')</script>
     <script src="<?= e(asset('js/watch.js')) ?>" data-url="<?= e(url('loi-trinh-duyet')) ?>"></script>

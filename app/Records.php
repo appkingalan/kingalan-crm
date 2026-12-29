@@ -89,10 +89,13 @@ final class Records
                 endpoint VARCHAR(1000) NOT NULL, p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, label VARCHAR(120) NOT NULL DEFAULT \'\', last_ok DATETIME NULL, last_error VARCHAR(250) NULL,
                 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY ep (ep_hash), KEY u (username, dev_hash)',
             'ka_chat_rooms' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, kind VARCHAR(20) NOT NULL DEFAULT \'group\',
-                department_id INT UNSIGNED NULL, members TEXT NULL, topic VARCHAR(255) NULL, created_by VARCHAR(64) NULL,
+                department_id INT UNSIGNED NULL, members TEXT NULL, topic VARCHAR(255) NULL, created_by VARCHAR(64) NULL, pin_msg INT UNSIGNED NULL,
                 last_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'ka_chat_messages' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL,
-                body TEXT NOT NULL, file VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY r (room_id, id)',
+                body TEXT NOT NULL, file VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, kind VARCHAR(10) NOT NULL DEFAULT \'text\', meta TEXT NULL,
+                reply_to INT UNSIGNED NULL, recalled TINYINT(1) NOT NULL DEFAULT 0, cid VARCHAR(32) NULL, rev BIGINT UNSIGNED NOT NULL DEFAULT 0, KEY r (room_id, id), KEY rv (room_id, rev), KEY c (username, cid)',
+            'ka_chat_reacts' => 'msg_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, emoji VARCHAR(16) NOT NULL, PRIMARY KEY (msg_id, username)',
+            'ka_chat_hidden' => 'msg_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, PRIMARY KEY (msg_id, username)',
             'ka_activity' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, action VARCHAR(30) NOT NULL, entity VARCHAR(40) NOT NULL,
                 record_id INT UNSIGNED NULL, summary VARCHAR(500) NULL, ip VARCHAR(45) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY e (entity, record_id), KEY c (created_at)',
             'ka_ai_messages' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, role VARCHAR(12) NOT NULL, content MEDIUMTEXT NOT NULL,
@@ -101,7 +104,8 @@ final class Records
             'ka_settings' => 'k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL, updated_by VARCHAR(64) NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
             'ka_trash' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, entity VARCHAR(40) NOT NULL, record_id INT UNSIGNED NOT NULL, label VARCHAR(255) NULL,
                 data MEDIUMTEXT NOT NULL, comments MEDIUMTEXT NULL, deleted_by VARCHAR(64) NULL, deleted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY e (entity), KEY d (deleted_at)',
-            'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, seen_at INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
+            'ka_chat_reads' => 'room_id INT UNSIGNED NOT NULL, username VARCHAR(64) NOT NULL, last_id INT UNSIGNED NOT NULL DEFAULT 0, seen_at INT UNSIGNED NOT NULL DEFAULT 0, typing_at INT UNSIGNED NOT NULL DEFAULT 0,
+                pinned TINYINT(1) NOT NULL DEFAULT 0, muted TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (room_id, username)',
         ];
     }
 
@@ -119,8 +123,19 @@ final class Records
         foreach (self::systemTables() as $t => $cols) {
             $pdo->exec("CREATE TABLE IF NOT EXISTS $t ($cols)$opts");
         }
-        if (!$pdo->query("SHOW COLUMNS FROM ka_chat_reads LIKE 'seen_at'")->fetch()) {
-            $pdo->exec('ALTER TABLE ka_chat_reads ADD COLUMN seen_at INT UNSIGNED NOT NULL DEFAULT 0');
+        // Bảng chat đã có từ trước: thêm cột / chỉ mục mới (không đụng dữ liệu cũ)
+        foreach ([
+            'ka_chat_rooms' => ['pin_msg' => 'INT UNSIGNED NULL'],
+            'ka_chat_messages' => ['kind' => "VARCHAR(10) NOT NULL DEFAULT 'text'", 'meta' => 'TEXT NULL', 'reply_to' => 'INT UNSIGNED NULL', 'recalled' => 'TINYINT(1) NOT NULL DEFAULT 0',
+                'cid' => 'VARCHAR(32) NULL, ADD KEY c (username, cid)', 'rev' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0, ADD KEY rv (room_id, rev)'],
+            'ka_chat_reads' => ['seen_at' => 'INT UNSIGNED NOT NULL DEFAULT 0', 'typing_at' => 'INT UNSIGNED NOT NULL DEFAULT 0', 'pinned' => 'TINYINT(1) NOT NULL DEFAULT 0', 'muted' => 'TINYINT(1) NOT NULL DEFAULT 0'],
+        ] as $t => $add) {
+            $have = array_column($pdo->query("SHOW COLUMNS FROM $t")->fetchAll(), 'Field');
+            foreach ($add as $c => $type) {
+                if (!in_array($c, $have, true)) {
+                    $pdo->exec("ALTER TABLE $t ADD COLUMN $c $type");
+                }
+            }
         }
         foreach (array_keys(self::defs()) as $key) {
             $d = self::def($key);
