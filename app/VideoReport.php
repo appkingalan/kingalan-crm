@@ -113,7 +113,7 @@ final class VideoReport
             foreach (TikTokShop::shops() as $shop) {
                 $s = self::state((string) $shop['shop_id']);
                 // Lỗi thì 1 giờ sau thử lại; bình thường 1 giờ hỏi xem có ngày mới không
-                if (time() > $until - 60 || (!$force && $s['v'] === 4 && time() - $s['try'] < 3600 && !self::missing($s))) {
+                if (time() > $until - 60 || (!$force && $s['v'] === 5 && time() - $s['try'] < 3600 && !self::missing($s))) {
                     continue;
                 }
                 $out[] = self::sync((string) $shop['shop_id'], $until, $force);
@@ -134,9 +134,9 @@ final class VideoReport
     {
         $s = self::state($shopId);
         $s['try'] = time();
-        if ($redo = $s['v'] !== 4) { // đổi cách tính GMV từng video: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
+        if ($redo = $s['v'] !== 5) { // đổi cách tính GMV từng video: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
             $s['win'] = array_map(static fn ($w) => ['at' => 0] + $w, $s['win']);
-            $s['v'] = 4;
+            $s['v'] = 5;
         }
         self::save($shopId, $s);
         try {
