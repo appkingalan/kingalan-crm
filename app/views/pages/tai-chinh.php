@@ -2,7 +2,7 @@
 <div class="dash">
     <?= hero_deco('wallet', 'Tài chính & Kế toán', 'Dòng tiền · Thu chi · Công nợ · Báo cáo tài chính', hero_buttons($info)) ?>
     <?= kpi_row($info['stats'], ['wallet', 'trending', 'coins', 'shield']) ?>
-    <?= Perm::can('tai-chinh') ? view('pages/_tien-san', ['ts' => MarketWallet::page($_GET)]) : '' ?>
+    <?= Perm::can('tq-tai-chinh') ? view('pages/_tien-san', ['ts' => MarketWallet::page($_GET)]) : '' ?>
     <div class="dash-grid">
         <div class="dash-col">
             <div class="row c21">
@@ -139,7 +139,7 @@
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
-            <?php $invs = Perm::can('tai-chinh') ? Invoices::pending() : []; if ($invs): $nInv = Invoices::count(); $nm ??= Users::names(); ?>
+            <?php $invs = Perm::can('tq-tai-chinh') ? Invoices::pending() : []; if ($invs): $nInv = Invoices::count(); $nm ??= Users::names(); ?>
                 <section class="panel" id="hoa-don">
                     <?= ph('file', 'Hoá đơn VAT chờ xuất', '<span class="pill ' . (max(array_column($invs, 'days')) > 7 ? 'red' : 'gold') . '">' . num($nInv) . ' đơn</span>', 'Đơn bán tay khách cần hoá đơn VAT (khách có mã số thuế tự đánh dấu). Mở đơn, bấm "Chép thông tin xuất hoá đơn" để nhập phần mềm hoá đơn điện tử, rồi lưu số hoá đơn.') ?>
                     <div class="table-wrap"><table class="table"><thead><tr><th>Đơn</th><th>Khách / đơn vị mua</th><th>Mã số thuế</th><th class="num">Tổng tiền</th><th>Chờ</th><th></th></tr></thead><tbody>
@@ -155,7 +155,7 @@
                     <?php if ($nInv > count($invs)): ?><p class="muted" style="margin:8px 0 0;font-size:12px">Còn <?= num($nInv - count($invs)) ?> đơn nữa: <a class="gold" href="<?= e(url('ql', ['e' => 'orders', 'vat_invoice' => 'Cần xuất'])) ?>">xem hết</a>.</p><?php endif; ?>
                 </section>
             <?php endif; ?>
-            <?php $aging = Perm::can('kinh-doanh') || Perm::isManager() ? Live::debtAging() : []; if ($aging): $nm ??= Users::names();
+            <?php $aging = Perm::can('customers') || Perm::isManager() ? Live::debtAging() : []; if ($aging): $nm ??= Users::names();
                 $sum = ['debt' => 0, 'b30' => 0, 'b60' => 0, 'b90' => 0, 'b90p' => 0]; foreach ($aging as $a) { foreach ($sum as $k => $_) { $sum[$k] += $a[$k]; } } ?>
                 <section class="panel aging" id="tuoi-no">
                     <?= ph('clock', 'Tuổi nợ phải thu', '<span class="pill ' . ($sum['b60'] + $sum['b90'] + $sum['b90p'] > 0 ? 'red' : 'green') . '">' . e(money_short($sum['b60'] + $sum['b90'] + $sum['b90p'])) . ' nợ quá 30 ngày</span>', 'Đơn tay chưa thu đủ, tính từ ngày đặt. Nợ lâu nhất lên đầu, bấm Nhắc thu để giao việc cho người phụ trách.') ?>

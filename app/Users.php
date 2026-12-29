@@ -71,6 +71,7 @@ final class Users
             'email' => 'VARCHAR(120) NULL',
             'phone' => 'VARCHAR(40) NULL',
             'modules' => 'TEXT NULL',
+            'subs' => 'TEXT NULL', // mục nhỏ được cấp lẻ (Perm::SUBS); NULL = cấp theo phân hệ lớn
             'active' => 'TINYINT(1) NOT NULL DEFAULT 1',
             'last_seen' => 'DATETIME NULL',
             'invite_token' => 'VARCHAR(64) NULL',
@@ -95,7 +96,7 @@ final class Users
         if (!$pdo) {
             return [];
         }
-        return $pdo->query('SELECT id, username, name, role, level, department_id, email, phone, modules, active, last_seen, invite_expires, must_change, created_at FROM users'
+        return $pdo->query('SELECT id, username, name, role, level, department_id, email, phone, modules, subs, active, last_seen, invite_expires, must_change, created_at FROM users'
             . ($activeOnly ? ' WHERE active = 1' : '') . ' ORDER BY active DESC, name')->fetchAll();
     }
 
@@ -114,7 +115,7 @@ final class Users
 
     public static function update(int $id, array $data): void
     {
-        $allowed = ['name', 'role', 'level', 'department_id', 'email', 'phone', 'modules', 'active'];
+        $allowed = ['name', 'role', 'level', 'department_id', 'email', 'phone', 'modules', 'subs', 'active'];
         $sets = []; $vals = [];
         foreach ($data as $k => $v) {
             if (in_array($k, $allowed, true)) { $sets[] = "`$k` = ?"; $vals[] = $v; }

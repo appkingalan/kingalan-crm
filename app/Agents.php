@@ -137,9 +137,9 @@ final class Agents
         // Quy định CEO: số liệu doanh số / quảng cáo / giá vốn chỉ CEO & quản lý => agent dùng các số đó chỉ cho quản lý
         return match ($key) {
             'cskh' => Perm::canPage('tin-nhan-kh'),
-            'noi-dung', 'live-koc', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh' => Perm::grants('marketing') || Perm::grants('tmdt') || Perm::grants('thuong-hieu') || Perm::isManager(),
-            'danh-gia' => Perm::grants('tmdt') || Perm::grants('kinh-doanh') || Perm::isManager(),
-            'khach-cu' => Perm::grants('kinh-doanh') || Perm::isManager(),
+            'noi-dung', 'live-koc', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh' => Perm::grants('contents') || Perm::grants('tq-tmdt') || Perm::grants('thuong-hieu') || Perm::isManager(),
+            'danh-gia' => Perm::grants('tq-tmdt') || Perm::grants('cskh_cases') || Perm::isManager(),
+            'khach-cu' => Perm::grants('customers') || Perm::isManager(),
             'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong', 'team-live' => Perm::isManager(),
             default => false,
         };
@@ -973,7 +973,7 @@ final class Agents
         };
         if ($agent === 'kich-ban' && ($row['status'] ?? '') === 'done') {
             // Báo cả đội media (người có quyền Marketing), không chỉ quản trị
-            foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level <> 'admin' AND modules LIKE '%marketing%'") as $u) {
+            foreach (array_filter(Users::all(true), static fn ($x) => $x['level'] !== 'admin' && Perm::userHas(['level' => 'staff'] + $x, 'contents')) as $u) {
                 Notify::send($u['username'], 'video', (string) $msg, url('ql', ['e' => 'contents', 'stage' => 'Chờ duyệt']));
             }
         }

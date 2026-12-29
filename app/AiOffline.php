@@ -191,7 +191,7 @@ final class AiOffline
 
     private static function promo(string $n): ?string
     {
-        if (!preg_match('/khuyen mai|uu dai|chuong trinh giam|dang giam gia|ma giam/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/khuyen mai|uu dai|chuong trinh giam|dang giam gia|ma giam/', $n) || !Perm::can('promotions')) {
             return null;
         }
         $r = AiTools::promos();
@@ -205,7 +205,7 @@ final class AiOffline
 
     private static function price(string $n): ?string
     {
-        if (!preg_match('/\bgia (si|dai ly|npp|nha phan phoi|le|ban|cho|spa)|chinh sach gia|bao gia/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/\bgia (si|dai ly|npp|nha phan phoi|le|ban|cho|spa)|chinh sach gia|bao gia/', $n) || !Perm::can('orders')) {
             return null;
         }
         $r = AiTools::prices($n);
@@ -228,7 +228,7 @@ final class AiOffline
         } elseif (preg_match('/^(?:cac |nhung )?don (?:hang )?(?:cua |gan day cua )?(?:khach (?:hang )?|dai ly |npp )(.{2,60}?)\s*(?:the nao|ra sao|toi dau|sao roi|chua giao|\?)*$/', $n, $m)) {
             $q = trim($m[1]);
         }
-        if ($q === null || $q === '' || !Perm::can('kinh-doanh')) {
+        if ($q === null || $q === '' || !Perm::can('orders')) {
             return null;
         }
         $r = AiTools::orderLookup($q);
@@ -250,7 +250,7 @@ final class AiOffline
     /** "khách nào lâu chưa mua / đến hạn mua lại" => khách sỉ / đại lý trễ chu kỳ mua (của người hỏi, quản lý xem cả công ty). */
     private static function rebuy(string $n): ?string
     {
-        if (!preg_match('/(lau|chua) (chua |khong )?(quay lai )?mua|den han mua lai|tre (hen )?mua lai|chua mua lai|can mua lai|lau khong dat (hang|don)|ngu dong/', $n) || !preg_match('/khach|dai ly|npp|ai/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/(lau|chua) (chua |khong )?(quay lai )?mua|den han mua lai|tre (hen )?mua lai|chua mua lai|can mua lai|lau khong dat (hang|don)|ngu dong/', $n) || !preg_match('/khach|dai ly|npp|ai/', $n) || !Perm::can('customers')) {
             return null;
         }
         self::$used[] = 'rebuy';
@@ -302,7 +302,7 @@ final class AiOffline
     /** "khách nào mua nhiều nhất / top khách" => top khách theo doanh số đơn 30 ngày (hoặc 90 / 365 nếu hỏi). */
     private static function topCustomers(string $n): ?string
     {
-        if (!preg_match('/khach( hang)? (nao )?(mua|dat|chi tieu) nhieu nhat|top khach|khach (lon|vip|to) nhat|khach hang lon|dai ly (nao )?(lay|mua|dat) nhieu nhat/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/khach( hang)? (nao )?(mua|dat|chi tieu) nhieu nhat|top khach|khach (lon|vip|to) nhat|khach hang lon|dai ly (nao )?(lay|mua|dat) nhieu nhat/', $n) || !Perm::can('customers')) {
             return null;
         }
         self::$used[] = 'topCustomers';
@@ -321,7 +321,7 @@ final class AiOffline
     /** "có bao nhiêu nhân viên / quân số" => số nhân sự đang làm theo phòng ban. */
     private static function headcount(string $n): ?string
     {
-        if (!preg_match('/bao nhieu (nhan vien|nhan su|nguoi lam)|so (luong )?(nhan vien|nhan su)|tong (so )?nhan (vien|su)|quan so|nhan su hien (co|tai)/', $n) || (!Perm::isManager() && !Perm::can('nhan-su'))) {
+        if (!preg_match('/bao nhieu (nhan vien|nhan su|nguoi lam)|so (luong )?(nhan vien|nhan su)|tong (so )?nhan (vien|su)|quan so|nhan su hien (co|tai)/', $n) || (!Perm::isManager() && !Perm::can('employees'))) {
             return null;
         }
         self::$used[] = 'headcount';
@@ -371,7 +371,7 @@ final class AiOffline
 
     private static function stale(string $n): ?string
     {
-        if (!preg_match('/(lau|chua) (chua |khong )?(ai )?(lien he|cham soc|goi|nhan tin|hoi tham)|bo quen|bi quen|lau khong (lien he|goi)/', $n) || !preg_match('/khach|dai ly|npp/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/(lau|chua) (chua |khong )?(ai )?(lien he|cham soc|goi|nhan tin|hoi tham)|bo quen|bi quen|lau khong (lien he|goi)/', $n) || !preg_match('/khach|dai ly|npp/', $n) || !Perm::can('customers')) {
             return null;
         }
         $days = preg_match('/\b(30|60|90)\b/', $n, $m) ? (int) $m[1] : 60;
@@ -390,7 +390,7 @@ final class AiOffline
 
     private static function source(string $n): ?string
     {
-        if (!preg_match('/nguon khach|khach (moi )?(den |toi )?tu (dau|kenh nao|nguon nao)|kenh nao (mang|ra|co) (nhieu )?khach|nguon nao (hieu qua|nhieu khach|tot)/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/nguon khach|khach (moi )?(den |toi )?tu (dau|kenh nao|nguon nao)|kenh nao (mang|ra|co) (nhieu )?khach|nguon nao (hieu qua|nhieu khach|tot)/', $n) || !Perm::can('customers')) {
             return null;
         }
         $days = preg_match('/(\d{1,3}) ngay/', $n, $m) ? (int) $m[1] : (str_contains($n, 'thang nay') ? 30 : 90);
@@ -412,7 +412,7 @@ final class AiOffline
 
     private static function dealOutcome(string $n): ?string
     {
-        if (!preg_match('/ty le chot|vi sao (mat|that bai|truot)|ly do (that bai|mat khach|truot)|mat khach vi|ai chot (co hoi|don|hop dong) (gioi|nhieu)|ket qua co hoi/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/ty le chot|vi sao (mat|that bai|truot)|ly do (that bai|mat khach|truot)|mat khach vi|ai chot (co hoi|don|hop dong) (gioi|nhieu)|ket qua co hoi/', $n) || !Perm::can('deals')) {
             return null;
         }
         $days = preg_match('/(\d{1,3}) ngay/', $n, $m) ? (int) $m[1] : (str_contains($n, 'thang nay') ? 30 : 90);
@@ -488,7 +488,7 @@ final class AiOffline
 
     private static function dupes(string $n): ?string
     {
-        if (preg_match('/(san pham|sku|ma hang)\b.{0,25}\btrung\b(?! (binh|tam|quoc|thu|thanh))|trung (ma )?sku|(?<!lai )gop (cac )?san pham/', $n) && Perm::isManager() && Perm::can('kho')) {
+        if (preg_match('/(san pham|sku|ma hang)\b.{0,25}\btrung\b(?! (binh|tam|quoc|thu|thanh))|trung (ma )?sku|(?<!lai )gop (cac )?san pham/', $n) && Perm::isManager() && Perm::can('products')) {
             self::$used[] = 'dupes';
             $g = ProductDedupe::groups(10);
             if (!$g) {
@@ -501,7 +501,7 @@ final class AiOffline
             $l[] = 'Gộp tại: ' . url('sp-trung');
             return implode("\n", $l);
         }
-        if (preg_match('/(nha cung cap|ncc)\b.{0,25}\btrung\b(?! (binh|tam|quoc|thu|thanh))|gop (nha cung cap|ncc)/', $n) && Perm::isManager() && Perm::can('kho')) {
+        if (preg_match('/(nha cung cap|ncc)\b.{0,25}\btrung\b(?! (binh|tam|quoc|thu|thanh))|gop (nha cung cap|ncc)/', $n) && Perm::isManager() && Perm::can('suppliers')) {
             self::$used[] = 'dupes';
             $g = SupplierDedupe::groups(10);
             if (!$g) {
@@ -514,7 +514,7 @@ final class AiOffline
             $l[] = 'Gộp tại: ' . url('ncc-trung');
             return implode("\n", $l);
         }
-        if (!preg_match('/khach\b.{0,25}\btrung\b(?! thanh| tam| binh| bay)|trung khach|gop khach|ho so trung/', $n) || !Perm::isManager() || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/khach\b.{0,25}\btrung\b(?! thanh| tam| binh| bay)|trung khach|gop khach|ho so trung/', $n) || !Perm::isManager() || !Perm::can('customers')) {
             return null;
         }
         self::$used[] = 'dupes';
@@ -620,7 +620,7 @@ final class AiOffline
     /** "chiến dịch nào vượt ngân sách / hiệu quả các chiến dịch" (quyền Marketing) => chiến dịch đang chạy / lên kế hoạch: chi, ngân sách, ROAS, CPA. */
     private static function campaigns(string $n): ?string
     {
-        if (!preg_match('/chien dich (marketing |quang cao )?(nao|dang chay|hieu qua|vuot|lo|lai)|(hieu qua|ket qua|tinh hinh|roas) (cac |nhung )?chien dich|(cac|nhung) chien dich (dang|nao)/', $n) || !Perm::can('marketing')) {
+        if (!preg_match('/chien dich (marketing |quang cao )?(nao|dang chay|hieu qua|vuot|lo|lai)|(hieu qua|ket qua|tinh hinh|roas) (cac |nhung )?chien dich|(cac|nhung) chien dich (dang|nao)/', $n) || !Perm::can('campaigns')) {
             return null;
         }
         self::$used[] = 'campaigns';
@@ -654,7 +654,7 @@ final class AiOffline
         }
         self::$used[] = 'design_requests';
         $me = (string) (Perm::me()['username'] ?? '');
-        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::can('marketing');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::can('design_requests');
         $r = Records::query("SELECT id, code, title, assignee, deadline, status, priority FROM ka_design_requests WHERE status NOT IN ('Hoàn thành', 'Huỷ')"
             . ($mine ? ' AND assignee = ?' : '') . " ORDER BY FIELD(status,'Cần chỉnh sửa','Đang làm','Mới','Chờ duyệt'), deadline IS NULL, deadline LIMIT 15", $mine ? [$me] : []);
         if (!$r) {
@@ -682,7 +682,7 @@ final class AiOffline
         }
         self::$used[] = 'contents';
         $me = (string) (Perm::me()['username'] ?? '');
-        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::can('marketing');
+        $mine = (bool) preg_match('/cua (toi|em|minh)/', $n) || !Perm::can('contents');
         $now = date('Y-m-d H:i:s');
         $r = Records::query("SELECT id, title, channel, owner, stage, publish_at FROM ka_contents WHERE stage <> 'Đã đăng' AND (stage = 'Chờ duyệt' OR publish_at < ?"
             . ($mine ? ' OR publish_at IS NULL' : '') . ')' . ($mine ? ' AND owner = ?' : '')
@@ -711,7 +711,7 @@ final class AiOffline
         }
         self::$used[] = 'assets';
         $me = (string) (Perm::me()['username'] ?? '');
-        $mine = (bool) preg_match('/cua (toi|em|minh)|(toi|em|minh) (dang )?giu/', $n) || !Perm::can('nhan-su');
+        $mine = (bool) preg_match('/cua (toi|em|minh)|(toi|em|minh) (dang )?giu/', $n) || !Perm::can('assets');
         if ($mine) {
             $r = Records::query("SELECT a.code, a.name, a.serial, a.status, a.warranty_until FROM ka_assets a JOIN ka_employees e ON e.id = a.employee_id WHERE e.username = ? AND a.status NOT IN ('Trong kho', 'Thanh lý') ORDER BY a.name", [$me]);
             if (!$r) {
@@ -747,7 +747,7 @@ final class AiOffline
     /** (quyền Nhân sự) "đang tuyển vị trí nào / lịch phỏng vấn / ứng viên nào chưa liên hệ" => vị trí đang tuyển (đã tuyển / cần, hạn) + phỏng vấn 7 ngày tới + ứng viên mới quá 3 ngày. */
     private static function hiring(string $n): ?string
     {
-        if (!preg_match('/tuyen dung|dang tuyen|tuyen (vi tri|nguoi|them)|vi tri (nao )?(dang )?tuyen|lich phong van|phong van (hom nay|ngay mai|tuan nay|ai|nao)|ung vien (nao|moi|dang|chua)|(cac|nhung) ung vien/', $n) || preg_match('/\\bla gi\\b|the nao cho|nhu the nao|\\bcach (nao|de|lam)|toi uu|tai sao|vi sao|meo |kinh nghiem|nen (lam|dang) (gi|luc nao)|gio nao/', $n) || !Perm::can('nhan-su')) {
+        if (!preg_match('/tuyen dung|dang tuyen|tuyen (vi tri|nguoi|them)|vi tri (nao )?(dang )?tuyen|lich phong van|phong van (hom nay|ngay mai|tuan nay|ai|nao)|ung vien (nao|moi|dang|chua)|(cac|nhung) ung vien/', $n) || preg_match('/\\bla gi\\b|the nao cho|nhu the nao|\\bcach (nao|de|lam)|toi uu|tai sao|vi sao|meo |kinh nghiem|nen (lam|dang) (gi|luc nao)|gio nao/', $n) || !Perm::can('recruitments')) {
             return null;
         }
         self::$used[] = 'recruitments';
@@ -794,7 +794,7 @@ final class AiOffline
         $kw = $orig ? implode(' ', array_map(static fn ($w) => trim($w, " ,.?!:;"), $orig)) : $name;
         $like = '%' . $kw . '%';
         $rows = [];
-        if (Perm::can('cong-viec')) {
+        if (Perm::can('contacts')) {
             foreach (Records::query("SELECT name, company, position, phone, email FROM ka_contacts WHERE name LIKE ? OR company LIKE ? ORDER BY name LIMIT 8", [$like, $like]) as $x) {
                 $rows[] = '• ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ($x['company'] ? ' · ' . $x['company'] : '') . ' · Danh bạ đối tác';
                 $rows[count($rows) - 1] .= ($x['phone'] ? ' · ' . $x['phone'] : '') . ($x['email'] ? ' · ' . $x['email'] : '');
@@ -803,14 +803,14 @@ final class AiOffline
         foreach (Records::query("SELECT name, position, phone, email FROM ka_employees WHERE name LIKE ? AND COALESCE(status, '') <> 'Nghỉ việc' ORDER BY name LIMIT 8", [$like]) as $x) {
             $rows[] = '• ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '') . ' · đồng nghiệp' . ($x['phone'] ? ' · ' . $x['phone'] : ' · chưa có số') . ($x['email'] ? ' · ' . $x['email'] : '');
         }
-        if (Perm::can('kho')) {
+        if (Perm::can('suppliers')) {
             foreach (Records::query('SELECT name, contact, phone FROM ka_suppliers WHERE name LIKE ? OR contact LIKE ? ORDER BY name LIMIT 5', [$like, $like]) as $x) {
                 $rows[] = '• ' . $x['name'] . ($x['contact'] ? ' (liên hệ: ' . $x['contact'] . ')' : '') . ' · nhà cung cấp' . ($x['phone'] ? ' · ' . $x['phone'] : '');
             }
         }
         self::$used[] = 'contacts';
         if (!$rows) {
-            return 'Không tìm thấy "' . $kw . '" trong Danh bạ đối tác, hồ sơ nhân sự' . (Perm::can('kho') ? ', nhà cung cấp' : '') . '. Thêm liên hệ tại: ' . url('danh-ba');
+            return 'Không tìm thấy "' . $kw . '" trong Danh bạ đối tác, hồ sơ nhân sự' . (Perm::can('suppliers') ? ', nhà cung cấp' : '') . '. Thêm liên hệ tại: ' . url('danh-ba');
         }
         return 'Liên hệ khớp "' . $kw . '":' . "\n" . implode("\n", array_slice($rows, 0, 12));
     }
@@ -845,7 +845,7 @@ final class AiOffline
         foreach (array_slice($staff, 0, 15) as $x) {
             $l[] = '• ' . Birthdays::when($x) . ': ' . $x['name'] . ($x['position'] ? ' (' . $x['position'] . ')' : '');
         }
-        if (Perm::can('kinh-doanh')) {
+        if (Perm::can('customers')) {
             self::$used[] = 'customers';
             $mine = !Perm::isManager();
             $cs = Birthdays::customers($mine ? (string) (Perm::me()['username'] ?? '') : null, 7);
@@ -874,7 +874,7 @@ final class AiOffline
             return 'Phép năm ' . date('Y') . ' của anh/chị: còn ' . $f($b['left']) . '/' . $f($b['quota']) . ' ngày (đã nghỉ ' . $f($b['used']) . ' ngày'
                 . ($b['pending'] > 0 ? ', đang chờ duyệt ' . $f($b['pending']) . ' ngày' : '') . '). Xin nghỉ tại: ' . url('phe-duyet');
         }
-        if (!Perm::isManager() && !Perm::can('nhan-su')) {
+        if (!Perm::isManager() && !Perm::can('employees')) {
             return null;
         }
         $d = date('Y-m-d');
@@ -894,7 +894,7 @@ final class AiOffline
     /** (quyền Nhân sự) "hợp đồng nào sắp hết hạn / ai sắp hết thử việc / thâm niên" => mốc nhân sự 30 ngày tới. */
     private static function staffDates(string $n): ?string
     {
-        if (!preg_match('/hop dong (lao dong )?(nao )?(sap |da )?het|het han hop dong|(sap|da) het (han )?hop dong|(het|xong|qua) thu viec|thu viec (nao|den|sap|xong)|dang thu viec|tham nien|ky niem (ngay )?vao lam/', $n) || !Perm::can('nhan-su')) {
+        if (!preg_match('/hop dong (lao dong )?(nao )?(sap |da )?het|het han hop dong|(sap|da) het (han )?hop dong|(het|xong|qua) thu viec|thu viec (nao|den|sap|xong)|dang thu viec|tham nien|ky niem (ngay )?vao lam/', $n) || !Perm::can('employees')) {
             return null;
         }
         self::$used[] = 'employees';
@@ -929,7 +929,7 @@ final class AiOffline
         }
         self::$used[] = 'kpis';
         $me = (string) (Perm::me()['username'] ?? '');
-        $mine = (bool) preg_match('/cua (toi|em|minh)|toi dat|em dat/', $n) || !Perm::can('nhan-su');
+        $mine = (bool) preg_match('/cua (toi|em|minh)|toi dat|em dat/', $n) || !Perm::can('kpis');
         $sql = 'SELECT k.*, e.name emp, e.username, d.name dept FROM ka_kpis k LEFT JOIN ka_employees e ON e.id = k.employee_id LEFT JOIN ka_departments d ON d.id = k.department_id WHERE k.period = ?';
         $args = [date('Y-m')];
         if ($mine) {
@@ -969,25 +969,25 @@ final class AiOffline
         if ($mgr) {
             $g['Quản lý'] = ['Hôm nay có gì cần xử lý?', 'Việc nào quá hạn?', 'Doanh thu hôm nay thế nào?', 'Ai nghỉ phép tuần này?', 'Sinh nhật tuần này'];
         }
-        if (Perm::can('kinh-doanh')) {
+        if (Perm::can('orders')) {
             $g['Kinh doanh'] = ['Doanh số của tôi tháng này?', 'Khách nào đang nợ quá hạn?', 'Khách nào lâu chưa liên hệ?', 'Đang có khuyến mãi gì?', 'Đơn nào chưa giao?'];
         }
-        if (Perm::can('kho')) {
+        if (Perm::can('products')) {
             $g['Kho'] = ['Sản phẩm nào sắp hết hàng?', 'Nhà cung cấp nào hay giao trễ?', 'Hàng nào sắp về?'];
         }
-        if (Perm::can('marketing')) {
+        if (Perm::can('contents')) {
             $g['Marketing'] = ['Lịch đăng tuần này', 'Nội dung nào chờ duyệt?', 'Chiến dịch nào vượt ngân sách?', 'Thiết kế nào trễ?', 'Hiệu quả KOL tháng này'];
         }
-        if (Perm::can('nhan-su')) {
+        if (Perm::can('employees')) {
             $g['Nhân sự'] = ['Đang tuyển vị trí nào?', 'Hợp đồng nào sắp hết hạn?', 'KPI tháng này', 'Tài sản nào đang hỏng?', 'Hôm nay ai đi trễ?'];
         }
-        if (Perm::can('tai-chinh') && Perm::isManager()) {
+        if (Perm::can('tq-tai-chinh') && Perm::isManager()) {
             $g['Tài chính'] = ['Thu chi tháng này', 'Chi nhiều nhất vào đâu tháng này?'];
         }
         if (Perm::canPage('cskh')) {
             $g['CSKH'] = ['Khiếu nại nào chưa xử lý?', 'Yêu cầu hỗ trợ nào chưa xử lý?'];
         }
-        if (Perm::can('chien-luoc')) {
+        if (Perm::can('goals')) {
             $g['Chiến lược'] = ['Tiến độ các dự án', 'Mục tiêu chiến lược đạt bao nhiêu?'];
         }
         $l = ['KA AI tra số liệu thật trong CRM theo đúng quyền của anh/chị. Một số câu hỏi mẫu:'];
@@ -1001,7 +1001,7 @@ final class AiOffline
     /** (quyền Kinh doanh) "đơn nào chưa giao / đơn trễ hẹn giao / đơn đang giao" => đơn nội bộ chưa giao xong (quản lý thấy hết, nhân viên thấy đơn mình bán), trễ hẹn lên đầu. */
     private static function pendingOrders(string $n): ?string
     {
-        if (!preg_match('/don (hang )?(nao )?(chua giao|dang giao|chua xac nhan|tre hen|qua hen|cham giao|giao tre|chua xu ly)|(cac|nhung) don (hang )?(chua giao|dang giao|tre)/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/don (hang )?(nao )?(chua giao|dang giao|chua xac nhan|tre hen|qua hen|cham giao|giao tre|chua xu ly)|(cac|nhung) don (hang )?(chua giao|dang giao|tre)/', $n) || !Perm::can('orders')) {
             return null;
         }
         self::$used[] = 'orders';
@@ -1031,7 +1031,7 @@ final class AiOffline
     private static function cashflow(string $n): ?string
     {
         if (!preg_match('/thu chi|so quy|ton quy|quy tien|so du (tai khoan|ngan hang|tien mat|quy|vi)|tien mat con|(con|co) bao nhieu tien|chi (phi )?(nhieu nhat|vao dau|cho gi|lon nhat)|khoan chi|chi tieu (thang|tuan|nam|hom)|tong chi (thang|tuan|nam|hom)/', $n)
-            || preg_match('/quang cao|\bads\b|\broas\b/', $n) || !Perm::can('tai-chinh') || (!Perm::isManager() && !CashBook::canSet())) {
+            || preg_match('/quang cao|\bads\b|\broas\b/', $n) || !Perm::can('tq-tai-chinh') || (!Perm::isManager() && !CashBook::canSet())) {
             return null;
         }
         self::$used[] = 'transactions';
@@ -1132,7 +1132,7 @@ final class AiOffline
     /** (quyền Kho) "đơn mua nào chưa nhận / hàng nào sắp về / đơn NCC trễ hẹn" => đơn mua Đã đặt chưa nhận, trễ hẹn lên đầu. */
     private static function incoming(string $n): ?string
     {
-        if (!preg_match('/don mua (hang |ncc )?(nao )?(chua (nhan|ve|giao)|tre|dang cho|sap ve)|hang (nao )?(sap ve|chua ve|dang ve)|bao gio hang ve|ncc (nao )?(giao tre|tre hen|chua giao)|nhap hang (nao )?(chua ve|dang cho)/', $n) || !Perm::can('kho')) {
+        if (!preg_match('/don mua (hang |ncc )?(nao )?(chua (nhan|ve|giao)|tre|dang cho|sap ve)|hang (nao )?(sap ve|chua ve|dang ve)|bao gio hang ve|ncc (nao )?(giao tre|tre hen|chua giao)|nhap hang (nao )?(chua ve|dang cho)/', $n) || !Perm::can('purchase_orders')) {
             return null;
         }
         self::$used[] = 'purchase_orders';
@@ -1157,7 +1157,7 @@ final class AiOffline
     /** "mục tiêu chiến lược / mục tiêu năm đạt bao nhiêu" (quyền Chiến lược) => mục tiêu đang theo dõi: hiện đạt / chỉ tiêu, hạn. */
     private static function goals(string $n): ?string
     {
-        if (!preg_match('/muc tieu (chien luoc|nam|quy|cong ty|nao|dang|dat|cham)|(cac|nhung|tien do|tinh hinh) muc tieu|\bokr\b/', $n) || !Perm::can('chien-luoc')) {
+        if (!preg_match('/muc tieu (chien luoc|nam|quy|cong ty|nao|dang|dat|cham)|(cac|nhung|tien do|tinh hinh) muc tieu|\bokr\b/', $n) || !Perm::can('goals')) {
             return null;
         }
         self::$used[] = 'goals';
@@ -1277,7 +1277,7 @@ final class AiOffline
 
     private static function region(string $n): ?string
     {
-        if (!preg_match('/(theo|tung|moi|cac) (tinh|tinh thanh|khu vuc|vung)|tinh (nao|thanh nao) (mua|ban|doanh)|khu vuc nao (mua|ban)/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/(theo|tung|moi|cac) (tinh|tinh thanh|khu vuc|vung)|tinh (nao|thanh nao) (mua|ban|doanh)|khu vuc nao (mua|ban)/', $n) || !Perm::can('orders')) {
             return null;
         }
         $days = preg_match('/(\d{1,3}) ngay/', $n, $m) ? (int) $m[1] : (str_contains($n, 'thang nay') || str_contains($n, '30 ngay') ? 30 : 90);
@@ -1299,7 +1299,7 @@ final class AiOffline
 
     private static function board(string $n): ?string
     {
-        if (!preg_match('/ai ban (nhieu|tot|gioi|duoc nhieu|it)|thanh tich ban|thanh tich (thang|cua)|xep hang (ban|doanh so|nhan vien)|top (nhan vien|sale|ban hang)|doanh so (cua )?(toi|em|minh|nhan vien|tung nguoi|tung nhan vien|ca doi|doi sale)|hoa hong (thang|cua|toi|em)/', $n) || !Perm::can('kinh-doanh')) {
+        if (!preg_match('/ai ban (nhieu|tot|gioi|duoc nhieu|it)|thanh tich ban|thanh tich (thang|cua)|xep hang (ban|doanh so|nhan vien)|top (nhan vien|sale|ban hang)|doanh so (cua )?(toi|em|minh|nhan vien|tung nguoi|tung nhan vien|ca doi|doi sale)|hoa hong (thang|cua|toi|em)/', $n) || !Perm::can('orders')) {
             return null;
         }
         $r = AiTools::salesBoard();
@@ -1326,7 +1326,7 @@ final class AiOffline
         } elseif (preg_match('/(?:thong tin|ho so|tra cuu|tinh hinh|lich su mua( hang)?|xem)( cua| ve)? (?:khach hang|khach|dai ly|npp) (.{2,60})$/', $n, $m)) {
             $q = trim((string) preg_replace('/\s*(the nao|ra sao|nhu the nao|gi|nao|di|nhe|a|voi)\s*\??$/', '', rtrim($m[3], ' ?.!')));
         }
-        if ($q === null || $q === '' || !Perm::can('kinh-doanh')) {
+        if ($q === null || $q === '' || !Perm::can('customers')) {
             return null;
         }
         $r = AiTools::customer($q);
@@ -1397,7 +1397,7 @@ final class AiOffline
             return null;
         }
         // "khách / đại lý X còn nợ bao nhiêu" => nợ của đúng khách đó
-        if (preg_match('/(?:khach( hang)?|dai ly|npp) (.{2,40}?) (?:con |dang )?no\b/', $n, $m) && Perm::can('kinh-doanh') && !preg_match('/^(nao|dang|nhieu)/', $m[2])) {
+        if (preg_match('/(?:khach( hang)?|dai ly|npp) (.{2,40}?) (?:con |dang )?no\b/', $n, $m) && Perm::can('customers') && !preg_match('/^(nao|dang|nhieu)/', $m[2])) {
             $hits = [];
             foreach (Records::query("SELECT c.id, c.name, COALESCE(SUM(CASE WHEN o.status <> 'Đã huỷ' THEN o.total - COALESCE(o.paid, 0) END), 0) owe, COUNT(CASE WHEN o.status <> 'Đã huỷ' AND o.total > COALESCE(o.paid, 0) THEN 1 END) k FROM ka_customers c LEFT JOIN ka_orders o ON o.customer_id = c.id GROUP BY c.id, c.name") as $c) {
                 if (str_contains(self::plain((string) $c['name']), trim($m[2]))) {
@@ -1410,7 +1410,7 @@ final class AiOffline
             }
         }
         // "nợ NCC X bao nhiêu" / "nhà cung cấp X còn phải trả" => đúng NCC đó
-        if ((Perm::isManager() || Perm::can('tai-chinh')) && (preg_match('/(?:no|tra) (?:ncc|nha cung cap) (.{2,40}?)(?: con| bao nhieu| bn| het| chua|$)/', $n, $m) || preg_match('/(?:ncc|nha cung cap) (.{2,40}?) (?:con |dang )?(?:no|phai tra)\b/', $n, $m)) && !preg_match('/^(nao|dang|nhieu|bao nhieu|con)\b/', trim($m[1]))) {
+        if ((Perm::isManager() || Perm::can('tq-tai-chinh')) && (preg_match('/(?:no|tra) (?:ncc|nha cung cap) (.{2,40}?)(?: con| bao nhieu| bn| het| chua|$)/', $n, $m) || preg_match('/(?:ncc|nha cung cap) (.{2,40}?) (?:con |dang )?(?:no|phai tra)\b/', $n, $m)) && !preg_match('/^(nao|dang|nhieu|bao nhieu|con)\b/', trim($m[1]))) {
             $q = trim($m[1]);
             $open = [];
             foreach (Payables::bySupplier() as $s) {
@@ -1681,7 +1681,7 @@ final class AiOffline
         if (!preg_match('/ton kho|het hang|sap het|\bton\b|nhap kho|xuat kho|con bao nhieu|du ban|gia nhap|ncc nao|nha cung cap nao|mua kem/', $n)) {
             return null;
         }
-        if (!Perm::can('kho')) {
+        if (!Perm::can('products')) {
             throw new AiToolError('Người hỏi không có quyền xem Kho');
         }
         $one = AiTools::stockOf($n)['san_pham'];
@@ -1742,7 +1742,7 @@ final class AiOffline
     /** Câu hỏi về quy trình, chính sách, tài liệu nội bộ => Kho tri thức (đúng quyền người hỏi). */
     private static function docs(string $n): ?string
     {
-        if (!preg_match('/tai lieu|quy trinh|\bsop\b|chinh sach|huong dan|quy dinh|quy tac|chiet khau|bang gia|gia si|gia dai ly|kich ban|mau ho so/', $n) || !Perm::can('tri-thuc')) {
+        if (!preg_match('/tai lieu|quy trinh|\bsop\b|chinh sach|huong dan|quy dinh|quy tac|chiet khau|bang gia|gia si|gia dai ly|kich ban|mau ho so/', $n) || !Perm::can('docs')) {
             return null;
         }
         return self::searchKnowledge($n, true);
@@ -1756,7 +1756,7 @@ final class AiOffline
         foreach (Records::defs() as $key => $d) {
             foreach ([$d['title'], $d['one']] as $name) {
                 $p = self::plain($name);
-                if (mb_strlen($p) > $len && preg_match('/\b' . preg_quote($p, '/') . '\b/', $n) && Perm::can($d['module'])) {
+                if (mb_strlen($p) > $len && preg_match('/\b' . preg_quote($p, '/') . '\b/', $n) && Perm::can(Perm::of($d))) {
                     [$best, $len] = [$key, mb_strlen($p)];
                 }
             }
@@ -1818,7 +1818,7 @@ final class AiOffline
             return null;
         }
         $chunks = [];
-        if (Perm::can('tri-thuc') && Records::ready()) {
+        if (Perm::can('docs') && Records::ready()) {
             foreach (Records::list('docs', ['limit' => 400])['rows'] as $doc) {
                 foreach (self::split((string) ($doc['content'] ?? '')) as $c) {
                     $chunks[] = ['src' => $doc['title'] . (($doc['review'] ?? '') === 'Chờ duyệt' ? ' (chưa duyệt)' : ''), 'text' => $c['text'], 'head' => $c['head'], 'title' => self::plain((string) $doc['title'])];

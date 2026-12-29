@@ -53,7 +53,7 @@ final class Board
         if (!$row || !in_array($to, $def['fields'][$c['col']]['options'], true)) {
             return 'Không đổi được.';
         }
-        if (!Perm::can($def['module']) || !Perm::canEdit($def, $row)) {
+        if (!Perm::can(Perm::of($def)) || !Perm::canEdit($def, $row)) {
             return 'Bạn chỉ đổi được ' . $def['one'] . ' mình tạo / được giao, hoặc khi là quản lý.';
         }
         $err = Records::setField($key, $id, $c['col'], $to, 'kéo thả');

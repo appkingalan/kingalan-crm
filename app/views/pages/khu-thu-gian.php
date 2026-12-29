@@ -11,7 +11,7 @@ $rewards = $db ? Game::rewards() : [];
 $myRed = $db ? Game::myRedemptions($me) : [];
 $tours = $db ? Game::tournaments($me) : [];
 $isMgr = Perm::isManager();
-$canShop = Perm::can('nhan-su');
+$canShop = Perm::can('game_rewards');
 $zone0 = isset(Lounge::ZONES[$_GET['khu'] ?? '']) ? $_GET['khu'] : '';
 $lstate = $db ? Lounge::state($me) : [];
 $colleagues = array_filter(Users::names(), static fn ($u) => $u !== $me, ARRAY_FILTER_USE_KEY);

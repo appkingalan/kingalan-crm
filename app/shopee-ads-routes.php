@@ -56,7 +56,7 @@ if (str_starts_with($page, 'shopee-ads-')) {
                 flash('shopee-ads', 'ok|' . ShopeeAds::update($cid, $field, $value));
                 break;
             case 'shopee-ads-group':
-                if (!Perm::isManager() && !Perm::can('tmdt')) {
+                if (!Perm::isManager() && !Perm::can('shopee-ads')) {
                     throw new ShopeeAdsError('Không có quyền.');
                 }
                 ShopeeAds::setGroup(preg_replace('/\D/', '', (string) ($_POST['product_id'] ?? '')), (int) ($_POST['group_id'] ?? 0));

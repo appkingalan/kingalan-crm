@@ -388,7 +388,7 @@ final class Culture
 
     public static function canFill(): bool
     {
-        return Perm::isManager() && Perm::can('nhan-su');
+        return Perm::isManager() && Perm::can('employees');
     }
 
     /** "12/5/98", "12-05-1998", "1998-05-12" => "1998-05-12". null = không đọc được. */

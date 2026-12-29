@@ -21,7 +21,8 @@ $events = Records::query("SELECT id, title, start_at, location, kind FROM ka_eve
     array_merge([$un, '%' . $name . '%'], $dept ? ['%' . $dept . '%'] : []));
 $acts = $full ? Records::query('SELECT action, entity, record_id, summary, created_at FROM ka_activity WHERE username = ? ORDER BY id DESC LIMIT 15', [$un]) : [];
 $level = $acc['level'] ?? null;
-$mods = $level === 'staff' ? array_values(array_unique(array_merge(Perm::BASE, array_filter(explode(',', (string) $acc['modules']))))) : array_keys(Perm::MODULES);
+$mods = [];
+foreach ($level !== null ? Perm::subsFor(['level' => $level] + $acc) : [] as $k) { $mods[Perm::SUBS[$k][0]][] = Perm::SUBS[$k][1]; }
 $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/u', trim($name)), -2))));
 ?>
 <div class="dash profile-page">
@@ -40,7 +41,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
         <div class="hero-btns profile-btns">
             <a class="btn-gold" href="<?= e(url('office', ['u' => $un])) ?>"><?= icon('home', 'ico sm') ?> Xem chỗ ngồi 3D</a>
             <?php if (Perm::isAdmin() && $acc): ?><a class="btn-ghost" href="<?= e(url('tai-khoan', ['id' => $acc['id']])) ?>"><?= icon('settings', 'ico sm') ?> Tài khoản & quyền</a><?php endif; ?>
-            <?php if ($emp && Perm::grants('nhan-su')): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'employees', 'id' => $emp['id']])) ?>"><?= icon('user', 'ico sm') ?> Sửa hồ sơ</a><?php endif; ?>
+            <?php if ($emp && Perm::grants('employees')): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'employees', 'id' => $emp['id']])) ?>"><?= icon('user', 'ico sm') ?> Sửa hồ sơ</a><?php endif; ?>
             <?php if ($self): ?><button type="button" class="btn-ghost" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button><?php endif; ?>
             <?php if ($self): ?><a class="btn-ghost" href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a><?php endif; ?>
         </div>
@@ -106,7 +107,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
     <?php if ($full): ?>
     <div class="row c3">
         <section class="panel">
-            <?= ph('target', 'KPI cá nhân', $emp && Perm::grants('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'kpis', 'new' => 1, 'employee_id' => $emp['id'], 'period' => date('Y-m')])) . '">' . icon('plus', 'ico xs') . ' Giao KPI</a>' : '') ?>
+            <?= ph('target', 'KPI cá nhân', $emp && Perm::grants('kpis') ? '<a class="more" href="' . e(url('ql', ['e' => 'kpis', 'new' => 1, 'employee_id' => $emp['id'], 'period' => date('Y-m')])) . '">' . icon('plus', 'ico xs') . ' Giao KPI</a>' : '') ?>
             <div class="hbars">
                 <?php foreach ($kpis as $k): $v = (float) $k['target'] > 0 ? 100 * (float) $k['actual'] / (float) $k['target'] : 0; ?>
                     <div style="grid-template-columns:minmax(0,1fr) 100px 50px"><span><?= e($k['metric']) ?><br><small class="muted"><?= e($k['period']) ?> · <?= RevLock::goal($k, num((float) $k['actual'])) ?>/<?= RevLock::goal($k, num((float) $k['target'])) ?> <?= e($k['unit'] ?? '') ?></small></span><?= bar(min(100, $v), $v >= 100 ? 'green' : ($v >= 70 ? 'gold' : 'yellow')) ?><b><?= num($v) ?>%</b></div>
@@ -134,7 +135,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
             <?php if ($level): ?>
                 <p style="margin-top:0"><b><?= e(Perm::LEVELS[$level] ?? $level) ?></b></p>
                 <ul class="md-list">
-                    <?php foreach ($mods as $m): if (!isset(Perm::MODULES[$m])) { continue; } ?><li><?= e(Perm::MODULES[$m]) ?></li><?php endforeach; ?>
+                    <?php foreach ($mods as $g => $l): ?><li><b><?= e($g) ?></b>: <?= e(implode(', ', $l)) ?></li><?php endforeach; ?>
                 </ul>
                 <?php if ($level === 'staff'): ?><p class="muted">Sửa / xoá được dữ liệu do mình tạo hoặc được giao. Quyền do quản trị cấp ở mục Tài khoản.</p><?php endif; ?>
             <?php else: ?>

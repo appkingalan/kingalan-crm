@@ -259,6 +259,34 @@
     sel.addEventListener('change', sync);
     sync();
   });
+
+  // Cấp quyền: mục lớn có các mục nhỏ, tích mục lớn = tích hết mục nhỏ bên trong
+  $$('[data-mods]').forEach((box) => {
+    const groups = $$('[data-mods-g]', box);
+    const subs = (g) => $$('input[name="subs[]"]', g);
+    const count = (g) => {
+      const all = subs(g);
+      const n = all.filter((i) => i.checked).length;
+      const head = g.querySelector('[data-mods-all]');
+      head.checked = n === all.length;
+      head.indeterminate = n > 0 && n < all.length;
+      head.disabled = all.every((i) => i.disabled);
+      g.querySelector('[data-mods-n]').textContent = n + '/' + all.length;
+    };
+    const set = (g, on) => { subs(g).forEach((i) => { if (!i.disabled) i.checked = on; }); count(g); };
+    groups.forEach((g) => {
+      g.querySelector('[data-mods-all]').addEventListener('change', (ev) => { set(g, ev.target.checked); });
+      subs(g).forEach((i) => i.addEventListener('change', () => count(g)));
+      count(g);
+    });
+    $$('[data-mods-set]', box).forEach((b) => b.addEventListener('click', () => groups.forEach((g) => set(g, b.dataset.modsSet === '1'))));
+    const open = box.querySelector('[data-mods-open]');
+    if (open) open.addEventListener('click', () => {
+      const to = !groups.every((g) => g.open);
+      groups.forEach((g) => { g.open = to; });
+      open.textContent = to ? 'Thu gọn' : 'Mở hết mục nhỏ';
+    });
+  });
   // Kế hoạch ý tưởng: thêm / bỏ đầu việc
   $$('[data-plan]').forEach((box) => {
     const renum = () => $$('[data-plan-row]', box).forEach((r, i) => { const n = r.querySelector('.plan-no'); if (n) n.textContent = i + 1; });

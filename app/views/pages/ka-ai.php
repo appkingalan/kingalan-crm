@@ -3,7 +3,7 @@
 $m = Metrics::ecom();
 $ready = Ai::ready();
 $st = Records::ready() ? Ai::stats(7) : null;
-$ideas = Records::ready() && Perm::can('chien-luoc') ? Records::query("SELECT id, title, status, ai_state, ai_at FROM ka_ideas WHERE status IS NULL OR status NOT IN ('Hoàn thành','Huỷ') ORDER BY FIELD(status,'Chờ CEO duyệt','Cần chỉnh sửa','Mới','Đã lập kế hoạch','Đang triển khai'), id DESC LIMIT 6") : [];
+$ideas = Records::ready() && Perm::can('ideas') ? Records::query("SELECT id, title, status, ai_state, ai_at FROM ka_ideas WHERE status IS NULL OR status NOT IN ('Hoàn thành','Huỷ') ORDER BY FIELD(status,'Chờ CEO duyệt','Cần chỉnh sửa','Mới','Đã lập kế hoạch','Đang triển khai'), id DESC LIMIT 6") : [];
 $alerts = [];
 if (Records::ready()) {
     try {
@@ -12,7 +12,7 @@ if (Records::ready()) {
         if ($n) { $alerts[] = ['shield', $n . ' đề xuất đang chờ anh/chị duyệt.', url('phe-duyet'), 'Duyệt ngay', 'red']; }
         $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_tasks WHERE assignee = ? AND status NOT IN ('Hoàn thành','Tạm dừng') AND deadline < NOW()", [$me]);
         if ($n) { $alerts[] = ['tasks', $n . ' việc của anh/chị đã quá hạn.', url('cong-viec'), 'Xem việc', 'red']; }
-        if (Perm::can('kho')) {
+        if (Perm::can('products')) {
             $n = (int) Live::stockNumbers()['low'];
             if ($n) {
                 $lowRows = Records::query("SELECT p.name, p.sku, (SELECT COALESCE(SUM(m.qty),0) FROM ka_stock_moves m WHERE m.product_id = p.id) stock, COALESCE(p.min_stock,0) min_stock FROM ka_products p
@@ -236,7 +236,7 @@ if (!isset($tabs[$tab])) {
                 <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0">
                     <button type="button" class="btn-ghost sm" data-copy-agent><?= icon('file', 'ico sm') ?> Sao chép</button>
                     <a class="btn-ghost sm" href="<?= e(url('ka-ai', ['agent' => $run['agent']])) ?>"><?= icon('refresh', 'ico sm') ?> Chạy lại</a>
-                    <?php if ($run['agent'] === 'kich-ban' && Perm::can('marketing')): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'contents', 'stage' => 'Chờ duyệt'])) ?>"><?= icon('video', 'ico sm') ?> Kịch bản chờ duyệt trong lịch đăng</a><?php endif; ?>
+                    <?php if ($run['agent'] === 'kich-ban' && Perm::can('contents')): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'contents', 'stage' => 'Chờ duyệt'])) ?>"><?= icon('video', 'ico sm') ?> Kịch bản chờ duyệt trong lịch đăng</a><?php endif; ?>
                 </p>
             <?php endif; ?>
         </section>
@@ -353,12 +353,12 @@ if (!isset($tabs[$tab])) {
             <?php endif; ?>
         </section>
         <section class="panel">
-            <?= ph('bulb', 'Ý tưởng CEO đang xử lý', Perm::can('chien-luoc') ? '<a class="more" href="' . e(url('ql', ['e' => 'ideas', 'new' => 1])) . '">' . icon('plus', 'ico xs') . ' Ý tưởng mới</a>' : '') ?>
+            <?= ph('bulb', 'Ý tưởng CEO đang xử lý', Perm::can('ideas') ? '<a class="more" href="' . e(url('ql', ['e' => 'ideas', 'new' => 1])) . '">' . icon('plus', 'ico xs') . ' Ý tưởng mới</a>' : '') ?>
             <ul class="list">
                 <?php foreach ($ideas as $i): ?>
                     <li><?= icon(Ideas::running($i) ? 'sparkles' : 'bulb') ?><a class="t" href="<?= e(url('y-tuong', ['id' => $i['id']])) ?>"><?= e($i['title']) ?></a><?= cell_html((Records::tone((string) $i['status']) ?? 'info') . '|' . $i['status']) ?></li>
                 <?php endforeach; ?>
-                <?php if (!$ideas): ?><li class="muted"><?= Perm::can('chien-luoc') ? 'Chưa có ý tưởng nào. Đưa ý tưởng để KA AI phân tích, lập kế hoạch và phân công.' : 'Mục này dành cho tài khoản có quyền Quản trị chiến lược.' ?></li><?php endif; ?>
+                <?php if (!$ideas): ?><li class="muted"><?= Perm::can('ideas') ? 'Chưa có ý tưởng nào. Đưa ý tưởng để KA AI phân tích, lập kế hoạch và phân công.' : 'Mục này dành cho tài khoản có quyền Quản trị chiến lược.' ?></li><?php endif; ?>
             </ul>
         </section>
     </div>

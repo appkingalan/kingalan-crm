@@ -2,7 +2,7 @@
 /** @var array $nav @var array $user */
 // Lịch hôm nay lấy từ CSDL (bảng lịch làm việc); null = chưa có CSDL / không có quyền xem.
 $today = null;
-if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Perm::can('cong-viec'))) {
+if (class_exists('Records') && Records::ready() && (!class_exists('Perm') || Perm::can('tasks'))) {
     try {
         $today = Records::rows('events', ['where' => 't.start_at >= CURDATE() AND t.start_at < CURDATE() + INTERVAL 1 DAY', 'order' => 'start_at ASC', 'limit' => 3]);
     } catch (Throwable $ex) {

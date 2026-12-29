@@ -7,6 +7,8 @@ declare(strict_types=1);
  *  - manager (Quản lý): xem / sửa / xoá mọi dữ liệu ở mọi phân hệ.
  *  - staff   (Nhân viên): XEM được mọi phân hệ như anh Hoàng (tiền hiện ***); thêm / sửa / xoá / xuất tệp chỉ ở phân hệ được cấp.
  *
+ * Mỗi phân hệ có các mục nhỏ (SUBS): can('orders'), grants('orders') hỏi một mục nhỏ; can('kinh-doanh') hỏi cả phân hệ (phải có đủ mục nhỏ).
+ *
  * can() = được xem (chỉ mở rộng khi đang mở trang bằng GET). grants() = được cấp thật, dùng cho mọi thao tác và việc cần làm của từng người.
  */
 final class Perm
@@ -50,6 +52,170 @@ final class Perm
         'bao-cao-quang-cao' => 'marketing', 'hoa-hong' => 'marketing', 'hieu-qua-video' => 'marketing', 'dung-video' => ['marketing', 'tmdt', 'kho'], 'may-noi-dung' => 'marketing',
     ];
 
+    /**
+     * Mục nhỏ của từng mục lớn, xếp theo menu trái. khoá => [mục lớn, tên, phân hệ chứa nó (đầu tiên = phân hệ chính), trang].
+     * Khoá trùng tên thực thể trong entities.php thì quyền áp cho thực thể đó. Được cấp cả phân hệ = có đủ mục nhỏ của phân hệ đó.
+     */
+    public const SUBS = [
+        'dashboard' => ['Tổng quan & Báo cáo', 'Dashboard CEO', ['bao-cao'], ['tong-quan']],
+        'bao-cao-nhanh' => ['Tổng quan & Báo cáo', 'Báo cáo nhanh, doanh thu', ['bao-cao'], ['bao-cao']],
+        'thu-ky-ceo' => ['Tổng quan & Báo cáo', 'Thư ký CEO', ['bao-cao'], ['thu-ky-ceo']],
+
+        'ban-do-cl' => ['Quản trị chiến lược', 'Bản đồ chiến lược', ['chien-luoc'], ['quan-tri-chien-luoc']],
+        'ideas' => ['Quản trị chiến lược', 'Ý tưởng CEO → KA AI', ['chien-luoc'], ['y-tuong']],
+        'goals' => ['Quản trị chiến lược', 'Mục tiêu & KPI chiến lược', ['chien-luoc'], []],
+
+        'projects' => ['Dự án & Công việc', 'Dự án', ['cong-viec'], ['du-an']],
+        'tasks' => ['Dự án & Công việc', 'Công việc, giao việc', ['cong-viec'], ['cong-viec', 'giao-viec', 'giao-viec-api']],
+        'events' => ['Dự án & Công việc', 'Lịch làm việc', ['cong-viec'], ['lich-lam-viec']],
+        'approvals' => ['Dự án & Công việc', 'Đề xuất & phê duyệt', ['cong-viec'], ['phe-duyet']],
+        'work_reports' => ['Dự án & Công việc', 'Báo cáo công việc', ['cong-viec'], []],
+        'contacts' => ['Dự án & Công việc', 'Danh bạ', ['cong-viec'], ['danh-ba']],
+        'tickets' => ['Dự án & Công việc', 'Yêu cầu hỗ trợ nội bộ', ['cong-viec'], []],
+
+        'tq-kinh-doanh' => ['Kinh doanh Offline', 'Tổng quan kinh doanh', ['kinh-doanh'], ['kinh-doanh']],
+        'customers' => ['Kinh doanh Offline', 'Khách hàng, NPP, đại lý, siêu thị', ['kinh-doanh'], ['khach-trung']],
+        'deals' => ['Kinh doanh Offline', 'Cơ hội bán hàng', ['kinh-doanh'], []],
+        'orders' => ['Kinh doanh Offline', 'Đơn hàng sỉ', ['kinh-doanh'], []],
+        'promotions' => ['Kinh doanh Offline', 'Khuyến mãi', ['kinh-doanh'], []],
+
+        'tq-tmdt' => ['Thương mại điện tử', 'Tổng quan TMĐT', ['tmdt'], ['tmdt']],
+        'in-don-san' => ['Thương mại điện tử', 'In đơn sàn', ['tmdt', 'kho'], ['in-don-san']],
+        'phan-tich-san' => ['Thương mại điện tử', 'Phân tích từng sàn', ['tmdt', 'bao-cao'], ['phan-tich-san']],
+        'tiktok' => ['Thương mại điện tử', 'TikTok Shop', ['tmdt'], ['tiktok', 'tiktok-check', 'tiktok-doi-chieu']],
+        'tiktok-ads' => ['Thương mại điện tử', 'Quảng cáo TikTok (GMV Max)', ['tmdt'], ['tiktok-ads', 'tiktok-ads-check']],
+        'shopee' => ['Thương mại điện tử', 'Shopee', ['tmdt'], ['shopee', 'shopee-check']],
+        'shopee-ads' => ['Thương mại điện tử', 'Quảng cáo Shopee', ['tmdt'], ['shopee-ads']],
+        'tinh-trang-shop' => ['Thương mại điện tử', 'Tình trạng tài khoản Shopee', ['tmdt'], ['tinh-trang-shop']],
+        'flash-sale' => ['Thương mại điện tử', 'Flash sale & chương trình sàn', ['tmdt'], ['flash-sale']],
+        'campaigns' => ['Thương mại điện tử', 'Chiến dịch quảng cáo', ['marketing'], ['marketing']],
+        'bao-cao-quang-cao' => ['Thương mại điện tử', 'Hiệu quả quảng cáo (ROAS, CPA, CTR)', ['marketing'], ['bao-cao-quang-cao']],
+        'ka-ket-noi' => ['Thương mại điện tử', 'Kết nối dữ liệu các sàn', ['tmdt'], ['ka-ket-noi']],
+
+        'phong-live' => ['Studio Live KA', 'Phòng Live, lịch live, báo cáo phiên', ['tmdt', 'kinh-doanh'], ['phong-live', 'studio-live']],
+        'live_sessions' => ['Studio Live KA', 'Nhật ký phiên live', ['tmdt'], []],
+
+        'thuong-hieu' => ['Thương hiệu & Sản phẩm', 'Tổng quan thương hiệu, phát triển sản phẩm', ['kho'], ['thuong-hieu']],
+        'products' => ['Thương hiệu & Sản phẩm', 'Danh mục sản phẩm (SKU), tồn kho theo SKU', ['kho'], ['sp-trung', 'sp-shopee', 'sp-tiktok']],
+        'gia-von-quy-cach' => ['Thương hiệu & Sản phẩm', 'Giá vốn theo quy cách', ['kho'], ['gia-von-quy-cach']],
+        'san-pham-san' => ['Thương hiệu & Sản phẩm', 'Quản lý sản phẩm trên sàn', ['tmdt', 'kho'], ['san-pham-san']],
+        'design_requests' => ['Thương hiệu & Sản phẩm', 'Yêu cầu thiết kế', ['marketing'], []],
+
+        'cskh' => ['Chăm sóc khách hàng', 'Tổng quan CSKH', ['kinh-doanh'], ['cskh']],
+        'tin-nhan-kh' => ['Chăm sóc khách hàng', 'Tin nhắn khách hàng các sàn', ['kinh-doanh', 'tmdt'], ['tin-nhan-kh']],
+        'cskh_cases' => ['Chăm sóc khách hàng', 'Phiếu CSKH (khiếu nại, đổi trả, đánh giá xấu)', ['kinh-doanh'], []],
+
+        'kol-koc' => ['MCN/KOL/KOC & Affiliate', 'Tổng quan KOL/KOC', ['marketing'], ['kol-koc']],
+        'kols' => ['MCN/KOL/KOC & Affiliate', 'Danh sách KOL/KOC', ['marketing'], []],
+        'kol_bookings' => ['MCN/KOL/KOC & Affiliate', 'Booking & Livestream', ['marketing'], []],
+        'kenh-aff' => ['MCN/KOL/KOC & Affiliate', 'Kênh aff của công ty', ['marketing'], ['kenh-aff']],
+        'hoa-hong' => ['MCN/KOL/KOC & Affiliate', 'Hoa hồng affiliate', ['marketing'], ['hoa-hong']],
+
+        'noi-dung' => ['Nội dung & Truyền thông', 'Tổng quan nội dung', ['marketing'], ['noi-dung']],
+        'contents' => ['Nội dung & Truyền thông', 'Lịch đăng, ý tưởng & kịch bản', ['marketing'], []],
+        'may-noi-dung' => ['Nội dung & Truyền thông', 'Bộ não nội dung (tự động)', ['marketing'], ['may-noi-dung']],
+        'dung-video' => ['Nội dung & Truyền thông', 'Dựng video (Editor)', ['marketing', 'tmdt', 'kho'], ['dung-video']],
+        'hieu-qua-video' => ['Nội dung & Truyền thông', 'Hiệu quả video', ['marketing'], ['hieu-qua-video']],
+
+        'tq-tai-chinh' => ['Tài chính & Kế toán', 'Tổng quan, ví sàn, sổ quỹ, công nợ', ['tai-chinh'], ['tai-chinh']],
+        'transactions' => ['Tài chính & Kế toán', 'Thu chi & chứng từ', ['tai-chinh'], []],
+        'ecom_settlements' => ['Tài chính & Kế toán', 'Đối soát TMĐT', ['tai-chinh'], []],
+
+        'tq-kho' => ['Kho & Cung ứng', 'Tổng quan kho', ['kho'], ['kho']],
+        'purchase_orders' => ['Kho & Cung ứng', 'Đơn mua hàng (NCC)', ['kho'], []],
+        'stock_moves' => ['Kho & Cung ứng', 'Nhập / xuất kho', ['kho'], []],
+        'kiem-ke' => ['Kho & Cung ứng', 'Kiểm kê kho', ['kho'], ['kiem-ke']],
+        'chuyen-kho' => ['Kho & Cung ứng', 'Chuyển kho', ['kho'], ['chuyen-kho']],
+        'warehouses' => ['Kho & Cung ứng', 'Danh sách kho', ['kho'], []],
+        'suppliers' => ['Kho & Cung ứng', 'Nhà cung cấp', ['kho'], ['ncc-trung']],
+
+        'tq-nhan-su' => ['Nhân sự & KPI', 'Tổng quan nhân sự', ['nhan-su'], ['nhan-su']],
+        'departments' => ['Nhân sự & KPI', 'Phòng ban', ['nhan-su'], []],
+        'employees' => ['Nhân sự & KPI', 'Hồ sơ nhân sự', ['nhan-su'], []],
+        'kpis' => ['Nhân sự & KPI', 'KPI', ['nhan-su'], []],
+        'recruitments' => ['Nhân sự & KPI', 'Tuyển dụng', ['nhan-su'], []],
+        'candidates' => ['Nhân sự & KPI', 'Ứng viên', ['nhan-su'], []],
+        'assets' => ['Nhân sự & KPI', 'Tài sản công ty', ['nhan-su'], []],
+
+        'docs' => ['Tri thức & Đào tạo', 'Tài liệu, quy trình (SOP), đào tạo', ['tri-thuc'], ['tri-thuc']],
+        'prompts' => ['Tri thức & Đào tạo', 'Thư viện Prompt', ['tri-thuc'], []],
+
+        'tournaments' => ['Khu thư giãn', 'Giải đấu KINGALAN', ['cong-viec'], []],
+        'game_rewards' => ['Khu thư giãn', 'Quà đổi KA COIN', ['nhan-su'], []],
+        'game_redemptions' => ['Khu thư giãn', 'Phiếu đổi quà', ['nhan-su'], []],
+    ];
+
+    /** Mục nhỏ của một phân hệ. @return list<string> */
+    public static function subsOf(string $module): array
+    {
+        static $m = null;
+        if ($m === null) {
+            $m = [];
+            foreach (self::SUBS as $k => $s) {
+                foreach ($s[2] as $mod) { $m[$mod][] = $k; }
+            }
+        }
+        return $m[$module] ?? [];
+    }
+
+    /** Các mục nhỏ một tài khoản đang có (dòng của bảng users). `subs` NULL = tài khoản cấp theo phân hệ lớn. @return list<string> */
+    public static function subsFor(array $u): array
+    {
+        if (($u['level'] ?? '') !== 'staff') {
+            return array_keys(self::SUBS);
+        }
+        $mods = array_filter(explode(',', (string) ($u['modules'] ?? '')));
+        $extra = $u['subs'] ?? null;
+        if ($extra === null) {
+            $mods = array_merge(self::BASE, $mods);
+        }
+        $on = array_flip(explode(',', (string) $extra));
+        foreach ($mods as $m) {
+            $on += array_flip(self::subsOf($m));
+        }
+        return array_values(array_filter(array_keys(self::SUBS), static fn ($k) => isset($on[$k])));
+    }
+
+    /** Đổi danh sách mục nhỏ được tích thành 2 cột để lưu: phân hệ đủ hết mục nhỏ + các mục nhỏ lẻ. @return array{modules:string, subs:string} */
+    public static function pack(array $subs): array
+    {
+        $subs = array_values(array_intersect(array_keys(self::SUBS), $subs));
+        $mods = array_values(array_filter(array_keys(self::MODULES), static fn ($m) => ($all = self::subsOf($m)) && !array_diff($all, $subs)));
+        $in = array_merge([], ...array_map(self::subsOf(...), $mods));
+        return ['modules' => implode(',', $mods), 'subs' => implode(',', array_diff($subs, $in))];
+    }
+
+    /** Mục nhỏ có tiền, lương, giá nhập: người được uỷ quyền cấp tài khoản không cấp được. */
+    public static function adminOnlySub(string $sub): bool
+    {
+        return in_array(self::SUBS[$sub][2][0] ?? '', self::ADMIN_ONLY_MODULES, true);
+    }
+
+    /** Tài khoản này (dòng bảng users) có mục nhỏ đó không, dùng khi chọn người nhận thông báo. */
+    public static function userHas(array $u, string $sub): bool
+    {
+        return in_array($sub, self::subsFor($u), true);
+    }
+
+    /** Quyền cần có để dùng một loại dữ liệu: mục nhỏ của nó, chưa khai báo mục nhỏ thì cả phân hệ. */
+    public static function of(array $def): string
+    {
+        return isset(self::SUBS[$def['key'] ?? '']) ? $def['key'] : $def['module'];
+    }
+
+    /** Quyền cần có để vào một trang (có 1 trong danh sách là được), null = ai cũng vào. @return ?list<string> */
+    public static function pageNeed(string $page): ?array
+    {
+        static $m = null;
+        if ($m === null) {
+            $m = [];
+            foreach (self::SUBS as $k => $s) {
+                foreach ($s[3] as $p) { $m[$p] = [$k]; }
+            }
+        }
+        return $m[$page] ?? (isset(self::PAGES[$page]) ? (array) self::PAGES[$page] : null);
+    }
+
     /** Công cụ dò lỗi, bản in, sao kê: chỉ người được cấp phân hệ mới mở. */
     private const HELD_PAGES = ['tiktok-check', 'shopee-check', 'tiktok-ads-check', 'tiktok-doi-chieu', 'cong-no-kh', 'cong-no-ncc', 'gia-cu', 'in-don', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'kiem-ke-in', 'so-quy', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach'];
     /** Trang có tiền công ty, giá nhập, lương: người chỉ được xem luôn thấy ***, kể cả khi đã nhập mã PIN doanh thu. */
@@ -78,6 +244,7 @@ final class Perm
             $me = array_merge($me, [
                 'id' => (int) $row['id'], 'name' => $row['name'], 'role' => $row['role'], 'level' => $level,
                 'modules' => $level === 'staff' ? array_values(array_unique(array_merge(self::BASE, $mods))) : array_keys(self::MODULES),
+                'subs' => array_flip(self::subsFor(['level' => $level] + $row)),
                 'department_id' => $row['department_id'] !== null ? (int) $row['department_id'] : null,
                 'active' => (int) $row['active'],
             ]);
@@ -117,7 +284,7 @@ final class Perm
     public static function canManageUser(array $u): bool
     {
         return self::isAdmin() || (self::managesAccounts() && ($u['level'] ?? '') === 'staff' && $u['username'] !== self::me()['username'] && !in_array($u['username'], self::granters(), true)
-            && $u['username'] !== Finance::cfo() && !array_intersect(explode(',', (string) ($u['modules'] ?? '')), ['tai-chinh', 'nhan-su']));
+            && $u['username'] !== Finance::cfo() && !array_filter(self::subsFor($u), static fn ($k) => in_array(self::SUBS[$k][2][0], ['tai-chinh', 'nhan-su'], true)));
     }
 
     public static function isManager(): bool
@@ -125,16 +292,26 @@ final class Perm
         return in_array(self::me()['level'], ['admin', 'manager'], true);
     }
 
-    /** Được XEM phân hệ này không. */
+    /** Được XEM phân hệ / mục nhỏ này không. */
     public static function can(?string $module): bool
     {
-        return self::grants($module) || (isset(self::MODULES[$module]) && self::browsing());
+        return self::grants($module) || ((isset(self::MODULES[$module]) || isset(self::SUBS[$module])) && self::browsing());
     }
 
-    /** Được cấp phân hệ này (thêm, sửa, xoá, xuất tệp, nhận việc nhắc). */
+    /** Được cấp phân hệ / mục nhỏ này (thêm, sửa, xoá, xuất tệp, nhận việc nhắc). */
     public static function grants(?string $module): bool
     {
-        return $module === null || in_array($module, self::me()['modules'], true);
+        if ($module === null) {
+            return true;
+        }
+        $me = self::me();
+        if (isset(self::SUBS[$module])) {
+            if (!isset($me['subs'])) { // tài khoản không nằm trong bảng users
+                self::$me['subs'] = $me['subs'] = array_flip(array_merge([], ...array_map(self::subsOf(...), array_values($me['modules']))));
+            }
+            return isset($me['subs'][$module]);
+        }
+        return in_array($module, $me['modules'], true);
     }
 
     /** Đang mở trang để xem: không phải gửi biểu mẫu, không phải tải tệp xuất. */
@@ -147,13 +324,13 @@ final class Perm
 
     public static function canFile(array $def): bool
     {
-        return self::grants($def['module']) || (in_array($def['key'], self::OPEN_FILES, true) && self::can($def['module']));
+        return self::grants(self::of($def)) || (in_array($def['key'], self::OPEN_FILES, true) && self::can(self::of($def)));
     }
 
     /** Ẩn cột này với người chỉ được xem. */
     public static function hides(array $def, string $col): bool
     {
-        return !self::grants($def['module']) && (in_array($col, self::HIDE[$def['key']] ?? [], true)
+        return !self::grants(self::of($def)) && (in_array($col, self::HIDE[$def['key']] ?? [], true)
             || (in_array($def['key'], [...self::SALES, ...self::COST_ENTITIES], true) && ($def['fields'][$col]['type'] ?? $def['virtual'][$col]['type'] ?? '') === 'money'));
     }
 
@@ -162,7 +339,7 @@ final class Perm
     {
         if ($page === 'ql') {
             $d = Records::def((string) ($_GET['e'] ?? ''));
-            return $d !== null && !self::grants($d['module']);
+            return $d !== null && !self::grants(self::of($d));
         }
         return match ($page) {
             'tai-khoan' => !self::managesAccounts(),
@@ -173,7 +350,7 @@ final class Perm
 
     public static function grantsPage(string $page): bool
     {
-        return (bool) array_filter((array) (self::PAGES[$page] ?? 'cong-viec'), self::grants(...));
+        return (bool) array_filter((array) (self::pageNeed($page) ?? 'cong-viec'), self::grants(...));
     }
 
     /** Người chỉ được xem mở trang có giá nhập: che tiền kể cả khi đã nhập mã PIN doanh thu. */
@@ -193,7 +370,7 @@ final class Perm
     {
         if ($page === 'ql') {
             $d = Records::def((string) ($q['e'] ?? ''));
-            return $d === null || (isset($q['new']) ? self::grants($d['module']) : self::can($d['module']));
+            return $d === null || (isset($q['new']) ? self::grants(self::of($d)) : self::can(self::of($d)));
         }
         if ($page === 'tai-khoan') { // danh sách thì ai cũng xem, thêm / sửa thì quản trị và người được uỷ quyền
             return self::managesAccounts() || !array_diff_key($q, ['p' => 1]);
@@ -202,9 +379,9 @@ final class Perm
             return self::isAdmin();
         }
         if ($page === 'van-hoa' && ($q['tab'] ?? '') === 'ho-so') {
-            return self::isManager() && self::grants('nhan-su');
+            return self::isManager() && self::grants('employees');
         }
-        if (in_array($page, self::HELD_PAGES, true) && !isset(self::PAGES[$page]) && self::viewOnly((string) ($_GET['p'] ?? 'office'))) {
+        if (in_array($page, self::HELD_PAGES, true) && self::pageNeed($page) === null && self::viewOnly((string) ($_GET['p'] ?? 'office'))) {
             return false; // nút in, sao kê trên trang chỉ được xem
         }
         return self::canPage($page);
@@ -228,14 +405,11 @@ final class Perm
 
     public static function canPage(string $page): bool
     {
-        $need = self::PAGES[$page] ?? null;
+        $need = self::pageNeed($page);
         if (in_array($page, self::HELD_PAGES, true)) {
-            return $need === null || (bool) array_filter((array) $need, self::grants(...));
+            return $need === null || (bool) array_filter($need, self::grants(...));
         }
-        if (is_array($need)) { // trang dùng chung nhiều phân hệ: có 1 trong các quyền là vào được
-            return (bool) array_filter($need, static fn ($m) => self::can($m));
-        }
-        return self::can($need);
+        return $need === null || (bool) array_filter($need, self::can(...)); // trang dùng chung: có 1 trong các quyền là vào được
     }
 
     /** Dòng dữ liệu này có thuộc về mình không (mình tạo, hoặc mình là người được giao / phụ trách). */
@@ -265,11 +439,11 @@ final class Perm
 
     public static function canEdit(array $def, array $row): bool
     {
-        return self::grants($def['module']) && (self::isManager() || self::owns($def, $row));
+        return self::grants(self::of($def)) && (self::isManager() || self::owns($def, $row));
     }
 
     public static function canDelete(array $def, array $row): bool
     {
-        return self::grants($def['module']) && (self::isManager() || ($row['created_by'] ?? null) === self::me()['username']);
+        return self::grants(self::of($def)) && (self::isManager() || ($row['created_by'] ?? null) === self::me()['username']);
     }
 }

@@ -16,7 +16,7 @@ $memCount = $ok ? (int) Records::scalar('SELECT COUNT(*) FROM ka_docs WHERE cate
 $playbooks = Playbooks::all();
 $names = Users::names();
 $here = url('quan-tri-chien-luoc');
-$canCreate = Perm::grants('chien-luoc');
+$canCreate = Perm::grants('ideas');
 $old = $_SESSION['_old_input'] ?? [];
 unset($_SESSION['_old_input']);
 $pickPb = isset($playbooks[$_GET['mau'] ?? '']) ? (string) $_GET['mau'] : (string) ($old['playbook'] ?? '');
@@ -105,7 +105,7 @@ $canDecide = static fn (array $a) => approval_can($a, $user);
                 <?php endforeach; ?>
                 <?php if (!$memDocs): ?><li class="muted">Chưa nạp dự án thật nào. Quản lý nạp gói .zip (tài liệu .md + kế hoạch .plan.json) ở ô bên dưới.</li><?php endif; ?>
             </ul>
-            <?php if (Perm::isManager() && Perm::can('tri-thuc')): ?>
+            <?php if (Perm::isManager() && Perm::can('docs')): ?>
                 <form class="cl-upload" method="post" action="<?= e(url('tri-thuc-nhap')) ?>" enctype="multipart/form-data">
                     <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($here) ?>">
                     <input type="file" aria-label="Chọn tệp gói dự án" name="goi[]" accept=".zip,.md,.txt,.json" multiple required aria-label="Gói bộ nhớ dự án">

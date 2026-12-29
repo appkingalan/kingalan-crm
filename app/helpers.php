@@ -214,7 +214,7 @@ function icon(string $name, string $class = 'ico'): string
 function ai_suggestions(bool $agent = false): array
 {
     $mgr = Perm::isManager();
-    $ks = Perm::grants('kinh-doanh');
+    $ks = Perm::grants('orders');
     $list = [];
     if ($mgr) {
         $list[] = ['Cần xử lý hôm nay', 'Hôm nay có gì cần xử lý?'];
@@ -234,7 +234,7 @@ function ai_suggestions(bool $agent = false): array
         }
     }
     $list[] = ['Việc cần duyệt', 'Có gì cần tôi phê duyệt?'];
-    if (Perm::grants('kho')) {
+    if (Perm::grants('products')) {
         $list[] = ['Tồn kho', 'Sản phẩm nào sắp hết hàng?'];
     }
     $list[] = ['Hỏi được gì?', 'KA AI hỏi được những gì?'];

@@ -27,7 +27,7 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
             <?= $cr['limit'] > 0 ? e('Hạn mức ' . vnd($cr['limit']) . ' (đã dùng ' . num((int) round($cr['debt'] * 100 / $cr['limit'])) . '%' . ($over ? ', VƯỢT ' . vnd($cr['debt'] - $cr['limit']) : ', còn được nợ ' . vnd($cr['limit'] - $cr['debt'])) . ').') : e('Chưa đặt hạn mức.') ?>
             <?= $cr['overdue'] > 0 ? e(' Quá hạn ' . vnd($cr['overdue']) . ' ở ' . $cr['late_orders'] . ' đơn, trễ nhất ' . $cr['late_days'] . ' ngày (hạn ' . $cr['days'] . ' ngày).') : ($cr['days'] ? e(' Hạn thanh toán ' . $cr['days'] . ' ngày, chưa có nợ quá hạn.') : '') ?></p>
         <?php if ($cr['debt'] > 0): ?><div class="c360-btns"><?= zalo_msg_btn(Credit::reminderText((int) $row['id']), (string) ($row['phone'] ?? ''), 'Nhắc nợ qua Zalo', 'btn-ghost sm', 'customers:' . (int) $row['id'] . ':nhac-no') ?><?php $cn = Contact::note('customers', (int) $row['id'], 'nhac-no'); if ($cn): ?><small class="muted"><?= e('Đã nhắc nợ qua Zalo: ' . mb_substr($cn, 8)) ?></small><?php endif; ?></div><?php endif; ?>
-        <?php if ($cr['overdue'] > 0 && Perm::can('cong-viec')): ?>
+        <?php if ($cr['overdue'] > 0 && Perm::can('tasks')): ?>
             <div class="c360-btns"><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Nhắc thu nợ quá hạn ' . vnd($cr['overdue']) . ' - ' . $row['name'], 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => 'Cao', 'back' => $back])) ?>"><?= icon('wallet', 'ico xs') ?> Giao việc thu nợ</a></div>
         <?php endif; ?>
     <?php endif; ?>
@@ -43,12 +43,12 @@ $platforms = ['tiktok' => 'TikTok Shop', 'shopee' => 'Shopee', 'facebook' => 'Fa
             <a class="btn-ghost sm" href="tel:<?= e($cv['phone']) ?>"><?= icon('phone', 'ico xs') ?> Gọi</a>
             <a class="btn-ghost sm" href="https://zalo.me/<?= e($cv['phone']) ?>" target="_blank" rel="noopener noreferrer"><?= icon('chat', 'ico xs') ?> Zalo</a>
         <?php endif; ?>
-        <?php if (in_array($r['state'], ['late', 'due', 'one'], true) && Perm::can('cong-viec')): ?>
+        <?php if (in_array($r['state'], ['late', 'due', 'one'], true) && Perm::can('tasks')): ?>
             <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Gọi chăm sóc ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' - mời mua lại', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 17:00'), 'priority' => $r['state'] === 'late' ? 'Cao' : 'Bình thường', 'back' => $back])) ?>"><?= icon('tasks', 'ico xs') ?> Giao việc gọi khách</a>
         <?php endif; ?>
         <?php if ($bdc && $bdc['in'] <= 7): ?><?= zalo_msg_btn(CustomerView::birthdayText((string) $row['name']), (string) ($row['phone'] ?? ''), 'Chúc sinh nhật qua Zalo', 'btn-ghost sm', 'customers:' . (int) $row['id'] . ':sinh-nhat') ?><?php endif; ?>
         <?php if (in_array($cv['rhythm']['state'] ?? '', ['due', 'late'], true)): ?><?= zalo_msg_btn(CustomerView::rebuyText((int) $row['id']), (string) ($row['phone'] ?? ''), 'Hỏi nhập thêm qua Zalo', 'btn-ghost sm', 'customers:' . (int) $row['id'] . ':mua-lai') ?><?php endif; ?>
-        <?php if ($bdc && $bdc['in'] <= 7 && Perm::can('cong-viec')): ?>
+        <?php if ($bdc && $bdc['in'] <= 7 && Perm::can('tasks')): ?>
             <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'tasks', 'new' => 1, 'title' => 'Chúc mừng sinh nhật ' . $row['name'] . ($cv['phone'] ? ' (' . $cv['phone'] . ')' : '') . ' + tặng ưu đãi', 'assignee' => $row['owner'] ?: null, 'deadline' => date('Y-m-d 10:00', strtotime('+' . $bdc['in'] . ' day')), 'back' => $back])) ?>"><?= icon('gift', 'ico xs') ?> Giao việc chúc sinh nhật</a>
         <?php endif; ?>
         <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'cskh_cases', 'new' => 1, 'back' => $back] + array_filter($pf))) ?>"><?= icon('plus', 'ico xs') ?> Phiếu CSKH</a>

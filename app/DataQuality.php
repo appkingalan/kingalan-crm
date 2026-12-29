@@ -143,7 +143,7 @@ final class DataQuality
         $out = [];
         foreach (self::CHECKS as $e => $cols) {
             $d = Records::def($e);
-            if (!$d || !Perm::can($d['module'])) {
+            if (!$d || !Perm::can(Perm::of($d))) {
                 continue;
             }
             foreach ($cols as $col => $c) {
