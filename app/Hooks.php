@@ -668,6 +668,13 @@ final class Hooks
                     } catch (Throwable) {
                     }
                 }
+                // Chuyển phòng ban ở hồ sơ => tài khoản đăng nhập chuyển theo (phòng chat, bảng giao việc); tài khoản đã xếp phòng khác riêng thì giữ.
+                if ($old && !empty($new['username']) && (int) $old['department_id'] !== (int) $new['department_id'] && Perm::isManager()) {
+                    $u = Users::find((string) $new['username']);
+                    if ($u && in_array((int) $u['department_id'], [0, (int) $old['department_id']], true)) {
+                        Users::update((int) $u['id'], ['department_id' => (int) $new['department_id'] ?: null]);
+                    }
+                }
                 if (($new['status'] ?? '') === 'Nghỉ việc' && ($old['status'] ?? '') !== 'Nghỉ việc') {
                     if ($old) {
                         try {

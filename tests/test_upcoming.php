@@ -140,6 +140,7 @@ if ($other) {
     $a = (string) AiOffline::answer('chi nhiều nhất vào đâu tháng này', true);
     $ok(str_contains($a, 'Số dư hiện tại') && str_contains($a, 'UP test khoản chi: 987.654.000'), 'AI cashflow: balances + top spending categories');
     $pdo->exec("DELETE FROM ka_transactions WHERE code = 'UPTEST-TX'");
+    // Hạn cũ nhất: danh sách chỉ hiện 15 việc trễ lâu nhất, việc mẫu của dự án ra mắt tự quá hạn dần theo ngày sẽ đẩy việc thử ra ngoài.
     $pdo->prepare("INSERT INTO ka_tasks (title, assignee, deadline, status, created_by) VALUES ('UP test việc trễ', ?, ?, 'Đang làm', ?)")->execute([$other['username'], date('Y-m-d H:i:s', strtotime('-400 days')), $admin]);
     $a = (string) AiOffline::answer('việc nào quá hạn', true);
     $ok(str_contains($a, 'UP test việc trễ') && str_contains($a, 'QUÁ HẠN'), 'AI (manager) lists overdue tasks across the company');
