@@ -174,6 +174,9 @@ final class Perm
         if ($page === 'van-hoa' && ($q['tab'] ?? '') === 'ho-so') {
             return self::isManager() && self::grants('nhan-su');
         }
+        if (in_array($page, self::HELD_PAGES, true) && !isset(self::PAGES[$page]) && self::viewOnly((string) ($_GET['p'] ?? 'office'))) {
+            return false; // nút in, sao kê trên trang chỉ được xem
+        }
         return self::canPage($page);
     }
 
