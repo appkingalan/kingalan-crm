@@ -483,6 +483,20 @@ final class Shopee
         return [$count, true];
     }
 
+    /** Lý do huỷ của đơn đã huỷ (trang Lợi nhuận). */
+    public static function cancelReasons(int $shopId, int $deadline): int
+    {
+        $shop = self::freshShop($shopId);
+        return ProfitRadar::fillCancel('shopee_orders', 'order_sn', $shopId, $deadline, static function (array $ids) use ($shop): array {
+            $d = self::call('/api/v2/order/get_order_detail', ['order_sn_list' => implode(',', $ids), 'response_optional_fields' => 'cancel_by,cancel_reason,buyer_cancel_reason'], $shop);
+            $out = [];
+            foreach ($d['response']['order_list'] ?? [] as $o) {
+                $out[(string) ($o['order_sn'] ?? '')] = [(string) ($o['cancel_by'] ?? ''), (string) (($o['buyer_cancel_reason'] ?? '') ?: ($o['cancel_reason'] ?? ''))];
+            }
+            return $out;
+        });
+    }
+
     private static function saveOrders(int $shopId, array $sns, array $shop): int
     {
         $res = self::call('/api/v2/order/get_order_detail', [

@@ -1927,3 +1927,27 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
 .kaf-ok { color: var(--ok); }
 .kaf-no { color: var(--bad); }
 @media (max-width: 760px) { .kaf-day.tta-tbl tr { grid-template-columns: repeat(5, minmax(0, 1fr)); } .kaf-day .tta-name, .kaf-day td:nth-child(2) { grid-column: 1 / -1; } }
+
+/* Lợi nhuận & mục tiêu (app/views/profit.php) */
+.pfr-k { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0; }
+.pfr-say { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: #cfd6e6; }
+.pfr-ky { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pfr-leaks { list-style: none; counter-reset: pfr; margin: 0 0 8px; padding: 0; }
+.pfr-leaks li { counter-increment: pfr; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.pfr-leaks li:first-child { border-top: 0; }
+.pfr-leaks li::before { content: counter(pfr); font-weight: 800; color: var(--gold); }
+.pfr-leaks b { color: #fff; }
+.pfr-leaks p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+.pfr-leaks p.do { color: #cfd6e6; }
+.pfr-leaks strong { color: var(--bad); font-size: 17px; white-space: nowrap; }
+.pfr .tbl .down { color: var(--bad); }
+.pfr .tbl .up { color: var(--ok); }
+@media (max-width: 760px) {
+  .pfr-k { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pfr-leaks li { grid-template-columns: 20px minmax(0, 1fr); }
+  .pfr-leaks strong { grid-column: 2; }
+  .pfr .qr-target { flex-wrap: wrap; }
+  .pfr .qr-target label { width: 100%; }
+  .pfr .qr-target input:not([type=hidden]) { flex: 1; min-width: 0; }
+  .pfr .tbl th, .pfr .tbl td { padding-left: 6px; padding-right: 6px; }
+}

@@ -1845,7 +1845,7 @@ switch ($page) {
         Settings::set('rev_target_' . $ym, $tg > 0 ? (string) $tg : null);
         Records::log('sua', 'settings', 0, 'Đặt mục tiêu doanh số tháng ' . date('m/Y', strtotime($ym . '-01')) . ': ' . ($tg > 0 ? vnd($tg) : 'bỏ mục tiêu'));
         flash('rec', 'ok|Đã lưu mục tiêu doanh số tháng ' . date('m/Y', strtotime($ym . '-01')) . ': ' . ($tg > 0 ? vnd($tg) : 'chưa đặt') . '.');
-        redirect(url('bao-cao'));
+        redirect(($_POST['back'] ?? '') === 'loi-nhuan' ? url('loi-nhuan', ['thang' => $ym]) : url('bao-cao'));
     case 'tc-han-muc':
         if ($method !== 'POST' || !Perm::isAdmin()) {
             deny($shared, 'Chỉ CEO / quản trị đặt được hạn mức duyệt chi.');

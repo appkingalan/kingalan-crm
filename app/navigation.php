@@ -25,6 +25,7 @@ return [
         'Điều hành' => [
             ['page' => 'tong-quan', 'label' => 'Tổng quan', 'icon' => 'home', 'sub' => [
                 ['label' => 'Dashboard CEO', 'page' => 'tong-quan'],
+                ['label' => 'Lợi nhuận & mục tiêu', 'page' => 'loi-nhuan'],
                 ['label' => 'Báo cáo nhanh', 'page' => 'bao-cao'],
             ]],
             ['page' => 'in-don-san', 'label' => 'In đơn sàn', 'icon' => 'package'],

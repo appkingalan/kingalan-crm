@@ -611,6 +611,15 @@ final class Agents
                 $lines[] = '   • ' . ($hosts[$x['host_id']]['name'] ?? '?') . ': ' . LiveRoom::dur($x['sec']) . ' · ' . num($x['orders']) . ' đơn · ' . vnd($x['rev']) . ' (' . vnd($x['per_hour']) . '/giờ)';
             }
         }
+        try {
+            if ($day === date('Y-m-d', strtotime('-1 day')) || $day === date('Y-m-d')) {
+                if (($pr = ProfitRadar::text()) !== '') {
+                    $lines[] = ($runs ? '6. ' : '5. ') . $pr;
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('Lợi nhuận trong báo cáo ngày: ' . $e->getMessage());
+        }
         $text = implode("\n", $lines);
         $todo = null;
         if ($withAi && Ai::ready()) {
