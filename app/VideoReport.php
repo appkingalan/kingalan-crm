@@ -113,7 +113,7 @@ final class VideoReport
             foreach (TikTokShop::shops() as $shop) {
                 $s = self::state((string) $shop['shop_id']);
                 // Lỗi thì 1 giờ sau thử lại; bình thường 1 giờ hỏi xem có ngày mới không
-                if (time() > $until - 60 || (!$force && $s['v'] === 3 && time() - $s['try'] < 3600 && !self::missing($s))) {
+                if (time() > $until - 60 || (!$force && $s['v'] === 4 && time() - $s['try'] < 3600 && !self::missing($s))) {
                     continue;
                 }
                 $out[] = self::sync((string) $shop['shop_id'], $until, $force);
@@ -134,9 +134,9 @@ final class VideoReport
     {
         $s = self::state($shopId);
         $s['try'] = time();
-        if ($s['v'] !== 3) { // số theo ngày lấy bằng API cũ bị trống: lấy lại từ đầu
-            self::db()->prepare('DELETE FROM tiktok_video_days WHERE shop_id = ?')->execute([$shopId]);
-            $s['v'] = 3;
+        if ($redo = $s['v'] !== 4) { // đổi cách tính GMV từng video: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
+            $s['win'] = array_map(static fn ($w) => ['at' => 0] + $w, $s['win']);
+            $s['v'] = 4;
         }
         self::save($shopId, $s);
         try {
@@ -148,7 +148,7 @@ final class VideoReport
             // GMV theo LIVE / Video / Thẻ sản phẩm của shop (để biết video chiếm mấy %); lỗi thì bỏ qua, lần sau lấy lại
             try {
                 $fs = FlashSale::shop('tiktok:' . $shopId);
-                if ($fs && time() - MarketAnalytics::state($fs)['at'] > 21600) {
+                if ($fs && ($redo || time() - MarketAnalytics::state($fs)['at'] > 21600)) {
                     MarketAnalytics::syncPerf($fs);
                 }
             } catch (Throwable $e) {
