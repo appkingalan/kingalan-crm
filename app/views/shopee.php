@@ -42,6 +42,9 @@ $short = static function (float $v): string {
             <pre style="white-space:pre-wrap;background:rgba(0,0,0,.25);padding:12px;border-radius:10px">SHOPEE_PARTNER_ID=
 SHOPEE_PARTNER_KEY=
 SHOPEE_ENV=live</pre>
+            <?php if ($problems = Shopee::configProblems()): ?>
+                <div class="alert bad" style="margin-bottom:12px"><b>Máy chủ đang thấy:</b><br><?= implode('<br>', array_map('e', $problems)) ?></div>
+            <?php endif; ?>
             <p class="muted">Trên open.shopee.com: bật quyền Order, Product, Payment, Ads cho app; Test và Live Redirect URL Domain điền <b><?= e(rtrim((string) env('APP_URL', 'https://app.kingalan.com.vn'), '/')) ?>/</b></p>
         </div>
     <?php elseif (!$shops && !$dbError): ?>

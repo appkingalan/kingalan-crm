@@ -35,6 +35,28 @@ final class Shopee
         return self::partnerId() > 0 && (string) env('SHOPEE_PARTNER_KEY', '') !== '';
     }
 
+    /**
+     * Vì sao trang còn báo "Chưa cấu hình": chỉ nói về DẠNG của 2 dòng trong .env, không bao giờ in ra giá trị khoá.
+     * @return list<string>
+     */
+    public static function configProblems(): array
+    {
+        $out = [];
+        foreach (['SHOPEE_PARTNER_ID' => 'Live Partner_id', 'SHOPEE_PARTNER_KEY' => 'Live API Partner Key'] as $k => $label) {
+            $v = array_key_exists($k, $_ENV) ? (string) $_ENV[$k] : (getenv($k) === false ? null : (string) getenv($k));
+            if ($v === null) {
+                $out[] = "Máy chủ chưa thấy dòng {$k} trong file .env (chưa bấm Save, hoặc sửa nhầm file khác).";
+            } elseif ($v === '') {
+                $out[] = "Dòng {$k} đang để trống. Nếu trong file có 2 dòng {$k} thì xoá dòng trống, vì máy chủ lấy dòng nằm dưới cùng.";
+            } elseif ($k === 'SHOPEE_PARTNER_ID' && !ctype_digit($v)) {
+                $out[] = "Dòng {$k} phải là dãy số ({$label}), không có chữ, dấu chấm hay dấu cách.";
+            } elseif ($k === 'SHOPEE_PARTNER_KEY' && !preg_match('/^[A-Za-z0-9]{16,}$/', $v)) {
+                $out[] = "Dòng {$k} chưa đúng dạng khoá ({$label}): đang có " . strlen($v) . ' ký tự, có thể còn chữ mẫu, dán thiếu hoặc dính ký tự lạ.';
+            }
+        }
+        return $out;
+    }
+
     public static function mode(): string
     {
         return env('SHOPEE_ENV', 'live') === 'test' ? 'test' : 'live';

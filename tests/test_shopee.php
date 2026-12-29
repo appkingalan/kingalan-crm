@@ -6,6 +6,14 @@ $_ENV['SHOPEE_PARTNER_KEY'] = 'testkey';
 $_ENV['SHOPEE_HOST'] = 'http://127.0.0.1:8093';
 $fails = 0;
 $ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+// Gợi ý khi .env sai: nói đúng dòng nào, không in ra khoá
+$keep = $_ENV;
+[$_ENV['SHOPEE_PARTNER_ID'], $_ENV['SHOPEE_PARTNER_KEY']] = ['...', 'bimat!'];
+$hint = implode(' ', Shopee::configProblems());
+$ok(!Shopee::configured() && str_contains($hint, 'SHOPEE_PARTNER_ID') && str_contains($hint, '6 ký tự') && !str_contains($hint, 'bimat!'), 'config hint names the bad line, never prints the key');
+[$_ENV['SHOPEE_PARTNER_ID'], $_ENV['SHOPEE_PARTNER_KEY']] = ['1234567', str_repeat('a1', 32)];
+$ok(Shopee::configured() && Shopee::configProblems() === [], 'valid config: no hint');
+$_ENV = $keep;
 $db = Shopee::db();
 $db->exec("REPLACE INTO shopee_shops (shop_id, shop_name, access_token, refresh_token, token_expires_at, refresh_expires_at) VALUES (777, 'Q.P Shopee', 'old', 'ref', 0, " . (time() + 86400 * 20) . ")");
 // Sản phẩm đã có sẵn trong CRM với mã TikTok trùng mã Shopee => đồng bộ chỉ điền Mã SKU Shopee
