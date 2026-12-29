@@ -1,5 +1,5 @@
 <?php
-// Máy chủ TikTok for Developers giả (Login Kit + Display API): php -S 127.0.0.1:8098 tests/mock_tiktok_dev.php
+// Máy chủ TikTok for Developers giả (Login Kit + Display API): php -S 127.0.0.1:8120 tests/mock_tiktok_dev.php
 // Mã "code-<tên kênh>" => token của kênh đó. Kênh kenh.a có 65 video, 3 ngày 1 video; kenh.b không cấp quyền video.
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 header('Content-Type: application/json');

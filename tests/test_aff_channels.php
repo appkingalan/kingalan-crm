@@ -1,7 +1,7 @@
 <?php
-// Kiểm thử Kênh aff của công ty (Login Kit + Display API) với máy chủ giả 8098.
+// Kiểm thử Kênh aff của công ty (Login Kit + Display API) với máy chủ giả 8120.
 require __DIR__ . '/../app/bootstrap.php';
-$_ENV['TIKTOK_DEV_API_HOST'] = 'http://127.0.0.1:8098';
+$_ENV['TIKTOK_DEV_API_HOST'] = 'http://127.0.0.1:8120';
 @unlink('/tmp/ka_mock_dev_gone');
 $fails = 0;
 $ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
