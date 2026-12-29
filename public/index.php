@@ -789,6 +789,9 @@ require APP_PATH . '/market-wallet-routes.php';
 // ---- KOL/KOC: ảnh creator, tin nhắn, mẫu thử (TikTok Shop Affiliate) ----
 require APP_PATH . '/kol-routes.php';
 
+// ---- Kênh aff của công ty: số liệu, video, người quản lý ----
+require APP_PATH . '/aff-channels-routes.php';
+
 // ---- Phòng Live: bắt đầu / kết thúc phiên, lịch, báo cáo, vi phạm ----
 require APP_PATH . '/live-routes.php';
 

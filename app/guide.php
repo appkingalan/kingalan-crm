@@ -475,6 +475,7 @@ return [
             'Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.',
             'Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.',
             'Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".',
+            'Mở "Kênh aff của công ty": mỗi kênh có người theo dõi, ngày đăng gần nhất, số video 7 / 30 ngày, lượt xem, tình trạng (Đăng đều / Chậm đăng / Ngưng đăng) và đơn aff cho shop mình. Gõ tên ở cột Người quản lý là lưu ngay. Tab Video đã đăng liệt kê từng video với ngày đăng, lượt xem, thích, bình luận, chia sẻ, đơn. Mỗi kênh cần đăng nhập TikTok cấp quyền 1 lần (nút Kết nối); quản trị nhập khoá app ở cuối trang theo các bước ghi sẵn.',
             'Mở "Hoa hồng affiliate": danh sách creator ĐANG HỢP TÁC trên TikTok Shop (có đơn trong kỳ hoặc đang làm mẫu thử đã duyệt) với % hoa hồng đang hưởng, hoa hồng hưởng / đã quyết toán, doanh số, số đơn, hợp tác từ ngày nào và bao lâu, tình trạng (Đang bán / Chậm lại / Đang làm mẫu / Ngừng). Tìm theo creator, lọc tình trạng, bấm tiêu đề cột để xếp, bấm creator để xem chi tiết.',
             'Cột "Nên làm" ở Hoa hồng affiliate gợi ý việc với từng creator từ số thật: bán đều (≥ 10 đơn) thì giữ chân bằng hợp tác riêng / tăng % hoa hồng; đang bán thì gửi thêm mẫu sản phẩm khác; chậm lại thì nhắn hỏi thăm, gửi mẫu mới; đã nhận mẫu chưa đăng thì nhắc đăng video / live; ngừng bán mà từng có doanh số thì mời bán lại.',
             'Cuối trang Hoa hồng affiliate là hoa hồng booking KOL nhập tay: phải trả, đã trả, còn lại.',
@@ -484,7 +485,7 @@ return [
             'Doanh số affiliate = giá SKU × số lượng, không tính dòng hoàn hết. Hoa hồng = số TikTok đã quyết toán, chưa quyết toán thì dùng số TikTok ước tính.',
             'Hoa hồng phải trả = Doanh thu booking × % hoa hồng của KOL (tự tính). Booking đã huỷ không tính.'],
         'note' => ['Cần quyền Affiliate trên app CRM của TikTok Shop; thiếu quyền thì trang hiện đúng hướng dẫn cần tích.', 'Mục "Không cung cấp hàng mẫu" và "Sản phẩm được đề xuất" của Seller Center chưa có API của TikTok nên CRM chưa hiện được.', 'KOL có doanh thu booking nhưng chưa đặt % hoa hồng sẽ hiện ở khung cảnh báo trang Hoa hồng.'],
-        'links' => [['Tổng quan KOL', 'kol-koc', []], ['Hoa hồng affiliate', 'hoa-hong', []]],
+        'links' => [['Tổng quan KOL', 'kol-koc', []], ['Kênh aff của công ty', 'kenh-aff', []], ['Hoa hồng affiliate', 'hoa-hong', []]],
     ],
     'tmdt' => [
         'title' => 'Thương mại điện tử (TikTok Shop, Shopee, Chăm sóc khách hàng)',

@@ -22,7 +22,7 @@ final class RevLock
     private const WORK = ['office', 'ql', 'tim', 'tim-api', 'phe-duyet', 'cong-viec', 'du-an', 'giao-viec', 'giao-viec-api', 'lich-lam-viec', 'thong-bao', 'thong-bao-api', 'thong-bao-moi',
         'chat', 'chat-api', 'hop', 'hop-api', 'hop-goi', 'danh-ba', 'ho-so', 'van-hoa', 'ho-tro', 'ung-dung', 'huong-dan', 'khu-thu-gian', 'game-api', 'lounge-api',
         'in-don', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'in-don-san', 'kiem-ke-in', 'bang-gia', 'gia-cu', 'cong-no-kh', 'cong-no-ncc', 'bang-luong', 'cham-cong',
-        'san-pham-san', 'flash-sale', 'kho', 'kiem-ke', 'chuyen-kho', 'khach-trung', 'sp-trung', 'ncc-trung', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tinh-trang-shop',
+        'san-pham-san', 'flash-sale', 'kho', 'kiem-ke', 'chuyen-kho', 'khach-trung', 'sp-trung', 'ncc-trung', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tinh-trang-shop', 'kenh-aff',
         'cskh', 'tin-nhan-kh', 'agent-cskh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-mau', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau-tin',
         'y-tuong', 'quan-tri-chien-luoc', 'may-noi-dung', 'dung-video', 'vx-api', 'tri-thuc', 'nhan-su', 'thung-rac', 'nhat-ky', 'du-lieu', 'cai-dat', 'bao-mat', 'tai-khoan', 'doi-mat-khau', 'ma-pin', 'ai-api'];
 

@@ -707,9 +707,10 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 18. Thêm KOL/KOC: tên kênh, nền tảng, số người theo dõi, phí booking, % hoa hồng affiliate.
 19. Đặt booking: chọn KOL, nội dung, giờ lên sóng, sản phẩm chính, chi phí.
 20. Sau buổi live/video: nhập Số đơn, Doanh thu; khi trả hoa hồng thì nhập "Hoa hồng đã trả".
-21. Mở "Hoa hồng affiliate": danh sách creator ĐANG HỢP TÁC trên TikTok Shop (có đơn trong kỳ hoặc đang làm mẫu thử đã duyệt) với % hoa hồng đang hưởng, hoa hồng hưởng / đã quyết toán, doanh số, số đơn, hợp tác từ ngày nào và bao lâu, tình trạng (Đang bán / Chậm lại / Đang làm mẫu / Ngừng). Tìm theo creator, lọc tình trạng, bấm tiêu đề cột để xếp, bấm creator để xem chi tiết.
-22. Cột "Nên làm" ở Hoa hồng affiliate gợi ý việc với từng creator từ số thật: bán đều (≥ 10 đơn) thì giữ chân bằng hợp tác riêng / tăng % hoa hồng; đang bán thì gửi thêm mẫu sản phẩm khác; chậm lại thì nhắn hỏi thăm, gửi mẫu mới; đã nhận mẫu chưa đăng thì nhắc đăng video / live; ngừng bán mà từng có doanh số thì mời bán lại.
-23. Cuối trang Hoa hồng affiliate là hoa hồng booking KOL nhập tay: phải trả, đã trả, còn lại.
+21. Mở "Kênh aff của công ty": mỗi kênh có người theo dõi, ngày đăng gần nhất, số video 7 / 30 ngày, lượt xem, tình trạng (Đăng đều / Chậm đăng / Ngưng đăng) và đơn aff cho shop mình. Gõ tên ở cột Người quản lý là lưu ngay. Tab Video đã đăng liệt kê từng video với ngày đăng, lượt xem, thích, bình luận, chia sẻ, đơn. Mỗi kênh cần đăng nhập TikTok cấp quyền 1 lần (nút Kết nối); quản trị nhập khoá app ở cuối trang theo các bước ghi sẵn.
+22. Mở "Hoa hồng affiliate": danh sách creator ĐANG HỢP TÁC trên TikTok Shop (có đơn trong kỳ hoặc đang làm mẫu thử đã duyệt) với % hoa hồng đang hưởng, hoa hồng hưởng / đã quyết toán, doanh số, số đơn, hợp tác từ ngày nào và bao lâu, tình trạng (Đang bán / Chậm lại / Đang làm mẫu / Ngừng). Tìm theo creator, lọc tình trạng, bấm tiêu đề cột để xếp, bấm creator để xem chi tiết.
+23. Cột "Nên làm" ở Hoa hồng affiliate gợi ý việc với từng creator từ số thật: bán đều (≥ 10 đơn) thì giữ chân bằng hợp tác riêng / tăng % hoa hồng; đang bán thì gửi thêm mẫu sản phẩm khác; chậm lại thì nhắn hỏi thăm, gửi mẫu mới; đã nhận mẫu chưa đăng thì nhắc đăng video / live; ngừng bán mà từng có doanh số thì mời bán lại.
+24. Cuối trang Hoa hồng affiliate là hoa hồng booking KOL nhập tay: phải trả, đã trả, còn lại.
 
 ### Hệ thống tự làm
 
@@ -724,7 +725,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Mục "Không cung cấp hàng mẫu" và "Sản phẩm được đề xuất" của Seller Center chưa có API của TikTok nên CRM chưa hiện được.
 - KOL có doanh thu booking nhưng chưa đặt % hoa hồng sẽ hiện ở khung cảnh báo trang Hoa hồng.
 
-**Mở nhanh:** `/?p=kol-koc` (Tổng quan KOL) · `/?p=hoa-hong` (Hoa hồng affiliate)
+**Mở nhanh:** `/?p=kol-koc` (Tổng quan KOL) · `/?p=kenh-aff` (Kênh aff của công ty) · `/?p=hoa-hong` (Hoa hồng affiliate)
 
 <a id="tmdt"></a>
 

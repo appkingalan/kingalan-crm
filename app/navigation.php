@@ -120,6 +120,7 @@ return [
                 ['label' => 'Tổng quan', 'page' => 'kol-koc'],
                 ['label' => 'Danh sách KOL/KOC', 'page' => 'ql', 'q' => ['e' => 'kols']],
                 ['label' => 'Booking & Livestream', 'page' => 'ql', 'q' => ['e' => 'kol_bookings']],
+                ['label' => 'Kênh aff của công ty', 'page' => 'kenh-aff'],
                 ['label' => 'Hoa hồng affiliate', 'page' => 'hoa-hong'],
             ]],
             ['page' => 'noi-dung', 'label' => 'Nội dung & Truyền thông', 'icon' => 'video', 'sub' => [
