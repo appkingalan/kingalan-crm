@@ -773,8 +773,9 @@ final class LiveRoom
         $m['wage'] = round($sec / 3600 * (int) $r['wage_hour']);
         // Hoa hồng theo số riêng của phiên LIVE: TikTok trả sau, runs() điền vào; ở đây chưa biết thì chưa cộng
         $wait = $r['kind'] === 'auto' && str_starts_with((string) $r['channel'], 'tiktok:') && self::commBase() === 'live';
-        $m['comm_state'] = $wait ? ($r['ended_at'] === null ? 'dang' : 'cho') : 'ok';
-        $m['comm_rev'] = $wait ? 0.0 : $m['rev'];
+        // Anh Hoàng chốt 29/12/2026: hoa hồng, target, thưởng chỉ tính TikTok, không tính Shopee
+        $m['comm_state'] = $wait ? ($r['ended_at'] === null ? 'dang' : 'cho') : ($r['kind'] === 'auto' && str_starts_with((string) $r['channel'], 'shopee:') ? 'shopee' : 'ok');
+        $m['comm_rev'] = $wait ? 0.0 : $m['tt_rev'];
         $m['commission'] = round($m['comm_rev'] * (float) $r['commission_pct'] / 100);
         $m['income'] = $m['wage'] + $m['commission'];
         $m['per_hour'] = $sec > 0 ? $m['rev'] / ($sec / 3600) : 0;

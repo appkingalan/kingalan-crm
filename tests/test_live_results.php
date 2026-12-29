@@ -88,6 +88,15 @@ $pdo->exec("UPDATE ka_live_hosts SET commission_pct = 1 WHERE id = $a");
 $m = array_column(LiveResults::month('2025-03'), null, 'who');
 // 2 phiên tự bấm (3tr + 3tr) × 2% lúc bắt đầu + phiên được gán 206tr × 1% hiện tại
 $ok((int) $m['h' . $a]['commission'] === 120000 + 2060000 && $m['h' . $a]['wait'] === 1, 'monthly commission incl. assigned lives (' . $m['h' . $a]['commission'] . ')');
+// Shopee: hiện trong kết quả, không vào target / thưởng / hoa hồng, vẫn có lương giờ
+$pdo->exec("UPDATE ka_live_hosts SET commission_pct = 5 WHERE id = $b");
+LiveRoom::saveManual(['host_id' => $b, 'date' => '2025-03-13', 'from' => '08:00', 'to' => '10:00', 'tt_orders' => '3', 'tt_revenue' => '300.000', 'sp_orders' => '9', 'sp_revenue' => '900.000.000', 'note' => 'LRTEST']);
+$x = LiveRoom::runs('2025-03-13', '2025-03-13', $b)[0]['m'];
+$ok((int) $x['commission'] === 15000 && (int) $get('2025-03-13', '2025-03-13', $b)['sum']['rev'] === 900300000, 'manual session: commission on the TikTok part only');
+$m = array_column(LiveResults::month('2025-03'), null, 'who');
+$ok((int) round($m['h' . $b]['rev']) === 1300000 && (int) $m['h' . $b]['bonus'] === 0, 'Shopee revenue does not count toward target or bonus');
+$sp = LiveRoom::metrics(['id' => 0, 'host_id' => $b, 'kind' => 'auto', 'channel' => 'shopee:1', 'started_at' => $t('2025-03-14 08:00'), 'ended_at' => $t('2025-03-14 10:00'), 'wage_hour' => 100000, 'commission_pct' => 5]);
+$ok($sp['comm_state'] === 'shopee' && (int) $sp['income'] === 200000, 'Shopee session: hourly pay only');
 $ok(LiveRoom::tiktokLive(Records::query("SELECT * FROM ka_live_runs WHERE host_id = ? ORDER BY started_at LIMIT 1", [$a])[0])['id'] === '1', 'session report no longer matches outside KOC');
 $pdo->exec("DELETE FROM ka_live_assign WHERE shop_id = 'LR1'");
 $clean();

@@ -96,7 +96,7 @@ final class LiveResults
         foreach ($runs as $i => $r) {
             $row = ['who' => 'h' . $r['host_id'], 'src' => $r['kind'] === 'manual' ? 'tay' : 'phong', 'id' => (int) $r['id'], 'start' => (int) $r['started_at'], 'end' => $r['ended_at'] === null ? null : (int) $r['ended_at'],
                 'sec' => $r['m']['sec'], 'title' => (string) $r['note'], 'acc' => [], 'split' => false, 'state' => 'ok', 'orders' => 0, 'rev' => 0.0, 'viewers' => 0, 'clicks' => 0, 'pcu' => 0, 'avg' => 0,
-                'shop_orders' => null, 'shop_rev' => null, 'live_id' => '', 'pct' => (float) $r['commission_pct']];
+                'shop_orders' => null, 'shop_rev' => null, 'live_id' => '', 'pct' => (float) $r['commission_pct'], 'sp_rev' => $r['m']['sp_rev']];
             if ($r['kind'] === 'manual') {
                 $row['orders'] = $r['m']['orders'];
                 $row['rev'] = $r['m']['rev'];
@@ -166,7 +166,7 @@ final class LiveResults
             }
             $rows[] = ['who' => $w, 'src' => 'nhat-ky', 'id' => (int) $d['id'], 'start' => strtotime($d['live_date'] . ' 00:00:00'), 'end' => null, 'sec' => (int) $d['duration_min'] * 60, 'title' => $d['shift'] . ' · ' . $d['title'],
                 'acc' => [], 'split' => false, 'state' => 'ok', 'orders' => (int) $d['orders'], 'rev' => (float) $d['revenue'], 'viewers' => (int) $d['viewers'], 'clicks' => 0, 'pcu' => (int) $d['peak_viewers'],
-                'avg' => (int) $d['avg_watch_sec'], 'shop_orders' => null, 'shop_rev' => null, 'live_id' => ''];
+                'avg' => (int) $d['avg_watch_sec'], 'shop_orders' => null, 'shop_rev' => null, 'live_id' => '', 'sp_rev' => (string) $d['platform'] === 'TikTok Shop' ? 0.0 : (float) $d['revenue']];
         }
         if ($who !== null) {
             $rows = array_values(array_filter($rows, static fn ($r) => $r['who'] === $who));
@@ -261,11 +261,16 @@ final class LiveResults
         return round(max(0, $rev - $g['target']) * $g['pct'] / 100);
     }
 
-    /** Hoa hồng của một phiên: doanh thu phiên live × %. Phiên không bấm Bắt đầu (được gán, nhật ký) lấy % hiện tại của người live. */
+    /** Doanh thu TikTok của một phiên: căn cứ của target, thưởng và hoa hồng (không tính Shopee / kênh khác). */
+    private static function tiktokRev(array $r): float
+    {
+        return $r['state'] === 'ok' ? max(0.0, $r['rev'] - ($r['sp_rev'] ?? 0)) : 0.0;
+    }
+
+    /** Hoa hồng của một phiên: doanh thu TikTok × %. Phiên không bấm Bắt đầu (được gán, nhật ký) lấy % hiện tại của người live. */
     private static function commission(array $r, ?array $host): float
     {
-        $shop = $r['shop_rev'] !== null && ($r['state'] === 'san' || LiveRoom::commBase() === 'shop');
-        $rev = $shop ? $r['shop_rev'] : ($r['state'] === 'ok' ? $r['rev'] : 0);
+        $rev = $r['shop_rev'] !== null && $r['state'] !== 'san' && LiveRoom::commBase() === 'shop' ? $r['shop_rev'] : self::tiktokRev($r);
         return $rev * (float) ($r['pct'] ?? $host['commission_pct'] ?? 0) / 100;
     }
 
@@ -278,7 +283,7 @@ final class LiveResults
             $out['h' . $h['id']] = ['who' => 'h' . $h['id'], 'host' => $h, 'name' => (string) $h['name'], 'rev' => 0.0, 'commission' => 0.0, 'wait' => 0];
         }
         foreach (self::report($a, date('Y-m-t', strtotime($a)), $who)['people'] as $p) {
-            $out[$p['who']] = ['who' => $p['who'], 'host' => $p['host'], 'name' => $p['name'], 'rev' => $p['sum']['rev'],
+            $out[$p['who']] = ['who' => $p['who'], 'host' => $p['host'], 'name' => $p['name'], 'rev' => array_sum(array_map(self::tiktokRev(...), $p['rows'])),
                 'commission' => round(array_sum(array_map(static fn ($r) => self::commission($r, $p['host']), $p['rows']))),
                 'wait' => count(array_filter($p['rows'], static fn ($r) => in_array($r['state'], ['cho', 'dang'], true)))];
         }
@@ -298,7 +303,7 @@ final class LiveResults
     private static function diary(string $from, string $to): array
     {
         try {
-            return Records::query('SELECT id, live_date, shift, title, host, duration_min, viewers, peak_viewers, avg_watch_sec, orders, revenue FROM ka_live_sessions WHERE live_date BETWEEN ? AND ? AND host IS NOT NULL', [$from, $to]);
+            return Records::query('SELECT id, live_date, shift, title, host, platform, duration_min, viewers, peak_viewers, avg_watch_sec, orders, revenue FROM ka_live_sessions WHERE live_date BETWEEN ? AND ? AND host IS NOT NULL', [$from, $to]);
         } catch (Throwable) {
             return [];
         }
