@@ -203,6 +203,9 @@ $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
 
 // ---- Hỏi thông báo mới (trang đang mở hỏi 20 giây / lần): trả nhanh, không giữ khoá phiên ----
 if ($page === 'thong-bao-moi') {
+    if (Users::pdo()) {
+        Users::touch(Auth::user()['username'] ?? ''); // trang đang mở tự hỏi định kỳ = đang online
+    }
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     $dev = Security::deviceHash();

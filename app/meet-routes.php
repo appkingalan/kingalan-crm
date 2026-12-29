@@ -34,6 +34,13 @@ if (in_array($page, ['hop', 'hop-api', 'hop-goi', 'hop-tao'], true)) {
                 Meet::decline((int) ($_POST['id'] ?? 0), $staff['username']);
                 $meetJson(['ok' => true]);
             }
+            if (Records::ready()) {
+                Chat::received($staff['username']);
+            }
+            if (isset($_GET['nhan'])) { // điện thoại vừa nhận thông báo đẩy khi CRM đang đóng: tính là đã nhận, không tính là đang online
+                $meetJson(['ok' => true]);
+            }
+            Users::touch($staff['username']); // đang mở CRM ở bất kỳ trang nào = đang online
             $meetJson(['call' => Meet::incoming($staff['username'])]);
         }
 
