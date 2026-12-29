@@ -20,6 +20,9 @@ try {
     $status = CsInbox::status();
     $res = CsInbox::conversations($tab, $loc, $q, $pg, 30, $accF);
     $cur = $cid !== '' ? CsInbox::conversation($tab, $cacc, $cid) : null;
+    if ($cur) {
+        Notify::seen(CsNotify::link($tab, (string) $cur['account'], (string) $cur['id']));
+    }
     $ok = true;
 } catch (Throwable $e) {
     $err = $e->getMessage();

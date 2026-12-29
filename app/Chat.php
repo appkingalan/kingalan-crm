@@ -84,9 +84,11 @@ final class Chat
                 'body' => $m['body'], 'file' => $m['file'] ? basename($m['file']) : null,
                 'time' => date('d/m/Y') === date('d/m/Y', strtotime($m['created_at'])) ? date('H:i', strtotime($m['created_at'])) : date('d/m H:i', strtotime($m['created_at']))];
         }
+        // seen_at: đang mở phòng này (trang hỏi mỗi 4 giây) => tin mới không cần báo thêm
+        Records::pdo()->prepare('INSERT INTO ka_chat_reads (room_id, username, last_id, seen_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE last_id = GREATEST(last_id, VALUES(last_id)), seen_at = VALUES(seen_at)')
+            ->execute([$roomId, $me, $out ? end($out)['id'] : 0, time()]);
         if ($out) {
-            Records::pdo()->prepare('INSERT INTO ka_chat_reads (room_id, username, last_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE last_id = GREATEST(last_id, VALUES(last_id))')
-                ->execute([$roomId, $me, end($out)['id']]);
+            Notify::seen(url('chat', ['room' => $roomId]));
         }
         return $out;
     }
@@ -97,6 +99,31 @@ final class Chat
         $pdo->prepare('INSERT INTO ka_chat_messages (room_id, username, body, file) VALUES (?, ?, ?, ?)')
             ->execute([$roomId, Perm::me()['username'], mb_substr($body, 0, 4000), $file]);
         $pdo->prepare('UPDATE ka_chat_rooms SET last_at = NOW() WHERE id = ?')->execute([$roomId]);
+        self::notify($roomId, $body);
+    }
+
+    /** Báo thành viên phòng (trừ người gửi và người đang mở đúng phòng này trên màn hình). */
+    private static function notify(int $roomId, string $body): void
+    {
+        $me = Perm::me();
+        $room = Records::query('SELECT * FROM ka_chat_rooms WHERE id = ?', [$roomId])[0] ?? null;
+        if (!$room) {
+            return;
+        }
+        $here = array_column(Records::query('SELECT username FROM ka_chat_reads WHERE room_id = ? AND seen_at > ?', [$roomId, time() - 8]), 'username');
+        $dm = $room['kind'] === 'dm';
+        $text = $me['name'] . ($dm ? '' : ' (' . $room['name'] . ')') . ': ' . mb_strimwidth($body, 0, 200, '…');
+        foreach (self::members($room) as $u) {
+            if ($u['username'] !== $me['username'] && !in_array($u['username'], $here, true)) {
+                Notify::message((string) $u['username'], $text, url('chat', ['room' => $roomId]), $dm ? 'Tin nhắn riêng' : 'Tin nhắn nội bộ');
+            }
+        }
+    }
+
+    /** Rời / ẩn trang chat: từ giờ có tin mới thì báo. */
+    public static function leave(int $roomId): void
+    {
+        Records::pdo()->prepare('UPDATE ka_chat_reads SET seen_at = 0 WHERE room_id = ? AND username = ?')->execute([$roomId, Perm::me()['username']]);
     }
 
     /** Mở (hoặc tạo) cuộc trò chuyện riêng với một người. */

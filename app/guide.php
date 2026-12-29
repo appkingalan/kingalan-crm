@@ -233,7 +233,7 @@ return [
             'Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.',
             'Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.',
         ],
-        'auto' => ['Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.', 'Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.'],
+        'auto' => ['Có tin nhắn mới là thành viên phòng chat nhận thông báo ngay (người gửi và người đang mở đúng phòng đó thì không). Muốn nhận cả khi đóng CRM: vào Thông báo > Bật thông báo trên từng máy.', 'Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.'],
         'note' => ['Một cuộc họp tối đa 8 người; gọi video mượt nhất khi từ 6 người trở xuống, đông hơn nên tắt bớt camera. Hình và tiếng đi thẳng giữa các máy, có mã hoá, không ghi hình lại.', 'Nếu báo "Chưa nối được": mạng một bên đang chặn cuộc gọi, đổi sang 4G hoặc wifi khác. Mở link trong Zalo / Facebook mà không bật được micro thì chọn "Mở bằng trình duyệt" (Chrome hoặc Safari).', 'Link mời dùng được 7 ngày sau giờ hẹn, hoặc tới khi bấm Kết thúc. Tin nhắn trong cuộc họp không lưu lại.'],
         'links' => [['Trò chuyện', 'chat', []], ['Danh bạ', 'danh-ba', []], ['Thông báo', 'thong-bao', []]],
     ],
@@ -368,6 +368,7 @@ return [
             'Gửi ZNS (tab Zalo OA, chỉ quản lý): mở "Gửi tin ZNS", tải danh sách mẫu đã được Zalo duyệt, chọn mẫu, nhập số điện thoại và tham số rồi Gửi. Mỗi tin ZNS tính phí theo bảng giá Zalo.',
         ],
         'auto' => [
+            'Khách vừa nhắn (TikTok Shop, Shopee, Facebook, Zalo OA) là quản lý và người có quyền Kinh doanh / TMĐT nhận thông báo kèm tên khách và nội dung, bấm vào mở đúng hội thoại. CRM dò tin mới mỗi phút (Facebook 2 phút). Khi một người đã trả lời từ CRM, thông báo đó tự tắt ở mọi người.',
             'Cứ 10 phút CRM tự lấy hội thoại và tin mới từ các kênh đã kết nối (Zalo OA có webhook thì tin về ngay), lưu vào cơ sở dữ liệu; bấm "Cập nhật ngay" để lấy liền.',
             'Ảnh đại diện khách được tải về máy chủ CRM (link của sàn hết hạn sau vài ngày).',
             'Thẻ sản phẩm / đơn hàng trong tin hiện tên, ảnh, giá, trạng thái đơn lấy từ dữ liệu sàn đã đồng bộ.',

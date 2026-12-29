@@ -133,6 +133,16 @@
     kind = b.dataset.k; apply();
   }));
 
+  // Ẩn / rời trang: báo máy chủ để tin mới hiện thành thông báo; quay lại thì tải tin ngay
+  const leave = () => {
+    if (!room) return;
+    const fd = new FormData();
+    fd.append('a', 'leave'); fd.append('room', room); fd.append('_csrf', csrf);
+    navigator.sendBeacon(api, fd);
+  };
+  addEventListener('pagehide', leave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else poll(); });
+
   poll();
   setInterval(() => { if (!document.hidden) poll(); }, 4000);
   setInterval(() => { if (!document.hidden) rooms(); }, 15000);

@@ -43,6 +43,7 @@ require APP_PATH . '/CustomerView.php';
 require APP_PATH . '/Today.php';
 require APP_PATH . '/OrderPrint.php';
 require APP_PATH . '/CsAlert.php';
+require APP_PATH . '/CsNotify.php';
 require APP_PATH . '/Upcoming.php';
 require APP_PATH . '/KpiAuto.php';
 require APP_PATH . '/StockCount.php';

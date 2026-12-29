@@ -95,16 +95,16 @@ final class CsFacebook
         }
     }
 
-    /** @return array{convs:int, msgs:int} */
-    public static function sync(array $page, int $deadline): array
+    /** $quick: dò nhanh mỗi phút (CsNotify::watch), chỉ trang đầu + tin mới, không làm mới token. @return array{convs:int, msgs:int} */
+    public static function sync(array $page, int $deadline, bool $quick = false): array
     {
         $pid = (string) $page['page_id'];
         $token = (string) $page['access_token'];
         $todo = [];
         $next = null;
         $nc = 0;
-        $profiles = 0;
-        for ($i = 0; $i < 10 && time() < $deadline - 6; $i++) {
+        $profiles = $quick ? 25 : 0; // dò nhanh: ảnh đại diện để lượt 10 phút lấy
+        for ($i = 0; $i < ($quick ? 1 : 10) && time() < $deadline - 6; $i++) {
             $res = $next ? Facebook::call('GET', $next) : Facebook::call('GET', '/' . rawurlencode($pid) . '/conversations',
                 ['platform' => 'messenger', 'fields' => self::CONV_FIELDS, 'limit' => 25], $token);
             $stop = false;
@@ -114,7 +114,7 @@ final class CsFacebook
                 }
                 [$old, $t, $unread] = self::saveConvRow($page, (array) $c, $profiles, $deadline);
                 $id = (string) $c['id'];
-                if (!$old || (int) $old['msgs_at'] === 0 || $unread > 0 || $t > (int) $old['last_time']) {
+                if (!$old || (int) $old['msgs_at'] <= $t || (!$quick && $unread > 0) || $t > (int) $old['last_time']) {
                     $todo[] = $id;
                 } elseif ((int) $old['msgs_at'] > 0) {
                     $stop = true;
@@ -135,6 +135,9 @@ final class CsFacebook
             if ($conv) {
                 $nm += self::fetchMessages($page, $conv);
             }
+        }
+        if ($quick) {
+            return ['convs' => $nc, 'msgs' => $nm];
         }
         // 2) Toàn bộ hội thoại cũ (con trỏ "after" lưu lại, lượt sau quét tiếp)
         $job = CsInbox::job('facebook', $pid);

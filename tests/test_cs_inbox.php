@@ -75,6 +75,18 @@ $ok(CsInbox::conversations('tiktok', 'unread', '', 1)['total'] === 1 && CsInbox:
 CsInbox::syncAll(time() + 60);
 $ok((int) $db->query('SELECT COUNT(*) FROM cs_msgs')->fetchColumn() === 12 && (int) $db->query('SELECT COUNT(*) FROM cs_convs')->fetchColumn() === 5, 'resync does not duplicate');
 
+// Dò nhanh mỗi phút: tin mới của cả 3 kênh về mà không làm mới token, không đụng lịch sử cũ
+$db->exec("DELETE FROM cs_msgs"); $db->exec("UPDATE cs_convs SET msgs_at = 0, unread = 0");
+$tok = [TikTokShop::shop('CS')['token_expires_at'], Shopee::shop(777)['token_expires_at']];
+$w = CsNotify::watch(time() + 40, true);
+$ok(($w['tiktok']['ok'] ?? 0) >= 1 && ($w['shopee']['ok'] ?? 0) >= 1 && ($w['facebook']['ok'] ?? 0) === 1 && $w['tiktok']['msgs'] > 0 && $w['shopee']['msgs'] > 0 && $w['facebook']['msgs'] > 0, 'quick watch pulls new messages on 3 platforms: ' . json_encode($w, JSON_UNESCAPED_UNICODE));
+$ok($tok == [TikTokShop::shop('CS')['token_expires_at'], Shopee::shop(777)['token_expires_at']], 'quick watch never refreshes tokens');
+$db->exec("UPDATE cs_convs SET last_time = last_time + 60"); // giờ trong máy chủ giả trượt theo đồng hồ, coi như không có tin mới hơn
+$again = CsNotify::watch(time() + 40, true);
+$ok($again['facebook']['msgs'] === 0 && $again['shopee']['msgs'] === 0, 'nothing new => no message calls ' . json_encode($again, JSON_UNESCAPED_UNICODE));
+$db->exec("DELETE FROM cs_convs"); $db->exec("DELETE FROM cs_msgs");
+CsInbox::syncAll(time() + 60, true);
+
 // Gửi / đọc
 CsInbox::send('tiktok', 'CS', 'TC1', 'Dạ đơn đang giao chị nhé');
 $sent = $db->query("SELECT * FROM cs_msgs WHERE id = 'TSENT1'")->fetch();
