@@ -120,6 +120,24 @@ switch ($path) {
                 'orders' => 9, 'units_sold' => 10, 'buyers' => 8, 'product_impressions' => 5000, 'product_page_views' => 700];
         }
         $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-1 day'))]);
+    case '/analytics/202409/shop_videos/overview_performance': // mỗi ngày 1.000.000đ từ video, hôm qua chưa chốt
+        $rows = [];
+        for ($t = strtotime($q['start_date_ge']); $t < strtotime($q['end_date_lt']); $t += 86400) {
+            $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'gmv' => $m(date('j', $t) === '1' ? '1500000' : '1000000'), 'sku_orders' => 9, 'units_sold' => 10];
+        }
+        $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-2 day'))]);
+    case '/analytics/202409/shop_videos/performance':
+        if ((int) ($q['page_size'] ?? 0) > 100) { $out([], 36009005, 'page_size too large'); }
+        $vid = static fn (string $n, string $t, string $u, string $gmv, int $units, int $views) => ['id' => '76000000000000000' . $n, 'title' => $t, 'username' => $u, 'gmv' => $m($gmv), 'sku_orders' => $units, 'units_sold' => $units,
+            'views' => $views, 'click_through_rate' => '2.50', 'products' => [['id' => 'P1', 'name' => 'Bông tẩy trang']], 'video_post_time' => date('Y-m-d H:i:s', strtotime('-20 day'))];
+        if ($q['end_date_lt'] === date('Y-m-d', strtotime('-8 day'))) { // 7 ngày liền trước
+            $out(['videos' => [$vid('05', 'Video đang tụt', 'an.koc', '900000', 12, 9000)], 'next_page_token' => '']);
+        }
+        $all = [$vid('01', 'Video bán tốt nhất', 'linh.koc', '6000000', 60, 80000), $vid('02', 'Video hoàn nhiều', 'an.koc', '1000000', 10, 7000), $vid('03', '=ROAS thấp', 'qp.official', '500000', 6, 3000),
+            $vid('05', 'Video đang tụt', 'an.koc', '100000', 1, 1000), $vid('04', 'Nhiều xem <b>chưa bán</b>', 'moi.koc', '0', 0, 12000), $vid('06', 'Không có gì', 'moi.koc', '0', 0, 100)];
+        if ($q['sort_field'] === 'views') { usort($all, static fn ($a, $b) => $b['views'] <=> $a['views']); }
+        $p2 = ($q['page_token'] ?? '') === 'v2';
+        $out(['videos' => $p2 ? array_slice($all, 2) : array_slice($all, 0, 2), 'next_page_token' => $p2 ? '' : 'v2', 'latest_available_date' => date('Y-m-d', strtotime('-2 day'))]);
     case '/analytics/202509/shop_lives/performance':
         $out([], 36009009, 'API not found'); // giả lập phiên bản cũ không còn => CRM thử bản khác
     case '/analytics/202609/shop_lives/performance':

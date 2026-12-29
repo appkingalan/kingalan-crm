@@ -132,6 +132,7 @@ require APP_PATH . '/CsFacebook.php';
 require APP_PATH . '/FlashSale.php';
 require APP_PATH . '/MarketProducts.php';
 require APP_PATH . '/MarketAnalytics.php';
+require APP_PATH . '/VideoReport.php';
 require APP_PATH . '/ShipPrint.php';
 require APP_PATH . '/ShopHealth.php';
 require APP_PATH . '/MarketWallet.php';
