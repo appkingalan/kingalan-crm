@@ -46,21 +46,13 @@ final class LiveTeam
     public static function hourly(int $days = 60): array
     {
         $h = array_fill(0, 24, ['orders' => 0, 'rev' => 0.0]);
-        $pdo = Users::pdo();
         $n = 0;
-        if ($pdo) {
-            foreach (Metrics::SOURCES as [$table, $excluded]) {
-                try {
-                    $st = $pdo->prepare("SELECT create_time, items_json FROM {$table} WHERE create_time >= ? AND order_status NOT IN {$excluded}");
-                    $st->execute([time() - $days * 86400]);
-                    foreach ($st as $r) {
-                        $g = (int) date('G', (int) $r['create_time']);
-                        $h[$g]['orders']++;
-                        $h[$g]['rev'] += Metrics::orderValue($r['items_json']);
-                        $n++;
-                    }
-                } catch (Throwable) {
-                }
+        foreach (array_keys(Metrics::SOURCES) as $channel) {
+            foreach (Metrics::orders($channel, time() - $days * 86400) as [$t, $v, $c]) {
+                $g = (int) date('G', $t);
+                $h[$g]['orders'] += $c;
+                $h[$g]['rev'] += $v;
+                $n += $c;
             }
         }
         return ['hours' => $h, 'orders' => $n, 'days' => $days];
