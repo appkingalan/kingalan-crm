@@ -90,7 +90,7 @@ final class Auth
         return false;
     }
 
-    /** Đúng mật khẩu: máy đã được xác nhận thì vào, máy lạ thì chờ quản trị cho phép (Security). */
+    /** Đúng mật khẩu là vào; trừ máy bị quản trị chặn, hoặc máy lạ khi quản trị bật duyệt máy lạ (Security). */
     private static function passDevice(string $username, string $name, string $role): bool
     {
         [$st, $dev] = Security::checkLogin($username, $name);

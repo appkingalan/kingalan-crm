@@ -171,7 +171,7 @@ if (!Security::enforce($user)) { // thiết bị đã bị quản trị chặn /
     Auth::logout();
     session_start();
     session_regenerate_id(true);
-    flash('login', 'Thiết bị này đã bị quản trị chặn hoặc gỡ quyền đăng nhập. Đăng nhập lại để gửi yêu cầu xác nhận.');
+    flash('login', 'Thiết bị này đã bị quản trị chặn hoặc đã được đăng xuất từ xa. Hãy đăng nhập lại.');
     redirect(url('login'));
 }
 if (Users::pdo() && Perm::me()['active'] === 0) { // tài khoản bị khoá giữa phiên => đăng xuất trước mọi trang (kể cả API nhỏ)

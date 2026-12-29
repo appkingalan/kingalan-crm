@@ -107,9 +107,6 @@ final class Setup
         $ai = env('ANTHROPIC_API_KEY') !== null || env('OPENAI_API_KEY') !== null;
         $add('ai', 'bulb', 'KA AI trả lời bằng dữ liệu thật', $ai, $ai ? 'Đã cấu hình khoá AI trên máy chủ.' : 'Thiếu khoá AI trong .env của máy chủ.', url('ka-ai'));
 
-        $guard = class_exists('Security') && Security::guardOn();
-        $add('guard', 'shield', 'Duyệt máy lạ khi đăng nhập', $guard, $guard ? 'Đang bật: máy mới phải được quản trị duyệt.' : 'Đang tắt: ai có mật khẩu là vào được từ mọi máy.', url('bao-mat'));
-
         return $items;
     }
 }

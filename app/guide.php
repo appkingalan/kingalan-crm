@@ -78,7 +78,7 @@ return [
             'Mỗi người thấy khung "Việc của tôi hôm nay" ở đầu Tổng quan (chỉ hiện khi có việc): chưa vào ca, việc quá hạn / đến hạn hôm nay, đề xuất chờ mình duyệt quá 1 ngày, phiếu CSKH quá hạn, yêu cầu hỗ trợ giao mình đã quá hạn xử lý, đơn hàng bị treo, cơ hội bán hàng đã quá ngày dự kiến chốt mà chưa chốt / chưa báo thất bại, yêu cầu thiết kế mình làm đã quá hạn giao hoặc bị trả về cần chỉnh sửa, bản thiết kế mình đặt đang chờ mình duyệt, nội dung mình phụ trách đã qua lịch đăng mà chưa đăng, dự án mình phụ trách quá hạn chưa xong, chiến dịch mình phụ trách đã qua ngày kết thúc mà vẫn "Đang chạy", mục tiêu chiến lược mình phụ trách quá hạn, vị trí tuyển dụng mình phụ trách quá hạn tuyển mà chưa đủ người, vướng mắc / đề xuất nhân viên gửi đích danh mình quá 1 ngày chưa xử lý, đơn mua nhà cung cấp mình phụ trách đã quá ngày hẹn giao mà chưa nhận hàng, khách mình phụ trách nợ quá hạn / đến hạn mua lại / sắp sinh nhật (tin nhắc buổi sáng 8h cũng báo đủ các mục này; bấm tin mở thẳng khung này, nếu chỉ có 1 loại việc thì mở đúng danh sách cần xử lý). Mục gấp (đỏ) luôn xếp trên cùng, đầu khung ghi số mục gấp. Mỗi mục có nút Mở tới đúng chỗ xử lý; xong việc thì mục tự ẩn. Hỏi KA AI "hôm nay tôi cần làm gì" cũng nhận đúng danh sách này kèm link.',
             'Quản lý / quản trị thấy khung "Việc cần xử lý hôm nay" ở đầu Tổng quan: gom các điểm nghẽn của cả công ty (đề xuất chờ duyệt, khách nhắn chưa trả lời, phiếu CSKH quá hạn, việc quá hạn, khách đến hạn mua lại, khách đến hẹn liên hệ lại, cơ hội cần chăm, SKU sắp hết, công nợ quá 30 ngày), mỗi dòng có nút Xử lý mở đúng chỗ. Mục nào hết việc tự ẩn. Thêm: khách sinh nhật hôm nay, KPI tháng này khó đạt (từ ngày 5), khách ngủ đông chiếm từ 20% khách từng mua, khiếu nại / đổi trả / đánh giá xấu vẫn Mới quá 24 giờ (chưa ai nhận), sản phẩm đang bán còn thiếu giá vốn / giá bán (bấm Xử lý mở đúng danh sách cần điền), số tiền / tồn kho có thể nhập sai (sản phẩm bán dưới giá vốn, tồn âm, đơn thu thừa tiền, đơn mua trả thừa NCC hoặc huỷ vẫn ghi đã trả); quản trị thấy người đã nghỉ việc mà tài khoản CRM chưa khoá.',
             'Trong khung Việc hôm nay, mục gấp (đỏ) luôn nằm đầu và hiện đủ; nếu nhiều hơn 8 mục, phần còn lại gập trong "Xem thêm N mục cần xem" để trang gọn.',
-            'Quản trị viên thấy khung "Thiết lập để CRM chạy đủ" ở đầu Dashboard CEO: liệt kê mục còn thiếu (nhân sự chưa có tài khoản, SKU chưa có giá vốn, tồn tối thiểu, mục tiêu, đội live, thông tin công ty trên phiếu in, số dư quỹ đầu kỳ, ngân sách chi tháng, % hoa hồng bán hàng, hạn thanh toán của khách đang nợ và của NCC, kết nối TikTok / quảng cáo / Shopee / Fanpage / Zalo OA, khoá AI, duyệt máy lạ). Bấm "Làm ngay" để tới đúng chỗ; khung tự ẩn khi xong hết.',
+            'Quản trị viên thấy khung "Thiết lập để CRM chạy đủ" ở đầu Dashboard CEO: liệt kê mục còn thiếu (nhân sự chưa có tài khoản, SKU chưa có giá vốn, tồn tối thiểu, mục tiêu, đội live, thông tin công ty trên phiếu in, số dư quỹ đầu kỳ, ngân sách chi tháng, % hoa hồng bán hàng, hạn thanh toán của khách đang nợ và của NCC, kết nối TikTok / quảng cáo / Shopee / Fanpage / Zalo OA, khoá AI). Bấm "Làm ngay" để tới đúng chỗ; khung tự ẩn khi xong hết.',
         ],
         'auto' => ['Số liệu tự tính lại mỗi lần mở trang, lấy từ đơn hàng, sổ thu chi, dự án và các sàn đã kết nối.'],
         'note' => ['Doanh thu chỉ gồm đơn không bị huỷ. Lợi nhuận tháng = Thu - Chi đã ghi sổ trong tháng.'],
@@ -725,10 +725,10 @@ return [
     'bao-mat' => [
         'title' => 'Trung tâm bảo mật (thiết bị đăng nhập, kho tài khoản sàn & live, cảnh báo)',
         'for' => 'Quản trị (CEO); nhân viên xem thiết bị của mình và tài khoản được giao',
-        'what' => 'Chặn máy lạ đăng nhập CRM (phải được quản trị cho phép), giữ mật khẩu tài khoản TikTok Shop, kênh TikTok live, Shopee, Facebook, email... ở dạng mã hoá, biết ai đã xem, và gom mọi cảnh báo bảo mật về một chỗ.',
+        'what' => 'Xem và đăng xuất các máy đang đăng nhập CRM, giữ mật khẩu tài khoản TikTok Shop, kênh TikTok live, Shopee, Facebook, email... ở dạng mã hoá, biết ai đã xem, và gom mọi cảnh báo bảo mật về một chỗ.',
         'steps' => [
-            'Máy lạ đăng nhập: dù đúng mật khẩu, người đó thấy trang "Máy này chưa được xác nhận". Quản trị nhận thông báo ngay và thanh đỏ trên mọi trang. Vào Trung tâm bảo mật › Thiết bị đăng nhập, bấm "Cho phép" (người đó tự vào văn phòng) hoặc "Chặn".',
-            'Mất máy / nghỉ việc: ở Thiết bị đăng nhập bấm "Chặn" hoặc "Gỡ" máy đó, nó bị đăng xuất ngay. Nhân viên tự "Đăng xuất máy này" được với máy cũ của mình.',
+            'Đăng nhập CRM: đúng tài khoản và mật khẩu là vào được từ mọi máy, không cần duyệt. Muốn chặt hơn, quản trị vào tab Tổng quan › Cài đặt, bật "Duyệt máy lạ khi đăng nhập CRM": khi đó máy mới phải chờ quản trị bấm "Cho phép" ở tab Thiết bị đăng nhập.',
+            'Mất máy / nghỉ việc: ở Thiết bị đăng nhập bấm "Chặn" hoặc "Gỡ" máy đó, nó bị đăng xuất ngay. Nghỉ việc thì khoá luôn tài khoản ở Tài khoản & phân quyền, vì còn mật khẩu là vào được từ máy khác. Nhân viên tự "Đăng xuất máy này" được với máy cũ của mình.',
             'Kho tài khoản sàn & live: bấm "+ Thêm tài khoản", chọn nền tảng, tên kênh, tên đăng nhập, mật khẩu, cách xác minh 2 bước, người phụ trách, ngày đổi mật khẩu và ngày kiểm tra thiết bị trên sàn. Bấm Lưu.',
             'Xem mật khẩu: nhập lại mật khẩu CRM của mình rồi bấm "Xem". Mật khẩu hiện 30 giây, có nút Chép, rồi tự ẩn.',
             'Nhân viên được giao tài khoản: bấm "Xin quyền xem" (ghi lý do). Quản trị duyệt 15 phút / 1 giờ / 4 giờ ở tab Kho tài khoản; trong thời gian đó nhân viên nhập mật khẩu CRM để xem.',
@@ -736,7 +736,7 @@ return [
             'Nhận email / thông báo lạ từ sàn (đăng nhập mới, đổi mật khẩu, kênh tự live): tab Cảnh báo › "Ghi cảnh báo nhận từ sàn". Xử lý xong bấm "Đã xử lý" và ghi đã làm gì.',
         ],
         'auto' => [
-            'Báo quản trị ngay khi: máy lạ đăng nhập CRM, máy bị chặn cố vào lại, một tài khoản bị nhập sai mật khẩu 5 lần trong 15 phút, có người xem mật khẩu trong kho, có người xin quyền xem.',
+            'Báo quản trị ngay khi: một tài khoản bị nhập sai mật khẩu 5 lần trong 15 phút, có người xem mật khẩu trong kho, có người xin quyền xem.',
             'Phiên live TikTok của tài khoản đã liên kết shop mà không có ai bấm Bắt đầu trong Phòng Live và không có ca đăng ký: báo động "Live ngoài lịch" (kiểm tra 10 phút / lần; TikTok chỉ trả số liệu sau khi phiên kết thúc).',
             'Tài khoản trong kho chưa bật 2 bước, mật khẩu dùng quá 90 ngày, hoặc hơn 30 ngày chưa kiểm tra thiết bị trên sàn: hiện cảnh báo vàng trên thẻ.',
             'Mọi thao tác (thêm, sửa, xem mật khẩu, cho phép / chặn máy) ghi vào Nhật ký hoạt động.',
@@ -744,8 +744,8 @@ return [
         'note' => [
             'CRM KHÔNG chặn được người đăng nhập thẳng vào TikTok / Shopee. Phải bật xác minh 2 bước, xoá thiết bị lạ và đổi mật khẩu trên chính sàn (checklist ở tab Tổng quan).',
             'Mật khẩu mã hoá AES-256-GCM; khoá nằm ở VAULT_KEY trong .env hoặc storage/vault.key trên server, không có trong GitHub. Sao lưu tệp khoá cùng CSDL; mất khoá thì phải lưu lại mật khẩu.',
-            'Quản trị không còn máy nào đã xác nhận: ở trang chờ xác nhận mở "Tôi là quản trị…" và nhập khoá dự phòng (SECURITY_RECOVERY_KEY, nếu không có thì DB_PASSWORD trong .env).',
-            'Phiên đang đăng nhập sẵn lúc bật tính năng được giữ nguyên (máy đó tự được cho phép).',
+            'Khi đang bật duyệt máy lạ mà quản trị không còn máy nào đã xác nhận: ở trang chờ xác nhận mở "Tôi là quản trị…" và nhập khoá dự phòng (SECURITY_RECOVERY_KEY, nếu không có thì DB_PASSWORD trong .env).',
+            'Phiên đang đăng nhập sẵn lúc bật duyệt máy lạ được giữ nguyên (máy đó tự được cho phép).',
         ],
         'links' => [['Trung tâm bảo mật', 'bao-mat', []], ['Thiết bị đăng nhập', 'bao-mat', ['tab' => 'thiet-bi']], ['Kho tài khoản', 'bao-mat', ['tab' => 'kho']], ['Cảnh báo', 'bao-mat', ['tab' => 'canh-bao']]],
     ],

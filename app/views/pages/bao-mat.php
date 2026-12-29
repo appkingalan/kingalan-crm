@@ -16,13 +16,13 @@ try {
     $keyId = Security::keyId();
 } catch (Throwable $e) {
     $err = $e->getMessage();
-    $guard = true;
+    $guard = false;
     $devices = $vault = [];
     $keyId = '';
 }
 $fl = flash('sec');
 [$flTone, $flMsg] = $fl ? (explode('|', $fl, 2) + [1 => '']) : ['', ''];
-$pendingDev = array_values(array_filter($devices, static fn ($d) => $d['status'] === 'pending'));
+$pendingDev = !$guard ? [] : array_values(array_filter($devices, static fn ($d) => $d['status'] === 'pending'));
 $st = ['pending' => ['Chờ xác nhận', 'red'], 'trusted' => ['Đã cho phép', 'gold'], 'blocked' => ['Đã chặn', '']];
 $risky = array_filter($vault, static fn ($v) => Security::risks($v) !== []);
 $ago = static fn (?string $d) => $d ? Notify::ago($d) : '';
@@ -34,7 +34,7 @@ $form = static fn (string $op, string $tab, array $hidden = []) => '<form method
 <div class="dash lr sec">
     <section class="panel lr-head">
         <div class="lr-head-t"><span class="lr-ico"><?= icon('shield') ?></span>
-            <div><h1>Trung tâm bảo mật</h1><p class="muted">Máy lạ đăng nhập CRM phải được quản trị cho phép mới vào được. Mật khẩu tài khoản sàn và kênh live được mã hoá, xem phải nhập lại mật khẩu và mọi lần xem đều báo cho quản trị.</p></div></div>
+            <div><h1>Trung tâm bảo mật</h1><p class="muted"><?= $guard ? 'Máy lạ đăng nhập CRM phải được quản trị cho phép mới vào được.' : 'Đăng nhập CRM: đúng tài khoản và mật khẩu là vào được.' ?> Mật khẩu tài khoản sàn và kênh live được mã hoá, xem phải nhập lại mật khẩu và mọi lần xem đều báo cho quản trị.</p></div></div>
         <nav class="tabs lr-tabs"><?php foreach ($tabs as $k => [$l, $ic]): ?><a class="<?= $k === $tab ? 'on' : '' ?>" href="<?= e(url('bao-mat', ['tab' => $k])) ?>"><?= icon($ic, 'ico sm') ?> <?= e($l) ?></a><?php endforeach; ?></nav>
     </section>
     <?php if ($err): ?><div class="lr-flash bad"><?= e($err) ?></div><?php endif; ?>
@@ -45,8 +45,10 @@ $form = static fn (string $op, string $tab, array $hidden = []) => '<form method
     $views7 = $admin ? (int) (Security::q("SELECT COUNT(*) c FROM ka_security_events WHERE kind = 'xem-mat-khau' AND created_at >= NOW() - INTERVAL 7 DAY")[0]['c'] ?? 0) : 0;
 ?>
     <section class="sec-kpis">
-        <a class="panel sec-kpi <?= $guard ? 'ok' : 'bad' ?>" href="<?= e(url('bao-mat', ['tab' => 'thiet-bi'])) ?>"><small>Xác nhận thiết bị mới</small><b><?= $guard ? 'ĐANG BẬT' : 'ĐANG TẮT' ?></b><span class="muted"><?= count(array_filter($devices, static fn ($d) => $d['status'] === 'trusted')) ?> máy đã cho phép</span></a>
+        <a class="panel sec-kpi <?= $guard ? 'ok' : '' ?>" href="<?= e(url('bao-mat', ['tab' => 'thiet-bi'])) ?>"><small>Duyệt máy lạ khi đăng nhập</small><b><?= $guard ? 'ĐANG BẬT' : 'ĐANG TẮT' ?></b><span class="muted"><?= count(array_filter($devices, static fn ($d) => $d['status'] === 'trusted')) ?> máy đang dùng</span></a>
+        <?php if ($guard): ?>
         <a class="panel sec-kpi <?= count($pendingDev) ? 'bad' : '' ?>" href="<?= e(url('bao-mat', ['tab' => 'thiet-bi'])) ?>"><small>Máy lạ chờ xác nhận</small><b><?= count($pendingDev) ?></b><span class="muted">bấm để cho phép / chặn</span></a>
+        <?php endif; ?>
         <?php if ($admin): ?>
         <a class="panel sec-kpi <?= $ev ? 'bad' : '' ?>" href="<?= e(url('bao-mat', ['tab' => 'canh-bao', 'st' => 'mo', 'level' => 'cao'])) ?>"><small>Cảnh báo nghiêm trọng chưa xử lý</small><b><?= $ev ?></b><span class="muted">sai mật khẩu, live ngoài lịch, cảnh báo sàn</span></a>
         <a class="panel sec-kpi <?= $risky ? 'warn' : '' ?>" href="<?= e(url('bao-mat', ['tab' => 'kho'])) ?>"><small>Tài khoản sàn cần xử lý</small><b><?= count($risky) ?>/<?= count($vault) ?></b><span class="muted">chưa 2FA, mật khẩu cũ, lâu chưa kiểm tra</span></a>
@@ -57,7 +59,7 @@ $form = static fn (string $op, string $tab, array $hidden = []) => '<form method
         <section class="panel">
             <h3><?= icon('shield', 'ico sm') ?> CRM tự làm được</h3>
             <ul class="sec-list">
-                <li><b>Máy lạ đăng nhập CRM</b>: dù đúng mật khẩu vẫn phải chờ quản trị bấm <i>Cho phép</i>. Quản trị nhận thông báo ngay (chuông + thanh đỏ trên mọi trang). Bấm <i>Chặn</i> là máy đó bị đăng xuất ngay.</li>
+                <li><?php if ($guard): ?><b>Máy lạ đăng nhập CRM</b>: dù đúng mật khẩu vẫn phải chờ quản trị bấm <i>Cho phép</i>. Quản trị nhận thông báo ngay (chuông + thanh đỏ trên mọi trang).<?php else: ?><b>Đăng nhập CRM</b>: đúng tài khoản và mật khẩu là vào được từ mọi máy, không cần duyệt. Máy nào đã đăng nhập đều có trong tab Thiết bị đăng nhập.<?php endif; ?> Bấm <i>Chặn</i> là máy đó bị đăng xuất ngay.</li>
                 <li><b>Sai mật khẩu 5 lần / 15 phút</b> với cùng một tài khoản: báo quản trị (có thể ai đó đang dò mật khẩu).</li>
                 <li><b>Kho tài khoản sàn & live</b>: mật khẩu mã hoá AES-256, khoá chỉ nằm trên server. Xem phải nhập lại mật khẩu CRM; nhân viên phải xin quyền và được duyệt có thời hạn. Mỗi lần xem đều báo quản trị.</li>
                 <li><b>Live TikTok ngoài lịch</b>: phiên live của tài khoản đã liên kết shop mà không ai bấm Bắt đầu trong Phòng Live và không có ca đăng ký thì báo động. TikTok chỉ trả số liệu sau khi phiên kết thúc (thường trễ vài giờ đến 1 ngày) nên đây là phát hiện sau, không chặn được giữa chừng.</li>
@@ -80,8 +82,8 @@ $form = static fn (string $op, string $tab, array $hidden = []) => '<form method
     <section class="panel">
         <h3><?= icon('settings', 'ico sm') ?> Cài đặt</h3>
         <div class="sec-row">
-            <div><b>Xác nhận thiết bị mới khi đăng nhập CRM</b><p class="muted">Đang <?= $guard ? 'bật' : 'tắt' ?>. Khi bật, máy bạn đang dùng được giữ nguyên quyền.</p></div>
-            <?= $form('bat-tat', 'tong-quan', ['on' => $guard ? '0' : '1']) ?><button class="<?= $guard ? 'btn-ghost' : 'btn-gold' ?> sm" type="submit"><?= $guard ? 'Tắt (không khuyến nghị)' : 'Bật ngay' ?></button></form>
+            <div><b>Duyệt máy lạ khi đăng nhập CRM</b><p class="muted"><?= $guard ? 'Đang bật: máy mới phải chờ quản trị cho phép.' : 'Đang tắt: đúng tài khoản và mật khẩu là vào được. Nếu bật, máy mới phải chờ quản trị cho phép; các máy đang dùng giữ nguyên quyền.' ?></p></div>
+            <?= $form('bat-tat', 'tong-quan', ['on' => $guard ? '0' : '1']) ?><button class="btn-ghost sm" type="submit"><?= $guard ? 'Tắt' : 'Bật' ?></button></form>
         </div>
         <div class="sec-row">
             <div><b>Khoá mã hoá kho mật khẩu</b><p class="muted"><?= $keyId !== '' ? 'Mã nhận diện khoá: <code>' . e($keyId) . '</code>. ' : '' ?><?= env('VAULT_KEY') ? 'Khoá đặt ở VAULT_KEY trong .env.' : 'Khoá tự tạo ở <code>storage/vault.key</code> trên server.' ?> Sao lưu tệp khoá này cùng CSDL; mất khoá thì không mở lại được mật khẩu đã lưu (lưu lại mật khẩu mới là xong).</p></div>
@@ -119,14 +121,14 @@ $form = static fn (string $op, string $tab, array $hidden = []) => '<form method
                 <?php if ($admin && !$mine): ?>
                     <?php if ($d['status'] === 'trusted'): ?><?= $form('thiet-bi', 'thiet-bi', ['id' => $d['id'], 'do' => 'chan']) ?><button class="btn-ghost sm bad" type="submit">Chặn</button></form>
                     <?php else: ?><?= $form('thiet-bi', 'thiet-bi', ['id' => $d['id'], 'do' => 'cho-phep']) ?><button class="btn-ghost sm" type="submit">Bỏ chặn</button></form><?php endif; ?>
-                    <?= $form('thiet-bi', 'thiet-bi', ['id' => $d['id'], 'do' => 'xoa']) ?><button class="btn-ghost sm" type="submit" title="Đăng xuất máy này, lần sau phải xác nhận lại">Gỡ</button></form>
+                    <?= $form('thiet-bi', 'thiet-bi', ['id' => $d['id'], 'do' => 'xoa']) ?><button class="btn-ghost sm" type="submit" title="Đăng xuất máy này">Gỡ</button></form>
                 <?php elseif (!$admin && !$mine && $d['status'] === 'trusted'): ?>
                     <?= $form('xoa-thiet-bi-cua-toi', 'thiet-bi', ['id' => $d['id']]) ?><button class="btn-ghost sm" type="submit">Đăng xuất máy này</button></form>
                 <?php endif; ?></td></tr>
         <?php endforeach; ?>
         </tbody></table></div>
         <?php endif; ?>
-        <p class="muted">Mất điện thoại hoặc nghỉ việc: bấm <b>Gỡ</b> / <b>Chặn</b> máy đó, nó bị đăng xuất ngay. Máy mới đăng nhập sẽ phải chờ xác nhận lại.</p>
+        <p class="muted">Mất điện thoại hoặc nghỉ việc: bấm <b>Gỡ</b> / <b>Chặn</b> máy đó, nó bị đăng xuất ngay. <?= $guard ? 'Máy mới đăng nhập phải chờ xác nhận.' : 'Người đó còn mật khẩu thì vẫn vào được từ máy khác, nên khi nghỉ việc hãy khoá tài khoản ở <a href="' . e(url('tai-khoan')) . '">Tài khoản & phân quyền</a>.' ?></p>
     </section>
 
 <?php elseif ($tab === 'kho'):

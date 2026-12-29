@@ -29,13 +29,13 @@ if ($page === 'bao-mat-luu') {
                 if ($on) {
                     Security::trustCurrent(Perm::me()['username'], 'Máy bật xác nhận thiết bị');
                 }
-                Settings::set('device_guard', $on ? '1' : '0');
-                Security::event('cau-hinh', $on ? 'thap' : 'cao', Perm::me()['username'], ($on ? 'Bật' : 'TẮT') . ' xác nhận thiết bị mới khi đăng nhập CRM');
+                Settings::set('device_confirm', $on ? '1' : '0');
+                Security::event('cau-hinh', 'thap', Perm::me()['username'], ($on ? 'Bật' : 'Tắt') . ' xác nhận thiết bị mới khi đăng nhập CRM');
                 Records::log('update', 'settings', 0, ($on ? 'Bật' : 'Tắt') . ' xác nhận thiết bị mới');
                 if (!$on) {
-                    Security::notifyAdmins('shield', Perm::me()['name'] . ' vừa TẮT xác nhận thiết bị mới. Máy lạ có mật khẩu sẽ vào thẳng CRM.', url('bao-mat'), Perm::me()['username']);
+                    Security::notifyAdmins('shield', Perm::me()['name'] . ' vừa tắt duyệt máy lạ. Đúng tài khoản và mật khẩu là vào được CRM từ mọi máy.', url('bao-mat'), Perm::me()['username']);
                 }
-                return $on ? 'Đã bật: máy lạ đăng nhập phải chờ quản trị cho phép.' : 'Đã tắt xác nhận thiết bị (không khuyến nghị).';
+                return $on ? 'Đã bật: máy lạ đăng nhập phải chờ quản trị cho phép.' : 'Đã tắt: đúng tài khoản và mật khẩu là vào được từ mọi máy.';
             })(),
             'xoa-thiet-bi-cua-toi' => (function () use ($id): string {
                 $d = Security::device($id);

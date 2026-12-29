@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * Trung tâm bảo mật (?p=bao-mat):
- *  1) Xác nhận thiết bị: đăng nhập CRM từ máy lạ => chờ quản trị bấm "Cho phép" mới vào được, báo ngay cho quản trị.
+ *  1) Thiết bị đăng nhập: đúng tài khoản + mật khẩu là vào được từ mọi máy (chủ quyết 29/12/2026); máy bị quản trị Chặn thì không vào được, Gỡ thì bị đăng xuất.
+ *     Tuỳ chọn (mặc định TẮT): máy lạ phải chờ quản trị bấm "Cho phép".
  *  2) Kho tài khoản sàn / kênh live: mật khẩu mã hoá AES-256-GCM, khoá chỉ nằm trên server (VAULT_KEY trong .env
  *     hoặc storage/vault.key, không có trong git). Xem mật khẩu phải nhập lại mật khẩu CRM; nhân viên phải xin quyền và được duyệt.
  *     Mỗi lần xem đều ghi nhật ký và báo cho quản trị.
@@ -76,11 +77,10 @@ final class Security
 
     // ================= Thiết bị =================
 
-    /** Bật xác nhận thiết bị mới (mặc định bật; quản trị tắt / bật trên trang Bảo mật). */
+    /** Máy lạ phải chờ quản trị duyệt? Mặc định TẮT; quản trị bật trên trang Bảo mật (khoá cũ 'device_guard' không còn dùng). */
     public static function guardOn(): bool
     {
-        $s = Records::ready() ? Settings::get('device_guard') : null;
-        return ($s ?? (string) env('KA_DEVICE_GUARD', '1')) !== '0';
+        return Records::ready() && Settings::get('device_confirm') === '1';
     }
 
     /** Mã thiết bị (cookie ngẫu nhiên 400 ngày, chỉ lưu dạng băm trong DB). */
@@ -158,10 +158,6 @@ final class Security
     public static function checkLogin(string $username, string $name): array
     {
         try {
-            if (!self::guardOn()) {
-                self::trustCurrent($username, 'Đăng nhập khi đang tắt xác nhận thiết bị');
-                return ['ok', 0];
-            }
             $d = self::myDevice($username);
             if ($d && $d['status'] === 'trusted') {
                 self::x('UPDATE ka_devices SET last_seen = NOW(), ip = ? WHERE id = ?', [self::ip(), $d['id']]);
@@ -170,6 +166,11 @@ final class Security
             if ($d && $d['status'] === 'blocked') {
                 self::event('thiet-bi-chan', 'cao', $username, 'Thiết bị đã bị chặn thử đăng nhập lại: ' . $name . ' (' . $d['label'] . ', IP ' . self::ip() . ')', '', 'chan-' . $d['id'] . '-' . date('YmdH'));
                 return ['blocked', (int) $d['id']];
+            }
+            if (!self::guardOn()) { // đúng tài khoản + mật khẩu là vào; chỉ ghi lại máy mới để tra cứu
+                self::trustCurrent($username, '');
+                self::event('thiet-bi-moi', 'thap', $username, 'Đăng nhập CRM từ máy mới: ' . $name . ' (' . $username . ') từ ' . self::label(self::ua()) . ', IP ' . self::ip(), self::ua());
+                return ['ok', 0];
             }
             if ($d) {
                 self::x('UPDATE ka_devices SET last_seen = NOW(), ip = ? WHERE id = ?', [self::ip(), $d['id']]);
@@ -209,9 +210,6 @@ final class Security
             if (empty($_SESSION['_dev'])) {
                 self::trustCurrent($u, 'Phiên đăng nhập có sẵn lúc bật xác nhận thiết bị');
                 $_SESSION['_dev'] = 1;
-                return true;
-            }
-            if (!self::guardOn()) {
                 return true;
             }
             $d = self::myDevice($u);
@@ -256,6 +254,10 @@ final class Security
         if (!$d || $d['username'] !== $p['u'] || $d['token_hash'] !== self::hash()) {
             unset($_SESSION['_pending']);
             return 'het-han';
+        }
+        if ($d['status'] === 'pending' && !self::guardOn()) { // vừa tắt duyệt máy lạ => người đang chờ vào luôn
+            self::trustCurrent($p['u'], '');
+            $d['status'] = 'trusted';
         }
         if ($d['status'] === 'trusted') {
             unset($_SESSION['_pending']);
@@ -304,8 +306,8 @@ final class Security
         if ($op === 'xoa') {
             WebPush::forget((string) $d['username'], (string) $d['token_hash']);
             self::x('DELETE FROM ka_devices WHERE id = ?', [$id]);
-            Records::log('delete', 'devices', $id, 'Xoá thiết bị ' . $d['label'] . ' của ' . $d['username'] . ' (lần sau đăng nhập phải xác nhận lại)');
-            return 'Đã xoá thiết bị. Máy đó (nếu đang đăng nhập) bị đăng xuất, lần sau phải được xác nhận lại.';
+            Records::log('delete', 'devices', $id, 'Xoá thiết bị ' . $d['label'] . ' của ' . $d['username']);
+            return 'Đã gỡ thiết bị. Máy đó (nếu đang đăng nhập) bị đăng xuất' . (self::guardOn() ? ', lần sau phải được xác nhận lại.' : ', muốn vào lại phải nhập đúng mật khẩu.');
         }
         $st = $op === 'cho-phep' ? 'trusted' : 'blocked';
         if ($st === 'blocked' && $d['username'] === $me && $d['token_hash'] === self::hash()) {
@@ -426,7 +428,7 @@ final class Security
             $r = self::q("SELECT (SELECT COUNT(*) FROM ka_devices WHERE status = 'pending' AND last_seen >= NOW() - INTERVAL 1 DAY) d,
                 (SELECT COUNT(*) FROM ka_security_events WHERE level = 'cao' AND resolved_at IS NULL AND kind <> 'thiet-bi-moi') e,
                 (SELECT COUNT(*) FROM ka_vault_access WHERE status = 'cho') a")[0];
-            return [(int) $r['d'], (int) $r['e'], (int) $r['a']];
+            return [self::guardOn() ? (int) $r['d'] : 0, (int) $r['e'], (int) $r['a']];
         } catch (Throwable) {
             return [0, 0, 0];
         }
