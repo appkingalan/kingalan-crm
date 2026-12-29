@@ -196,6 +196,15 @@ if ($page === 'thong-bao-moi') {
     exit;
 }
 
+// ---- Trình duyệt báo lỗi trang / trang tải lâu ----
+if ($page === 'loi-trinh-duyet') {
+    if ($method === 'POST' && csrf_valid()) {
+        ErrorLog::fromBrowser($_POST);
+    }
+    http_response_code(204);
+    exit;
+}
+
 AutoSync::afterResponse(); // TikTok Shop + QC tự cập nhật nền mỗi 10 phút khi có người dùng CRM
 
 // ---- Lưu trạng thái mở/đóng nhóm menu trái theo tài khoản ----

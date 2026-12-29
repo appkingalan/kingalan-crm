@@ -3,6 +3,7 @@
 $db = Users::pdo() !== null;
 $accounts = $db ? Users::count() : 0;
 $bk = $db ? Backup::status() : [];
+$errs = Perm::isAdmin() ? ErrorLog::recent() : [];
 $rows = [
     ['database', 'Cơ sở dữ liệu', 'MySQL trên VPS, lưu tài khoản và dữ liệu sàn', $db ? 'ok|Đã kết nối' : 'bad|Chưa kết nối', ''],
     ['users', 'Tài khoản đăng nhập', $db ? $accounts . ' tài khoản trong hệ thống' : 'Đang dùng tài khoản trong file .env', $accounts > 0 ? 'ok|Đang dùng' : 'warn|Chưa có', 'doi-mat-khau'],
@@ -14,6 +15,8 @@ $rows = [
     ['shield', 'Phân quyền theo phòng ban', 'Cấp độ (quản trị / quản lý / nhân viên) và phân hệ được dùng của từng tài khoản', $db ? 'ok|Đang dùng' : 'bad|Cần cơ sở dữ liệu', 'tai-khoan'],
     ['shield', 'Sao lưu dữ liệu hằng ngày', ($bk ? Backup::line($bk) : 'Mỗi đêm sau 2 giờ sáng, giữ 14 ngày và 6 tháng gần nhất.') . (Perm::isAdmin() && ($be = (string) ($db ? Settings::get('backup_err', '') : '')) !== '' ? ' Lần thử gần nhất lỗi: ' . $be : ''),
         !$bk ? 'warn|Chưa có bản nào' : (Backup::stale() ? 'bad|Quá 2 ngày chưa sao lưu' : ($bk['key'] === 'khong-doc-duoc' ? 'warn|Thiếu khoá kho mật khẩu' : 'ok|Đang chạy')), ''],
+    ['shield', 'Lỗi nhân viên gặp trong 7 ngày', $errs ? 'Nhiều nhất: ' . implode(' · ', array_map(static fn ($x) => (['may-chu' => 'trang lỗi', 'trinh-duyet' => 'nút hoặc màn hình lỗi', 'cham' => 'tải lâu'][$x['kind']] ?? $x['kind']) . ' "' . $x['page'] . '" ' . $x['n'] . ' lần', array_slice($errs, 0, 4)))
+        : 'CRM tự ghi lại trang bị lỗi hoặc tải lâu trên máy nhân viên.', $errs ? 'warn|' . count($errs) . ' loại lỗi' : 'ok|Không có lỗi', ''],
     ['database', 'Thùng rác', 'Bản ghi bị xoá vào Thùng rác, khôi phục được', $db ? 'ok|Đang dùng' : 'bad|Cần cơ sở dữ liệu', 'thung-rac'],
     ['crown', 'Thương hiệu & logo', 'KING ALAN Group, Q.P Cosmétique, ALAN Farm', 'ok|Đã cài', 'thuong-hieu'],
 ];

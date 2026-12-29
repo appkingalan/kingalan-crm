@@ -282,7 +282,7 @@ $products = null;
                     <section class="panel">
                         <?= ph('cart', 'Đơn hàng', '<a class="more" href="' . e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Tạo đơn</a>') ?>
                         <p class="muted" style="margin:0 0 8px">Doanh số: <b class="gold"><?= e(vnd((float) $row['revenue'])) ?></b> · Công nợ: <b class="<?= $row['debt'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['debt'])) ?></b>
-                            <?php if ($corders): ?> · <a class="gold" href="<?= e(url('cong-no-kh', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ (chọn kỳ, in / lưu PDF gửi khách)">Đối chiếu công nợ</a><?php endif; ?></p>
+                            <?php if ($corders && (Perm::isManager() || Perm::owns($def, $row) || Perm::can('tai-chinh'))): ?> · <a class="gold" href="<?= e(url('cong-no-kh', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ (chọn kỳ, in / lưu PDF gửi khách)">Đối chiếu công nợ</a><?php endif; ?></p>
                         <?php try { $sco = SupplierScore::of((int) $row['id']); } catch (Throwable) { $sco = null; } if ($sco): ?><p class="c360-note"><b>Đánh giá 12 tháng</b> <?= cell_html(SupplierScore::tone($sco['grade']) . '|' . $sco['grade']) ?> <small class="muted"><?= e(SupplierScore::line($sco)) ?></small></p><?php endif; ?>
                         <ul class="list">
                             <?php foreach ($corders as $o): ?>

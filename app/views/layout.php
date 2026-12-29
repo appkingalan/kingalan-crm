@@ -44,6 +44,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
     <?php if ($active !== 'office'): // trang chủ 3D nặng nên không chụp hiệu ứng chuyển trang ?><style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style><?php endif; ?>
     <script>document.documentElement.classList.add('js')</script>
+    <script src="<?= e(asset('js/watch.js')) ?>" data-url="<?= e(url('loi-trinh-duyet')) ?>"></script>
 </head>
 <?php $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, ['chat', 'dung-video'], true); // chat và dựng video cần trọn màn hình ?>
 <body class="<?= e($bodyClass . ($mnav ? ' has-mnav' : '')) ?>">

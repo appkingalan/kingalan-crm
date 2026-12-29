@@ -156,6 +156,11 @@ function clean_query(array $q): array
 /** Lỗi bất ngờ: ghi log máy chủ, người dùng thấy trang báo lỗi dễ hiểu thay cho trang trắng (API thì nhận JSON). */
 function show_crash(Throwable $ex, string $page): void
 {
+    if (defined('PAGE_CHECK')) { // bin/page-check.php đang mở thử
+        (PAGE_CHECK)($ex);
+        return;
+    }
+    ErrorLog::crash($ex, $page);
     error_log('CRASH ?p=' . $page . ': ' . $ex::class . ' ' . $ex->getMessage() . ' @ ' . str_replace(BASE_PATH . '/', '', $ex->getFile()) . ':' . $ex->getLine());
     while (ob_get_level() > 0) {
         ob_end_clean();

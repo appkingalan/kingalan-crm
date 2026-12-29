@@ -148,6 +148,7 @@ DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_polish.py 2>&1 | tee /tmp/ka_t
 php "${PHPTZ[@]}" tests/test_security.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_security.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_backup.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" tests/test_error_log.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_meet.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 # Flash sale thêm shop giả riêng nên chạy sau cùng, kẻo các test đếm tin nhắn / đơn theo shop bị lệch.
 php "${PHPTZ[@]}" tests/test_flash_sale.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
@@ -164,6 +165,7 @@ php "${PHPTZ[@]}" tests/test_ship_print.php 2>&1 | tee /tmp/ka_test.out; [ "${PI
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_ship_print.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_shop_health.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_shop_health.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+php "${PHPTZ[@]}" bin/page-check.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { grep -a "^LỖI" /tmp/ka_test.out | while read -r l; do echo "::error::$l"; done; exit 1; }
 # Lịch trang trí theo mùa (Noel, năm mới, Tết, ngày đôi) bật và tắt đúng ngày
 node tests/test_season.js
 # Hướng dẫn sử dụng trong docs/ phải khớp app/guide.php
