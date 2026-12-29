@@ -263,7 +263,9 @@
   // Cấp quyền: mục lớn có các mục nhỏ, tích mục lớn = tích hết mục nhỏ bên trong
   $$('[data-mods]').forEach((box) => {
     const groups = $$('[data-mods-g]', box);
-    const subs = (g) => $$('input[type=checkbox][name="subs[]"]', g);
+    const subs = (g) => $$('input[type=checkbox][name="subs[]"], input[data-mods-fix]', g);
+    // Hai dòng menu chung một quyền: tích dòng này thì dòng kia theo
+    const same = (i) => { if (i.name) subs(box).forEach((x) => { if (x !== i && x.name && x.value === i.value && !x.disabled) x.checked = i.checked; }); };
     const count = (g) => {
       const all = subs(g);
       const n = all.filter((i) => i.checked).length;
@@ -273,10 +275,11 @@
       head.disabled = all.every((i) => i.disabled);
       g.querySelector('[data-mods-n]').textContent = n + '/' + all.length;
     };
-    const set = (g, on) => { subs(g).forEach((i) => { if (!i.disabled) i.checked = on; }); count(g); };
+    // Bỏ cả mục lớn thì không bỏ các dòng thuộc mục lớn khác
+    const set = (g, on) => { subs(g).forEach((i) => { if (!i.disabled && (on || !i.hasAttribute('data-mods-link'))) { i.checked = on; same(i); } }); groups.forEach(count); };
     groups.forEach((g) => {
       g.querySelector('[data-mods-all]').addEventListener('change', (ev) => { set(g, ev.target.checked); });
-      subs(g).forEach((i) => i.addEventListener('change', () => count(g)));
+      subs(g).forEach((i) => i.addEventListener('change', () => { same(i); groups.forEach(count); }));
       count(g);
     });
     $$('[data-mods-set]', box).forEach((b) => b.addEventListener('click', () => groups.forEach((g) => set(g, b.dataset.modsSet === '1'))));

@@ -40,4 +40,22 @@ $ok($full === ['modules' => 'marketing', 'subs' => 'orders'], 'a module with eve
 $ok(Perm::subsFor(['level' => 'staff'] + Perm::pack([])) === [], 'nothing ticked means nothing granted');
 $ok(count(Perm::subsFor(['level' => 'manager', 'modules' => '', 'subs' => ''])) === count(Perm::SUBS), 'managers have every item');
 $ok(Perm::adminOnlySub('transactions') && Perm::adminOnlySub('products') && !Perm::adminOnlySub('orders'), 'money items are admin only');
+
+// Danh sách cấp quyền đủ mọi mục của menu trái, mỗi mục nhỏ có đúng một dòng chính
+$tree = Perm::menuTree();
+$miss = [];
+foreach ((require APP_PATH . '/navigation.php')['sidebar'] as $it) {
+    if (!isset($it['sub']) || in_array($it['page'], ['cai-dat', 'bao-mat'], true)) { continue; }
+    foreach ($it['sub'] as $s) { if (!in_array($s['label'], array_column($tree[$it['label']] ?? [], 1), true)) { $miss[] = $it['label'] . ' / ' . $s['label']; } }
+}
+$ok(!$miss, 'every menu line is in the rights list: ' . implode(', ', $miss));
+$main = array_column(array_filter(array_merge(...array_values($tree)), static fn ($r) => $r[3]), 0);
+sort($main); $keys = array_keys(Perm::SUBS); sort($keys);
+$ok($main === $keys, 'each item has exactly one main line');
+$ok(count(array_unique(array_column($tree['Studio Live KA'], 0))) === 9, 'Studio Live has 9 separate items');
+$old = Perm::subsFor(['level' => 'staff', 'modules' => '', 'subs' => Perm::splitSubs('phong-live,tasks')]);
+$ok(!array_diff(['phong-live', 'live-ket-qua', 'live-nguoi', 'studio-live', 'tasks', 'giao-viec'], $old) && count($old) === 10, 'splitting keeps the rights already granted');
+$as(['modules' => Perm::BASE, 'subs' => ['live-lich' => 0]]);
+$_GET = ['p' => 'phong-live', 'tab' => 'lich']; $a = Perm::viewOnly('phong-live'); $_GET['tab'] = 'bao-cao'; $b = Perm::viewOnly('phong-live'); $_GET = [];
+$ok(!$a && $b && Perm::grantsPage('phong-live'), 'a tab works only when its own item is ticked');
 exit($fail ? 1 : 0);

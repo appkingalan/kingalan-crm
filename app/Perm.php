@@ -66,7 +66,8 @@ final class Perm
         'goals' => ['Quản trị chiến lược', 'Mục tiêu & KPI chiến lược', ['chien-luoc'], []],
 
         'projects' => ['Dự án & Công việc', 'Dự án', ['cong-viec'], ['du-an']],
-        'tasks' => ['Dự án & Công việc', 'Công việc, giao việc', ['cong-viec'], ['cong-viec', 'giao-viec', 'giao-viec-api']],
+        'tasks' => ['Dự án & Công việc', 'Công việc', ['cong-viec'], ['cong-viec', 'giao-viec-api']],
+        'giao-viec' => ['Dự án & Công việc', 'Giao việc', ['cong-viec'], ['giao-viec', 'giao-viec-api']],
         'events' => ['Dự án & Công việc', 'Lịch làm việc', ['cong-viec'], ['lich-lam-viec']],
         'approvals' => ['Dự án & Công việc', 'Đề xuất & phê duyệt', ['cong-viec'], ['phe-duyet']],
         'work_reports' => ['Dự án & Công việc', 'Báo cáo công việc', ['cong-viec'], []],
@@ -74,7 +75,8 @@ final class Perm
         'tickets' => ['Dự án & Công việc', 'Yêu cầu hỗ trợ nội bộ', ['cong-viec'], []],
 
         'tq-kinh-doanh' => ['Kinh doanh Offline', 'Tổng quan kinh doanh', ['kinh-doanh'], ['kinh-doanh']],
-        'customers' => ['Kinh doanh Offline', 'Khách hàng, NPP, đại lý, siêu thị', ['kinh-doanh'], ['khach-trung']],
+        'customers' => ['Kinh doanh Offline', 'Khách hàng, NPP, đại lý, siêu thị', ['kinh-doanh'], []],
+        'khach-trung' => ['Kinh doanh Offline', 'Khách hàng trùng', ['kinh-doanh'], ['khach-trung']],
         'deals' => ['Kinh doanh Offline', 'Cơ hội bán hàng', ['kinh-doanh'], []],
         'orders' => ['Kinh doanh Offline', 'Đơn hàng sỉ', ['kinh-doanh'], []],
         'promotions' => ['Kinh doanh Offline', 'Khuyến mãi', ['kinh-doanh'], []],
@@ -92,11 +94,20 @@ final class Perm
         'bao-cao-quang-cao' => ['Thương mại điện tử', 'Hiệu quả quảng cáo (ROAS, CPA, CTR)', ['marketing'], ['bao-cao-quang-cao']],
         'ka-ket-noi' => ['Thương mại điện tử', 'Kết nối dữ liệu các sàn', ['tmdt'], ['ka-ket-noi']],
 
-        'phong-live' => ['Studio Live KA', 'Phòng Live, lịch live, báo cáo phiên', ['tmdt', 'kinh-doanh'], ['phong-live', 'studio-live']],
+        'phong-live' => ['Studio Live KA', 'Phòng Live (đang live)', ['tmdt', 'kinh-doanh'], ['phong-live']],
+        'live-ket-qua' => ['Studio Live KA', 'Kết quả live từng bạn', ['tmdt', 'kinh-doanh'], []],
+        'live-lich' => ['Studio Live KA', 'Đăng ký lịch live', ['tmdt', 'kinh-doanh'], []],
+        'live-bao-cao' => ['Studio Live KA', 'Báo cáo phiên live', ['tmdt', 'kinh-doanh'], []],
+        'live-vi-pham' => ['Studio Live KA', 'Quy định & vi phạm', ['tmdt', 'kinh-doanh'], []],
+        'live-nguoi' => ['Studio Live KA', 'Người live', ['tmdt', 'kinh-doanh'], []],
+        'studio-live' => ['Studio Live KA', 'Tổng quan studio', ['tmdt', 'kinh-doanh'], ['studio-live']],
         'live_sessions' => ['Studio Live KA', 'Nhật ký phiên live', ['tmdt'], []],
+        'live-phuong-an' => ['Studio Live KA', 'Phương án team live (AI)', ['tmdt', 'kinh-doanh'], []],
 
-        'thuong-hieu' => ['Thương hiệu & Sản phẩm', 'Tổng quan thương hiệu, phát triển sản phẩm', ['kho'], ['thuong-hieu']],
-        'products' => ['Thương hiệu & Sản phẩm', 'Danh mục sản phẩm (SKU), tồn kho theo SKU', ['kho'], ['sp-trung', 'sp-shopee', 'sp-tiktok']],
+        'thuong-hieu' => ['Thương hiệu & Sản phẩm', 'Tổng quan thương hiệu', ['kho'], ['thuong-hieu']],
+        'cac-thuong-hieu' => ['Thương hiệu & Sản phẩm', 'Thương hiệu', ['kho'], []],
+        'phat-trien-sp' => ['Thương hiệu & Sản phẩm', 'Phát triển sản phẩm', ['kho'], []],
+        'products' => ['Thương hiệu & Sản phẩm', 'Danh mục sản phẩm (SKU), tồn kho theo SKU', ['kho'], ['sp-shopee', 'sp-tiktok']],
         'gia-von-quy-cach' => ['Thương hiệu & Sản phẩm', 'Giá vốn theo quy cách', ['kho'], ['gia-von-quy-cach']],
         'san-pham-san' => ['Thương hiệu & Sản phẩm', 'Quản lý sản phẩm trên sàn', ['tmdt', 'kho'], ['san-pham-san']],
         'design_requests' => ['Thương hiệu & Sản phẩm', 'Yêu cầu thiết kế', ['marketing'], []],
@@ -127,7 +138,9 @@ final class Perm
         'kiem-ke' => ['Kho & Cung ứng', 'Kiểm kê kho', ['kho'], ['kiem-ke']],
         'chuyen-kho' => ['Kho & Cung ứng', 'Chuyển kho', ['kho'], ['chuyen-kho']],
         'warehouses' => ['Kho & Cung ứng', 'Danh sách kho', ['kho'], []],
-        'suppliers' => ['Kho & Cung ứng', 'Nhà cung cấp', ['kho'], ['ncc-trung']],
+        'suppliers' => ['Kho & Cung ứng', 'Nhà cung cấp', ['kho'], []],
+        'sp-trung' => ['Kho & Cung ứng', 'Sản phẩm trùng mã', ['kho'], ['sp-trung']],
+        'ncc-trung' => ['Kho & Cung ứng', 'Nhà cung cấp trùng', ['kho'], ['ncc-trung']],
 
         'tq-nhan-su' => ['Nhân sự & KPI', 'Tổng quan nhân sự', ['nhan-su'], ['nhan-su']],
         'departments' => ['Nhân sự & KPI', 'Phòng ban', ['nhan-su'], []],
@@ -144,6 +157,93 @@ final class Perm
         'game_rewards' => ['Khu thư giãn', 'Quà đổi KA COIN', ['nhan-su'], []],
         'game_redemptions' => ['Khu thư giãn', 'Phiếu đổi quà', ['nhan-su'], []],
     ];
+
+    /** Trang có nhiều tab, mỗi tab là một mục nhỏ. '' = tab mặc định và tab không có tên ở đây. */
+    private const TABS = [
+        'phong-live' => ['' => 'phong-live', 'ket-qua' => 'live-ket-qua', 'lich' => 'live-lich', 'bao-cao' => 'live-bao-cao', 'vi-pham' => 'live-vi-pham', 'nguoi-live' => 'live-nguoi'],
+        'thuong-hieu' => ['' => 'thuong-hieu', 'thuong-hieu' => 'cac-thuong-hieu', 'sku' => 'products', 'phat-trien' => 'phat-trien-sp'],
+    ];
+
+    /** Mục nhỏ đã tách ra từ mục gộp cũ: ai đang có mục cũ thì được thêm các mục mới (chạy 1 lần, giữ nguyên quyền đã cấp). */
+    private const SPLIT = [
+        'phong-live' => ['live-ket-qua', 'live-lich', 'live-bao-cao', 'live-vi-pham', 'live-nguoi', 'studio-live', 'live-phuong-an'],
+        'thuong-hieu' => ['cac-thuong-hieu', 'phat-trien-sp'], 'products' => ['sp-trung'], 'suppliers' => ['ncc-trung'], 'customers' => ['khach-trung'], 'tasks' => ['giao-viec'],
+    ];
+
+    /** Mục mà nhân viên tích rồi vẫn chỉ xem, phần sửa là của quản lý. */
+    private const NOTES = ['live-vi-pham' => 'xem, quản lý ghi phạt', 'live-nguoi' => 'xem, quản lý sửa lương', 'live-phuong-an' => 'xem, quản lý chạy',
+        'khach-trung' => 'xem, quản lý gộp', 'sp-trung' => 'xem, quản lý gộp', 'ncc-trung' => 'xem, quản lý gộp'];
+
+    /** Mục nhỏ của một tab. */
+    public static function tabSub(string $page, string $tab): string
+    {
+        return self::TABS[$page][$tab] ?? self::TABS[$page][''];
+    }
+
+    /** Thêm mục mới tách ra vào cột subs của một tài khoản. */
+    public static function splitSubs(string $subs): string
+    {
+        $on = array_values(array_filter(explode(',', $subs)));
+        foreach (self::SPLIT as $old => $new) {
+            if (in_array($old, $on, true)) { $on = [...$on, ...$new]; }
+        }
+        return implode(',', array_unique($on));
+    }
+
+    /** Mục nhỏ đứng sau một dòng menu; null = ai cũng dùng được, 'quan-tri' = chỉ quản trị / quản lý. */
+    private static function menuSub(string $page, array $q): ?string
+    {
+        if ($page === 'tai-khoan' || ($page === 'van-hoa' && ($q['tab'] ?? '') === 'ho-so')) {
+            return 'quan-tri';
+        }
+        $k = match (true) {
+            $page === 'ql' => (string) ($q['e'] ?? ''),
+            $page === 'ka-ai' && ($q['agent'] ?? '') === 'team-live' => 'live-phuong-an',
+            isset(self::TABS[$page]) => self::tabSub($page, (string) ($q['tab'] ?? '')),
+            default => self::pageNeed($page)[0] ?? '',
+        };
+        return isset(self::SUBS[$k]) ? $k : null;
+    }
+
+    /**
+     * Danh sách để cấp quyền, đúng như menu trái: mục lớn => các dòng [mục nhỏ (null = không cần cấp), tên, ghi chú, là dòng chính].
+     * Hai dòng menu mở cùng một loại dữ liệu (VD Khiếu nại và Phiếu CSKH) thì chung một quyền. Mục nhỏ không có trên menu xếp vào cuối.
+     * @return array<string, list<array{0:?string, 1:string, 2:string, 3:bool}>>
+     */
+    public static function menuTree(): array
+    {
+        $tree = [];
+        $home = array_fill_keys(array_keys(self::SUBS), null);
+        foreach ((require APP_PATH . '/navigation.php')['sidebar'] as $it) {
+            if (!isset($it['sub']) || in_array($it['page'], ['cai-dat', 'bao-mat'], true)) { continue; }
+            foreach ($it['sub'] as $s) { $tree[$it['label']][] = [self::menuSub($s['page'], $s['q'] ?? []), $s['label'], '', count($s['q'] ?? []) < 2]; }
+        }
+        // Dòng chính của mỗi mục nhỏ: trong mục lớn của nó trước (dòng không lọc sẵn, VD Tất cả khách hàng), không có thì dòng đầu tiên trên menu
+        foreach ([[true, true], [true, false], [false, false]] as [$own, $all]) {
+            foreach ($tree as $g => $rows) {
+                foreach ($rows as $i => $r) {
+                    if (isset(self::SUBS[$r[0] ?? '']) && $home[$r[0]] === null && (!$own || self::SUBS[$r[0]][0] === $g) && (!$all || $r[3])) { $home[$r[0]] = [$g, $i]; }
+                }
+            }
+        }
+        foreach ($tree as $g => &$rows) {
+            foreach ($rows as $i => &$r) {
+                if ($r[0] === null || $r[0] === 'quan-tri') {
+                    $r = [null, $r[1], $r[0] === null ? 'ai cũng dùng được' : 'chỉ quản lý, quản trị', false];
+                    continue;
+                }
+                [$hg, $hi] = $home[$r[0]];
+                $r[3] = $hg === $g && $hi === $i;
+                $r[2] = $r[3] ? (self::NOTES[$r[0]] ?? '') : 'chung quyền với ' . $tree[$hg][$hi][1] . ($hg === $g ? '' : ' (' . $hg . ')');
+            }
+            unset($r);
+        }
+        unset($rows);
+        foreach (self::SUBS as $k => $s) {
+            if ($home[$k] === null) { $tree[$s[0]][] = [$k, $s[1], self::NOTES[$k] ?? '', true]; }
+        }
+        return $tree;
+    }
 
     /** Mục nhỏ của một phân hệ. @return list<string> */
     public static function subsOf(string $module): array
@@ -259,8 +359,9 @@ final class Perm
         if ($m === null) {
             $m = [];
             foreach (self::SUBS as $k => $s) {
-                foreach ($s[3] as $p) { $m[$p] = [$k]; }
+                foreach ($s[3] as $p) { $m[$p][] = $k; }
             }
+            foreach (self::TABS as $p => $t) { $m[$p] = array_values($t); } // không nói rõ tab nào: có một tab là vào được trang
         }
         return $m[$page] ?? (isset(self::PAGES[$page]) ? (array) self::PAGES[$page] : null);
     }
@@ -399,6 +500,9 @@ final class Perm
 
     public static function grantsPage(string $page): bool
     {
+        if (isset(self::TABS[$page]) && ($_GET['p'] ?? '') === $page) { // trang đang mở: hỏi đúng tab
+            return self::grants(self::tabSub($page, is_string($_GET['tab'] ?? null) ? $_GET['tab'] : ''));
+        }
         return (bool) array_filter((array) (self::pageNeed($page) ?? 'cong-viec'), self::grants(...));
     }
 
