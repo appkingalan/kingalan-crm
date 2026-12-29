@@ -220,7 +220,7 @@ TXT;
         if ($locked) {
             $lines[] = "\nDoanh thu, doanh số, lãi đang khoá bằng mã PIN với người hỏi: không nêu, không ước lượng, không suy ra từ dữ liệu khác. Muốn xem phải nhập mã PIN của anh Hoàng.";
         }
-        if (!$locked && (Perm::can('bao-cao') || Perm::can('tmdt'))) {
+        if (!$locked && (Perm::can('dashboard') || Perm::can('tq-tmdt'))) {
             $safe(function () use (&$lines) {
                 $m = Metrics::ecom();
                 $lines[] = "\nTMĐT (TikTok Shop + Shopee): " . ($m['has']
@@ -229,7 +229,7 @@ TXT;
                     : 'chưa có dữ liệu đơn từ sàn.');
             });
         }
-        if (!$locked && (Perm::can('kinh-doanh') || Perm::can('bao-cao'))) {
+        if (!$locked && (Perm::can('orders') || Perm::can('dashboard'))) {
             $safe(function () use (&$lines) {
                 $s = Live::salesNumbers();
                 $lines[] = 'Bán hàng đại lý/sỉ tháng này: ' . vnd($s['month']) . ' / ' . num($s['orders']) . ' đơn (tháng trước ' . vnd($s['prev']) . '); công nợ phải thu ' . vnd($s['debt'])
@@ -238,7 +238,7 @@ TXT;
                 $lines[] = 'Doanh thu tổng theo tháng (đơn tay + sàn): ' . implode(', ', array_map(static fn ($l, $v) => $l . ' ' . money_short($v), $rev['labels'], $rev['values'])) . '.';
             });
         }
-        if (Perm::can('kho')) {
+        if (Perm::can('products')) {
             $safe(function () use (&$lines) {
                 $s = Live::stockNumbers();
                 $lines[] = "\nKho: giá trị tồn " . vnd($s['value']) . ', ' . num($s['skus']) . ' sản phẩm đang bán, nhập tháng ' . num($s['in']) . ', xuất tháng ' . num($s['out']) . '.';
@@ -247,7 +247,7 @@ TXT;
                 $lines[] = 'Sản phẩm dưới mức tồn tối thiểu (' . count($low) . '): ' . ($low ? implode('; ', array_map(static fn ($r) => $r['name'] . ' còn ' . num((float) $r['stock']) . ' (tối thiểu ' . num((float) $r['min_stock']) . ')', $low)) : 'không có');
             });
         }
-        if (!$locked && Perm::can('tai-chinh')) {
+        if (!$locked && Perm::can('tq-tai-chinh')) {
             $safe(function () use (&$lines) {
                 $m = date('Y-m-01');
                 $thu = Records::scalar("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Thu' AND status = 'Đã ghi sổ' AND tx_date >= ?", [$m]);
@@ -255,7 +255,7 @@ TXT;
                 $lines[] = "\nTài chính tháng này (sổ thu chi): thu " . vnd($thu) . ', chi ' . vnd($chi) . ', chênh lệch ' . vnd($thu - $chi) . '.';
             });
         }
-        if (Perm::can('chien-luoc')) {
+        if (Perm::can('goals')) {
             $safe(function () use (&$lines) {
                 $g = Records::query('SELECT name, pillar, target, current, status FROM ka_goals ORDER BY deadline IS NULL, deadline LIMIT 15');
                 $lines[] = "\nMục tiêu chiến lược (" . count($g) . '): ' . ($g ? implode('; ', array_map(static fn ($r) => $r['name'] . ' (' . ($r['pillar'] ?: '—') . ', đạt ' . num((float) $r['current']) . '/' . num((float) $r['target']) . ', ' . $r['status'] . ')', $g)) : 'chưa nhập');

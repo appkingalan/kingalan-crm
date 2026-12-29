@@ -11,7 +11,7 @@ if ($page === 'kenh-aff-luu') {
         flash('kenh-aff', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
         redirect($back);
     }
-    if (!Perm::grants('marketing')) {
+    if (!Perm::grants('kenh-aff')) {
         flash('kenh-aff', 'bad|Tài khoản chưa được cấp quyền phân hệ Marketing.');
         redirect($back);
     }
@@ -102,7 +102,7 @@ if ($page === 'kenh-aff') {
     $day = static fn (string $d): int => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? (int) strtotime($d) : 0;
     $data = ['flash' => flash('kenh-aff'), 'error' => null, 'tab' => $tab, 'apps' => [], 'all' => [], 'list' => [], 'ch' => null, 'staff' => [], 'vids' => null, 'sold' => [], 'chart' => null, 'daily' => null, 'set' => null,
         'f' => ['q' => mb_substr($g('q'), 0, 80), 'ql' => $g('ql'), 'tt' => isset(AffChannels::STATUS[$g('tt')]) ? $g('tt') : '', 'tu' => $day($g('tu')) ? $g('tu') : '', 'den' => $day($g('den')) ? $g('den') : ''],
-        'sort' => $g('xep'), 'dir' => $g('chieu') === 'tang' ? 'asc' : 'desc', 'trang' => max(1, (int) $g('trang')), 'canEdit' => Perm::grants('marketing')];
+        'sort' => $g('xep'), 'dir' => $g('chieu') === 'tang' ? 'asc' : 'desc', 'trang' => max(1, (int) $g('trang')), 'canEdit' => Perm::grants('kenh-aff')];
     try {
         $data['apps'] = AffChannels::apps();
         $data['all'] = AffChannels::all();

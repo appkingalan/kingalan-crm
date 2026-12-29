@@ -107,7 +107,7 @@ final class Today
                 'detail' => ($late ? num($late) . ' đã quá hạn cần xử lý · ' : '') . 'phản hồi rồi chuyển "Đã xử lý"', 'link' => url('ql', ['e' => 'work_reports'])];
         });
         $add('noi-dung', static function () use ($now): ?array {
-            if (!Perm::grants('marketing')) {
+            if (!Perm::grants('contents')) {
                 return null;
             }
             // Nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" + bài chờ duyệt sắp tới giờ đăng (≤ 24h)
@@ -149,7 +149,7 @@ final class Today
                 'detail' => ($late && !empty($r['first']) ? 'VD: ' . $r['first'] . ' · ' : '') . 'Họp người phụ trách: gia hạn, cập nhật tiến độ hoặc đóng dự án', 'link' => url('du-an')];
         });
         $add('thiet-ke', static function () use ($now): ?array {
-            if (!Perm::grants('marketing')) {
+            if (!Perm::grants('design_requests')) {
                 return null;
             }
             // Yêu cầu thiết kế quá hạn giao + chờ duyệt quá 1 ngày
@@ -171,7 +171,7 @@ final class Today
                 'detail' => $wait ? 'Duyệt hoặc chuyển "Cần chỉnh sửa" để designer làm tiếp' : 'Hỏi người thiết kế, dời hạn nếu cần', 'link' => url('ql', ['e' => 'design_requests'])];
         });
         $add('chien-dich', static function () use ($now): ?array {
-            if (!Perm::grants('marketing')) {
+            if (!Perm::grants('campaigns')) {
                 return null;
             }
             // Chiến dịch "Đang chạy" đã qua ngày kết thúc, hoặc đã chi vượt ngân sách
@@ -192,7 +192,7 @@ final class Today
                 'detail' => 'Tắt quảng cáo hoặc tăng ngân sách có duyệt; xong thì chuyển "Hoàn thành" + nhập doanh thu mang về', 'link' => $over ? url('marketing') . '#cd-xem-lai' : url('ql', ['e' => 'campaigns', 'qua_han' => '1'])];
         });
         $add('muc-tieu', static function () use ($now): ?array {
-            if (!Perm::grants('chien-luoc')) {
+            if (!Perm::grants('goals')) {
                 return null;
             }
             // Mục tiêu chiến lược quá hạn chưa đạt + còn ≤ 14 ngày mà mới đạt dưới 70% chỉ tiêu
@@ -215,7 +215,7 @@ final class Today
                 'detail' => 'Cập nhật "Hiện đạt", đổi kế hoạch hành động hoặc dời hạn / chốt kết quả', 'link' => url('ql', ['e' => 'goals'])];
         });
         $add('kol', static function () use ($now): ?array {
-            if (!Perm::grants('marketing')) {
+            if (!Perm::grants('kol_bookings')) {
                 return null;
             }
             // Buổi KOL đã lên sóng > 1 ngày chưa nhập kết quả + sắp lên sóng ≤ 48h mà chưa xác nhận + hoa hồng KOL còn nợ
@@ -266,14 +266,14 @@ final class Today
             return $n ? ['icon' => 'download', 'tone' => 'red', 'n' => $n, 'label' => num($n) . ' đơn mua NCC trễ hẹn giao', 'detail' => 'Trễ nhất từ ' . date('d/m', strtotime((string) $r['d'])) . ' · gọi nhà cung cấp hoặc cập nhật "Đã nhận"', 'link' => url('kho') . '#hang-dang-ve'] : null;
         });
         $add('thu-viec', static function () use ($now): ?array {
-            if (!Perm::grants('nhan-su')) {
+            if (!Perm::grants('employees')) {
                 return null;
             }
             $r = StaffDates::probation(3, $now);
             return $r ? ['icon' => 'idcard', 'tone' => 'gold', 'n' => count($r), 'label' => num(count($r)) . ' nhân sự sắp / đã hết thử việc', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . ' · đánh giá, chuyển chính thức', 'link' => url('nhan-su') . '#moc-nhan-su'] : null;
         });
         $add('phong-van', static function () use ($now): ?array {
-            if (!Perm::grants('nhan-su')) {
+            if (!Perm::grants('candidates')) {
                 return null;
             }
             $d0 = date('Y-m-d 00:00:00', $now);
@@ -297,7 +297,7 @@ final class Today
                 'link' => url('ql', ['e' => 'candidates', 'stage' => 'Hẹn phỏng vấn'])];
         });
         $add('tuyen-dung', static function () use ($now): ?array {
-            if (!Perm::grants('nhan-su')) {
+            if (!Perm::grants('recruitments')) {
                 return null;
             }
             $late = (int) Records::scalar("SELECT COUNT(*) FROM ka_recruitments WHERE status IN ('Đang nhận hồ sơ', 'Phỏng vấn') AND deadline IS NOT NULL AND deadline < ? AND COALESCE(hired, 0) < COALESCE(quantity, 1)", [date('Y-m-d', $now)]);
@@ -317,7 +317,7 @@ final class Today
                 'link' => $late ? url('ql', ['e' => 'recruitments']) : url('ql', ['e' => 'candidates', 'stage' => 'Mới'])];
         });
         $add('hop-dong', static function () use ($now): ?array {
-            if (!Perm::grants('nhan-su')) {
+            if (!Perm::grants('employees')) {
                 return null;
             }
             $r = StaffDates::contracts(14, $now);
@@ -346,7 +346,7 @@ final class Today
                 'detail' => implode(', ', array_slice(array_column($a, 'name'), 0, 4)) . (count($a) > 4 ? '…' : '') . ' · không tính người nghỉ phép', 'link' => url('cham-cong')] : null;
         });
         $add('tai-san', static function (): ?array {
-            if (!Perm::grants('nhan-su')) {
+            if (!Perm::grants('assets')) {
                 return null;
             }
             $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_assets a JOIN ka_employees e ON e.id = a.employee_id WHERE e.status = 'Nghỉ việc' AND a.status IN ('Đang dùng', 'Đang sửa')");
@@ -358,14 +358,14 @@ final class Today
             return $r ? ['icon' => 'users', 'tone' => 'gold', 'n' => count($r), 'label' => num(count($r)) . ' người nghỉ phép hôm nay', 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 4)) . (count($r) > 4 ? '…' : '') . ' · chia lại việc gấp nếu cần', 'link' => url('nhan-su') . '#nghi-phep'] : null;
         });
         $add('ngan-sach', static function () use ($now): ?array {
-            if (!Perm::grants('tai-chinh')) {
+            if (!Perm::grants('tq-tai-chinh')) {
                 return null;
             }
             $r = array_values(array_filter(Budget::status($now)['rows'], static fn ($b) => $b['state'] === 'over'));
             return $r ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($r), 'label' => num(count($r)) . ' khoản mục vượt ngân sách chi tháng', 'detail' => implode(', ', array_map(static fn ($b) => $b['cat'] . ' ' . num((float) $b['pct'], 0) . '%', array_slice($r, 0, 3))), 'link' => url('tai-chinh') . '#ngan-sach'] : null;
         });
         $add('tra-ncc', static function () use ($now): ?array {
-            if (!Perm::grants('tai-chinh')) {
+            if (!Perm::grants('tq-tai-chinh')) {
                 return null;
             }
             $r = array_filter(Payables::bySupplier($now), static fn ($s) => $s['overdue'] > 0);
@@ -373,7 +373,7 @@ final class Today
             return $r ? ['icon' => 'wallet', 'tone' => 'red', 'n' => count($r), 'label' => 'Nợ NCC quá hạn: ' . money_short($s), 'detail' => implode(', ', array_slice(array_column($r, 'name'), 0, 3)) . (count($r) > 3 ? '…' : '') . ' · trả hoặc hẹn lại lịch', 'link' => url('tai-chinh') . '#phai-tra'] : null;
         });
         $add('hoa-don', static function (): ?array {
-            if (!Perm::grants('tai-chinh')) {
+            if (!Perm::grants('tq-tai-chinh')) {
                 return null;
             }
             $r = array_filter(Invoices::pending(200), static fn ($i) => $i['days'] >= 2);
@@ -430,7 +430,7 @@ final class Today
                 'detail' => 'Của ' . num((int) $r['p']) . ' người (bán dưới giá vốn, vượt hạn mức, nghi trùng...) · xem lại có đúng không', 'link' => url('nhat-ky', ['hd' => 'bo-qua'])] : null;
         });
         $add('sku-trung', static function (): ?array {
-            if (!Perm::isManager() || !Perm::grants('kho') || !($d = Records::def('products'))) {
+            if (!Perm::isManager() || !Perm::grants('products') || !($d = Records::def('products'))) {
                 return null;
             }
             $w = DataQuality::where($d, ['thieu' => 'sku_trung']);
@@ -440,7 +440,7 @@ final class Today
                 'link' => url('sp-trung')] : null;
         });
         $add('ncc-trung', static function (): ?array {
-            if (!Perm::isManager() || !Perm::grants('kho')) {
+            if (!Perm::isManager() || !Perm::grants('suppliers')) {
                 return null;
             }
             $g = SupplierDedupe::groups(50);
@@ -448,7 +448,7 @@ final class Today
                 'detail' => implode(', ', array_slice(array_column($g, 'why'), 0, 2)) . ' · công nợ, đơn mua đang chia nhiều hồ sơ: gộp lại', 'link' => url('ncc-trung')] : null;
         });
         $add('khach-trung', static function (): ?array {
-            if (!Perm::isManager() || !Perm::grants('kinh-doanh')) {
+            if (!Perm::isManager() || !Perm::grants('customers')) {
                 return null;
             }
             $n = Dedupe::phoneGroupCount();
@@ -467,7 +467,7 @@ final class Today
             $link = null;
             foreach ([['products', 'gia_lo', 'SP bán dưới giá vốn'], ['products', 'ton_am', 'SP tồn âm'], ['orders', 'tra_thua', 'đơn thu thừa tiền'], ['purchase_orders', 'tra_thua', 'đơn mua trả thừa NCC'], ['purchase_orders', 'huy_da_tra', 'đơn mua huỷ vẫn ghi đã trả']] as [$e, $k, $lb]) {
                 $d = Records::def($e);
-                if (!$d || !Perm::grants($d['module']) || !($w = DataQuality::where($d, ['thieu' => $k]))) {
+                if (!$d || !Perm::grants(Perm::of($d)) || !($w = DataQuality::where($d, ['thieu' => $k]))) {
                     continue;
                 }
                 $n = (int) Records::scalar("SELECT COUNT(*) FROM {$d['table']} t WHERE " . $w['where']);
@@ -487,7 +487,7 @@ final class Today
             $link = null;
             foreach (['tasks' => 'việc chưa xong', 'customers' => 'khách', 'deals' => 'cơ hội'] as $e => $lb) {
                 $d = Records::def($e);
-                if (!$d || !Perm::grants($d['module']) || !($w = DataQuality::where($d, ['thieu' => 'tk_khoa']))) {
+                if (!$d || !Perm::grants(Perm::of($d)) || !($w = DataQuality::where($d, ['thieu' => 'tk_khoa']))) {
                     continue;
                 }
                 $n = (int) Records::scalar("SELECT COUNT(*) FROM {$d['table']} t WHERE " . $w['where']);

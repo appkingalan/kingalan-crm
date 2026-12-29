@@ -628,7 +628,7 @@ if (str_starts_with($page, 'tiktok-ads-') && $page !== 'tiktok-ads-check') {
                 }
                 break;
             case 'tiktok-ads-group':
-                if (!Perm::isManager() && !Perm::can('tmdt')) {
+                if (!Perm::isManager() && !Perm::can('tiktok-ads')) {
                     throw new TikTokAdsError('Không có quyền.');
                 }
                 TikTokAds::setGroup(preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['product_id'] ?? '')), (int) ($_POST['group_id'] ?? 0));

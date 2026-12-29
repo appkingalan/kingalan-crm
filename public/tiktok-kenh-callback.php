@@ -17,7 +17,7 @@ unset($_SESSION['kenh_aff_auth']);
 $code = is_string($_GET['code'] ?? null) ? $_GET['code'] : '';
 $state = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
 $to = url('kenh-aff');
-if (!is_array($o) || $o['at'] < time() - 1200 || !hash_equals($o['state'], $state) || !Perm::grants('marketing')) {
+if (!is_array($o) || $o['at'] < time() - 1200 || !hash_equals($o['state'], $state) || !Perm::grants('kenh-aff')) {
     flash('kenh-aff', 'bad|Yêu cầu kết nối đã hết hạn hoặc không hợp lệ. Bấm Kết nối ở kênh cần nối lại.');
 } elseif ($code === '' || strlen($code) > 2000) {
     $why = is_string($_GET['error_description'] ?? null) ? mb_substr($_GET['error_description'], 0, 200) : '';

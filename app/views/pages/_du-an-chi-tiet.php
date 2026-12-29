@@ -49,7 +49,7 @@ $week = count(array_filter($all, static fn ($t) => $t['status'] !== 'Hoàn thàn
 $pg = (float) $p['progress'];
 $dl = $p['deadline'] ? (int) floor((strtotime($p['deadline']) - strtotime('today')) / 86400) : null;
 $docs = Records::rows('docs', ['filters' => ['project_id' => $pid], 'limit' => 20, 'order' => 't.id ASC']);
-$bookings = $product && Perm::can('marketing') ? Records::rows('kol_bookings', ['filters' => ['product_id' => $product['id']], 'limit' => 20, 'order' => 't.air_at IS NULL, t.air_at ASC, t.id ASC']) : [];
+$bookings = $product && Perm::can('kol_bookings') ? Records::rows('kol_bookings', ['filters' => ['product_id' => $product['id']], 'limit' => 20, 'order' => 't.air_at IS NULL, t.air_at ASC, t.id ASC']) : [];
 $kolNames = $bookings ? Records::options('kols') : [];
 $econ = $product && Perm::isManager() ? Launches::economics($p, $product) : [];
 $partners = array_filter(array_map('trim', preg_split('/\R/', (string) ($p['partners'] ?? ''))));
@@ -221,7 +221,7 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
 
             <?php if ($partners || $bookings): ?>
                 <section class="panel">
-                    <?= ph('handshake', 'Đối tác & live', Perm::can('marketing') ? '<a class="more" href="' . e(url('ql', ['e' => 'kol_bookings', 'new' => 1, 'product_id' => $product['id'] ?? '', 'back' => $back])) . '">' . icon('plus', 'ico xs') . ' Thêm lịch</a>' : '') ?>
+                    <?= ph('handshake', 'Đối tác & live', Perm::can('kol_bookings') ? '<a class="more" href="' . e(url('ql', ['e' => 'kol_bookings', 'new' => 1, 'product_id' => $product['id'] ?? '', 'back' => $back])) . '">' . icon('plus', 'ico xs') . ' Thêm lịch</a>' : '') ?>
                     <ul class="list">
                         <?php foreach ($bookings as $b): ?>
                             <li><?= icon('video') ?><a class="t" href="<?= e(url('ql', ['e' => 'kol_bookings', 'id' => $b['id'], 'back' => $back])) ?>"><?= e($kolNames[(int) $b['kol_id']] ?? '—') ?><br><small class="muted"><?= e($b['title']) ?> · <?= $b['air_at'] ? date('d/m H:i', strtotime($b['air_at'])) : 'chưa chốt ngày' ?></small></a><?= cell_html((Records::tone((string) $b['status']) ?? 'info') . '|' . $b['status']) ?></li>

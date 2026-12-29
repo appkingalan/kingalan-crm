@@ -350,7 +350,7 @@ final class AiTools
 
     private static function revenue(array $in): array
     {
-        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt')), 'doanh thu TMĐT (chỉ CEO / quản lý)');
+        self::need(Perm::isManager() && (Perm::can('dashboard') || Perm::can('tq-tmdt')), 'doanh thu TMĐT (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $m = Metrics::marketplace($from, $to);
         $ch = [];
@@ -395,7 +395,7 @@ final class AiTools
 
     private static function liveRevenue(array $in): array
     {
-        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt')), 'doanh thu LIVE (chỉ CEO / quản lý)');
+        self::need(Perm::isManager() && (Perm::can('dashboard') || Perm::can('phong-live')), 'doanh thu LIVE (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $out = ['ky' => "$from → $to"];
         // 1) Phiên LIVE của tài khoản shop (TikTok Shop Analytics)
@@ -468,7 +468,7 @@ final class AiTools
 
     private static function liveDay(array $in): array
     {
-        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt')), 'doanh số bán hàng trên sàn (chỉ CEO / quản lý)');
+        self::need(Perm::isManager() && (Perm::can('dashboard') || Perm::can('tq-tmdt')), 'doanh số bán hàng trên sàn (chỉ CEO / quản lý)');
         $d = self::day($in, 'ngay', date('Y-m-d'));
         $l = Metrics::live($d);
         $hours = [];
@@ -491,7 +491,7 @@ final class AiTools
 
     private static function topSkus(array $in): array
     {
-        self::need(Perm::isManager() && (Perm::can('bao-cao') || Perm::can('tmdt') || Perm::can('kho')), 'doanh số sản phẩm bán chạy (chỉ CEO / quản lý)');
+        self::need(Perm::isManager() && (Perm::can('dashboard') || Perm::can('tq-tmdt') || Perm::can('products')), 'doanh số sản phẩm bán chạy (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $n = max(1, min(50, (int) ($in['so_luong'] ?? 15)));
         $r = Metrics::topSkus($from, $to, $n);
@@ -508,7 +508,7 @@ final class AiTools
         if (!$d) {
             throw new AiToolError("Không có phân hệ '$key'.");
         }
-        self::need(Perm::can($d['module']), $d['title']);
+        self::need(Perm::can(Perm::of($d)), $d['title']);
         return $d;
     }
 
@@ -643,7 +643,7 @@ final class AiTools
 
     private static function affiliate(array $in): array
     {
-        self::need(Perm::isManager() && (Perm::can('marketing') || Perm::can('tmdt')), 'doanh số KOL/KOC & Affiliate (chỉ CEO / quản lý)');
+        self::need(Perm::isManager() && (Perm::can('kol-koc') || Perm::can('tq-tmdt')), 'doanh số KOL/KOC & Affiliate (chỉ CEO / quản lý)');
         [$from, $to] = self::range($in);
         $f = ['from' => strtotime($from), 'to' => strtotime($to . ' +1 day'), 'type' => '', 'q' => '', 'creator' => ''];
         $n = max(1, min(30, (int) ($in['so_luong'] ?? 10)));
@@ -712,7 +712,7 @@ final class AiTools
     /** Khuyến mãi đang chạy. */
     public static function promos(): array
     {
-        self::need(Perm::can('kinh-doanh'), 'khuyến mãi (cần quyền Kinh doanh)');
+        self::need(Perm::can('promotions'), 'khuyến mãi (cần quyền Kinh doanh)');
         $out = [];
         foreach (Promotions::running() as $p) {
             $f = Records::find('promotions', (int) $p['id']);
@@ -767,7 +767,7 @@ final class AiTools
     /** Tra đơn bán theo mã hoặc theo khách (5 đơn gần nhất). Nhân viên: chỉ đơn mình bán / khách mình phụ trách. */
     public static function orderLookup(string $q): array
     {
-        self::need(Perm::can('kinh-doanh'), 'đơn hàng (cần quyền Kinh doanh)');
+        self::need(Perm::can('orders'), 'đơn hàng (cần quyền Kinh doanh)');
         $mgr = Perm::isManager();
         $me = (string) (Perm::me()['username'] ?? '');
         $scope = $mgr ? '' : ' AND (o.owner = ? OR c.owner = ?)';
@@ -814,7 +814,7 @@ final class AiTools
     /** Khách lâu chưa liên hệ (Records::staleWhere), lâu nhất trước. */
     public static function staleCustomers(int $days = 60): array
     {
-        if (!Perm::can('kinh-doanh')) {
+        if (!Perm::can('customers')) {
             return ['loi' => 'Bạn không có quyền xem khách hàng.'];
         }
         $days = in_array($days, [30, 60, 90], true) ? $days : 60;
@@ -838,7 +838,7 @@ final class AiTools
     /** Doanh số theo tỉnh (Regions::sales), quản lý cả công ty, nhân viên đơn của mình. */
     public static function regions(int $days = 90): array
     {
-        self::need(Perm::can('kinh-doanh'), 'doanh số theo tỉnh (cần quyền Kinh doanh)');
+        self::need(Perm::can('orders'), 'doanh số theo tỉnh (cần quyền Kinh doanh)');
         $days = max(7, min(365, $days ?: 90));
         $r = Regions::sales($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
         return ['so_ngay' => $days, 'tong' => vnd($r['total']), 'chua_ghi_tinh' => vnd($r['none']), 'link' => url('kinh-doanh') . '#theo-tinh',
@@ -849,7 +849,7 @@ final class AiTools
     /** Đánh giá NCC 12 tháng (SupplierScore), người có quyền Kho. */
     public static function suppliers(): array
     {
-        self::need(Perm::can('kho'), 'Kho');
+        self::need(Perm::can('suppliers'), 'Kho');
         return ['link' => url('kho') . '#danh-gia-ncc', 'nha_cung_cap' => array_map(static fn ($x) => array_filter([
             'ten' => $x['name'], 'xep_loai' => $x['grade'], 'tom_tat' => SupplierScore::line($x), 'dang_tre' => $x['late_open'] ?: null,
         ], static fn ($v) => $v !== null), array_values(array_slice(SupplierScore::all(), 0, 15)))];
@@ -858,7 +858,7 @@ final class AiTools
     /** Khách mới theo nguồn (Sources::report). */
     public static function sources(int $days = 90): array
     {
-        self::need(Perm::can('kinh-doanh'), 'nguồn khách (cần quyền Kinh doanh)');
+        self::need(Perm::can('customers'), 'nguồn khách (cần quyền Kinh doanh)');
         $days = max(7, min(365, $days ?: 90));
         $r = Sources::report($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
         return ['so_ngay' => $days, 'khach_moi' => $r['total'], 'chua_ghi_nguon' => $r['blank'], 'link' => url('kinh-doanh') . '#nguon-khach',
@@ -868,7 +868,7 @@ final class AiTools
     /** Kết quả cơ hội (Deals::outcome). */
     public static function dealOutcome(int $days = 90): array
     {
-        self::need(Perm::can('kinh-doanh'), 'cơ hội bán hàng (cần quyền Kinh doanh)');
+        self::need(Perm::can('deals'), 'cơ hội bán hàng (cần quyền Kinh doanh)');
         $days = max(7, min(365, $days ?: 90));
         $o = Deals::outcome($days, Perm::isManager() ? null : (string) (Perm::me()['username'] ?? ''));
         $nm = Users::names();
@@ -880,7 +880,7 @@ final class AiTools
 
     public static function salesBoard(): array
     {
-        self::need(Perm::can('kinh-doanh'), 'thành tích bán hàng (cần quyền Kinh doanh)');
+        self::need(Perm::can('orders'), 'thành tích bán hàng (cần quyền Kinh doanh)');
         $me = (string) (Perm::me()['username'] ?? '');
         $all = SalesBoard::month();
         $rows = Perm::isManager() ? $all : array_values(array_filter($all, static fn ($r) => $r['user'] === $me));
@@ -901,7 +901,7 @@ final class AiTools
     /** Tồn kho từng sản phẩm khớp tên / SKU: tồn, bán 30 ngày (TikTok, Shopee + đơn tay), đủ bán bao nhiêu ngày, hàng đang về, lô sắp hết hạn, nên nhập. */
     public static function stockOf(string $q): array
     {
-        self::need(Perm::can('kho'), 'Kho');
+        self::need(Perm::can('products'), 'Kho');
         $inc = Live::incoming();
         $lots = [];
         try {
@@ -949,7 +949,7 @@ final class AiTools
     /** Giá theo loại khách cho sản phẩm khớp tên / SKU (tối đa 5). */
     public static function prices(string $q): array
     {
-        self::need(Perm::can('kinh-doanh'), 'giá bán (cần quyền Kinh doanh)');
+        self::need(Perm::can('orders'), 'giá bán (cần quyền Kinh doanh)');
         $conf = PriceTier::conf();
         $found = self::matchProducts($q, true);
         return [
@@ -994,7 +994,7 @@ final class AiTools
 
     public static function customer(string $q): array
     {
-        self::need(Perm::can('kinh-doanh'), 'khách hàng (cần quyền Kinh doanh)');
+        self::need(Perm::can('customers'), 'khách hàng (cần quyền Kinh doanh)');
         $rows = self::findCustomers($q);
         if (isset($rows['tim_thay'])) {
             return $rows;
@@ -1057,7 +1057,7 @@ final class AiTools
     /** Phải thu khách (tuổi nợ, quá hạn) + phải trả NCC + dòng tiền 14 ngày. */
     public static function debts(): array
     {
-        self::need(Perm::isManager() || Perm::can('tai-chinh'), 'công nợ (chỉ quản lý / tài chính)');
+        self::need(Perm::isManager() || Perm::can('tq-tai-chinh'), 'công nợ (chỉ quản lý / tài chính)');
         $ag = Live::debtAging(10);
         $out = [
             'phai_thu_top' => array_map(static fn ($r) => ['khach' => $r['name'], 'con_no' => self::money((float) $r['debt']), 'den_30_ngay' => self::money((float) $r['b30']), '31_60' => self::money((float) $r['b60']),
@@ -1077,7 +1077,7 @@ final class AiTools
 
     private static function inbox(): array
     {
-        self::need(Perm::can('kinh-doanh') || Perm::can('tmdt'), 'hộp thư khách hàng');
+        self::need(Perm::can('tin-nhan-kh') || Perm::can('tin-nhan-kh'), 'hộp thư khách hàng');
         $counts = CsInbox::counts();
         $status = CsInbox::status();
         $out = [];
@@ -1091,7 +1091,7 @@ final class AiTools
 
     private static function docs(array $in): array
     {
-        self::need(Perm::can('tri-thuc'), 'Kho tri thức');
+        self::need(Perm::can('docs'), 'Kho tri thức');
         $fmt = static fn (array $r, int $len): array => ['id' => (int) $r['id'], 'ten' => $r['title'], 'danh_muc' => $r['category'],
             'quyen_xem' => $r['access'] ?: 'Nội bộ', 'trang_thai' => $r['review'] ?: 'Đã duyệt', 'nguon' => (string) ($r['source'] ?? ''),
             'link' => (string) ($r['link'] ?? ''), 'noi_dung' => mb_substr((string) ($r['content'] ?? ''), 0, $len)
@@ -1168,7 +1168,7 @@ final class AiTools
     private static function saved(string $key, array $row, ?int $id = null): array
     {
         $d = Records::def($key);
-        self::need(Perm::can($d['module']), $d['title']);
+        self::need(Perm::can(Perm::of($d)), $d['title']);
         [$newId, $err] = Records::save($key, $row, $id);
         if ($err) {
             throw new AiToolError('CRM từ chối: ' . $err);
@@ -1213,7 +1213,7 @@ final class AiTools
 
     private static function setFollowUp(string $q, string $day): array
     {
-        self::need(Perm::can('kinh-doanh'), 'khách hàng (cần quyền Kinh doanh)');
+        self::need(Perm::can('customers'), 'khách hàng (cần quyền Kinh doanh)');
         if ($day !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) || $day < date('Y-m-d') || strtotime($day) === false)) {
             throw new AiToolError('Ngày hẹn phải dạng YYYY-MM-DD, từ hôm nay trở đi.');
         }

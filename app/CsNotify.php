@@ -14,13 +14,12 @@ final class CsNotify
     /** Tin của shop đến trong vòng ngần này giây sau tin khách coi là trả lời tự động, vẫn báo người trực. */
     private const ROBOT = 10;
 
-    /** Người nhận: quản lý + tài khoản có quyền Kinh doanh / TMĐT. @return list<string> */
+    /** Người nhận: quản lý + tài khoản có mục Tin nhắn khách hàng. @return list<string> */
     public static function people(): array
     {
         $out = [];
         foreach (Users::all(true) as $u) {
-            $mods = array_map('trim', explode(',', (string) $u['modules']));
-            if (in_array($u['level'], ['admin', 'manager'], true) || array_intersect(['kinh-doanh', 'tmdt'], $mods)) {
+            if (Perm::userHas($u, 'tin-nhan-kh')) {
                 $out[] = (string) $u['username'];
             }
         }

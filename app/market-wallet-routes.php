@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @var string $page @var string $method @var array $shared
  */
 if (in_array($page, ['tien-san-vi', 'tien-san-csv'], true)) {
-    if (!Perm::can('tai-chinh')) {
+    if (!Perm::can('tq-tai-chinh')) {
         deny($shared);
     }
     if ($page === 'tien-san-vi') {

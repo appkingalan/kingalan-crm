@@ -2,7 +2,7 @@
 /** Trang tổng hợp mọi loại dữ liệu, nhóm theo phân hệ (chỉ hiện phân hệ được cấp quyền). */
 $groups = [];
 foreach (Records::defs() as $k => $d) {
-    if (Perm::can($d['module'])) {
+    if (Perm::can(Perm::of($d))) {
         $groups[$d['module']][$k] = $d + ['key' => $k];
     }
 }
@@ -23,8 +23,9 @@ foreach (Records::defs() as $k => $d) {
     <?php if (Perm::isManager()):
         $dups = [];
         try {
-            if (Perm::grants('kinh-doanh')) { $dups[] = ['Khách hàng trùng số điện thoại', Dedupe::phoneGroupCount(), 'khach-trung', 'users']; }
-            if (Perm::grants('kho')) { $dups[] = ['Sản phẩm trùng Mã SKU / SKU sàn', count(ProductDedupe::groups(200)), 'sp-trung', 'package']; $dups[] = ['Nhà cung cấp trùng (số điện thoại / tên)', count(SupplierDedupe::groups(200)), 'ncc-trung', 'store']; }
+            if (Perm::grants('customers')) { $dups[] = ['Khách hàng trùng số điện thoại', Dedupe::phoneGroupCount(), 'khach-trung', 'users']; }
+            if (Perm::grants('products')) { $dups[] = ['Sản phẩm trùng Mã SKU / SKU sàn', count(ProductDedupe::groups(200)), 'sp-trung', 'package']; }
+            if (Perm::grants('suppliers')) { $dups[] = ['Nhà cung cấp trùng (số điện thoại / tên)', count(SupplierDedupe::groups(200)), 'ncc-trung', 'store']; }
         } catch (Throwable) {}
         $dups = array_values(array_filter($dups, static fn ($x) => $x[1] > 0));
         if ($dups): ?>

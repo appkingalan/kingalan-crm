@@ -694,7 +694,7 @@ final class Live
         $mkt = self::n("SELECT COALESCE(SUM(amount),0) FROM ka_transactions WHERE kind = 'Chi' AND status = 'Đã ghi sổ' AND tx_date >= ? AND category IN ('Quảng cáo','KOL / KOC')", [$m]);
         $rows = []; $links = [];
         foreach (Records::defs() as $k => $d) {
-            if (Perm::can($d['module'])) {
+            if (Perm::can(Perm::of($d))) {
                 $rows[] = [$d['title'], num(self::n('SELECT COUNT(*) FROM ka_' . $k)) . ' ' . $d['one'], 'ok|Xuất Excel'];
                 $links[] = url('ql-csv', ['e' => $k]);
             }

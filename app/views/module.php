@@ -66,7 +66,7 @@ $cell = static function (string $cell): string {
         }
         // Đơn hẹn giao (chưa giao) + ngày nghỉ phép
         try {
-            if (Perm::can('kinh-doanh')) {
+            if (Perm::can('customers')) {
                 $dlr = Records::query("SELECT o.id, o.code, o.delivery_date, o.status, c.name FROM ka_orders o LEFT JOIN ka_customers c ON c.id = o.customer_id
                     WHERE o.delivery_date BETWEEN ? AND ? AND o.status NOT IN ('Đã giao', 'Đã huỷ')" . (Perm::isManager() && !$mineOnly ? '' : ' AND o.owner = ?') . ' LIMIT 300', array_merge([date('Y-m-d', $gridStart), date('Y-m-d', $gridEnd)], Perm::isManager() && !$mineOnly ? [] : [$meCal]));
                 foreach ($dlr as $o) {

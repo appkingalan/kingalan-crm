@@ -117,7 +117,7 @@ final class Office
             }
         }
         // --- Việc sắp đến hạn (dữ liệu thật) ---
-        if ($user && class_exists('Records') && Records::ready() && (!class_exists('Perm') || Perm::can('cong-viec'))) {
+        if ($user && class_exists('Records') && Records::ready() && (!class_exists('Perm') || Perm::can('tasks'))) {
             $mgr = !class_exists('Perm') || Perm::isManager();
             $un = (string) ($user['username'] ?? '');
             $fmt = static function (int $n): string {

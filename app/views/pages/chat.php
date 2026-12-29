@@ -18,7 +18,7 @@ foreach (Users::all() as $u) {
     $people[$u['username']] = ['name' => $u['name'], 'role' => (string) $u['role'], 'dept' => $depts[$u['department_id']] ?? '', 'img' => Avatar::url($u['username']), 'on' => (bool) $u['active']];
 }
 $boot = ['me' => $user['username'], 'people' => $people, 'emojis' => Chat::EMOJIS, 'max' => Chat::maxUpload(), 'recall' => Chat::RECALL_HOURS, 'asked' => $want === $cur && $want > 0,
-    'admin' => Perm::isAdmin(), 'manager' => Perm::isManager(), 'tasks' => Perm::can('cong-viec')];
+    'admin' => Perm::isAdmin(), 'manager' => Perm::isManager(), 'tasks' => Perm::can('tasks')];
 $myMeets = Meet::mine($user['username']);
 $linkNew = is_string($_GET['link'] ?? null) ? $_GET['link'] : '';
 $ib = static fn (string $ico, string $label, string $attr, string $cls = '') => '<button class="zl-ib ' . $cls . '" type="button" ' . $attr . ' title="' . e($label) . '" aria-label="' . e($label) . '">' . icon($ico) . '</button>';

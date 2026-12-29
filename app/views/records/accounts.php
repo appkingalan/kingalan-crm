@@ -2,7 +2,9 @@
 /** @var array $users @var ?array $edit @var bool $isNew @var ?string $flash */
 $depts = Records::options('departments');
 $form = $edit ?? ($isNew ? ['id' => 0, 'username' => '', 'name' => '', 'role' => '', 'level' => 'staff', 'department_id' => null, 'email' => '', 'phone' => '', 'modules' => '', 'active' => 1] : null);
-$mods = $form ? array_filter(explode(',', (string) $form['modules'])) : [];
+$mods = $form ? array_flip(Perm::subsFor(['level' => 'staff'] + $form)) : [];
+$tree = [];
+foreach (Perm::SUBS as $k => $s) { $tree[$s[0]][$k] = $s[1]; }
 $inviteLink = $_SESSION['invite_link'] ?? null;
 $inviteLinks = $_SESSION['invite_links'] ?? null;
 unset($_SESSION['invite_link'], $_SESSION['invite_links']);
@@ -20,7 +22,7 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
 }
 ?>
 <div class="dash">
-    <?= hero_deco('users', 'Tài khoản & phân quyền', 'Tạo tài khoản cho nhân viên, gán phòng ban, cấp quyền theo phân hệ, khoá tài khoản khi nghỉ việc.',
+    <?= hero_deco('users', 'Tài khoản & phân quyền', 'Tạo tài khoản cho nhân viên, gán phòng ban, cấp quyền theo từng mục nhỏ, khoá tài khoản khi nghỉ việc.',
         '<div class="hero-btns"><a class="btn-gold" href="' . e(url('tai-khoan', ['new' => 1])) . '">' . icon('user-plus', 'ico sm') . 'Thêm tài khoản</a>'
         . '<a class="btn-ghost" href="' . e(url('tai-khoan', ['ds' => 1])) . '">' . icon('users', 'ico sm') . 'Cấp theo danh sách</a>'
         . '<a class="btn-ghost" href="' . e(url('ql', ['e' => 'departments'])) . '">' . icon('users', 'ico sm') . 'Phòng ban</a>' . data_tag(true) . '</div>') ?>
@@ -117,10 +119,20 @@ if ($isNew && !$edit && ($emp = (int) ($_GET['emp'] ?? 0))) {
                     <label><span>Email</span><input name="email" value="<?= e($form['email']) ?>" type="email"></label>
                     <label class="span-2"><span>Cấp quyền</span><select name="level" data-level><?php foreach (Perm::isAdmin() ? Perm::LEVELS : ['staff' => Perm::LEVELS['staff']] as $k => $l): ?><option value="<?= e($k) ?>" <?= $form['level'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
                     <fieldset class="span-2 rec-mods" data-mods>
-                        <legend>Phân hệ được vào (áp dụng cho cấp Nhân viên)</legend>
-                        <?php foreach (Perm::MODULES as $k => $l): $base = in_array($k, Perm::BASE, true) || (!Perm::isAdmin() && in_array($k, Perm::ADMIN_ONLY_MODULES, true)); $isBase = in_array($k, Perm::BASE, true); ?>
-                            <label class="rec-check"><input type="checkbox" name="modules[]" value="<?= e($k) ?>" <?= $isBase || in_array($k, $mods, true) ? 'checked' : '' ?> <?= $base ? 'disabled' : '' ?>> <?= e($l) ?></label>
+                        <legend>Mục được làm (áp dụng cho cấp Nhân viên)</legend>
+                        <input type="hidden" name="subs_form" value="1">
+                        <div class="mods-bar"><button type="button" class="btn-ghost sm" data-mods-set="1">Chọn tất cả</button><button type="button" class="btn-ghost sm" data-mods-set="0">Bỏ hết</button><button type="button" class="btn-ghost sm" data-mods-open>Mở hết mục nhỏ</button></div>
+                        <?php foreach ($tree as $g => $list): $on = count(array_intersect_key($list, $mods)); ?>
+                            <details class="mods-g" data-mods-g>
+                                <summary><input type="checkbox" data-mods-all aria-label="Chọn cả mục <?= e($g) ?>" <?= $on === count($list) ? 'checked' : '' ?>><b><?= e($g) ?></b><small data-mods-n><?= $on ?>/<?= count($list) ?></small></summary>
+                                <div>
+                                    <?php foreach ($list as $k => $l): $lock = !Perm::isAdmin() && Perm::adminOnlySub($k); ?>
+                                        <label class="rec-check"<?= $lock ? ' title="Chỉ quản trị cấp được mục này"' : '' ?>><input type="checkbox" name="subs[]" value="<?= e($k) ?>" <?= isset($mods[$k]) ? 'checked' : '' ?> <?= $lock ? 'disabled' : '' ?>> <?= e($l) ?></label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </details>
                         <?php endforeach; ?>
+                        <p class="muted">Mục không tích thì nhân viên chỉ xem, số tiền hiện ***, không thêm / sửa / xoá được. Ai cũng dùng được: Văn phòng 3D, Chat, AI AGENT KA, Văn hóa công ty, Chấm công, phiếu lương của mình, Khu thư giãn. Cài đặt hệ thống và Trung tâm bảo mật chỉ dành cho quản trị.</p>
                     </fieldset>
                     <label><span><?= $form['id'] ? 'Đặt mật khẩu mới (bỏ trống nếu giữ nguyên)' : 'Mật khẩu (bỏ trống = gửi link để nhân viên tự đặt)' ?></span><input name="password" type="password" minlength="8" autocomplete="new-password"></label>
                     <label><span>Nhập lại mật khẩu</span><input name="password_confirm" type="password" minlength="8" autocomplete="new-password"></label>

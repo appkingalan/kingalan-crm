@@ -54,7 +54,7 @@ final class Search
         $keys = array_values(array_unique(array_merge(array_intersect(self::FIRST, $keys), $keys)));
         foreach ($keys as $key) {
             $d = Records::def($key);
-            if (!$d || !Perm::grants($d['module'] ?? null)) {
+            if (!$d || !Perm::grants(Perm::of($d))) {
                 continue;
             }
             try {

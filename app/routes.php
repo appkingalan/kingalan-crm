@@ -141,7 +141,7 @@ switch ($page) {
 
     // ------------------------------------------------------------ In hoá đơn / phiếu giao hàng
     case 'in-don':
-        if (!Perm::can('kinh-doanh')) {
+        if (!Perm::can('orders')) {
             deny($shared);
         }
         $o = Records::find('orders', $id);
@@ -154,7 +154,7 @@ switch ($page) {
         exit;
 
     case 'so-quy': // sổ quỹ theo tài khoản (Tiền mặt / Ngân hàng / Ví sàn), in / PDF
-        if (!Perm::grants('tai-chinh')) {
+        if (!Perm::grants('tq-tai-chinh')) {
             deny($shared, 'Sổ quỹ chỉ dành cho bộ phận Tài chính.');
         }
         $qTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
@@ -171,7 +171,7 @@ switch ($page) {
     case 'don-buoc': // chuyển đơn hàng sang bước kế tiếp (Mới → Đã xác nhận → Đang giao → Đã giao)
         $bo = $id ? Records::find('orders', $id) : null;
         $bdef = Records::def('orders');
-        if ($method !== 'POST' || !$bo || !Perm::can($bdef['module']) || !Perm::canEdit($bdef, $bo)) {
+        if ($method !== 'POST' || !$bo || !Perm::can(Perm::of($bdef)) || !Perm::canEdit($bdef, $bo)) {
             deny($shared, 'Bạn không sửa được đơn này.');
         }
         $bTo = (string) ($_POST['to'] ?? '');
@@ -182,7 +182,7 @@ switch ($page) {
 
     case 'ns-chinh-thuc': // quản lý chuyển nhân sự thử việc sang chính thức
         $ne = $id ? Records::find('employees', $id) : null;
-        if ($method !== 'POST' || !$ne || !Perm::can('nhan-su') || !Perm::isManager()) {
+        if ($method !== 'POST' || !$ne || !Perm::can('employees') || !Perm::isManager()) {
             deny($shared, 'Chỉ quản lý có quyền Nhân sự chuyển chính thức được.');
         }
         if (($ne['status'] ?? '') !== 'Thử việc') {
@@ -243,7 +243,7 @@ switch ($page) {
 
     case 'viec-nhac-het': // quản lý nhắc 1 lần mọi người đang có mục quá hạn (việc, phiếu CSKH, cơ hội, đơn mua): 1 thông báo / người, bỏ mục vừa nhắc < 2 giờ
         $o = $def['overdue'] ?? null;
-        if ($method !== 'POST' || !$o || !Perm::isManager() || !Perm::can($def['module'])) {
+        if ($method !== 'POST' || !$o || !Perm::isManager() || !Perm::can(Perm::of($def))) {
             deny($shared);
         }
         $who = $o['who'];
@@ -280,7 +280,7 @@ switch ($page) {
     case 'viec-nhan-ban': // nhân bản 1 việc (kèm các bước) => mở việc mới để sửa hạn / người làm
         $t = $id ? Records::find('tasks', $id) : null;
         $tdef = Records::def('tasks');
-        if ($method !== 'POST' || !$t || !Perm::can('cong-viec') || !(Perm::isManager() || Perm::owns($tdef, $t))) {
+        if ($method !== 'POST' || !$t || !Perm::can('tasks') || !(Perm::isManager() || Perm::owns($tdef, $t))) {
             deny($shared);
         }
         [$nid, $err] = Checklist::duplicate($t);
@@ -338,7 +338,7 @@ switch ($page) {
 
     case 'ql-lien-he': // ghi nhận đã gửi tin soạn sẵn qua Zalo (nút "... qua Zalo")
         $kind = (string) ($_POST['kind'] ?? '');
-        if ($method !== 'POST' || !$def || !$id || !isset(Contact::KINDS[$kind]) || !Perm::can($def['module']) || !Records::find($e, $id)) {
+        if ($method !== 'POST' || !$def || !$id || !isset(Contact::KINDS[$kind]) || !Perm::can(Perm::of($def)) || !Records::find($e, $id)) {
             json_out(['ok' => false], 403);
         }
         Contact::log($e, $id, $kind);
@@ -346,7 +346,7 @@ switch ($page) {
 
     case 'gia-cu': // giá lần trước theo sản phẩm của 1 khách (đơn bán) hoặc 1 NCC (đơn mua), JSON cho ô dòng sản phẩm
         $gNcc = ($_GET['loai'] ?? '') === 'ncc';
-        if (!Perm::can($gNcc ? 'kho' : 'kinh-doanh') || $id <= 0) {
+        if (!Perm::can($gNcc ? 'purchase_orders' : 'orders') || $id <= 0) {
             json_out(['items' => []]);
         }
         $gOut = OrderPrint::lastPrices($gNcc ? 'ncc' : 'kh', $id);
@@ -355,7 +355,7 @@ switch ($page) {
     case 'cong-no-kh': // biên bản đối chiếu công nợ 1 khách (in / PDF)
         $sc = $id ? Records::find('customers', $id) : null;
         $sdef = Records::def('customers');
-        if (!$sc || !Perm::can('kinh-doanh') || !(Perm::isManager() || Perm::owns($sdef, $sc) || Perm::can('tai-chinh'))) {
+        if (!$sc || !Perm::can('customers') || !(Perm::isManager() || Perm::owns($sdef, $sc) || Perm::can('tq-tai-chinh'))) {
             deny($shared, 'Bạn không xem được công nợ khách này.');
         }
         $sTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
@@ -373,7 +373,7 @@ switch ($page) {
 
     case 'cong-no-ncc': // biên bản đối chiếu công nợ với 1 nhà cung cấp (in / PDF)
         $sc = $id ? Records::find('suppliers', $id) : null;
-        if (!$sc || !(Perm::can('kho') || Perm::can('tai-chinh')) || !(Perm::isManager() || Perm::can('tai-chinh'))) {
+        if (!$sc || !(Perm::can('suppliers') || Perm::can('tq-tai-chinh')) || !(Perm::isManager() || Perm::can('tq-tai-chinh'))) {
             deny($shared, 'Bạn không xem được công nợ nhà cung cấp.');
         }
         $sTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
@@ -390,7 +390,7 @@ switch ($page) {
         exit;
 
     case 'bang-gia': // bảng giá in / PDF gửi đại lý (không có giá vốn)
-        if (!Perm::can('kinh-doanh') && !Perm::can('kho')) {
+        if (!Perm::can('orders') && !Perm::can('products')) {
             deny($shared);
         }
         $bBrands = Records::def('products')['fields']['brand']['options'];
@@ -408,7 +408,7 @@ switch ($page) {
 
     case 'in-phieu': // phiếu thu / phiếu chi (mẫu 01-TT / 02-TT) in / PDF
         $t = Records::find('transactions', $id);
-        if (!Perm::can('tai-chinh') || !$t) {
+        if (!Perm::can('transactions') || !$t) {
             deny($shared, 'Không mở được phiếu thu/chi này.');
         }
         $who = trim((string) ($t['partner'] ?? ''));
@@ -423,10 +423,10 @@ switch ($page) {
 
     case 'in-phieu-kho': // phiếu nhập / xuất kho (mẫu 01-VT / 02-VT): gom các dòng cùng số phiếu, ngày, kho
         $m = Records::find('stock_moves', $id);
-        if (!Perm::can('kho') || !$m) {
+        if (!Perm::can('stock_moves') || !$m) {
             deny($shared, 'Không mở được phiếu kho này.');
         }
-        $money = Perm::isManager() || Perm::can('tai-chinh');
+        $money = Perm::isManager() || Perm::can('tq-tai-chinh');
         $out = $m['kind'] === 'Xuất' || (float) $m['qty'] < 0;
         $lines = Records::query('SELECT m.id, m.qty, m.lot, m.expiry, COALESCE(' . ($out ? 'NULLIF(p.cost, 0), m.unit_cost' : 'm.unit_cost, p.cost') . ', 0) price, p.sku, p.name, p.unit
             FROM ka_stock_moves m JOIN ka_products p ON p.id = m.product_id
@@ -459,7 +459,7 @@ switch ($page) {
 
     case 'in-don-mua': // đơn đặt hàng gửi nhà cung cấp
         $o = Records::find('purchase_orders', $id);
-        if (!Perm::can('kho') || !$o) {
+        if (!Perm::can('purchase_orders') || !$o) {
             deny($shared, 'Không mở được đơn mua này.');
         }
         echo view('records/print-order', ['o' => $o, 'c' => $o['supplier_id'] ? Records::find('suppliers', (int) $o['supplier_id']) : null,
@@ -471,7 +471,7 @@ switch ($page) {
         $po = $id ? Records::find('purchase_orders', $id) : null;
         $pdef = Records::def('purchase_orders');
         $back = url('ql', ['e' => 'purchase_orders', 'id' => $id]);
-        if (!$po || $method !== 'POST' || !Perm::can($pdef['module']) || !Perm::canEdit($pdef, $po)) {
+        if (!$po || $method !== 'POST' || !Perm::can(Perm::of($pdef)) || !Perm::canEdit($pdef, $po)) {
             deny($shared, 'Bạn không sửa được đơn mua này.');
         }
         if ($page === 'don-mua-nhan') {
@@ -569,7 +569,7 @@ switch ($page) {
         if (!$def) {
             redirect(url('du-lieu'));
         }
-        if (!Perm::can($def['module']) || (isset($_GET['new']) && !Perm::grants($def['module']))) {
+        if (!Perm::can(Perm::of($def)) || (isset($_GET['new']) && !Perm::grants(Perm::of($def)))) {
             deny($shared);
         }
         $active = $def['page'] ?? $def['module'];
@@ -656,7 +656,7 @@ switch ($page) {
         render_page($shared, $def['title'], $active, $content);
 
     case 'sp-trung-gop': // gộp sản phẩm trùng mã (quản lý kho)
-        if ($method !== 'POST' || !Perm::can('kho') || !Perm::isManager()) {
+        if ($method !== 'POST' || !Perm::can('products') || !Perm::isManager()) {
             deny($shared, 'Chỉ quản lý / quản trị gộp sản phẩm được.');
         }
         $keep = (int) ($_POST['keep'] ?? 0);
@@ -672,7 +672,7 @@ switch ($page) {
         redirect(url('sp-trung'));
 
     case 'ncc-trung-gop': // gộp nhà cung cấp trùng (quản lý kho)
-        if ($method !== 'POST' || !Perm::can('kho') || !Perm::isManager()) {
+        if ($method !== 'POST' || !Perm::can('suppliers') || !Perm::isManager()) {
             deny($shared, 'Chỉ quản lý / quản trị gộp nhà cung cấp được.');
         }
         $keep = (int) ($_POST['keep'] ?? 0);
@@ -688,7 +688,7 @@ switch ($page) {
         redirect(url('ncc-trung'));
 
     case 'khach-trung-gop': // gộp khách trùng (quản lý)
-        if ($method !== 'POST' || !Perm::can('kinh-doanh') || !Perm::isManager()) {
+        if ($method !== 'POST' || !Perm::can('customers') || !Perm::isManager()) {
             deny($shared, 'Chỉ quản lý / quản trị gộp khách được.');
         }
         $keep = (int) ($_POST['keep'] ?? 0);
@@ -712,7 +712,7 @@ switch ($page) {
 
     case 'ql-hang-loat': // đổi trạng thái / người phụ trách... cho nhiều bản ghi cùng lúc (quản lý)
         $back = safe_back($_POST['back'] ?? null, url('ql', ['e' => $e]));
-        if (!$def || $method !== 'POST' || !Perm::can($def['module']) || !Perm::isManager()) {
+        if (!$def || $method !== 'POST' || !Perm::can(Perm::of($def)) || !Perm::isManager()) {
             deny($shared, 'Chỉ quản lý / quản trị đổi hàng loạt được.');
         }
         $field = (string) ($_POST['field'] ?? '');
@@ -774,7 +774,7 @@ switch ($page) {
         $o = $def['overdue'] ?? null;
         $row = $o && $method === 'POST' ? Records::find($e, $id) : null;
         $days = (int) ($_POST['days'] ?? 0);
-        if (!$row || !Perm::can($def['module']) || !Perm::canEdit($def, $row) || !in_array($days, [1, 3, 7], true)) {
+        if (!$row || !Perm::can(Perm::of($def)) || !Perm::canEdit($def, $row) || !in_array($days, [1, 3, 7], true)) {
             deny($shared, 'Không dời hạn được.');
         }
         $me = (string) (Perm::me()['username'] ?? '');
@@ -805,7 +805,7 @@ switch ($page) {
         redirect($back);
 
     case 'ql-nhap-mau': // tệp CSV mẫu (dòng tiêu đề) để điền rồi nhập lại
-        if (!$def || !Perm::can($def['module']) || !Perm::isManager()) {
+        if (!$def || !Perm::can(Perm::of($def)) || !Perm::isManager()) {
             deny($shared);
         }
         header('Content-Type: text/csv; charset=utf-8');
@@ -814,7 +814,7 @@ switch ($page) {
         exit;
 
     case 'ql-nhap': // nhập hàng loạt từ Excel / CSV / dán bảng (quản lý)
-        if (!$def || !Perm::can($def['module']) || !Perm::isManager() || in_array($e, ['orders', 'purchase_orders'], true)) {
+        if (!$def || !Perm::can(Perm::of($def)) || !Perm::isManager() || in_array($e, ['orders', 'purchase_orders'], true)) {
             deny($shared, 'Chỉ quản lý / quản trị nhập hàng loạt được (đơn hàng nhập từng đơn vì có dòng sản phẩm).');
         }
         $res = null; $step = 'chon';
@@ -884,7 +884,7 @@ switch ($page) {
         redirect($back);
 
     case 'gia-cap-luu': // chính sách giá theo loại khách
-        if ($method !== 'POST' || !Perm::isManager() || !Perm::can('kinh-doanh')) {
+        if ($method !== 'POST' || !Perm::isManager() || !Perm::can('promotions')) {
             deny($shared, 'Chỉ quản lý kinh doanh cài chính sách giá.');
         }
         $pt = PriceTier::set($_POST);
@@ -965,7 +965,7 @@ switch ($page) {
         $from = (int) ($_POST['tu'] ?? 0);
         $to = (int) ($_POST['den'] ?? 0);
         $back = url('chuyen-kho', array_filter(['tu' => $from ?: null, 'den' => $to ?: null]));
-        if ($method !== 'POST' || !Perm::can('kho') || !Perm::can(Records::def('stock_moves')['module'])) {
+        if ($method !== 'POST' || !Perm::can('chuyen-kho')) {
             deny($shared, 'Bạn không có quyền kho.');
         }
         if (!Perm::isManager() && !($from && Records::query('SELECT 1 FROM ka_warehouses WHERE id IN (?, ?) AND manager = ?', [$from, $to, Perm::me()['username']]))) {
@@ -977,7 +977,7 @@ switch ($page) {
         redirect($back);
 
     case 'kiem-ke-in': // phiếu đếm kiểm kê in giấy (mặc định đếm mù: ẩn tồn hệ thống)
-        if (!Perm::can('kho')) {
+        if (!Perm::can('kiem-ke')) {
             deny($shared, 'Bạn không có quyền kho.');
         }
         $whs = Records::options('warehouses');
@@ -989,8 +989,7 @@ switch ($page) {
     case 'kiem-ke-luu': // ghi kết quả kiểm kê => phiếu điều chỉnh cho phần chênh lệch
         $wh = (int) ($_POST['kho'] ?? 0);
         $back = url('kiem-ke', array_filter(['kho' => $wh ?: null]));
-        $sdef = Records::def('stock_moves');
-        if ($method !== 'POST' || !Perm::can('kho') || !Perm::can($sdef['module'])) {
+        if ($method !== 'POST' || !Perm::can('kiem-ke')) {
             deny($shared, 'Bạn không có quyền kho.');
         }
         if (!Perm::isManager() && !($wh && Records::query('SELECT 1 FROM ka_warehouses WHERE id = ? AND manager = ?', [$wh, Perm::me()['username']]))) {
@@ -1013,7 +1012,7 @@ switch ($page) {
     case 'don-hoa-don': // hoá đơn VAT của đơn: đánh dấu cần / không cần, lưu số hoá đơn (=> Đã xuất)
         $order = $id ? Records::find('orders', $id) : null;
         $odef = Records::def('orders');
-        if (!$order || $method !== 'POST' || !(Perm::can('tai-chinh') || (Perm::can($odef['module']) && Perm::canEdit($odef, $order)))) {
+        if (!$order || $method !== 'POST' || !(Perm::can('transactions') || (Perm::can(Perm::of($odef)) && Perm::canEdit($odef, $order)))) {
             deny($shared, 'Bạn không sửa được hoá đơn của đơn này.');
         }
         $op = (string) ($_POST['op'] ?? '');
@@ -1035,7 +1034,7 @@ switch ($page) {
         $order = $id ? Records::find('orders', $id) : null;
         $odef = Records::def('orders');
         $back = url('ql', ['e' => 'orders', 'id' => $id]);
-        if (!$order || $method !== 'POST' || !Perm::can($odef['module']) || !Perm::canEdit($odef, $order)) {
+        if (!$order || $method !== 'POST' || !Perm::can(Perm::of($odef)) || !Perm::canEdit($odef, $order)) {
             deny($shared, 'Bạn không sửa được đơn này.');
         }
         $trk = trim(mb_substr((string) ($_POST['tracking_no'] ?? ''), 0, 60));
@@ -1057,7 +1056,7 @@ switch ($page) {
         $po = $id ? Records::find('purchase_orders', $id) : null;
         $pdef = Records::def('purchase_orders');
         $back = url('ql', ['e' => 'purchase_orders', 'id' => $id]);
-        if (!$po || $method !== 'POST' || !Perm::can($pdef['module']) || !Perm::canEdit($pdef, $po)) {
+        if (!$po || $method !== 'POST' || !Perm::can(Perm::of($pdef)) || !Perm::canEdit($pdef, $po)) {
             deny($shared, 'Bạn không sửa được đơn mua này.');
         }
         [$err, $val, $ref] = OrderReturn::toSupplier($id, (array) ($_POST['tra'] ?? []), (string) ($_POST['ly_do'] ?? ''), !empty($_POST['hoan']), (string) ($_POST['account'] ?? ''));
@@ -1068,7 +1067,7 @@ switch ($page) {
         $order = $id ? Records::find('orders', $id) : null;
         $odef = Records::def('orders');
         $back = url('ql', ['e' => 'orders', 'id' => $id]);
-        if (!$order || $method !== 'POST' || !Perm::can($odef['module']) || !Perm::canEdit($odef, $order)) {
+        if (!$order || $method !== 'POST' || !Perm::can(Perm::of($odef)) || !Perm::canEdit($odef, $order)) {
             deny($shared, 'Bạn không sửa được đơn này.');
         }
         [$err, $val, $ref] = OrderReturn::apply($id, (array) ($_POST['tra'] ?? []), (string) ($_POST['ly_do'] ?? ''), !empty($_POST['hoan']), (string) ($_POST['account'] ?? ''));
@@ -1079,7 +1078,7 @@ switch ($page) {
         $order = $id ? Records::find('orders', $id) : null;
         $odef = Records::def('orders');
         $back = url('ql', ['e' => 'orders', 'id' => $id]);
-        if (!$order || $method !== 'POST' || !Perm::can($odef['module']) || !Perm::canEdit($odef, $order)) {
+        if (!$order || $method !== 'POST' || !Perm::can(Perm::of($odef)) || !Perm::canEdit($odef, $order)) {
             deny($shared, 'Bạn không sửa được đơn này.');
         }
         $left = round((float) $order['total'] - (float) $order['paid']);
@@ -1100,7 +1099,7 @@ switch ($page) {
         redirect($back);
 
     case 'ql-save':
-        if (!$def || $method !== 'POST' || !Perm::can($def['module'])) {
+        if (!$def || $method !== 'POST' || !Perm::can(Perm::of($def))) {
             deny($shared);
         }
         $row = $id ? Records::find($e, $id) : null;
@@ -1200,7 +1199,7 @@ switch ($page) {
 
     // ------------------------------------------------------------ Thùng rác: dữ liệu đã xoá, khôi phục được
     case 'thung-rac':
-        $mods = array_keys(array_filter(Records::defs(), static fn ($d) => Perm::can($d['module'])));
+        $mods = array_keys(array_filter(Records::defs(), static fn ($d) => Perm::can(Perm::of($d))));
         $where = $mods ? ['entity IN (' . implode(',', array_fill(0, count($mods), '?')) . ')'] : ['1 = 0'];
         $args = $mods;
         if (!Perm::isManager()) { $where[] = 'deleted_by = ?'; $args[] = $user['username']; }
@@ -1219,7 +1218,7 @@ switch ($page) {
         $tid = (int) ($_POST['id'] ?? 0);
         $t = $tid ? (Records::query('SELECT * FROM ka_trash WHERE id = ?', [$tid])[0] ?? null) : null;
         $tdef = $t ? Records::def($t['entity']) : null;
-        if ($method !== 'POST' || !$t || !$tdef || !Perm::can($tdef['module']) || (!Perm::isManager() && $t['deleted_by'] !== $user['username'])) {
+        if ($method !== 'POST' || !$t || !$tdef || !Perm::can(Perm::of($tdef)) || (!Perm::isManager() && $t['deleted_by'] !== $user['username'])) {
             deny($shared, 'Bạn chỉ khôi phục được mục do mình xoá (quản lý khôi phục được tất cả).');
         }
         $res = Records::restore($tid);
@@ -1232,7 +1231,7 @@ switch ($page) {
 
     case 'ql-comment':
         $row = $def && $id ? Records::find($e, $id) : null;
-        if (!$row || $method !== 'POST' || !Perm::can($def['module'])) {
+        if (!$row || $method !== 'POST' || !Perm::can(Perm::of($def))) {
             deny($shared);
         }
         $body = trim((string) ($_POST['body'] ?? ''));
@@ -1260,11 +1259,11 @@ switch ($page) {
 
     case 'kh-goi': // ghi lại cuộc gọi khách (hồ sơ 360°)
         $c = $id ? Records::find('customers', $id) : null;
-        if ($method !== 'POST' || !$c || !Perm::can(Records::def('customers')['module'])) {
+        if ($method !== 'POST' || !$c || !Perm::can('customers')) {
             deny($shared);
         }
         [$err, $tid] = CallLog::add($c, (string) ($_POST['kq'] ?? ''), (string) ($_POST['ghi_chu'] ?? ''), (string) ($_POST['hen'] ?? ''));
-        if ($err === null && ($_POST['kq'] ?? '') === 'Đã chốt đơn' && Perm::can(Records::def('orders')['module'])) { // chốt rồi => mở luôn đơn mới cho khách này
+        if ($err === null && ($_POST['kq'] ?? '') === 'Đã chốt đơn' && Perm::can('orders')) { // chốt rồi => mở luôn đơn mới cho khách này
             flash('rec', 'ok|Đã ghi cuộc gọi. Lên đơn cho ' . $c['name'] . ' ngay bên dưới.');
             redirect(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $id, 'back' => url('ql', ['e' => 'customers', 'id' => $id])]));
         }
@@ -1304,7 +1303,7 @@ switch ($page) {
         redirect(safe_back($_POST['back'] ?? null, url('ql', ['e' => 'approvals', 'id' => $id])));
 
     case 'ql-csv':
-        if (!$def || !Perm::can($def['module'])) {
+        if (!$def || !Perm::can(Perm::of($def))) {
             deny($shared);
         }
         $filters = [];
@@ -1390,7 +1389,8 @@ switch ($page) {
             deny($shared);
         }
         $level = is_string($_POST['level'] ?? null) && isset(Perm::LEVELS[$_POST['level']]) ? $_POST['level'] : 'staff';
-        $mods = array_values(array_intersect((array) ($_POST['modules'] ?? []), array_keys(Perm::MODULES)));
+        // Mục nhỏ được tích; biểu mẫu cũ (chỉ gửi phân hệ lớn) thì tính ra mục nhỏ của phân hệ đó
+        $subs = isset($_POST['subs_form']) ? array_filter((array) ($_POST['subs'] ?? []), is_string(...)) : Perm::subsFor(['level' => 'staff', 'modules' => implode(',', array_filter((array) ($_POST['modules'] ?? []), is_string(...)))]);
         $admin = Perm::isAdmin();
         if (!$admin) { // người được uỷ quyền: chỉ nhân viên thường, không cấp phân hệ có tiền / lương / giá nhập
             $was = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null) : null;
@@ -1399,12 +1399,13 @@ switch ($page) {
                 deny($shared, 'Tài khoản này chỉ quản trị sửa được.');
             }
             $level = 'staff';
-            $mods = array_merge(array_diff($mods, Perm::ADMIN_ONLY_MODULES), array_intersect(explode(',', (string) ($was['modules'] ?? '')), Perm::ADMIN_ONLY_MODULES));
+            $subs = array_merge(array_filter($subs, static fn ($k) => !Perm::adminOnlySub($k)), $was ? array_filter(Perm::subsFor($was), Perm::adminOnlySub(...)) : []);
         }
         $name = trim((string) ($_POST['name'] ?? ''));
         $fields = ['name' => $name, 'role' => trim((string) ($_POST['role'] ?? '')) ?: 'Nhân viên', 'level' => $level,
             'department_id' => (int) ($_POST['department_id'] ?? 0) ?: null, 'email' => trim((string) ($_POST['email'] ?? '')) ?: null,
-            'phone' => trim((string) ($_POST['phone'] ?? '')) ?: null, 'modules' => implode(',', $mods), 'active' => isset($_POST['active']) ? 1 : 0];
+            'phone' => trim((string) ($_POST['phone'] ?? '')) ?: null, 'active' => isset($_POST['active']) ? 1 : 0];
+        $fields += Perm::pack($subs);
         $pass = (string) ($_POST['password'] ?? '');
         $back = $id ? url('tai-khoan', ['id' => $id]) : url('tai-khoan', ['new' => 1]);
         if ($name === '') {
@@ -1622,7 +1623,7 @@ switch ($page) {
         redirect(safe_back($n['link'] ?? null, url('thong-bao')));
     // ------------------------------------------------------------ Ý tưởng CEO → KA AI → kế hoạch → duyệt → triển khai
     case 'y-tuong-nhanh': // CEO nói sơ qua => ý tưởng + bảng kế hoạch theo bộ nhớ dự án + phân công (KA AI lập lại chi tiết nếu đã kết nối)
-        if ($method !== 'POST' || !Perm::can('chien-luoc')) {
+        if ($method !== 'POST' || !Perm::can('ideas')) {
             deny($shared, 'Bạn chưa được cấp quyền Quản trị chiến lược.');
         }
         [$newId, $err, $useAi] = Ideas::quick((string) ($_POST['text'] ?? ''), ['brand' => $_POST['brand'] ?? '', 'deadline' => $_POST['deadline'] ?? '',
@@ -1668,7 +1669,7 @@ switch ($page) {
             redirect(url('ql', ['e' => 'ideas']));
         }
         $row = $id ? Records::find('ideas', $id) : null;
-        if (!$row || !Perm::can('chien-luoc')) {
+        if (!$row || !Perm::can('ideas')) {
             deny($shared, $row ? 'Bạn chưa được cấp quyền Quản trị chiến lược.' : 'Không tìm thấy ý tưởng.');
         }
         $here = url('y-tuong', ['id' => $id]);
@@ -1816,7 +1817,7 @@ switch ($page) {
         json_out(Agents::draftReply(is_string($_POST['pf'] ?? null) && array_key_exists($_POST['pf'], CsInbox::PLATFORMS) ? (string) $_POST['pf'] : 'tiktok',
             preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['acc'] ?? '')), mb_substr((string) ($_POST['conv'] ?? ''), 0, 80), false, !empty($_POST['moi'])));
     case 'tri-thuc-nhap':
-        if ($method !== 'POST' || !Perm::isManager() || !Perm::can('tri-thuc')) {
+        if ($method !== 'POST' || !Perm::isManager() || !Perm::can('docs')) {
             deny($shared, 'Chỉ Quản trị / Quản lý được nhập bộ tri thức.');
         }
         try {

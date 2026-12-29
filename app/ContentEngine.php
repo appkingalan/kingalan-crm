@@ -544,7 +544,7 @@ final class ContentEngine
         if ($campaignId && ($c = self::campaign($campaignId)) && $c['created_by'] !== 'tu-dong') {
             $u[] = (string) $c['created_by'];
         }
-        foreach (Records::query("SELECT username FROM users WHERE active = 1 AND level <> 'admin' AND modules LIKE '%marketing%'") as $r) {
+        foreach (array_filter(Users::all(true), static fn ($x) => $x['level'] !== 'admin' && Perm::userHas(['level' => 'staff'] + $x, 'contents')) as $r) {
             $u[] = $r['username'];
         }
         return array_values(array_unique(array_filter($u)));
