@@ -1377,20 +1377,30 @@ switch ($page) {
 
     // ------------------------------------------------------------ Tài khoản & phân quyền
     case 'tai-khoan':
-        if (!Perm::isAdmin()) { // người khác chỉ xem danh sách
+        if (!Perm::managesAccounts()) { // người khác chỉ xem danh sách
             unset($_GET['new'], $_GET['ds'], $_GET['emp']);
             $id = 0;
         }
-        $edit = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null) : null;
+        $edit = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id && Perm::canManageUser($u)))[0] ?? null) : null;
         $content = view('records/accounts', $shared + ['users' => Users::all(), 'edit' => $edit, 'isNew' => isset($_GET['new']), 'flash' => flash('rec')]);
         render_page($shared, 'Tài khoản & phân quyền', 'nhan-su', $content);
 
     case 'tai-khoan-luu':
-        if (!Perm::isAdmin() || $method !== 'POST') {
+        if (!Perm::managesAccounts() || $method !== 'POST') {
             deny($shared);
         }
         $level = is_string($_POST['level'] ?? null) && isset(Perm::LEVELS[$_POST['level']]) ? $_POST['level'] : 'staff';
         $mods = array_values(array_intersect((array) ($_POST['modules'] ?? []), array_keys(Perm::MODULES)));
+        $admin = Perm::isAdmin();
+        if (!$admin) { // người được uỷ quyền: chỉ nhân viên thường, không cấp phân hệ có tiền / lương / giá nhập
+            $was = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null) : null;
+            $emp = Records::find('employees', (int) ($_POST['employee_id'] ?? 0));
+            if (($id && (!$was || !Perm::canManageUser($was))) || ($emp && ((string) $emp['username'] !== '' ? $emp['username'] !== ($was['username'] ?? '') : in_array($emp['code'], Perm::ADMIN_ONLY_CODES, true)))) {
+                deny($shared, 'Tài khoản này chỉ quản trị sửa được.');
+            }
+            $level = 'staff';
+            $mods = array_merge(array_diff($mods, Perm::ADMIN_ONLY_MODULES), array_intersect(explode(',', (string) ($was['modules'] ?? '')), Perm::ADMIN_ONLY_MODULES));
+        }
         $name = trim((string) ($_POST['name'] ?? ''));
         $fields = ['name' => $name, 'role' => trim((string) ($_POST['role'] ?? '')) ?: 'Nhân viên', 'level' => $level,
             'department_id' => (int) ($_POST['department_id'] ?? 0) ?: null, 'email' => trim((string) ($_POST['email'] ?? '')) ?: null,
@@ -1428,6 +1438,12 @@ switch ($page) {
                 Records::pdo()->prepare('UPDATE ka_employees SET username = NULL WHERE username = ?')->execute([$u['username']]);
                 Records::pdo()->prepare('UPDATE ka_employees SET username = ? WHERE id = ?')->execute([$u['username'], $empId]);
             }
+            if (RevLock::isOwner() && isset($_POST['granter_form'])) {
+                Perm::setGranter($u['username'], isset($_POST['granter']) && $level !== 'admin' && $fields['active']);
+            }
+            if (!$admin) {
+                Notify::send(RevLock::owner(), 'user', Perm::me()['name'] . ' vừa sửa tài khoản ' . $name . ($pass !== '' ? ' (đặt mật khẩu mới)' : '') . '.', url('tai-khoan', ['id' => $id]));
+            }
             Records::log('sua', 'users', $id, 'Sửa tài khoản ' . $u['username'] . ' (' . $level . ')');
             flash('rec', 'ok|Đã lưu tài khoản ' . $name . ($pass !== '' ? ' (đã đặt mật khẩu mới)' : '') . '.');
             redirect(url('tai-khoan', ['id' => $id]));
@@ -1453,6 +1469,9 @@ switch ($page) {
             Records::pdo()->prepare('UPDATE ka_employees SET username = ? WHERE id = ? AND username IS NULL')->execute([$username, $empId]);
         }
         Notify::send($username, 'user', 'Chào mừng ' . $name . ' đến với KING ALAN AI OS!', url('cong-viec'));
+        if (!$admin) {
+            Notify::send(RevLock::owner(), 'user', Perm::me()['name'] . ' vừa tạo tài khoản ' . $name . '.', url('tai-khoan', ['id' => $new['id']]));
+        }
         Records::log('tao', 'users', (int) $new['id'], 'Tạo tài khoản ' . $username . ' (' . $level . ')');
         if ($invite) {
             $_SESSION['invite_link'] = invite_url(Users::invite((int) $new['id']));
@@ -1463,7 +1482,7 @@ switch ($page) {
         redirect(url('tai-khoan', ['id' => $new['id']]));
 
     case 'tai-khoan-danh-sach': // cấp tài khoản hàng loạt: dán danh sách => xem trước => lưu
-        if (!Perm::isAdmin() || $method !== 'POST') {
+        if (!Perm::managesAccounts() || $method !== 'POST') {
             deny($shared);
         }
         $op = (string) ($_POST['op'] ?? '');
@@ -1493,12 +1512,12 @@ switch ($page) {
         redirect(url('tai-khoan', ['ds' => 1]));
 
     case 'tai-khoan-moi-all':
-        if (!Perm::isAdmin() || $method !== 'POST') {
+        if (!Perm::managesAccounts() || $method !== 'POST') {
             deny($shared);
         }
         $list = [];
         foreach (Users::all(true) as $u) {
-            if ($u['last_seen'] === null && $u['username'] !== $user['username']) {
+            if ($u['last_seen'] === null && $u['username'] !== $user['username'] && Perm::canManageUser($u)) {
                 $list[] = ['name' => $u['name'], 'username' => $u['username'], 'role' => $u['role'], 'link' => invite_url(Users::invite((int) $u['id'], 14))];
             }
         }
@@ -1508,8 +1527,12 @@ switch ($page) {
         redirect(url('tai-khoan'));
 
     case 'tai-khoan-moi':
-        if (!Perm::isAdmin() || $method !== 'POST' || !$id) {
+        if (!Perm::managesAccounts() || $method !== 'POST' || !$id) {
             deny($shared);
+        }
+        $was = array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null;
+        if (!$was || !Perm::canManageUser($was)) {
+            deny($shared, 'Tài khoản này chỉ quản trị sửa được.');
         }
         $_SESSION['invite_link'] = invite_url(Users::invite($id));
         Records::log('moi', 'users', $id, 'Tạo link kích hoạt mới');

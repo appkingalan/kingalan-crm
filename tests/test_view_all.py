@@ -62,4 +62,30 @@ ok('7.654.321' in page('?p=ql&e=orders')[1] or '7.654.321' in page('?p=ql&e=orde
 for q in ['tai-chinh','ql&e=transactions','ql&e=transactions&id='+ids['transactions'],'ql&e=purchase_orders&id='+ids['purchase_orders'],'ql&e=stock_moves','ql&e=employees&id='+ids['employees'],'kho']:
     h=page('?p='+q)[1]; ok(not re.search(r'6\D?543\D?217|8\D?642\D?097|2\D?880\D?699|19\D?753\D?086|23\D?457(?!\d)',h),'still hidden with PIN: '+q)
 php('Settings::set("rev_pin", ""); RevLock::closeAll(); foreach (["orders"=>"code","customers"=>"name","suppliers"=>"name","candidates"=>"name","products"=>"name","stock_moves"=>"code","transactions"=>"code","purchase_orders"=>"code","employees"=>"name"] as $t=>$c) Records::pdo()->exec("DELETE FROM ka_$t WHERE $c LIKE \'XEM %\'");')
+# Người được anh uỷ quyền cấp tài khoản
+php('foreach (["xemnv2"=>["","staff"],"xemkt"=>["tai-chinh","staff"],"xemql"=>["","manager"]] as $u=>[$m,$l]) { if (!Users::find($u)) Users::create($u,$u,"matkhau123","NV",$l); Users::update((int)Users::find($u)["id"],["modules"=>$m,"level"=>$l,"active"=>1]); } Users::update((int)Users::find("xemnv")["id"],["level"=>"staff","modules"=>"","active"=>1]); Settings::set("account_granters",""); Records::pdo()->exec("DELETE FROM ka_notifications WHERE body LIKE \'%xemnv2%\'");')
+def uid(u): return php('echo (int) Users::find("'+u+'")["id"];')
+def row(u,c): return php('echo Users::find("'+u+'")["'+c+'"];')
+def login(u):
+    cj.clear(); h=get('?p=login'); post('?p=login',{'username':u,'password':'matkhau123'},h)
+base={'name':'xemnv','level':'staff','active':'1'}
+ok(send('?p=tai-khoan-luu',{**base,'id':uid('xemnv'),'granter_form':'1','granter':'1'})==403 and php('echo Settings::get("account_granters","");')=='','staff cannot make self granter')
+login('hoang'); send('?p=tai-khoan-luu',{**base,'id':uid('xemnv'),'granter_form':'1','granter':'1'}); ok(php('echo Settings::get("account_granters","");')=='xemnv','owner delegates account granting')
+login('xemnv'); h=page('?p=tai-khoan&id='+uid('xemnv2'))[1]; ok('name="modules[]"' in h and 'view-only' not in h and 'name="granter"' not in h and 'value="admin"' not in main(h),'granter edits a staff account')
+send('?p=tai-khoan-luu',{'id':uid('xemnv2'),'name':'xemnv2','level':'admin','modules[]':['tmdt','tai-chinh','kho'],'active':'1','granter_form':'1','granter':'1'})
+ok(row('xemnv2','level')=='staff' and row('xemnv2','modules')=='tmdt' and php('echo Settings::get("account_granters","");')=='xemnv','only safe modules, never a higher level: '+row('xemnv2','modules'))
+ok('vừa sửa tài khoản xemnv2' in php('echo Records::query("SELECT body FROM ka_notifications WHERE username = ? ORDER BY id DESC LIMIT 1", [RevLock::owner()])[0]["body"] ?? "";'),'owner is told')
+for u in ['hoang','xemql','xemkt','xemnv']:
+    old=php('echo md5(json_encode(array_diff_key(Users::find("'+u+'"),["last_seen"=>1])));'); c=[send('?p=tai-khoan-luu',{'id':uid(u),'name':'HACK','password':'matkhau999','password_confirm':'matkhau999','active':'1'}),send('?p=tai-khoan-moi',{'id':uid(u)})]
+    ok(c==[403,403] and php('echo md5(json_encode(array_diff_key(Users::find("'+u+'"),["last_seen"=>1])));')==old and 'name="password"' not in main(page('?p=tai-khoan&id='+uid(u))[1]),'granter cannot touch '+u)
+send('?p=tai-khoan-luu',{'name':'Người Mới','username':'xemmoi','level':'admin','modules[]':['marketing','nhan-su'],'active':'1'}); ok(row('xemmoi','level')=='staff' and row('xemmoi','modules')=='marketing','granter creates a staff account')
+eid=php('echo (int) Records::scalar("SELECT id FROM ka_employees WHERE code = \'KA014\'");'); php('Records::query("SELECT 1"); file_put_contents("/tmp/ka014", (string) (Records::find("employees",'+eid+')["username"] ?? "")); Records::pdo()->exec("UPDATE ka_employees SET username = NULL WHERE id = '+eid+'");')
+ok(send('?p=tai-khoan-luu',{'id':uid('xemnv2'),'name':'xemnv2','active':'1','employee_id':eid})==403,'granter cannot link the CFO profile')
+php('Records::pdo()->prepare("UPDATE ka_employees SET username = ? WHERE id = '+eid+'")->execute([file_get_contents("/tmp/ka014") ?: null]);')
+send('?p=ma-pin-luu',{'op':'dat','pin':'735192','pin2':'735192'}); ok(php('echo Settings::get("rev_pin");')=='','granter cannot set the PIN')
+login('hoang'); send('?p=tai-khoan-luu',{'id':uid('xemql'),'name':'xemql','level':'manager','active':'1','granter_form':'1','granter':'1'}); login('xemql')
+send('?p=tai-khoan-luu',{'id':uid('xemnv2'),'name':'xemnv2','level':'manager','modules[]':['kinh-doanh'],'active':'1'}); ok(row('xemnv2','modules')=='kinh-doanh' and row('xemnv2','level')=='staff' and send('?p=tai-khoan-moi',{'id':uid('hoang')})==403,'a manager can be a granter too, with the same limits')
+login('xemnv')
+php('Settings::set("account_granters",""); Records::pdo()->exec("DELETE FROM users WHERE username IN (\'xemnv2\',\'xemkt\',\'xemql\',\'xemmoi\')");')
+ok('view-only' in page('?p=tai-khoan')[1],'right removed at once')
 print('FAILS:',len(FAILS)); sys.exit(1 if FAILS else 0)
