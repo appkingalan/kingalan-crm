@@ -78,7 +78,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
             fputcsv($out, [csv_safe($hosts[(int) $r['host_id']]['name'] ?? '?'), date('d/m/Y', (int) $r['started_at']), date('H:i', (int) $r['started_at']), $r['ended_at'] ? date('H:i', (int) $r['ended_at']) : 'đang live',
                 round($m['sec'] / 3600, 2), $r['kind'] === 'auto' ? 'Tự động' : 'Thủ công', $r['kind'] === 'auto' ? LiveRoom::channelName((string) $r['channel']) : '',
                 $m['tt_orders'], round($m['tt_rev']), $m['sp_orders'], round($m['sp_rev']), $m['cancel_orders'], round($m['cancel_rev']),
-                (int) $r['wage_hour'], (float) $r['commission_pct'], $m['comm_state'] === 'ok' ? round($m['comm_rev']) : ($m['comm_state'] === 'khong' ? 'Không khớp phiên TikTok' : 'Chờ TikTok'), $m['wage'], $m['commission'], $m['income'], csv_safe((string) $r['note'])]);
+                (int) $r['wage_hour'], (float) $r['commission_pct'], $m['comm_state'] === 'ok' ? round($m['comm_rev']) : ($m['comm_state'] === 'shopee' ? 'Shopee không tính' : ($m['comm_state'] === 'khong' ? 'Không khớp phiên TikTok' : 'Chờ TikTok')), $m['wage'], $m['commission'], $m['income'], csv_safe((string) $r['note'])]);
         }
         fputcsv($out, []);
         fputcsv($out, ['TỔNG THEO NGƯỜI LIVE', 'Số phiên', 'Số giờ', 'Đơn', 'Doanh thu', 'DT/giờ', 'Thu nhập', 'Tiền phạt', 'Thực nhận']);
