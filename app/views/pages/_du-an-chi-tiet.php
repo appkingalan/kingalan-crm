@@ -187,9 +187,9 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
                         <p class="muted">Ra mắt ngày <?= e(date('d/m/Y', strtotime($lFrom))) ?> (còn <?= num((strtotime($lFrom) - strtotime($today)) / 86400) ?> ngày). Từ ngày đó CRM tự cộng đơn TikTok Shop, Shopee và đơn tay của SKU này.</p>
                     <?php else: ?>
                         <div class="pj-econ"><dl>
-                            <dt>Hôm nay</dt><dd><?= num($sT['qty']) ?> sp · <?= e(vnd($sT['rev'])) ?></dd>
-                            <dt>7 ngày</dt><dd><?= num($s7['qty']) ?> sp · <?= e(vnd($s7['rev'])) ?></dd>
-                            <dt>Từ <?= e(date('d/m', strtotime($lFrom))) ?> (<?= $daysOn ?> ngày)</dt><dd class="gold"><b><?= num($sAll['qty']) ?> sp · <?= e(vnd($sAll['rev'])) ?></b></dd>
+                            <dt>Hôm nay</dt><dd><?= num($sT['qty']) ?> sp · <?= e(RevLock::money(vnd($sT['rev']))) ?></dd>
+                            <dt>7 ngày</dt><dd><?= num($s7['qty']) ?> sp · <?= e(RevLock::money(vnd($s7['rev']))) ?></dd>
+                            <dt>Từ <?= e(date('d/m', strtotime($lFrom))) ?> (<?= $daysOn ?> ngày)</dt><dd class="gold"><b><?= num($sAll['qty']) ?> sp · <?= e(RevLock::money(vnd($sAll['rev']))) ?></b></dd>
                             <dt>Trung bình / ngày</dt><dd><?= num($sAll['qty'] / max(1, $daysOn), 1) ?> sp</dd>
                             <?php foreach ($sAll['ch'] as $chn => $v): ?><dt>· <?= e($chn) ?></dt><dd><?= e(vnd((float) $v)) ?></dd><?php endforeach; ?>
                         </dl></div>

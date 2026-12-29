@@ -198,6 +198,7 @@ if (($first = Users::pdo() ? Users::find((string) $user['username']) : null) && 
     echo view('first-password', ['user' => $user, 'error' => $error]);
     exit;
 }
+RevLock::guard($page); // che doanh thu với người chưa nhập mã PIN
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
 
 // ---- Hỏi thông báo mới (trang đang mở hỏi 20 giây / lần): trả nhanh, không giữ khoá phiên ----
@@ -793,6 +794,9 @@ require APP_PATH . '/culture-routes.php';
 
 // Trung tâm bảo mật: thiết bị đăng nhập, kho tài khoản sàn (mã hoá), cảnh báo
 require APP_PATH . '/security-routes.php';
+
+// Mã PIN xem doanh thu
+require APP_PATH . '/revlock-routes.php';
 
 // ---- Tin nhắn khách hàng (TikTok Shop, Shopee, Facebook) ----
 require APP_PATH . '/cs-routes.php';

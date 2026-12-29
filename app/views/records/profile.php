@@ -85,10 +85,10 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
     <section class="panel">
         <?= ph('cart', 'Bán hàng tháng ' . date('m/Y'), '<a class="more" href="' . e(url('kinh-doanh') . '#thanh-tich') . '">Bảng thành tích</a>', 'Đơn có "Nhân viên bán" là ' . $name . ' (trừ đơn huỷ)') ?>
         <div class="c360-kpi">
-            <div><small>Doanh số</small><b><?= e(money_short($sbMe['rev'])) ?></b></div>
+            <div><small>Doanh số</small><b><?= e(RevLock::money(money_short($sbMe['rev']))) ?></b></div>
             <div><small>So cùng kỳ tháng trước</small><b><?= $sbMe['trend'] === null ? '—' : cell_html(($sbMe['trend'] >= 0 ? 'ok' : 'bad') . '|' . ($sbMe['trend'] >= 0 ? '+' : '') . $sbMe['trend'] . '%') ?></b></div>
-            <div><small>Đơn · đã thu</small><b><?= num($sbMe['orders']) ?> · <?= e(money_short($sbMe['paid'])) ?></b></div>
-            <?php if ($cmMe !== null): ?><div><small>Hoa hồng tạm tính (<?= e(num(Commission::rate($un), 1)) ?>%)</small><b class="gold"><?= e(vnd($cmMe)) ?></b></div><?php endif; ?>
+            <div><small>Đơn · đã thu</small><b><?= num($sbMe['orders']) ?> · <?= e(RevLock::money(money_short($sbMe['paid']))) ?></b></div>
+            <?php if ($cmMe !== null): ?><div><small>Hoa hồng tạm tính (<?= e(num(Commission::rate($un), 1)) ?>%)</small><b class="gold"><?= e(RevLock::money(vnd($cmMe))) ?></b></div><?php endif; ?>
         </div>
     </section>
     <?php endif; endif; ?>
@@ -109,9 +109,9 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
             <?= ph('target', 'KPI cá nhân', $emp && Perm::can('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'kpis', 'new' => 1, 'employee_id' => $emp['id'], 'period' => date('Y-m')])) . '">' . icon('plus', 'ico xs') . ' Giao KPI</a>' : '') ?>
             <div class="hbars">
                 <?php foreach ($kpis as $k): $v = (float) $k['target'] > 0 ? 100 * (float) $k['actual'] / (float) $k['target'] : 0; ?>
-                    <div style="grid-template-columns:minmax(0,1fr) 100px 50px"><span><?= e($k['metric']) ?><br><small class="muted"><?= e($k['period']) ?> · <?= num((float) $k['actual']) ?>/<?= num((float) $k['target']) ?> <?= e($k['unit'] ?? '') ?></small></span><?= bar(min(100, $v), $v >= 100 ? 'green' : ($v >= 70 ? 'gold' : 'yellow')) ?><b><?= num($v) ?>%</b></div>
+                    <div style="grid-template-columns:minmax(0,1fr) 100px 50px"><span><?= e($k['metric']) ?><br><small class="muted"><?= e($k['period']) ?> · <?= RevLock::goal($k, num((float) $k['actual'])) ?>/<?= RevLock::goal($k, num((float) $k['target'])) ?> <?= e($k['unit'] ?? '') ?></small></span><?= bar(min(100, $v), $v >= 100 ? 'green' : ($v >= 70 ? 'gold' : 'yellow')) ?><b><?= num($v) ?>%</b></div>
                     <?php $pc = $k['period'] === date('Y-m') ? KpiAuto::pace($k) : null; if ($pc && in_array($pc['state'], ['ok', 'warn', 'bad'], true)): ?>
-                        <small class="kpi-pace <?= e($pc['state']) ?>">Dự báo cuối tháng <?= num($pc['forecast']) ?>%<?= $pc['state'] !== 'ok' ? ' · cần khoảng ' . e(KpiAuto::fmt($pc['per_day'])) . ' ' . e(trim((string) ($k['unit'] ?? ''))) . '/ngày để kịp' : ' · đúng nhịp' ?></small>
+                        <small class="kpi-pace <?= e($pc['state']) ?>">Dự báo cuối tháng <?= num($pc['forecast']) ?>%<?= $pc['state'] !== 'ok' ? ' · cần khoảng ' . e(RevLock::goal($k, KpiAuto::fmt($pc['per_day']))) . ' ' . e(trim((string) ($k['unit'] ?? ''))) . '/ngày để kịp' : ' · đúng nhịp' ?></small>
                     <?php endif; ?>
                 <?php endforeach; ?>
                 <?php if (!$kpis): ?><p class="muted">Chưa được giao KPI.</p><?php endif; ?>

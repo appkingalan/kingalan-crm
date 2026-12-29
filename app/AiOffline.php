@@ -950,8 +950,8 @@ final class AiOffline
         foreach (array_slice($rows, 0, 20) as $k) {
             $p = $k['pace'];
             $u = trim((string) ($k['unit'] ?? ''));
-            $l[] = '• ' . (!$mine || !$k['employee_id'] ? ($k['emp'] ?: ($k['dept'] ?: 'Công ty')) . ' – ' : '') . $k['metric'] . ': ' . $f((float) $k['actual']) . '/' . $f((float) $k['target']) . ($u ? ' ' . $u : '')
-                . ($p ? ' = ' . $f($p['rate']) . '% · dự báo ' . $f($p['forecast']) . '% · ' . $st[$p['state']] . ($p['state'] !== 'done' && $p['left'] > 0 && in_array($p['state'], ['warn', 'bad'], true) ? ' · cần ~' . $f($p['per_day']) . ($u ? ' ' . $u : '') . '/ngày' : '') : '');
+            $l[] = '• ' . (!$mine || !$k['employee_id'] ? ($k['emp'] ?: ($k['dept'] ?: 'Công ty')) . ' – ' : '') . $k['metric'] . ': ' . RevLock::goal($k, $f((float) $k['actual']) . '/' . $f((float) $k['target'])) . ($u ? ' ' . $u : '')
+                . ($p ? ' = ' . $f($p['rate']) . '% · dự báo ' . $f($p['forecast']) . '% · ' . $st[$p['state']] . ($p['state'] !== 'done' && $p['left'] > 0 && in_array($p['state'], ['warn', 'bad'], true) ? ' · cần ~' . RevLock::goal($k, $f($p['per_day'])) . ($u ? ' ' . $u : '') . '/ngày' : '') : '');
         }
         $l[] = 'Xem tại: ' . ($mine ? url('ho-so', ['u' => $me]) : url('ql', ['e' => 'kpis']));
         return implode("\n", $l);
@@ -1172,7 +1172,7 @@ final class AiOffline
             $t = (float) $x['target'];
             $c = (float) $x['current'];
             $l[] = '• ' . $x['name'] . ($x['period'] ? ' (' . $x['period'] . ')' : '') . ' · ' . $x['status']
-                . ($t > 0 ? ' · đạt ' . num($c) . '/' . num($t) . ($x['metric'] ? ' ' . $x['metric'] : '') . ' = ' . min(100, (int) round(100 * $c / $t)) . '%' : '')
+                . ($t > 0 ? ' · đạt ' . RevLock::goal($x, num($c) . '/' . num($t)) . ($x['metric'] ? ' ' . $x['metric'] : '') . ' = ' . min(100, (int) round(100 * $c / $t)) . '%' : '')
                 . ($x['owner'] ? ' · ' . ($nm[$x['owner']] ?? $x['owner']) : '')
                 . ($x['deadline'] ? ' · hạn ' . date('d/m/Y', strtotime((string) $x['deadline'])) . ($x['deadline'] < $d ? ' — QUÁ HẠN' : '') : '');
         }

@@ -54,7 +54,7 @@ $products = null;
                 <?php foreach ($def['fields'] as $name => $f):
                     if (!empty($f['private']) && !Perm::isManager()) { continue; }
                     $v = $values[$name] ?? null;
-                    $ro = !empty($f['readonly']) || !empty($f['auto']);
+                    $ro = !empty($f['readonly']) || !empty($f['auto']) || ($row && Records::revHidden($def, $name, $row));
                     if ($ro && !$row) { continue; }
                     $wide = in_array($f['type'], ['textarea', 'lines'], true) || ($f['wide'] ?? false);
                     $req = !empty($f['required']) ? ' required' : '';

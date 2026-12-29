@@ -723,6 +723,23 @@ return [
         'note' => ['Mật khẩu ban đầu cấp theo danh sách ai cũng biết, nên nhắc nhân viên đăng nhập và đổi ngay trong ngày. Quản trị không xem được mật khẩu của nhân viên.'],
         'links' => [['Tài khoản & phân quyền', 'tai-khoan', []], ['Nhật ký hoạt động', 'nhat-ky', []], ['Thùng rác', 'thung-rac', []], ['Kết nối dữ liệu', 'ka-ket-noi', []]],
     ],
+    'ma-pin' => [
+        'title' => 'Mã PIN doanh thu (che số bằng ***)',
+        'for' => 'CEO đặt mã; người được CEO cho mã dùng để xem',
+        'what' => 'Doanh thu, doanh số, lãi, tiền ví sàn và biểu đồ hiện *** với mọi người trừ CEO. Ai muốn xem phải nhập mã PIN của CEO.',
+        'steps' => [
+            'CEO đặt mã: bấm tên mình ở góc phải › Mã PIN doanh thu, nhập mã 6 chữ số hai lần, bấm "Lưu mã PIN". Đổi mã thì ai đang mở bằng mã cũ bị khoá lại ngay.',
+            'Người khác muốn xem: ở thanh vàng đầu trang số liệu nhập mã PIN rồi bấm "Mở doanh thu". Mở được 30 phút, hết giờ tự khoá lại.',
+            'Xong việc hoặc rời máy: bấm "Khoá doanh thu" ở góc trên.',
+            'CEO xem ai đã mở, và khoá lại với tất cả mọi người bằng nút "Khoá lại với mọi người ngay" ở trang Mã PIN doanh thu.',
+        ],
+        'auto' => [
+            'Số được che ngay từ máy chủ, không có trong trang gửi về máy nhân viên. Tệp xuất có doanh thu không tải được, KA AI không trả lời số doanh thu khi đang khoá.',
+            'Nhập sai 5 lần phải đợi 15 phút, và CEO nhận thông báo.',
+        ],
+        'note' => ['Giá sản phẩm, tiền từng đơn, phiếu chi và bảng lương của mình vẫn hiện để nhân viên làm việc.'],
+        'links' => [['Mã PIN doanh thu', 'ma-pin', []]],
+    ],
     'bao-mat' => [
         'title' => 'Trung tâm bảo mật (thiết bị đăng nhập, kho tài khoản sàn & live, cảnh báo)',
         'for' => 'Quản trị (CEO); nhân viên xem thiết bị của mình và tài khoản được giao',

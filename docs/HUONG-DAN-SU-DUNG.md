@@ -35,6 +35,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - [Khu thư giãn (KA Game Center: trò chơi, KA COIN, giải đấu, cửa hàng vật phẩm)](#khu-thu-gian)
 - [Cài CRM lên điện thoại như app](#cai-app)
 - [Cài đặt hệ thống (Tài khoản & phân quyền, Kết nối, Nhật ký, Thùng rác)](#cai-dat)
+- [Mã PIN doanh thu (che số bằng ***)](#ma-pin)
 - [Trung tâm bảo mật (thiết bị đăng nhập, kho tài khoản sàn & live, cảnh báo)](#bao-mat)
 
 <a id="chung"></a>
@@ -1117,6 +1118,32 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 - Mật khẩu ban đầu cấp theo danh sách ai cũng biết, nên nhắc nhân viên đăng nhập và đổi ngay trong ngày. Quản trị không xem được mật khẩu của nhân viên.
 
 **Mở nhanh:** `/?p=tai-khoan` (Tài khoản & phân quyền) · `/?p=nhat-ky` (Nhật ký hoạt động) · `/?p=thung-rac` (Thùng rác) · `/?p=ka-ket-noi` (Kết nối dữ liệu)
+
+<a id="ma-pin"></a>
+
+## Mã PIN doanh thu (che số bằng ***)
+
+**Ai dùng:** CEO đặt mã; người được CEO cho mã dùng để xem
+
+**Dùng để:** Doanh thu, doanh số, lãi, tiền ví sàn và biểu đồ hiện *** với mọi người trừ CEO. Ai muốn xem phải nhập mã PIN của CEO.
+
+### Các bước
+
+1. CEO đặt mã: bấm tên mình ở góc phải › Mã PIN doanh thu, nhập mã 6 chữ số hai lần, bấm "Lưu mã PIN". Đổi mã thì ai đang mở bằng mã cũ bị khoá lại ngay.
+2. Người khác muốn xem: ở thanh vàng đầu trang số liệu nhập mã PIN rồi bấm "Mở doanh thu". Mở được 30 phút, hết giờ tự khoá lại.
+3. Xong việc hoặc rời máy: bấm "Khoá doanh thu" ở góc trên.
+4. CEO xem ai đã mở, và khoá lại với tất cả mọi người bằng nút "Khoá lại với mọi người ngay" ở trang Mã PIN doanh thu.
+
+### Hệ thống tự làm
+
+- Số được che ngay từ máy chủ, không có trong trang gửi về máy nhân viên. Tệp xuất có doanh thu không tải được, KA AI không trả lời số doanh thu khi đang khoá.
+- Nhập sai 5 lần phải đợi 15 phút, và CEO nhận thông báo.
+
+### Lưu ý
+
+- Giá sản phẩm, tiền từng đơn, phiếu chi và bảng lương của mình vẫn hiện để nhân viên làm việc.
+
+**Mở nhanh:** `/?p=ma-pin` (Mã PIN doanh thu)
 
 <a id="bao-mat"></a>
 

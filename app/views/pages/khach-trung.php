@@ -26,7 +26,7 @@ $nm = Users::names();
                             <td><input type="checkbox" name="gop[]" value="<?= (int) $c['id'] ?>" <?= $i > 0 ? 'checked' : '' ?> aria-label="Gộp"></td><?php endif; ?>
                             <td><a class="gold" href="<?= e(url('ql', ['e' => 'customers', 'id' => $c['id']])) ?>"><?= e($c['name']) ?></a><?= $c['status'] && $c['status'] !== 'Đang hoạt động' ? ' <small class="muted">(' . e($c['status']) . ')</small>' : '' ?></td>
                             <td><?= e((string) $c['phone']) ?></td><td><?= e((string) $c['province']) ?></td><td><?= e($nm[$c['owner']] ?? '') ?></td>
-                            <td class="num"><?= num((int) $c['orders']) ?></td><td class="num"><?= e(vnd((float) $c['revenue'])) ?></td><td><?= e(date('d/m/Y', strtotime((string) $c['created_at']))) ?></td></tr>
+                            <td class="num"><?= num((int) $c['orders']) ?></td><td class="num"><?= e(RevLock::money(vnd((float) $c['revenue']))) ?></td><td><?= e(date('d/m/Y', strtotime((string) $c['created_at']))) ?></td></tr>
                     <?php endforeach; ?></tbody>
                 </table></div>
                 <?php if ($mgr): ?><div class="c360-btns" style="margin-top:10px"><button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Gộp vào khách giữ lại</button><span class="muted" style="font-size:12px">Gợi ý giữ khách có nhiều đơn nhất (dòng đầu).</span></div><?php endif; ?>

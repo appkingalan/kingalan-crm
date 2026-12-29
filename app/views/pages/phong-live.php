@@ -18,7 +18,7 @@ try {
 $fl = flash('live');
 [$flTone, $flMsg] = $fl ? (explode('|', $fl, 2) + [1 => '']) : ['', ''];
 $self = static fn (array $q = []) => url('phong-live', $q + ['tab' => $tab]);
-$money = static fn ($v) => number_format((float) $v, 0, ',', '.');
+$money = static fn ($v) => RevLock::money(number_format((float) $v, 0, ',', '.'));
 $canSee = static fn (int $hid) => $mgr || ($me && (int) $me['id'] === $hid);
 $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $me, $mgr): string {
     $o = '';
@@ -169,7 +169,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
         if (!boxes.length) return;
         var skew = 0;
         var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-        var fmt = function (v) { return v === null ? '—' : Math.round(v).toLocaleString('vi-VN'); };
+        var fmt = function (v) { return v === null ? '***' : Math.round(v).toLocaleString('vi-VN'); };
         function tick() {
             var now = Date.now() / 1000 + skew;
             boxes.forEach(function (b) {

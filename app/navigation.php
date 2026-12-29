@@ -178,6 +178,7 @@ return [
                 ['label' => 'Dữ liệu các phân hệ', 'page' => 'du-lieu'],
                 ['label' => 'Nhật ký hoạt động', 'page' => 'nhat-ky'],
                 ['label' => 'Thùng rác', 'page' => 'thung-rac'],
+                ['label' => 'Mã PIN doanh thu', 'page' => 'ma-pin'],
                 ['label' => 'Đổi mật khẩu', 'page' => 'doi-mat-khau'],
                 ['label' => 'Hướng dẫn sử dụng', 'page' => 'huong-dan'],
             ]],

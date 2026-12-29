@@ -100,7 +100,7 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
     <div class="tta-kpis spm-kpis">
         <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('package', 'ico sm') ?></span><small>Đang trên kệ</small><strong><?= num(count($on)) ?></strong><em><?= num(array_sum(array_map(static fn ($p) => count($p['skus']), $on))) ?> SKU</em></div>
         <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('cart', 'ico sm') ?></span><small>Món bán ra <?= MarketProducts::DAYS ?> ngày</small><strong><?= num($sum('qty')) ?></strong><em>trừ đơn huỷ còn <?= num($sum('qty') - $sum('cancel')) ?></em></div>
-        <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('coins', 'ico sm') ?></span><small>Doanh số <?= MarketProducts::DAYS ?> ngày</small><strong><?= e(money_short($sum('rev'))) ?></strong><em>trừ đơn huỷ còn <?= e(money_short($sum('rev') - $sum('cancel_rev'))) ?></em></div>
+        <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('coins', 'ico sm') ?></span><small>Doanh số <?= MarketProducts::DAYS ?> ngày</small><strong><?= e(RevLock::money(money_short($sum('rev')))) ?></strong><em>trừ đơn huỷ còn <?= e(money_short($sum('rev') - $sum('cancel_rev'))) ?></em></div>
         <div class="tta-kpi"><span class="tta-kpi-ico"><?= icon('eye', 'ico sm') ?></span><small><?= $tt ? 'Lượt hiển thị ' . MarketProducts::DAYS . ' ngày' : 'Lượt xem từ trước tới nay' ?></small><strong><?= $hasPerf ? num($views) : '—' ?></strong><em><?= $hasPerf ? 'sàn trả về' : ($needPerf ? 'cần bật quyền' : 'chưa có số') ?></em></div>
         <?php $low = count(array_filter($on, $isLow)); $out = count(array_filter($on, $isOut)); ?>
         <a class="tta-kpi<?= $low || $out ? ' neg' : '' ?>" href="<?= e($link(['tt' => null, 'sort' => 'het', 'het' => null, 'q' => null])) ?>"><span class="tta-kpi-ico"><?= icon('bell', 'ico sm') ?></span><small>Sắp hết hàng</small><strong><?= num($low) ?></strong><em>còn dưới 14 ngày bán<?= $out ? ' · ' . num($out) . ' có SKU hết hàng' : '' ?></em></a>
@@ -135,7 +135,7 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
                         </td>
                         <td data-l="Hiệu suất <?= MarketProducts::DAYS ?> ngày" class="spm-perf">
                             <b><?= num($p['qty']) ?> món bán ra</b>
-                            <small>Doanh số: <?= e(vnd($p['rev'])) ?></small>
+                            <small>Doanh số: <?= e(RevLock::money(vnd($p['rev']))) ?></small>
                             <?php if ($pf1): ?>
                                 <?php if ($tt): ?>
                                     <small>Hiển thị: <?= num((int) $pf1['views']) ?> · Bấm: <?= num((int) $pf1['clicks']) ?><?= $pf1['views'] > 0 ? ' (' . num($pf1['clicks'] / $pf1['views'] * 100, 2) . '%)' : '' ?></small>
@@ -145,7 +145,7 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
                                     <small><?= num((int) $pf1['likes']) ?> thích · <?= $pf1['comments'] > 0 ? num((float) $pf1['rating'], 1) . '★ (' . num((int) $pf1['comments']) . ' đánh giá)' : 'chưa có đánh giá' ?></small>
                                 <?php endif; ?>
                             <?php endif; ?>
-                            <?php if ($p['cancel'] > 0): ?><small>Trừ đơn huỷ còn: <?= num($p['qty'] - $p['cancel']) ?> món · <?= e(vnd($p['rev'] - $p['cancel_rev'])) ?></small><?php endif; ?>
+                            <?php if ($p['cancel'] > 0): ?><small>Trừ đơn huỷ còn: <?= num($p['qty'] - $p['cancel']) ?> món · <?= e(RevLock::money(vnd($p['rev'] - $p['cancel_rev']))) ?></small><?php endif; ?>
                         </td>
                         <td data-l="Trạng thái"><span class="pill <?= $tone[$p['tab']] ?>"><?= e($p['status']) ?></span><?= $p['update_time'] ? '<small class="spm-sub">' . e(date('H:i, d/m/Y', $p['update_time'])) . '</small>' : '' ?></td>
                         <td data-l="Hàng có sẵn" class="num"><b class="<?= $isOut($p) || $isLow($p) ? 'bad-t' : '' ?>"><?= $p['stock'] === null ? '—' : num($p['stock']) ?></b><?php if ($p['stock'] === 0): ?><small class="bad-t">Hết hàng</small><?php elseif ($p['days'] !== null): ?><small>đủ bán <?= $p['days'] > 365 ? 'trên 1 năm' : 'khoảng ' . num($p['days']) . ' ngày' ?></small><?php endif; ?></td>
@@ -160,7 +160,7 @@ $tone = ['on' => 'ok', 'review' => 'info', 'warn' => 'bad', 'off' => '', 'draft'
                         <?php foreach ($p['skus'] as $s): ?>
                             <tr class="spm-sku" hidden>
                                 <td class="tta-name"><b><?= e($s['variant'] !== '' ? $s['variant'] : 'SKU ' . $s['id']) ?></b><small><?= $s['code'] !== '' ? 'SKU người bán: ' . e($s['code']) : 'Chưa có SKU người bán' ?></small></td>
-                                <td data-l="Hiệu suất" class="spm-perf"><b><?= num($s['qty']) ?> món</b><small><?= e(vnd($s['rev'])) ?></small></td>
+                                <td data-l="Hiệu suất" class="spm-perf"><b><?= num($s['qty']) ?> món</b><small><?= e(RevLock::money(vnd($s['rev']))) ?></small></td>
                                 <td class="spm-skip"></td>
                                 <td data-l="Hàng có sẵn" class="num"><b class="<?= $s['stock'] === 0 ? 'bad-t' : '' ?>"><?= $s['stock'] === null ? '—' : num($s['stock']) ?></b></td>
                                 <td data-l="Giá bán lẻ" class="num"><b><?= $s['price'] === null ? '—' : e(vnd($s['price'])) ?></b><?php if ($s['promo'] !== null): ?><small><?= $tt ? 'Khách mua' : 'Khuyến mãi' ?>: <?= e(vnd($s['promo'])) ?></small><?php endif; ?></td>
