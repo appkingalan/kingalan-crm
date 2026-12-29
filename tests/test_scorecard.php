@@ -37,7 +37,7 @@ $pdo->exec("INSERT INTO ka_products (sku, name, status, cost) VALUES ('SU-TEST',
 TikTokShop::ensureStatsTable($pdo);
 $pdo->exec("REPLACE INTO tiktok_sku_stats (sku, qty30, rev30, orders30) VALUES ('SU-TEST', 5, 500000, 5)");
 $su = array_column(Setup::items(), null, 'key');
-$ok(count($su) === 20 && isset($su['birthday'], $su['comm'], $su['credit'], $su['ncc'], $su['fb'], $su['zalo'], $su['salary'], $su['company'], $su['cash'], $su['budget']) && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
+$ok(count($su) === 19 && !isset($su['guard']) && isset($su['birthday'], $su['comm'], $su['credit'], $su['ncc'], $su['fb'], $su['zalo'], $su['salary'], $su['company'], $su['cash'], $su['budget']) && !$su['cost']['done'] && str_contains($su['cost']['detail'], 'chưa có giá vốn'), 'setup list flags SKU without cost');
 $pdo->exec("INSERT INTO ka_customers (name, status) VALUES ('SU nợ test', 'Đang hoạt động')");
 $suc = (int) $pdo->lastInsertId();
 $pdo->exec("INSERT INTO ka_orders (code, customer_id, order_date, total, paid, status) VALUES ('SUO1', $suc, CURDATE(), 300000, 0, 'Mới')");
