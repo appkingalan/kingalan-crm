@@ -300,7 +300,7 @@ switch ($path) {
         if (($body['activity_type'] ?? '') !== 'FLASHSALE' || ($body['product_level'] ?? '') !== 'VARIATION' || $body['begin_time'] <= time() || mb_strlen($body['title']) > 50) { $out([], 36009004, 'invalid activity'); }
         $db = json_decode((string) @file_get_contents('/tmp/ka_mock_flash.json'), true) ?: [];
         $id = (string) (7000 + count($db));
-        $db[$id] = ['id' => $id, 'status' => 'NOT_START', 'update_time' => 1, 'products' => []] + $body;
+        $db[$id] = ['id' => $id, 'status' => 'NOT_START', 'update_time' => 1798529000123, 'products' => []] + $body;
         file_put_contents('/tmp/ka_mock_flash.json', json_encode($db));
         $out(['activity_id' => $id]);
     case '/promotion/202309/activities/search':
@@ -333,10 +333,10 @@ if (preg_match('~^/promotion/202309/activities/(\d+)(/products|/deactivate)?$~',
             }
         }
         $a['products'] = $body['products'];
-        $a['update_time']++;
+        $a['update_time'] += 1000;
     } elseif (($mm[2] ?? '') === '/deactivate') {
         $a['status'] = 'DEACTIVATED';
-        $a['update_time']++;
+        $a['update_time'] += 1000;
     } else {
         $a['products'] = array_map(static fn ($p) => ['skus' => array_map(static fn ($s) => $s + ['activity_price' => $m($s['activity_price_amount'])], $p['skus'])] + $p, $a['products']);
         $out(['activity_id' => $a['id']] + $a);

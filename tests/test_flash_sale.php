@@ -65,6 +65,11 @@ $ok(str_contains($log, '"item_input_promo_price":150000') && str_contains($log, 
 $ok(str_contains($err(fn () => FlashSale::createShopee($sp, 5001, [$si[1]])), 'chưa tạo flash sale') && str_contains((string) file_get_contents('/tmp/ka_mock_shopee.log'), 'delete_shop_flash_sale '), 'all rejected => removed');
 FlashSale::sync($sp);
 $ok((FlashSale::all($sp)[0]['items'][0]['price'] ?? 0) == 70000, 'Shopee list');
+$cr = FlashSale::criteria($sp);
+$ok($cr === ['Mọi ngành hàng: giảm từ 5% đến 90%, giá flash từ ' . vnd(1000) . ', số suất từ 5 đến 1.000, giá thấp hơn mức thấp nhất 7 ngày qua, đánh giá từ 4,0 sao, không phải hàng đặt trước.'], 'Shopee criteria in words: ' . implode('|', $cr));
+$many = FlashSale::createShopeeMany($sp, [5001, 5002, 5002, 4999], [$si[0]]);
+$ok(count($many['ok']) === 2 && count($many['bad']) === 1 && str_contains($many['bad'][0], 'đã qua'), 'several slots, bad slot reported');
+$ok(str_contains($err(fn () => FlashSale::createShopeeMany($sp, [], [$si[0]])), 'ít nhất 1 khung') && str_contains($err(fn () => FlashSale::createShopeeMany($sp, range(1, 13), [$si[0]])), 'tối đa 12'), 'slot count limits');
 FlashSale::stop($sp, '8001');
 $ok(FlashSale::all($sp)[0]['status'] === 'DEACTIVATED', 'Shopee stopped');
 

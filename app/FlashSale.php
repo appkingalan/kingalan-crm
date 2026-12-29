@@ -19,6 +19,7 @@ final class FlashSale
     private const API = '/promotion/202309/activities';
     private const SP = '/api/v2/shop_flash_sale/';
     public const MAX_SKUS = 300;      // giới hạn 1 lần gọi của TikTok
+    public const MAX_SLOTS = 12; // số khung giờ Shopee tạo trong 1 lần bấm
     public const MAX_HOURS = 72;      // flash sale của shop dài tối đa 3 ngày
     public const STATUS = [
         'ONGOING' => ['Đang chạy', 'ok'], 'NOT_START' => ['Sắp chạy', 'info'], 'DRAFT' => ['Nháp', 'warn'], 'EXPIRED' => ['Đã kết thúc', ''],
@@ -125,13 +126,13 @@ final class FlashSale
         }
     }
 
-    /** Lịch chạy nền: tải lại mỗi shop 30 phút / lần; thiếu quyền thì 6 giờ thử lại 1 lần. */
+    /** Lịch chạy nền: tải lại mỗi shop 30 phút / lần, kể cả khi thiếu quyền, để shop vừa uỷ quyền lại là chạy ngay. */
     public static function auto(int $deadline): array
     {
         $out = [];
         foreach (self::shops() as $s) {
             $st = self::state($s);
-            if (time() > $deadline - 20 || time() - $st['at'] < ($st['scope'] ? 21600 : 1800)) {
+            if (time() > $deadline - 20 || time() - $st['at'] < 1800) {
                 continue;
             }
             try {
@@ -164,6 +165,12 @@ final class FlashSale
         return $out;
     }
 
+    /** TikTok lúc trả giây, lúc trả mili giây (update_time thật là mili giây). */
+    private static function sec(mixed $t): int
+    {
+        return (int) ((float) $t > 1e11 ? (float) $t / 1000 : $t);
+    }
+
     private static function syncTikTok(array $shop): int
     {
         $tk = TikTokShop::freshShop($shop['id']);
@@ -178,14 +185,14 @@ final class FlashSale
                     continue;
                 }
                 $id = (string) $a['id'];
-                $up = (int) ($a['update_time'] ?? 0);
+                $up = self::sec($a['update_time'] ?? 0);
                 $items = null;
                 if ($detail > 0 && (!($known[$id]['has'] ?? false) || $known[$id]['update_time'] !== $up)) {
                     $detail--;
                     $items = self::tiktokItems(TikTokShop::shopCall($tk, 'GET', self::API . '/' . rawurlencode($id)));
                 }
-                self::save($shop, ['id' => $id, 'title' => (string) ($a['title'] ?? ''), 'status' => (string) ($a['status'] ?? ''), 'begin' => (int) ($a['begin_time'] ?? 0),
-                    'end' => (int) ($a['end_time'] ?? 0), 'locked' => in_array('IMMUTABLE', (array) ($a['activity_commands'] ?? []), true), 'items' => $items, 'update' => $up]);
+                self::save($shop, ['id' => $id, 'title' => (string) ($a['title'] ?? ''), 'status' => (string) ($a['status'] ?? ''), 'begin' => self::sec($a['begin_time'] ?? 0),
+                    'end' => self::sec($a['end_time'] ?? 0), 'locked' => in_array('IMMUTABLE', (array) ($a['activity_commands'] ?? []), true), 'items' => $items, 'update' => $up]);
                 $n++;
             }
             $token = (string) ($res['next_page_token'] ?? '');
@@ -213,6 +220,8 @@ final class FlashSale
     private static function syncShopee(array $shop): int
     {
         $sp = Shopee::freshShop((int) $shop['id']);
+        $known = self::known($shop);
+        $old = 20; // số đợt đã xong lấy chi tiết mỗi lượt (chỉ cần lấy 1 lần) để dùng nút Tạo lại
         $n = 0;
         foreach ([1, 2, 3] as $type) { // 1 sắp chạy, 2 đang chạy, 3 đã xong
             $res = Shopee::call(self::SP . 'get_shop_flash_sale_list', ['type' => $type, 'offset' => 0, 'limit' => $type === 3 ? 20 : 100], $sp);
@@ -222,7 +231,7 @@ final class FlashSale
                     continue;
                 }
                 $items = null;
-                if ($type !== 3) {
+                if ($type !== 3 || (!($known[$id]['has'] ?? false) && $old-- > 0)) {
                     $d = Shopee::call(self::SP . 'get_shop_flash_sale_items', ['flash_sale_id' => (int) $id, 'offset' => 0, 'limit' => 100], $sp)['response'] ?? [];
                     $items = [];
                     foreach ($d['models'] ?? [] as $m) {
@@ -341,11 +350,11 @@ final class FlashSale
         return $rows;
     }
 
-    /** Tỉ lệ tiền về ví / tiền khách trả của đơn đã quyết toán 30 ngày (null = chưa đủ số liệu). */
+    /** Tỉ lệ tiền về ví / giá bán sản phẩm (trước voucher) của đơn đã quyết toán 30 ngày (null = chưa đủ số liệu). */
     public static function payoutRatio(array $shop): ?float
     {
         [$o, $s, $k] = $shop['platform'] === 'tiktok' ? ['tiktok_orders', 'tiktok_settlements', 'order_id'] : ['shopee_orders', 'shopee_settlements', 'order_sn'];
-        $st = self::db()->prepare("SELECT SUM(s.settlement) st, SUM(o.total_amount) tot, COUNT(*) n FROM $s s JOIN $o o ON o.shop_id = s.shop_id AND o.$k = s.$k
+        $st = self::db()->prepare("SELECT SUM(s.settlement) st, SUM(COALESCE(o.items_value, o.total_amount)) tot, COUNT(*) n FROM $s s JOIN $o o ON o.shop_id = s.shop_id AND o.$k = s.$k
             WHERE s.shop_id = ? AND s.status = 'SETTLED' AND o.create_time >= ? AND o.total_amount > 0 AND s.settlement > 0");
         $st->execute([$shop['id'], time() - 30 * 86400]);
         $a = $st->fetch();
@@ -359,6 +368,90 @@ final class FlashSale
     {
         $r = Shopee::call(self::SP . 'get_time_slot_id', ['start_time' => time() + 60, 'end_time' => time() + 7 * 86400], Shopee::freshShop((int) $shop['id']))['response'] ?? [];
         return array_values(array_filter($r['time_slot_list'] ?? $r, static fn ($s) => is_array($s) && !empty($s['timeslot_id'])));
+    }
+
+    /** Điều kiện Shopee đặt cho sản phẩm vào flash sale của shop, viết thành câu. @return list<string> */
+    public static function criteria(array $shop): array
+    {
+        $r = Shopee::call(self::SP . 'get_item_criteria', [], Shopee::freshShop((int) $shop['id']))['response'] ?? [];
+        $cats = [];
+        foreach ($r['pair_ids'] ?? [] as $p) {
+            foreach ($p['category_list'] ?? [] as $c) {
+                $cats[(string) ($p['criteria_id'] ?? '')][] = (int) ($c['category_id'] ?? 0) === 0 ? 'Mọi ngành hàng' : (string) ($c['name'] ?? '');
+            }
+        }
+        $out = [];
+        foreach ($r['criteria'] ?? [] as $c) {
+            $v = static fn (string $k): float => (float) ($c[$k] ?? -1);
+            $t = [];
+            $range = static function (string $a, string $b, string $label, callable $f) use ($v, &$t): void {
+                [$x, $y] = [$v($a), $v($b)];
+                if ($x > 0 && $y > 0) {
+                    $t[] = $label . ' từ ' . $f($x) . ' đến ' . $f($y);
+                } elseif ($x > 0 || $y > 0) {
+                    $t[] = $label . ($x > 0 ? ' từ ' . $f($x) : ' tối đa ' . $f($y));
+                }
+            };
+            $range('min_discount', 'max_discount', 'giảm', static fn ($n) => num($n) . '%');
+            $range('min_discount_price', 'max_discount_price', 'giá flash', static fn ($n) => vnd($n / 100000));
+            $range('min_promo_stock', 'max_promo_stock', 'số suất', static fn ($n) => num($n));
+            if (!empty($c['need_lowest_price'])) {
+                $t[] = 'giá thấp hơn mức thấp nhất 7 ngày qua';
+            }
+            foreach (['min_product_rating' => 'đánh giá từ %s sao', 'min_likes' => 'từ %s lượt thích', 'min_order_total' => 'từ %s đơn trong 30 ngày', 'max_days_to_ship' => 'giao hàng trong %s ngày',
+                'min_repetition_day' => 'cùng sản phẩm phải cách nhau %s ngày'] as $k => $f) {
+                if ($v($k) > 0) {
+                    $t[] = sprintf($f, num($v($k), $k === 'min_product_rating' ? 1 : 0));
+                }
+            }
+            if (!empty($c['must_not_pre_order'])) {
+                $t[] = 'không phải hàng đặt trước';
+            }
+            if ($t) {
+                $who = array_values(array_unique(array_filter($cats[(string) ($c['criteria_id'] ?? '')] ?? [])));
+                $out[] = ($who ? implode(', ', array_slice($who, 0, 4)) . (count($who) > 4 ? ' và ' . (count($who) - 4) . ' ngành khác' : '') . ': ' : '') . implode(', ', $t) . '.';
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Đăng ký cùng sản phẩm cho nhiều khung giờ Shopee. Khung nào lỗi thì báo riêng, các khung khác vẫn tạo.
+     * @param list<int> $slots @return array{ok:list<string>,bad:list<string>}
+     */
+    public static function createShopeeMany(array $shop, array $slots, array $items): array
+    {
+        $slots = array_values(array_unique(array_filter($slots)));
+        if (!$slots) {
+            throw new FlashSaleError('Chọn ít nhất 1 khung giờ flash sale của Shopee.');
+        }
+        if (count($slots) > self::MAX_SLOTS) {
+            throw new FlashSaleError('Mỗi lần tạo tối đa ' . self::MAX_SLOTS . ' khung giờ.');
+        }
+        $name = [];
+        foreach (self::slots($shop) as $s) {
+            $name[(int) $s['timeslot_id']] = date('d/m H:i', (int) $s['start_time']);
+        }
+        $ok = $bad = [];
+        foreach ($slots as $s) {
+            if (!isset($name[$s])) {
+                $bad[] = 'Có khung giờ đã qua hoặc không còn nhận đăng ký';
+                continue;
+            }
+            try {
+                [, $no] = self::createShopee($shop, $s, $items);
+                $ok[] = $name[$s];
+                foreach ($no as $x) {
+                    $bad[] = $name[$s] . ' bỏ ' . $x;
+                }
+            } catch (Throwable $e) {
+                $bad[] = $name[$s] . ' chưa tạo được: ' . $e->getMessage();
+            }
+        }
+        if (!$ok) {
+            throw new FlashSaleError(implode(' · ', array_unique($bad)));
+        }
+        return ['ok' => $ok, 'bad' => array_values(array_unique($bad))];
     }
 
     /**

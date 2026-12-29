@@ -28,7 +28,7 @@ usort($rows, static fn ($a, $b) => isset($sel[$b['product'] . ':' . $b['sku']]) 
     <?php if ($flashMsg): ?><div class="alert <?= e($flashTone) ?>"><?= e($flashMsg) ?></div><?php endif; ?>
     <?php if ($new['slotError']): ?><div class="alert bad">Chưa lấy được khung giờ Shopee: <?= e($new['slotError']) ?></div><?php endif; ?>
 
-    <form method="post" action="<?= e(url('flash-sale-tao')) ?>" class="tta-new" data-fs data-ratio="<?= e((string) ($new['ratio'] ?? '')) ?>">
+    <form method="post" action="<?= e(url('flash-sale-tao')) ?>" class="tta-new" data-fs data-max-slots="<?= FlashSale::MAX_SLOTS ?>" data-ratio="<?= e((string) ($new['ratio'] ?? '')) ?>">
         <?= csrf_field() ?><input type="hidden" name="shop" value="<?= e($shop['key']) ?>">
         <section class="tta-ins-box">
             <h3>1. Thời gian</h3>
@@ -40,15 +40,24 @@ usort($rows, static fn ($a, $b) => isset($sel[$b['product'] . ':' . $b['sku']]) 
                 </div>
                 <p class="muted">Dài từ 10 phút đến 3 ngày. Tên không trùng với đợt khác.</p>
             <?php else: ?>
-                <label>Khung giờ Shopee <select name="slot" required><option value="">Chọn khung giờ</option>
-                    <?php foreach ($new['slots'] as $s): ?><option value="<?= e((string) $s['timeslot_id']) ?>" <?= (string) ($old['slot'] ?? '') === (string) $s['timeslot_id'] ? 'selected' : '' ?>><?= e(date('d/m H:i', (int) $s['start_time']) . ' - ' . date('H:i', (int) $s['end_time'])) ?></option><?php endforeach; ?>
-                </select></label>
+                <?php $byDay = [];
+                foreach ($new['slots'] as $s) {
+                    $byDay[date('d/m', (int) $s['start_time'])][] = $s;
+                }
+                $picked = array_map('strval', array_filter((array) ($old['slot'] ?? []), 'is_scalar')); ?>
+                <p class="muted">Tích một hoặc nhiều khung giờ (tối đa <?= FlashSale::MAX_SLOTS ?>), cùng sản phẩm và giá áp cho tất cả. Số suất là của từng khung. <b data-fs-slots></b></p>
+                <?php foreach ($byDay as $day => $list): ?>
+                    <div class="tta-presets fs-slots"><b><?= e($day) ?></b>
+                        <?php foreach ($list as $s): ?><label><input type="checkbox" name="slot[]" value="<?= e((string) $s['timeslot_id']) ?>" <?= in_array((string) $s['timeslot_id'], $picked, true) ? 'checked' : '' ?>> <?= e(date('H:i', (int) $s['start_time']) . ' - ' . date('H:i', (int) $s['end_time'])) ?></label><?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
             <?php endif; ?>
         </section>
         <section class="tta-ins-box">
             <h3>2. Sản phẩm và giá <small data-fs-count>0 đã chọn</small></h3>
-            <p class="muted">Sàn thường yêu cầu giá flash thấp hơn giá thấp nhất 30 ngày; sàn sẽ báo nếu sản phẩm không đạt. Số suất và giới hạn mỗi khách để trống = không giới hạn<?= $tt ? '' : ' (Shopee bắt buộc nhập số suất)' ?>. <?= $new['ratio'] !== null
-                ? 'Lãi ước tính = giá flash × ' . num($new['ratio'] * 100, 1) . '% (tỉ lệ tiền về ví thực của đơn đã quyết toán 30 ngày) − giá vốn, chưa trừ quảng cáo và phí flash sale nếu có.'
+            <?php if ($new['criteria']): ?><div class="alert info"><b>Điều kiện của Shopee:</b><?php foreach ($new['criteria'] as $c): ?><br><?= e($c) ?><?php endforeach; ?></div><?php endif; ?>
+            <p class="muted"><?= $new['criteria'] ? 'Nên để giá flash thấp hơn giá thấp nhất 30 ngày' : 'Sàn thường yêu cầu giá flash thấp hơn giá thấp nhất 30 ngày' ?>; sàn sẽ báo nếu sản phẩm không đạt. Số suất và giới hạn mỗi khách để trống = không giới hạn<?= $tt ? '' : ' (Shopee bắt buộc nhập số suất)' ?>. <?= $new['ratio'] !== null
+                ? 'Lãi ước tính = giá flash × ' . num($new['ratio'] * 100, 1) . '% (tỉ lệ tiền về ví thực trên giá bán của đơn đã quyết toán 30 ngày) − giá vốn, chưa trừ quảng cáo và phí flash sale nếu có.'
                 : 'Chưa đủ đơn đã quyết toán để ước tính lãi.' ?></p>
             <div class="tta-new-money">
                 <input type="search" class="tta-q" placeholder="Tìm tên, mã SKU…" data-fs-q>

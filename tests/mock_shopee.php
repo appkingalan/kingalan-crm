@@ -65,7 +65,10 @@ switch ($path) {
         $out(['response' => ['total_count' => 1, 'listing_list' => [['item_id' => 101, 'reason' => 5]]]]);
     // ---- Flash sale của shop ----
     case '/api/v2/shop_flash_sale/get_time_slot_id':
-        $out(['response' => [['timeslot_id' => 5001, 'start_time' => strtotime('tomorrow 12:00'), 'end_time' => strtotime('tomorrow 18:00')]]]);
+        $out(['response' => [['timeslot_id' => 5001, 'start_time' => strtotime('tomorrow 12:00'), 'end_time' => strtotime('tomorrow 18:00')], ['timeslot_id' => 5002, 'start_time' => strtotime('tomorrow 18:00'), 'end_time' => strtotime('tomorrow 21:00')]]]);
+    case '/api/v2/shop_flash_sale/get_item_criteria':
+        $out(['response' => ['criteria' => [['criteria_id' => 7, 'min_product_rating' => 4, 'min_likes' => -1, 'must_not_pre_order' => true, 'min_order_total' => -1, 'max_days_to_ship' => -1, 'min_repetition_day' => -1, 'min_promo_stock' => 5, 'max_promo_stock' => 1000, 'min_discount' => 5, 'max_discount' => 90, 'min_discount_price' => 100000000, 'max_discount_price' => -1, 'need_lowest_price' => true]],
+            'pair_ids' => [['criteria_id' => 7, 'category_list' => [['category_id' => 0, 'name' => 'All', 'parent_id' => 0]]]], 'overlap_block_category_ids' => []]]);
     case '/api/v2/shop_flash_sale/create_shop_flash_sale':
         $out(['response' => ['timeslot_id' => $body['timeslot_id'], 'flash_sale_id' => 8001, 'status' => 1]]);
     case '/api/v2/shop_flash_sale/add_shop_flash_sale_items':
