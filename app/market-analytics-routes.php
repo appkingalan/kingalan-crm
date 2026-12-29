@@ -19,7 +19,7 @@ if (in_array($page, ['phan-tich-san', 'phan-tich-san-csv'], true)) {
     }
     $san = $get('san') === 'shopee' ? 'shopee' : 'tiktok';
     // Tiền về ví, lãi lỗ: chỉ người có quyền phân hệ TMĐT (giống Tổng quan)
-    $data = ['san' => $san, 'from' => $from, 'to' => $to, 'shops' => [], 'shop' => null, 'r' => null, 'error' => null, 'money' => Perm::canPage('tiktok-ads'), 'mk' => null, 'state' => null, 'img' => []];
+    $data = ['san' => $san, 'from' => $from, 'to' => $to, 'shops' => [], 'shop' => null, 'r' => null, 'error' => null, 'money' => Perm::canPage('tiktok-ads'), 'mk' => null, 'state' => null, 'history' => null, 'img' => []];
     try {
         $data['shops'] = array_values(array_filter(FlashSale::shops(), static fn (array $s) => $s['platform'] === $san));
         $data['shop'] = array_column($data['shops'], null, 'id')[$get('shop')] ?? ($data['shops'][0] ?? null);
@@ -32,6 +32,11 @@ if (in_array($page, ['phan-tich-san', 'phan-tich-san-csv'], true)) {
             $data['r'] = MarketAnalytics::report($shop, $from, $to, $mk['avg_ratio'] ?? null);
             $data['mk'] = count($data['shops']) === 1 && ($mk['state'] ?? '') === 'live' ? $mk : null; // lãi lỗ tính cho cả sàn: chỉ hiện khi sàn có 1 shop
             $data['state'] = MarketAnalytics::state($shop);
+            foreach ($san === 'shopee' ? Shopee::shops() : [] as $sp) {
+                if ((string) $sp['shop_id'] === (string) $shop['id']) {
+                    $data['history'] = Shopee::history($sp);
+                }
+            }
             $data['img'] = MarketAnalytics::images($shop);
         }
     } catch (Throwable $e) {

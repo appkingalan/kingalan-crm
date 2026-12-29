@@ -619,6 +619,13 @@ final class Shopee
         return $n;
     }
 
+    /** Đơn đã về đủ từ mốc này; 'done' = đã lấy hết phần đơn cũ cần lấy. @return array{from:int,done:bool} */
+    public static function history(array $shop): array
+    {
+        $at = (int) Settings::get('sp_back_' . (int) $shop['shop_id'], '0') ?: strtotime('today') - (self::FIRST_SYNC_DAYS - 2) * 86400;
+        return ['from' => $at, 'done' => $at <= strtotime((string) $shop['connected_at']) - self::HISTORY_DAYS * 86400];
+    }
+
     /** Mọi đơn đang chờ giao / chờ ĐVVC lấy đặt trong 30 ngày (trang In đơn sàn). @return array{0:list<string>,1:bool} */
     public static function openOrders(int $shopId, int $deadline): array
     {
