@@ -47,7 +47,30 @@ if ($page === 'login') {
         'needsSetup' => $needsSetup,
         'noAccount' => !$needsSetup && !Auth::configured() && Users::count() === 0,
         'dbError' => Users::dbConfigured() ? Users::lastError() : null,
+        'faces' => $needsSetup ? [] : Passkey::here(), 'auto' => $error === null && !isset($_GET['ra']),
     ]);
+    exit;
+}
+
+// ---- Vào bằng khuôn mặt / vân tay của điện thoại đã bật trước đó (app/Passkey.php) ----
+if ($page === 'khuon-mat-vao') {
+    $res = ['error' => 'Trang đã mở quá lâu, tải lại trang rồi quét lại.'];
+    if ($method === 'POST' && csrf_valid()) {
+        try {
+            $next = (string) ($_SESSION['_next'] ?? '');
+            if (Auth::byPasskey(Passkey::verify($_POST))) {
+                unset($_SESSION['_next']);
+                $res = ['ok' => true, 'to' => $next !== '' ? $next : url()];
+            } else {
+                $res = Auth::$device === 'pending' ? ['ok' => true, 'to' => url('cho-xac-nhan')] : ['error' => 'Máy hoặc tài khoản này đang bị khoá. Liên hệ quản trị.'];
+            }
+        } catch (Throwable $e) {
+            $res = ['error' => $e instanceof PDOException ? 'Máy chủ đang bận, thử lại sau.' : $e->getMessage()];
+        }
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($res, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -101,6 +124,7 @@ if ($page === 'kich-hoat') {
             $error = $msg;
         } else {
             Users::acceptInvite((int) $invited['id'], (string) $_POST['password']);
+            $_SESSION['_pw_at'] = time();
             Security::trustCurrent($invited['username'], 'Máy kích hoạt tài khoản qua link mời của quản trị');
             Auth::loginAs($invited['username'], $invited['name'], $invited['role']);
             redirect(url());
@@ -155,7 +179,7 @@ if ($page === 'logout') {
     if ($method === 'POST' && csrf_valid()) {
         Auth::logout();
     }
-    redirect(url('login'));
+    redirect(url('login', ['ra' => 1])); // vừa tự đăng xuất: không tự bật quét khuôn mặt
 }
 
 if (!Auth::check()) {
@@ -192,12 +216,14 @@ if (($first = Users::pdo() ? Users::find((string) $user['username']) : null) && 
         }
         if ($error === null) {
             Users::setPassword($first['username'], (string) $_POST['password']);
+            $_SESSION['_pw_at'] = time();
             redirect(url());
         }
     }
     echo view('first-password', ['user' => $user, 'error' => $error]);
     exit;
 }
+require APP_PATH . '/passkey-routes.php';
 RevLock::guard($page); // che doanh thu với người chưa nhập mã PIN
 $shared = ['nav' => $nav, 'user' => $user, 'pages' => $pages];
 
@@ -311,6 +337,11 @@ if ($page === 'anh-dai-dien-luu') {
 // Dữ liệu thật: danh sách / thêm / sửa / xoá, tài khoản, chat, thông báo + kiểm tra quyền.
 require APP_PATH . '/routes.php';
 
+if ($page === 'mo-khoa') {
+    echo view('layout', $shared + ['title' => 'Mở bằng khuôn mặt', 'active' => 'mo-khoa', 'content' => view('passkey', $shared), 'bodyClass' => 'is-module']);
+    exit;
+}
+
 if ($page === 'doi-mat-khau') {
     $error = $ok = null;
     $inDb = Users::pdo() !== null && Users::find($user['username']) !== null;
@@ -324,7 +355,8 @@ if ($page === 'doi-mat-khau') {
             $error = $msg;
         } else {
             Users::setPassword($row['username'], (string) $_POST['password']);
-            $ok = 'Đã đổi mật khẩu.';
+            $_SESSION['_pw_at'] = time();
+            $ok = 'Đã đổi mật khẩu. Máy nào đang mở bằng khuôn mặt thì cần bật lại.';
         }
     }
     $content = view('password', $shared + ['error' => $error, 'ok' => $ok, 'inDb' => $inDb]);

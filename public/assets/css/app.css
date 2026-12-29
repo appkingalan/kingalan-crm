@@ -917,3 +917,9 @@ a.top-att.on { background: rgba(46, 204, 113, .12); border-color: rgba(46, 204, 
 .ia-qr img { width: 150px; height: 150px; border-radius: 12px; flex: none; }
 .ia-back { display: block; text-align: center; color: var(--gold-2); padding: 10px; }
 @media (max-width: 480px) { .ia-qr { flex-direction: column; text-align: center; } }
+/* Đăng nhập bằng khuôn mặt / vân tay */
+.pk-in p { margin: 0 0 12px; font-size: 16px; }
+.pk-in .btn-gold { min-height: 56px; font-size: 16px; }
+.pk-in .pk-err { margin: 10px 0 0; color: #ff9b9b; font-size: 14px; }
+.pk-other { margin-top: 16px; }
+.pk-other summary { cursor: pointer; padding: 10px 0; color: var(--gold-2); text-align: center; }

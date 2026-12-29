@@ -44,3 +44,18 @@
 @keyframes dw { 50% { opacity: .25; } }
 .dw-key { margin: 14px 0; }
 .dw-key summary { cursor: pointer; color: var(--muted); }
+
+/* Mở CRM bằng khuôn mặt / vân tay */
+.pk-card { max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.pk-card p, .pk-ask p { margin: 0; }
+.pk-form { display: flex; flex-direction: column; gap: 12px; }
+.pk-form .btn-gold { justify-content: center; min-height: 48px; font-size: 16px; }
+.pk-err { margin: 0; color: #ff9b9b; }
+.pk-list { list-style: none; margin: 0; padding: 0; }
+.pk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.pk-list small { display: block; color: var(--muted); }
+.pk-ask { width: min(420px, calc(100vw - 28px)); padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: #101b34; color: #eef1f7; }
+.pk-ask::backdrop { background: rgba(0, 0, 0, .6); }
+.pk-ask h2 { margin: 0 0 8px; font-size: 20px; }
+.pk-ask .pk-form { margin: 16px 0 10px; }
+.pk-ask .btn-ghost { width: 100%; justify-content: center; min-height: 44px; }

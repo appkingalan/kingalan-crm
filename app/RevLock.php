@@ -24,7 +24,7 @@ final class RevLock
         'in-don', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'in-don-san', 'kiem-ke-in', 'bang-gia', 'gia-cu', 'cong-no-kh', 'cong-no-ncc', 'bang-luong', 'cham-cong',
         'san-pham-san', 'flash-sale', 'kho', 'kiem-ke', 'chuyen-kho', 'khach-trung', 'sp-trung', 'ncc-trung', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tinh-trang-shop', 'kenh-aff',
         'cskh', 'tin-nhan-kh', 'agent-cskh', 'cs-gui', 'cs-doc', 'cs-tai', 'cs-mau', 'kol-gui', 'kol-doc', 'kol-tai', 'kol-mau-tin',
-        'y-tuong', 'quan-tri-chien-luoc', 'may-noi-dung', 'dung-video', 'vx-api', 'tri-thuc', 'nhan-su', 'thung-rac', 'nhat-ky', 'du-lieu', 'cai-dat', 'bao-mat', 'tai-khoan', 'doi-mat-khau', 'ma-pin', 'ai-api'];
+        'y-tuong', 'quan-tri-chien-luoc', 'may-noi-dung', 'dung-video', 'vx-api', 'tri-thuc', 'nhan-su', 'thung-rac', 'nhat-ky', 'du-lieu', 'cai-dat', 'bao-mat', 'tai-khoan', 'doi-mat-khau', 'mo-khoa', 'ma-pin', 'ai-api'];
 
     /** Công cụ KA AI chỉ để xem doanh thu: khoá thì không chạy. */
     private const AI_BLOCK = ['doanh_thu_san', 'doanh_thu_live', 'ban_hang_trong_ngay', 'san_pham_ban_chay', 'kol_affiliate', 'thanh_tich_ban_hang', 'doanh_so_theo_tinh', 'nguon_khach', 'ket_qua_co_hoi'];

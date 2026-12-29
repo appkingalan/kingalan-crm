@@ -147,6 +147,9 @@ final class Users
     {
         self::pdo()?->prepare('UPDATE users SET password_hash = ?, must_change = 0, invite_token = NULL, invite_expires = NULL WHERE id = ?')
             ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+        foreach (self::all() as $u) {
+            if ((int) $u['id'] === $id) { Passkey::forget((string) $u['username']); }
+        }
     }
 
     public static function touch(string $username): void
@@ -208,6 +211,7 @@ final class Users
     {
         $st = self::pdo()?->prepare('UPDATE users SET password_hash = ?, must_change = ? WHERE username = ?');
         $st?->execute([password_hash($password, PASSWORD_DEFAULT), $mustChange ? 1 : 0, mb_strtolower($username)]);
+        Passkey::forget(mb_strtolower($username)); // đổi mật khẩu => mọi máy phải bật lại mở bằng khuôn mặt
     }
 
     /** Kiểm tra dữ liệu nhập khi tạo tài khoản / đổi mật khẩu. Trả về lỗi đầu tiên hoặc null. */
