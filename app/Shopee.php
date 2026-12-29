@@ -25,6 +25,8 @@ final class Shopee
     ];
     /** Shopee chỉ cho lấy đơn theo khoảng tối đa 15 ngày mỗi lần gọi. */
     private const ORDER_WINDOW = 15 * 86400;
+    /** Mỗi khoảng khi đồng bộ đơn: ngắn để 1 lượt bấm (40 giây) luôn xong ít nhất 1 khoảng và lưu mốc, không làm lại từ đầu. */
+    private const SYNC_WINDOW = 6 * 3600;
     /** Lần đồng bộ đầu tiên lấy đơn của bao nhiêu ngày gần nhất. */
     private const FIRST_SYNC_DAYS = 30;
 
@@ -433,7 +435,7 @@ final class Shopee
     }
 
     /**
-     * Đơn theo update_time, từng khoảng tối đa 15 ngày (giới hạn của Shopee), lưu mốc sau mỗi khoảng/trang:
+     * Đơn theo update_time, từng khoảng 6 giờ, lưu mốc sau mỗi khoảng:
      * bị ngắt giữa chừng thì lần sau chạy tiếp từ mốc đó.
      * @return array{0:int,1:bool}
      */
@@ -450,7 +452,7 @@ final class Shopee
             if (time() > $deadline - 5) {
                 return [$count, false];
             }
-            $to = min($from + self::ORDER_WINDOW - 60, $now);
+            $to = min($from + self::SYNC_WINDOW, $now);
             $cursor = '';
             do {
                 $res = self::call('/api/v2/order/get_order_list', [

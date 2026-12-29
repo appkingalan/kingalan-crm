@@ -21,6 +21,8 @@ $pdo = Records::pdo();
 $pdo->exec("INSERT INTO ka_products (sku, name, cost, tiktok_sku, status) VALUES ('BONG-2H', 'Bông combo 2 hộp', NULL, 'QP-BONG-2H', 'Đang bán')");
 $r = Shopee::sync(777, 60);
 $ok($r['done'] && (int) $db->query('SELECT COUNT(*) FROM shopee_orders')->fetchColumn() === 4, 'orders synced');
+preg_match_all('/get_order_list \S*time_range_field=update_time&time_from=(\d+)&time_to=(\d+)/', (string) @file_get_contents('/tmp/ka_mock_shopee.log'), $w, PREG_SET_ORDER);
+$ok(count($w) >= 100 && max(array_map(static fn ($x) => $x[2] - $x[1], $w)) <= 6 * 3600, 'first sync asks 6-hour windows, so progress is saved between 40s runs (' . count($w) . ')');
 $ok($r['products'] === 3, 'SKU rows: 2 models + 1 single item (' . $r['products'] . ')');
 $ok($r['finance'] === 3, 'wallet payout for 3 non-cancelled orders (' . $r['finance'] . ')');
 $ok(Shopee::shop(777)['access_token'] === 'new-tok', 'token refreshed');
