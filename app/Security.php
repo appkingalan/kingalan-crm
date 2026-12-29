@@ -474,6 +474,9 @@ final class Security
             @chmod($file, 0600);
             return $k;
         }
+        if (!is_readable($file)) {
+            throw new RuntimeException('Tài khoản đang chạy không được đọc tệp khoá storage/vault.key.');
+        }
         $k = base64_decode(trim((string) file_get_contents($file)), true);
         if ($k === false || strlen($k) !== 32) {
             throw new RuntimeException('Tệp khoá storage/vault.key bị hỏng.');
