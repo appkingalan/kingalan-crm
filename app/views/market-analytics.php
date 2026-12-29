@@ -98,6 +98,9 @@ $chg = static function (float $a, float $b, bool $bad = false): string {
     <section class="panel tta-panel" data-pts>
         <header class="pts-h"><div><h2>Số liệu chính</h2><small class="muted"><?= e($shop['name']) ?> · <?= e($span($from, $to)) ?> · so sánh với <?= e($cmpText) ?></small></div>
             <small class="muted">Bấm vào ô để bật / tắt đường trên biểu đồ</small></header>
+        <?php if (!empty($history) && $r['pFrom'] < ($hf = date('Y-m-d', $history['from']))): ?>
+            <p class="bh-note gold">Đơn Shopee mới có từ <?= e(date('d/m/Y', $history['from'])) ?><?= $history['done'] ? '' : ', đơn cũ hơn đang tải dần' ?>. <?= $from < $hf ? 'Kỳ này còn thiếu đơn nên doanh thu và lãi thấp hơn thật, chưa dùng để so sánh.' : 'Kỳ trước còn thiếu đơn nên phần trăm tăng giảm chưa đúng.' ?></p>
+        <?php endif; ?>
         <div class="pts-cards">
             <?php foreach ($cards as $k => [$lb, $v, $pv, $isVnd, $bad]): $is = in_array($k, $on, true); ?>
                 <button type="button" class="pts-card" data-pts-card="<?= e($k) ?>" aria-pressed="<?= $is ? 'true' : 'false' ?>" style="--c:<?= $color[$k] ?>">

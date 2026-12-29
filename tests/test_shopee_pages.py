@@ -21,5 +21,7 @@ h=get('?p=ql&e=products'); ok('Lấy SKU từ Shopee' in h,'products page has Sh
 import time
 if time.strftime('%H%M')>'0935':
     h=get('?p=phan-tich-san&san=shopee&shop=777'); ok('Linh Review' in h and 'Shopee Video' in h and '8.000đ' in h,'affiliate creators on Shopee analytics')
+    h=get('?p=phan-tich-san&san=shopee&shop=777&from=2026-01-05&to=2026-01-20'); ok('Kỳ này còn thiếu đơn' in h,'warns when old Shopee orders are not loaded yet')
+    h=get('?p=phan-tich-san&san=tiktok&from=2026-01-05&to=2026-01-20'); ok('Đơn Shopee mới có từ' not in h,'no Shopee history note on TikTok')
 r,u=post('?p=sp-shopee',{},h); ok('Đã lấy SKU Shopee' in r,'Shopee SKU import route')
 print('FAIL' if FAILS else 'ALL OK'); sys.exit(1 if FAILS else 0)
