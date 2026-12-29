@@ -89,6 +89,18 @@ final class Notify
         $rows = $after >= 0
             ? Records::query('SELECT * FROM ka_notifications WHERE username = ? AND read_at IS NULL AND id > ? ORDER BY id DESC LIMIT ' . $limit, [$me, $after])
             : Records::query("SELECT * FROM ka_notifications WHERE username = ? AND read_at IS NULL AND icon = 'assign' AND created_at >= ? ORDER BY id DESC LIMIT " . $limit, [$me, date('Y-m-d H:i:s', time() - 3 * 86400)]);
+        return self::cards($rows);
+    }
+
+    /** Tin nhắn nội bộ chưa đọc trong 24 giờ, mỗi cuộc trò chuyện 1 dòng: khung nhấp nháy ở góc giữ tới khi mở hoặc đóng, kể cả khi chuyển trang. */
+    public static function chats(int $limit = 3): array
+    {
+        return self::cards(Records::query("SELECT * FROM ka_notifications WHERE username = ? AND read_at IS NULL AND icon = 'chat' AND link LIKE '%p=chat&%' AND created_at >= ? ORDER BY id DESC LIMIT " . $limit,
+            [Perm::me()['username'], date('Y-m-d H:i:s', time() - 86400)]));
+    }
+
+    private static function cards(array $rows): array
+    {
         return array_map(static function (array $n): array {
             parse_str((string) parse_url((string) $n['link'], PHP_URL_QUERY), $q);
             return ['id' => (int) $n['id'], 'icon' => (string) $n['icon'], 'body' => (string) $n['body'], 'ago' => self::ago((string) $n['created_at']), 'url' => url('thong-bao-mo', ['id' => $n['id']]),

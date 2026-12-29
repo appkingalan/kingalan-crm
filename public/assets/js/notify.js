@@ -57,12 +57,14 @@
   const HEAD = { assign: 'Việc mới được giao cho bạn', tasks: 'Cập nhật công việc', bell: 'Nhắc việc', clock: 'Nhắc hạn', chat: 'Tin nhắn mới' };
   function card(it) {
     if (root.querySelector('[data-n="' + it.id + '"]')) return;
-    const task = it.icon === 'assign';
-    const c = el('div', 'ntf-card' + (task ? ' task' : '')); c.dataset.n = it.id;
+    const task = it.icon === 'assign', msg = it.room > 0;
+    const c = el('div', 'ntf-card' + (task ? ' task' : msg ? ' ntf-chat' : '')); c.dataset.n = it.id;
+    if (msg) c.dataset.room = it.room;
     const gone = () => { c.classList.add('out'); setTimeout(() => c.remove(), 220); };
     const top = el('div', 'ntf-top');
-    top.append(el('b', '', HEAD[it.icon] || 'Thông báo mới'), el('small', '', it.ago));
-    const x = btn('×', 'ntf-x', gone); x.setAttribute('aria-label', 'Đóng'); top.append(x);
+    top.append(el('b', '', msg ? 'Tin nhắn nội bộ mới' : HEAD[it.icon] || 'Thông báo mới'), el('small', '', it.ago));
+    const read = async () => { closed.add(it.id); gone(); const j = await api('thong-bao-api', { op: 'doc', id: it.id }); if (j.ok) setUnread(j.unread); };
+    const x = btn('×', 'ntf-x', msg ? read : gone); x.setAttribute('aria-label', 'Đóng'); top.append(x);
     const body = el('a', 'ntf-body', it.body); body.href = it.url;
     const act = el('div', 'ntf-act');
     if (it.task) {
@@ -74,11 +76,19 @@
       });
       act.append(take);
     }
-    const see = el('a', 'btn-ghost sm', task ? 'Xem chi tiết' : 'Mở xem'); see.href = it.url; act.append(see);
-    if (!it.task) act.append(btn('Đã rõ', 'btn-ghost sm', async () => { gone(); const j = await api('thong-bao-api', { op: 'doc', id: it.id }); if (j.ok) setUnread(j.unread); }));
+    const see = el('a', 'btn-ghost sm', task ? 'Xem chi tiết' : msg ? 'Mở trả lời' : 'Mở xem'); see.href = it.url; act.append(see);
+    if (!it.task) act.append(btn('Đã rõ', 'btn-ghost sm', read));
     c.append(top, body, act);
     root.prepend(c);
-    if (!task) setTimeout(gone, 12000); // việc được giao thì giữ lại tới khi bấm
+    if (!task && !msg) setTimeout(gone, 12000); // việc được giao, tin nhắn nội bộ thì giữ lại tới khi bấm
+  }
+  // Tin nhắn nội bộ chưa đọc: khung sáng nhấp nháy ở góc, theo sang trang khác; đọc ở nơi khác thì tự mất
+  const closed = new Set();
+  function chatCards(list) {
+    if (document.querySelector('[data-live-chat]')) return; // đang ở trang chat: danh sách bên trái đã hiện tin mới
+    list = list.filter((i) => !closed.has(i.id));
+    root.querySelectorAll('.ntf-card.ntf-chat').forEach((c) => { if (!list.some((i) => String(i.id) === c.dataset.n)) c.remove(); });
+    list.reverse().forEach(card);
   }
 
   let timer, stop = false, first = true, running = false;
@@ -95,13 +105,14 @@
       setUnread(j.unread);
       const seen = +(root.dataset.shown || 0);
       const news = j.items.filter((i) => i.id > seen).reverse();
-      news.filter((i) => !(i.room && document.querySelector('[data-live-chat]'))).slice(-3).forEach(card); // đang ở trang chat: danh sách bên trái đã hiện tin mới
+      news.filter((i) => !i.room).slice(-3).forEach(card);
+      chatCards(j.chat || []);
       news.forEach(addToMenu);
       if (news.length) { root.dataset.shown = j.last; ding(); }
       if (first) { first = false; pushState = j.push; syncPush(); }
     } catch (e) { /* mất mạng: lượt sau thử lại */ } finally {
       running = false;
-      if (!stop) timer = setTimeout(poll, document.hidden ? 60000 : 20000);
+      if (!stop) timer = setTimeout(poll, document.hidden ? 60000 : 8000);
     }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });

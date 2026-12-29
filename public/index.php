@@ -215,8 +215,9 @@ if ($page === 'thong-bao-moi') {
         'unread' => Notify::unread(),
         'last' => (int) Records::scalar('SELECT COALESCE(MAX(id), 0) FROM ka_notifications WHERE username = ?', [$user['username']]),
         'items' => Notify::fresh((int) ($_GET['sau'] ?? -1)),
+        'chat' => Notify::chats(),
         'push' => WebPush::has((string) $user['username'], $dev),
-    ] : ['unread' => 0, 'last' => 0, 'items' => [], 'push' => false], JSON_UNESCAPED_UNICODE);
+    ] : ['unread' => 0, 'last' => 0, 'items' => [], 'chat' => [], 'push' => false], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
