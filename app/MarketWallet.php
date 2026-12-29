@@ -52,6 +52,9 @@ final class MarketWallet
             if (!$pdo->query("SHOW COLUMNS FROM mkt_fin_lines LIKE 'refund'")->fetch()) {
                 $pdo->exec('ALTER TABLE mkt_fin_lines ADD COLUMN refund DECIMAL(15,2) NULL'); // tiền hàng hoàn sàn ghi trong giao dịch
             }
+            if (!$pdo->query("SHOW INDEX FROM mkt_fin_moves WHERE Key_name = 'idx_order'")->fetch()) {
+                $pdo->exec('ALTER TABLE mkt_fin_moves ADD KEY idx_order (platform, shop_id, order_id)'); // tìm đơn đã trả tiền chưa
+            }
             self::$ready = true;
         }
         return $pdo;
@@ -234,17 +237,14 @@ final class MarketWallet
         return $n;
     }
 
-    /** Shopee: giao dịch ví (mỗi lượt gọi tối đa 15 ngày) => số dư, đơn đã trả tiền; đơn chưa trả lấy từ số ước tính đã có. */
+    /** Shopee: giao dịch ví (mỗi lượt gọi 5 ngày, Shopee cho tối đa 15) => số dư, đơn đã trả tiền; đơn chưa trả lấy từ số ước tính đã có. */
     private static function syncShopee(string $shopId, bool $full): void
     {
         $shop = Shopee::freshShop((int) $shopId);
         $db = self::db();
         $ins = $db->prepare("REPLACE INTO mkt_fin_moves (platform, shop_id, id, type, status, amount, balance, order_id, ctime) VALUES ('shopee', ?, ?, ?, ?, ?, ?, ?, ?)");
-        $to = time();
-        $stop = $to - ($full ? 5 : 90) * 86400;
-        while ($to > $stop) {
-            $from = max($stop, $to - 14 * 86400);
-            for ($page = 0; $page < 100; $page++) {
+        $pull = static function (int $from, int $to) use ($shop, $shopId, $ins): void {
+            for ($page = 0; $page < 200; $page++) {
                 $r = Shopee::call('/api/v2/payment/get_wallet_transaction_list', ['page_no' => $page, 'page_size' => 100, 'create_time_from' => $from, 'create_time_to' => $to], $shop)['response'] ?? [];
                 foreach ($r['transaction_list'] ?? [] as $w) {
                     $id = (string) ($w['transaction_id'] ?? '');
@@ -255,7 +255,20 @@ final class MarketWallet
                     break;
                 }
             }
-            $to = $from;
+        };
+        $now = time();
+        $pull($now - 5 * 86400, $now);
+        if (!$full) {
+            // Lần đầu: lùi dần 90 ngày, lưu mốc sau mỗi 5 ngày để bị ngắt giữa chừng thì lần sau làm tiếp.
+            $backKey = 'mkt_wallet_back_shopee:' . $shopId;
+            $to = (int) Settings::get($backKey, '0') ?: $now - 5 * 86400;
+            $stop = $now - 90 * 86400;
+            while ($to > $stop) {
+                $from = max($stop, $to - 5 * 86400);
+                $pull($from, $to);
+                Settings::set($backKey, (string) $from);
+                $to = $from;
+            }
         }
         $seen = time();
         $line = static fn (array $r, string $state, string $id, float $sum, array $x): array => ['shopee', $shopId, $state, $id, $x['stmt'] ?? '', 'ORDER', (string) $r['order_sn'], $x['reason'] ?? '', (float) $r['revenue'],
@@ -267,9 +280,16 @@ final class MarketWallet
         self::insertLines(array_map(static fn ($r) => $line($r, 'U', (string) $r['order_sn'], (float) $r['settlement'], ['reason' => ['TO_RETURN' => 'hoan', 'TO_CONFIRM_RECEIVE' => 'cho', 'COMPLETED' => 'cho'][$r['order_status']] ?? 'giao']), $st->fetchAll()));
         self::closeUnsettled('shopee', $shopId, $seen);
         $st = $db->prepare("SELECT m.id mid, m.amount, m.ctime, m.order_id order_sn, COALESCE(s.revenue, m.amount) revenue, COALESCE(s.fee_tax, 0) fee_tax, COALESCE(s.affiliate, 0) affiliate, COALESCE(s.shipping, 0) shipping, COALESCE(s.order_create_time, 0) create_time
-            FROM mkt_fin_moves m LEFT JOIN shopee_settlements s ON s.shop_id = m.shop_id AND s.order_sn = m.order_id WHERE m.platform = 'shopee' AND m.shop_id = ? AND m.type LIKE 'ESCROW%' AND m.order_id <> ''");
-        $st->execute([$shopId]);
-        self::insertLines(array_map(static fn ($r) => $line($r, 'S', (string) $r['mid'], (float) $r['amount'], ['stmt' => date('Y-m-d', (int) $r['ctime']), 'stime' => (int) $r['ctime']]), $st->fetchAll()));
+            FROM mkt_fin_moves m LEFT JOIN shopee_settlements s ON s.shop_id = m.shop_id AND s.order_sn = m.order_id WHERE m.platform = 'shopee' AND m.shop_id = ? AND m.type LIKE 'ESCROW%' AND m.order_id <> '' AND m.ctime >= ? AND m.id > ? ORDER BY m.id LIMIT 1000");
+        // Từng đợt 1.000 dòng (shop lớn có hàng chục nghìn giao dịch); sau lần đầu chỉ tính lại 40 ngày gần nhất.
+        $since = $full ? $now - 40 * 86400 : 0;
+        $last = '';
+        do {
+            $st->execute([$shopId, $since, $last]);
+            $rows = $st->fetchAll();
+            self::insertLines(array_map(static fn ($r) => $line($r, 'S', (string) $r['mid'], (float) $r['amount'], ['stmt' => date('Y-m-d', (int) $r['ctime']), 'stime' => (int) $r['ctime']]), $rows));
+            $last = $rows ? (string) end($rows)['mid'] : '';
+        } while (count($rows) === 1000);
         $db->prepare("REPLACE INTO mkt_fin_statements (platform, shop_id, id, stime, ptime, status, revenue, fee, shipping, adjustment, settlement, lines_at)
             SELECT platform, shop_id, statement_id, UNIX_TIMESTAMP(statement_id), MAX(stime), 'SETTLED', SUM(revenue), SUM(fee), SUM(shipping), SUM(adjustment), SUM(settlement), ? FROM mkt_fin_lines
             WHERE platform = 'shopee' AND shop_id = ? AND state = 'S' GROUP BY platform, shop_id, statement_id")->execute([$seen, $shopId]);
