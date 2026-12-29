@@ -303,9 +303,16 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
     $fines = LiveRoom::fines($from, $to);
     // Thưởng vượt target tính theo tháng: chỉ cộng khi đang xem từ ngày 1 đến hôm nay / hết tháng
     $bonus = [];
+    $monthComm = [];
     $fullM = substr($from, 8) === '01' && substr($from, 0, 7) === substr($to, 0, 7) && ($to === date('Y-m-t', strtotime($from)) || $to === date('Y-m-d'));
-    if ($fullM) { foreach (LiveResults::month(substr($from, 0, 7)) as $mm) { $bonus[$mm['who']] = $mm['bonus']; } }
+    if ($fullM) { foreach (LiveResults::month(substr($from, 0, 7)) as $mm) { $bonus[$mm['who']] = $mm['bonus']; $monthComm[$mm['who']] = $mm['commission']; } }
     $tot = ['tt_orders' => 0, 'sp_orders' => 0, 'tt_rev' => 0.0, 'sp_rev' => 0.0, 'sec' => 0, 'income' => 0.0, 'orders' => 0, 'rev' => 0.0];
+    // Trọn tháng: hoa hồng lấy tổng tháng (gồm cả phiên quản lý gán cho bạn), khớp trang Kết quả từng bạn
+    foreach ($agg as &$x) {
+        $mine = array_filter($runs, static fn ($r) => (int) $r['host_id'] === $x['host_id']);
+        $x['income'] += ($monthComm['h' . $x['host_id']] ?? array_sum(array_map(static fn ($r) => $r['m']['commission'], $mine))) - array_sum(array_map(static fn ($r) => $r['m']['commission'], $mine));
+    }
+    unset($x);
     foreach ($agg as $x) { foreach ($tot as $f => $_) { $tot[$f] += $x[$f]; } }
     $myInc = 0.0;
     foreach ($runs as $r) { if ($me && (int) $r['host_id'] === (int) $me['id']) { $myInc += $r['m']['income']; } }
@@ -338,7 +345,7 @@ $hostOpts = static function (?int $sel, bool $onlyMine = false) use ($active, $m
             <?php $fnAll = array_sum(array_map(static fn ($x) => $fines[$x['host_id']]['sum'] ?? 0, $agg)); $bnAll = array_sum(array_map(static fn ($x) => $bonus['h' . $x['host_id']] ?? 0, $agg)); ?>
             <tr class="sum"><td></td><td><b>Tổng cộng</b></td><td class="num"><b><?= e($hrs((int) $tot['sec'])) ?></b></td><td class="num"><b><?= num($tot['tt_orders']) ?></b></td><td class="num"><b><?= $money($tot['tt_rev']) ?></b></td><td class="num"><b><?= num($tot['sp_orders']) ?></b></td><td class="num"><b><?= $money($tot['sp_rev']) ?></b></td><td class="num"><b><?= $money($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) : 0) ?></b></td><?php if ($kpiH): ?><td class="num"><b><?= num($tot['sec'] ? $tot['rev'] / ($tot['sec'] / 3600) / $kpiH * 100 : 0) ?>%</b></td><?php endif; ?><?php if ($fullM): ?><td class="num ok"><b><?= $money($bnAll) ?></b></td><?php endif; ?><td class="num bad"><b><?= $fnAll ? '-' . $money($fnAll) : '0' ?></b></td><td class="num ok"><b><?= $money($tot['income'] + $bnAll - $fnAll) ?></b></td></tr>
         </tbody></table></div>
-        <p class="muted lr-note">Thu nhập = giờ live × lương / giờ + <?= LiveRoom::commBase() === 'live' ? 'doanh thu TikTok trả riêng cho phiên live (về chậm khoảng 1 ngày; phiên Shopee tính theo đơn shop trong giờ live)' : 'doanh thu' ?> × % hoa hồng (lương, hoa hồng lấy theo lúc bắt đầu phiên), trừ tiền phạt vi phạm trong khoảng ngày. Xem trọn tháng (nút Tháng này) thì cộng thêm thưởng vượt target. Đơn huỷ / chưa thanh toán không tính doanh thu; khi sàn cập nhật đơn huỷ, số ở đây tự giảm theo.</p>
+        <p class="muted lr-note">Thu nhập = giờ live × lương / giờ + <?= LiveRoom::commBase() === 'live' ? 'doanh thu TikTok trả riêng cho phiên live (về chậm khoảng 1 ngày; phiên Shopee tính theo đơn shop trong giờ live)' : 'doanh thu' ?> × % hoa hồng (lương, hoa hồng lấy theo lúc bắt đầu phiên), trừ tiền phạt vi phạm trong khoảng ngày. Xem trọn tháng (nút Tháng này) thì hoa hồng tính theo tổng doanh thu live cả tháng và cộng thêm thưởng vượt target. Đơn huỷ / chưa thanh toán không tính doanh thu; khi sàn cập nhật đơn huỷ, số ở đây tự giảm theo.</p>
         <?php if ($mgr): ?><form class="lr-kpiform" method="post" action="<?= e(url('phong-live-luu')) ?>"><?= csrf_field() ?><input type="hidden" name="op" value="comm-base"><input type="hidden" name="back" value="<?= e($self(['from' => $from, 'to' => $to] + ($fh ? ['host' => $fh] : []))) ?>">
             <label>Hoa hồng tính trên <select name="base"><option value="live">Doanh thu riêng của phiên live</option><option value="shop" <?= LiveRoom::commBase() === 'shop' ? 'selected' : '' ?>>Mọi đơn của shop trong giờ live</option></select></label> <button class="btn-ghost sm">Lưu</button></form><?php endif; ?>
         <?php endif; ?>

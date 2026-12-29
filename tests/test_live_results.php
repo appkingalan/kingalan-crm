@@ -84,6 +84,10 @@ $live('6', 'kenh.cty', '2025-03-15 08:00', '2025-03-15 10:00', 206000000, 900, 9
 LiveResults::assign(['LR1:6'], $a);
 $m = array_column(LiveResults::month('2025-03'), null, 'who');
 $ok((int) round($m['h' . $a]['rev']) === 212000000 && (int) $m['h' . $a]['bonus'] === 720000 && (int) $m['h' . $b]['bonus'] === 0, 'month total + bonus per host');
+$pdo->exec("UPDATE ka_live_hosts SET commission_pct = 1 WHERE id = $a");
+$m = array_column(LiveResults::month('2025-03'), null, 'who');
+// 2 phiên tự bấm (3tr + 3tr) × 2% lúc bắt đầu + phiên được gán 206tr × 1% hiện tại
+$ok((int) $m['h' . $a]['commission'] === 120000 + 2060000 && $m['h' . $a]['wait'] === 1, 'monthly commission incl. assigned lives (' . $m['h' . $a]['commission'] . ')');
 $ok(LiveRoom::tiktokLive(Records::query("SELECT * FROM ka_live_runs WHERE host_id = ? ORDER BY started_at LIMIT 1", [$a])[0])['id'] === '1', 'session report no longer matches outside KOC');
 $pdo->exec("DELETE FROM ka_live_assign WHERE shop_id = 'LR1'");
 $clean();
