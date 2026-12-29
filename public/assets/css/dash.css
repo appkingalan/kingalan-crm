@@ -1951,3 +1951,31 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
   .pfr .qr-target input:not([type=hidden]) { flex: 1; min-width: 0; }
   .pfr .tbl th, .pfr .tbl td { padding-left: 6px; padding-right: 6px; }
 }
+
+/* Phân tích video TikTok (?p=phan-tich-video và Dashboard CEO) */
+.vrp .pts-h h2 { display: flex; align-items: center; gap: 8px; }
+.vrp .pts-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.vrp .pts-card small { font-size: 12px; line-height: 1.4; }
+.vrp-h { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-size: 15px; color: var(--gold-2); }
+.vrp-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 24px; align-items: start; }
+.vrp-acts { display: grid; gap: 10px; }
+.vrp-act { --c: var(--ok); display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .025); color: var(--text); }
+.vrp-act.bad { --c: var(--bad); }
+.vrp-act.warn { --c: var(--warn); }
+.vrp-act.info { --c: #4c8dff; }
+.vrp-act:hover { border-color: var(--c); background: rgba(255, 255, 255, .05); }
+.vrp-act > .ico { flex: none; width: 26px; height: 26px; padding: 4px; border-radius: 50%; border: 1.5px solid var(--c); color: var(--c); }
+.vrp-act span { min-width: 0; }
+.vrp-act b { display: block; font-size: 14.5px; color: #fff; }
+.vrp-act small { display: block; margin: 3px 0 4px; font-size: 13px; line-height: 1.5; color: #cfd6e6; }
+.vrp-act em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--gold-2); }
+.vrp-ins { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: #e3e8f3; }
+.vrp-ins li { margin-bottom: 6px; }
+.vrp-top { margin: 0; padding: 0; list-style: none; }
+.vrp-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); font-size: 13.5px; }
+.vrp-top a { color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+.vrp-top small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.vrp-sp { display: -webkit-box !important; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
+@media (max-width: 1500px) { .vrp .pts-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .vrp-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .vrp .pts-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

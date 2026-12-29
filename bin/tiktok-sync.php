@@ -172,6 +172,15 @@ try {
 foreach (AutoSync::run(540, true) as $line) {
     printf("[%s] %s\n", date('Y-m-d H:i'), $line);
 }
+// Phân tích video TikTok: TikTok chốt thêm ngày mới thì lấy lại số từng video
+try {
+    set_time_limit(600);
+    foreach (VideoReport::cron(240) as $line) {
+        printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Phân tích video lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 // Bộ não nội dung: sáng thứ Hai tự ra lệnh chiến dịch tuần mới (nếu bật)
 try {
     if ($line = ContentEngine::weeklyCron()) {

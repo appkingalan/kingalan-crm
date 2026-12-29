@@ -129,6 +129,10 @@ jobs:
           if [ -n "$PHPCLI" ] && [ -f bin/live-check.php ]; then
             timeout 120 $PHPCLI bin/live-check.php 2>&1 | tail -n 12 || echo "::warning::Kiểm tra LIVE TikTok lỗi."
           fi
+          # Phân tích video TikTok: lấy số từng video + tự đối chiếu (chỉ in số lượng, tỉ lệ khớp)
+          if [ -n "$PHPCLI" ] && [ -f bin/video-check.php ]; then
+            timeout 280 $PHPCLI bin/video-check.php 2>&1 | tail -n 12 || echo "::warning::Phân tích video lỗi."
+          fi
           # KOL/KOC: quét SĐT / email creator nhắn (chỉ in số lượng)
           if [ -n "$PHPCLI" ] && [ -f bin/kol-contacts.php ]; then
             timeout 120 $PHPCLI bin/kol-contacts.php 2>&1 | tail -n 10 || echo "::warning::Quét liên hệ KOL lỗi."

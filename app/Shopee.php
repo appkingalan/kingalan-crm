@@ -790,7 +790,7 @@ final class Shopee
                 return [$n, false];
             }
             $meta = array_column($chunk, null, 'order_sn');
-            $res = self::call('/api/v2/payment/get_escrow_detail_batch', [], $shop, ['order_sn_list' => array_keys($meta)]);
+            $res = self::call('/api/v2/payment/get_escrow_detail_batch', [], $shop, ['order_sn_list' => array_map('strval', array_keys($meta))]);
             $list = $res['response'] ?? [];
             $list = isset($list['order_income_list']) ? $list['order_income_list'] : $list;
             foreach ((array) $list as $row) {

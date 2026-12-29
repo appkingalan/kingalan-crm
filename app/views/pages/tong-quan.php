@@ -115,6 +115,12 @@ $dmy = static fn (string $ymd): string => date('d/m/Y', strtotime($ymd));
 
     <?php if ($canMk) { require __DIR__ . '/_ban-hang.php'; } ?>
 
+    <?php if (Perm::canPage('phan-tich-video')) {
+        // Phân tích video TikTok: KPI, biểu đồ, đề xuất hành động (bấm vào là mở bảng video đã lọc)
+        try { $vShop = VideoReport::shop(''); $vr = $vShop ? VideoReport::report((string) $vShop['shop_id'], 30) : null; } catch (Throwable $e) { error_log('phan-tich-video: ' . $e->getMessage()); $vr = null; }
+        if ($vr) { $vLink = static fn (array $o): string => url('phan-tich-video', $o); $vHome = true; require __DIR__ . '/../_video-report.php'; }
+    } ?>
+
     <div class="dash-grid">
         <div class="dash-col">
             <div class="row c4">
