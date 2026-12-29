@@ -198,6 +198,9 @@ final class Security
     /** Mỗi lượt sau khi đã đăng nhập: thiết bị bị chặn / bị xoá => đăng xuất ngay. Phiên cũ (trước khi có tính năng) => tin cậy thiết bị đó. */
     public static function enforce(array $user): bool
     {
+        if (PHP_SAPI === 'cli') { // bin/page-check.php, không phải trình duyệt
+            return true;
+        }
         try {
             if (!Records::ready()) {
                 return true;

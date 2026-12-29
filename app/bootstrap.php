@@ -136,6 +136,7 @@ require APP_PATH . '/Security.php';
 require APP_PATH . '/ContentEngine.php';
 require APP_PATH . '/VideoStore.php';
 require APP_PATH . '/Backup.php';
+require APP_PATH . '/ErrorLog.php';
 
 load_env(BASE_PATH . '/.env');
 

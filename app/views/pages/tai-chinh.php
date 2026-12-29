@@ -144,7 +144,7 @@
                     <?= ph('file', 'Hoá đơn VAT chờ xuất', '<span class="pill ' . (max(array_column($invs, 'days')) > 7 ? 'red' : 'gold') . '">' . num($nInv) . ' đơn</span>', 'Đơn bán tay khách cần hoá đơn VAT (khách có mã số thuế tự đánh dấu). Mở đơn, bấm "Chép thông tin xuất hoá đơn" để nhập phần mềm hoá đơn điện tử, rồi lưu số hoá đơn.') ?>
                     <div class="table-wrap"><table class="table"><thead><tr><th>Đơn</th><th>Khách / đơn vị mua</th><th>Mã số thuế</th><th class="num">Tổng tiền</th><th>Chờ</th><th></th></tr></thead><tbody>
                     <?php foreach ($invs as $iv): ?>
-                        <tr><td><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $iv['id']])) ?>#hoa-don"><b><?= e($iv['code']) ?></b></a><br><small class="muted"><?= e(date('d/m/Y', strtotime((string) $iv['order_date']))) ?> · <?= e($iv['status']) ?></small></td>
+                        <tr><td><a class="t" href="<?= e(url('ql', ['e' => 'orders', 'id' => $iv['id']])) ?>#hoa-don"><b><?= e($iv['code'] ?: 'Đơn #' . $iv['id']) ?></b></a><br><small class="muted"><?= e(date('d/m/Y', strtotime((string) $iv['order_date']))) ?> · <?= e($iv['status']) ?></small></td>
                             <td><?= e(trim((string) $iv['invoice_name']) ?: (string) $iv['name']) ?><br><small class="muted"><?= e($nm[$iv['owner']] ?? '') ?></small></td>
                             <td class="<?= trim((string) $iv['tax_code']) === '' ? 'bad' : 'mono' ?>"><?= trim((string) $iv['tax_code']) !== '' ? e($iv['tax_code']) : 'Chưa có MST' ?></td>
                             <td class="num"><b><?= e(money_short((float) $iv['total'])) ?></b></td>

@@ -1391,7 +1391,7 @@ switch ($page) {
         if (!Perm::isAdmin() || $method !== 'POST') {
             deny($shared);
         }
-        $level = isset(Perm::LEVELS[$_POST['level'] ?? '']) ? $_POST['level'] : 'staff';
+        $level = is_string($_POST['level'] ?? null) && isset(Perm::LEVELS[$_POST['level']]) ? $_POST['level'] : 'staff';
         $mods = array_values(array_intersect((array) ($_POST['modules'] ?? []), array_keys(Perm::MODULES)));
         $name = trim((string) ($_POST['name'] ?? ''));
         $fields = ['name' => $name, 'role' => trim((string) ($_POST['role'] ?? '')) ?: 'Nhân viên', 'level' => $level,
@@ -1804,7 +1804,7 @@ switch ($page) {
         }
         @set_time_limit(150);
         session_write_close();
-        json_out(Agents::draftReply(array_key_exists($_POST['pf'] ?? '', CsInbox::PLATFORMS) ? (string) $_POST['pf'] : 'tiktok',
+        json_out(Agents::draftReply(is_string($_POST['pf'] ?? null) && array_key_exists($_POST['pf'], CsInbox::PLATFORMS) ? (string) $_POST['pf'] : 'tiktok',
             preg_replace('/[^0-9A-Za-z_-]/', '', (string) ($_POST['acc'] ?? '')), mb_substr((string) ($_POST['conv'] ?? ''), 0, 80), false, !empty($_POST['moi'])));
     case 'tri-thuc-nhap':
         if ($method !== 'POST' || !Perm::isManager() || !Perm::can('tri-thuc')) {

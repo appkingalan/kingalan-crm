@@ -1108,8 +1108,9 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 5. Đổi ảnh đại diện: bấm vào tên mình ở góc phải trên > Đổi ảnh đại diện (hoặc nút trong Hồ sơ của tôi) > Chọn ảnh > kéo để căn, kéo thanh để phóng to > Lưu ảnh. Ảnh hiện ở thanh trên, hồ sơ, danh sách thành viên chat và văn phòng 3D. "Bỏ ảnh" để dùng lại chữ cái đầu.
 6. Nhật ký hoạt động: lọc theo phân hệ hoặc người dùng; mỗi danh sách có nút "Nhật ký thao tác".
 7. Sao lưu dữ liệu hằng ngày: CRM tự sao lưu toàn bộ dữ liệu mỗi đêm sau 2 giờ sáng, khôi phục thử ngay để chắc là dùng được, giữ 14 ngày và 6 tháng gần nhất. Dòng "Sao lưu dữ liệu hằng ngày" cho biết bản gần nhất; lỗi thì quản trị nhận thông báo. Bản sao lưu nằm trên cùng máy chủ và không gồm ảnh, tệp đính kèm.
-8. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
-9. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
+8. Lỗi nhân viên gặp trong 7 ngày: CRM tự ghi lại trang bị lỗi hoặc tải lâu trên máy nhân viên (chỉ tên trang và loại lỗi, không ghi nội dung), quản trị xem ở đây.
+9. Kết nối dữ liệu: xem TikTok Shop, Shopee, KA AI, MySQL đã kết nối chưa.
+10. Thùng rác: tìm mục đã xoá theo tên hoặc loại dữ liệu, bấm "Khôi phục". Đơn hàng đã giao khi khôi phục sẽ tự trừ kho lại.
 
 ### Lưu ý
 
