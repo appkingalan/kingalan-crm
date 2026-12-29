@@ -66,6 +66,7 @@ final class CsInbox
             if (!$pdo->query("SHOW COLUMNS FROM cs_convs LIKE 'full_at'")->fetch()) {
                 $pdo->exec('ALTER TABLE cs_convs ADD COLUMN full_at INT UNSIGNED NOT NULL DEFAULT 0'); // 0 = chưa lấy hết lịch sử tin
             }
+            Records::addIndex('cs_msgs', 'idx_tra_loi', 'create_time, type, platform, account, conv_id, from_buyer, sent_by'); // tốc độ trả lời khách
             if (!$pdo->query("SHOW COLUMNS FROM cs_state LIKE 'job_json'")->fetch()) {
                 $pdo->exec('ALTER TABLE cs_state ADD COLUMN job_json TEXT NULL'); // vị trí đang lấy toàn bộ hội thoại cũ
             }

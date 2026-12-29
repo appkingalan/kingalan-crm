@@ -116,6 +116,7 @@ final class Shopee
                 KEY idx_create (create_time),
                 KEY idx_status (order_status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            Metrics::addValueColumn($pdo, 'shopee_orders');
             // Bản đầu lưu 1 dòng / sản phẩm; nay 1 dòng / SKU (phân loại) như TikTok. Bảng cũ còn trống thì đổi luôn.
             $old = $pdo->query("SHOW TABLES LIKE 'shopee_products'")->fetchColumn()
                 && !$pdo->query("SHOW COLUMNS FROM shopee_products LIKE 'sku_id'")->fetch();
@@ -462,11 +463,12 @@ final class Shopee
             'response_optional_fields' => 'buyer_username,total_amount,item_list,pay_time,shipping_carrier,package_list,fulfillment_flag',
         ], $shop);
         $st = self::db()->prepare('INSERT INTO shopee_orders
-                (shop_id, order_sn, order_status, total_amount, currency, buyer_username, shipping_carrier, item_count, items_json, create_time, update_time, pay_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (shop_id, order_sn, order_status, total_amount, currency, buyer_username, shipping_carrier, item_count, items_json, create_time, update_time, pay_time, items_value)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE order_status = VALUES(order_status), total_amount = VALUES(total_amount),
                     currency = VALUES(currency), buyer_username = VALUES(buyer_username), shipping_carrier = VALUES(shipping_carrier),
-                    item_count = VALUES(item_count), items_json = VALUES(items_json), update_time = VALUES(update_time), pay_time = VALUES(pay_time)');
+                    item_count = VALUES(item_count), items_json = VALUES(items_json), update_time = VALUES(update_time), pay_time = VALUES(pay_time),
+                    items_value = VALUES(items_value)');
         $n = 0;
         foreach ($res['response']['order_list'] ?? [] as $o) {
             if (empty($o['order_sn'])) {
@@ -481,12 +483,13 @@ final class Shopee
                 'qty' => max(1, (int) ($i['model_quantity_purchased'] ?? 1)),
                 'price' => (float) (($i['model_discounted_price'] ?? 0) ?: ($i['model_original_price'] ?? 0)),
             ], $o['item_list'] ?? []);
+            $json = json_encode($items, JSON_UNESCAPED_UNICODE);
             $st->execute([
                 $shopId, (string) $o['order_sn'], (string) ($o['order_status'] ?? ''),
                 (float) ($o['total_amount'] ?? 0), (string) ($o['currency'] ?? 'VND'),
                 mb_substr((string) ($o['buyer_username'] ?? ''), 0, 120), mb_substr((string) ($o['shipping_carrier'] ?? ''), 0, 120),
-                array_sum(array_column($items, 'qty')), json_encode($items, JSON_UNESCAPED_UNICODE),
-                (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['pay_time'] ?? 0),
+                array_sum(array_column($items, 'qty')), $json,
+                (int) ($o['create_time'] ?? 0), (int) ($o['update_time'] ?? 0), (int) ($o['pay_time'] ?? 0), Metrics::orderValue($json ?: ''),
             ]);
             ShipPrint::remember('shopee', (string) $shopId, $o);
             $n++;

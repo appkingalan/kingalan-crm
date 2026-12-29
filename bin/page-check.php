@@ -108,6 +108,11 @@ if (($argv[1] ?? '') === '--mot') {
 }
 
 require $root . '/app/bootstrap.php';
+$t = microtime(true);
+$filled = Metrics::fillValues(time() + 150); // đơn cũ chưa có giá trị tính sẵn thì điền luôn
+if ($filled) {
+    printf("Điền giá trị cho %d đơn cũ: %.0f giây\n", $filled, microtime(true) - $t);
+}
 $urls = ['p=404' => 1];
 $walk = static function (array $items) use (&$walk, &$urls): void {
     foreach (array_filter($items, 'is_array') as $i) {
@@ -148,6 +153,9 @@ foreach ($bad as $u => $r) {
 uasort($res, static fn ($a, $b) => $b['ms'] <=> $a['ms']);
 foreach (array_slice($res, 0, 12) as $u => $r) {
     echo '  ' . max(0, $r['ms'] - $base) . " ms, {$r['q']} câu lệnh CSDL {$r['db']} ms, {$r['kb']} KB  $u  [{$r['top']}]\n";
+}
+if (is_readable('/proc/meminfo') && preg_match_all('/^(MemTotal|MemAvailable):\s+(\d+)/m', (string) file_get_contents('/proc/meminfo'), $m)) {
+    echo 'Máy chủ: RAM ' . round($m[2][0] / 1048576, 1) . ' GB, còn trống ' . round($m[2][1] / 1048576, 1) . " GB\n";
 }
 // Máy chủ CSDL có đủ bộ nhớ đệm so với dữ liệu không (thiếu => mỗi lần mở trang phải đọc đĩa)
 $v = Records::query("SELECT VERSION() v, @@innodb_buffer_pool_size b, (SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = DATABASE()) d")[0] ?? [];

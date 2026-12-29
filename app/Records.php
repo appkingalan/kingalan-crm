@@ -601,6 +601,19 @@ final class Records
         }
     }
 
+    /** Thêm chỉ mục nếu chưa có. Không thêm được thì trang vẫn chạy, chỉ chậm hơn. */
+    public static function addIndex(string $table, string $name, string $cols): void
+    {
+        $pdo = self::pdo();
+        try {
+            if ($pdo && !$pdo->query("SHOW INDEX FROM {$table} WHERE Key_name = " . $pdo->quote($name))->fetchAll()) {
+                $pdo->exec("ALTER TABLE {$table} ADD KEY {$name} ({$cols})");
+            }
+        } catch (Throwable $e) {
+            error_log('Chỉ mục ' . $table . '.' . $name . ': ' . $e->getMessage());
+        }
+    }
+
     /** Chạy lần lượt: lượt sau chờ lượt trước xong (tối đa 60 giây), để hai lượt không cùng tạo một dữ liệu. */
     public static function locked(string $name, callable $do): mixed
     {

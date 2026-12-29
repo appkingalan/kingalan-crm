@@ -1129,14 +1129,19 @@ final class TikTokAds
             }
             $st = $db->prepare("SELECT SUM(s.settlement) st, SUM(o.total_amount) tot, COUNT(*) n FROM tiktok_settlements s JOIN tiktok_orders o ON o.shop_id = s.shop_id AND o.order_id = s.order_id
                 WHERE s.status = ? AND o.create_time >= ? AND o.order_status NOT IN ('CANCELLED', 'UNPAID') AND o.total_amount > 0 AND s.settlement > 0");
-            foreach (['SETTLED', 'UNSETTLED'] as $stt) {
-                $st->execute([$stt, time() - 30 * 86400]);
-                $a = $st->fetch();
-                if ($a && (int) $a['n'] >= 5 && (float) $a['tot'] > 0) {
-                    $avgRatio = min(1.0, (float) $a['st'] / (float) $a['tot']);
-                    break;
+            static $ratio = null; // không phụ thuộc kỳ đang xem: trang so 2 kỳ chỉ tính 1 lần
+            if ($ratio === null || $ratio[0] < time() - 60) {
+                $ratio = [time(), null];
+                foreach (['SETTLED', 'UNSETTLED'] as $stt) {
+                    $st->execute([$stt, time() - 30 * 86400]);
+                    $a = $st->fetch();
+                    if ($a && (int) $a['n'] >= 5 && (float) $a['tot'] > 0) {
+                        $ratio[1] = min(1.0, (float) $a['st'] / (float) $a['tot']);
+                        break;
+                    }
                 }
             }
+            $avgRatio = $ratio[1];
         } catch (Throwable) {
         }
         $finCount = ['settled' => 0, 'est' => 0, 'avg' => 0, 'none' => 0];
@@ -1544,6 +1549,22 @@ final class TikTokAds
         $keys = ['p:' . $campaignId . ':' . $from . ':' . $to, 'v:' . $campaignId . ':' . $from . ':' . $to, 'v7:' . $campaignId];
         $in = implode(',', array_fill(0, count($keys), '?'));
         self::db()->prepare("UPDATE tiktok_ads_cache SET fetched_at = 0 WHERE k IN ($in)")->execute($keys);
+    }
+
+    /** Dọn số tạm theo khoảng ngày lấy từ TikTok quá 14 ngày (mở lại kỳ đó thì tự tải lại). Không đụng bảng số liệu nào khác. @return int số dòng đã dọn */
+    public static function pruneCache(): int
+    {
+        if (Settings::get('tt_ads_cache_don') === date('Y-m-d')) {
+            return 0;
+        }
+        Settings::set('tt_ads_cache_don', date('Y-m-d'));
+        $n = 0;
+        foreach (['v:', 'nv:', 'ts:'] as $k) {
+            $st = self::db()->prepare("DELETE FROM tiktok_ads_cache WHERE k LIKE ? AND fetched_at < ? LIMIT 5000");
+            $st->execute([$k . '%', time() - 14 * 86400]);
+            $n += $st->rowCount();
+        }
+        return $n;
     }
 
     /** Bộ nhớ tạm: khoảng ngày đã qua hết thì số không đổi nữa (6 giờ), có hôm nay thì 10 phút. */
