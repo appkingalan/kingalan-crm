@@ -1,9 +1,10 @@
-/* Vừa mọi màn hình máy tính, từ laptop 1181px tới 4K (nạp sau cùng). Điện thoại và máy tính bảng ở vip.css / app.css.
+/* Vừa mọi màn hình, từ điện thoại 320px tới 4K (nạp sau cùng).
+   Phần cuối tệp: điện thoại và máy tính bảng.
    --z = độ phóng của thanh trên, menu và nội dung trên màn lớn. --side-w / --top-h dưới đây là cỡ THẬT, đã nhân --z. */
 :root { --z: 1; }
 
 /* Thanh trên: không bao giờ tràn. Script ở layout.php thêm dần t1..t5 tới khi mọi thứ vừa một hàng. */
-@media (min-width: 861px) { .topbar > * { flex-shrink: 0; } }
+.topbar > * { flex-shrink: 0; }
 .user-text { white-space: nowrap; }
 .user-text strong { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 .topbar.t1 .top-joy span, .topbar.t1 .top-live span { display: none; }
@@ -76,3 +77,80 @@
   .main .gv-dlg form { max-height: calc(92dvh / var(--z)); }
   .main .agent-out { max-height: calc(70vh / var(--z)); }
 }
+
+/* ---------- Điện thoại (320–860px), gập, xoay ngang, máy tính bảng ---------- */
+@media (max-width: 1180px) {
+  .app { grid-template-columns: minmax(0, 1fr); } /* thanh trên không được kéo rộng cả trang */
+}
+@media (max-width: 860px) {
+  .topbar { gap: 6px; }
+  .topbar .top-actions, .topbar.t3 .top-actions { gap: 4px; margin-left: auto; padding: 0; border: 0; flex-shrink: 0; }
+  .topbar .brand { gap: 8px; min-width: 0; }
+  .topbar.t1 .top-joy { display: none; }
+  .topbar.t2 .brand-text strong { font-size: 13px; }
+  .topbar.t3 .topnav a { padding: 0 6px; }
+  .topbar.t4 .brand-text { display: none; }
+  .is-app .is-module .topbar.t4 .brand img { display: block; }
+  .topbar.t5 .topnav { display: none; }
+  /* Bảng thông báo: rộng theo màn hình, không thò ra mép trái */
+  .topbar .notif-menu { position: fixed; top: calc(var(--top-h) + 4px); left: 8px; right: 8px; width: auto; max-height: calc(100dvh - var(--top-h) - 90px); overflow-y: auto; }
+
+  /* Chữ dài (đường link, mã) và ô nhập không đẩy khung rộng hơn màn hình */
+  .main p, .main li, .main code, .main .muted { overflow-wrap: anywhere; }
+  .cal-wrap > *, .sec-open, .sec-open input { min-width: 0; }
+  .main span.t > small { white-space: normal; }
+  .sec-open, .lr-defch { max-width: 100%; }
+  .lr-defch { flex-wrap: wrap; }
+  .lr-defch select { min-width: 0; max-width: 100%; }
+  .hero:has(.hero-deco) { min-height: 0; }
+  /* Chạm được bằng ngón tay */
+  .btn-gold.sm, .btn-ghost.sm { min-height: 36px; }
+  .main input[type="checkbox"], .main input[type="radio"] { min-width: 18px; min-height: 18px; }
+  .main a.th-sort { display: inline-flex; align-items: center; min-height: 28px; }
+}
+@media (max-width: 1280px) { .dash-grid.wide-side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .cal-wrap { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .cmd-title { display: none; } .is-office .top-actions, .topbar:not(:has(.topnav)) .top-actions { margin-left: auto; } }
+
+/* Máy nhỏ (iPhone SE đời đầu, màn gập khi đóng) */
+@media (max-width: 374px) {
+  .topbar { gap: 3px; padding: 0 6px; }
+  .topbar .icon-btn { width: 36px; height: 36px; }
+  .topbar .top-actions, .topbar.t3 .top-actions { gap: 1px; }
+  .topbar .avatar { width: 34px; height: 34px; }
+  .topbar .brand img { width: 30px; }
+  .dash { padding: 12px 9px; }
+  .panel { padding: 12px 11px; }
+  .hero h1 { font-size: 23px; }
+  .kpi { padding: 10px; gap: 9px; }
+  .hero-btns .btn-gold, .hero-btns .btn-ghost { padding: 7px 9px; }
+  .su-items li > div { flex: 1 1 150px; min-width: 0; }
+  .card-title { flex-wrap: wrap; }
+  .cal-legend { flex-wrap: wrap; margin-left: 0; }
+  .ap-act { flex-wrap: wrap; }
+  .form-foot { flex-wrap: wrap; }
+}
+
+/* Điện thoại xoay ngang: thanh trên và thanh dưới mỏng lại, nhường chỗ cho nội dung */
+@media (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
+  :root { --top-h: 50px; }
+  .topbar .avatar { width: 34px; height: 34px; }
+  .topbar .brand img { width: 32px; }
+  .topbar .brand-text small { display: none; }
+  .has-mnav .mnav { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+  .mnav a, .mnav button { flex-direction: row; gap: 7px; height: 38px; font-size: 12px; }
+  .mnav .mnav-ai i { margin-top: 0; width: 30px; height: 30px; box-shadow: none; }
+  .has-mnav .main { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .topbar { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .main { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .dock { height: 54px; bottom: 6px; }
+  .dock-item { height: 48px; font-size: 10.5px; gap: 2px; }
+  .dock-item .ico { width: 20px; height: 20px; }
+  .dock-center { width: 58px; height: 58px; margin-top: -14px; }
+  .dock-center .ai-bot { width: 24px; height: 24px; margin-top: 2px; }
+  .dock-center .ai-bot::before, .dock-center .ai-bot::after { display: none; }
+  .dock-center .ai-bot .ai-face { gap: 3px; border-radius: 5px; }
+  .dock-center .ai-bot .ai-face i { width: 3px; height: 4px; }
+  .dock-center b, .dock-center strong, .dock-center span:not([class]) { font-size: 11px; margin-top: 2px; white-space: nowrap; }
+}
+@media (min-width: 761px) and (max-width: 1180px) { .dock-item { font-size: 11px; } }

@@ -158,7 +158,6 @@ unset($navItem);
         var bar = document.querySelector('.topbar');
         function fit() {
             for (var i = 1; i < 6; i++) bar.classList.remove('t' + i);
-            if (innerWidth <= 860) return;
             for (i = 1; i < 6 && bar.scrollWidth > bar.clientWidth; i++) bar.classList.add('t' + i);
         }
         fit();
