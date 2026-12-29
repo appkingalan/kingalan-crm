@@ -42,7 +42,7 @@ $hana = $pdo->query("SELECT cost, shopee_sku, name FROM ka_products WHERE sku = 
 $ok($hana && $hana['cost'] === null && $hana['shopee_sku'] === 'SP-HANA', 'new product with empty cost');
 // Quảng cáo
 $a = ShopeeAds::sync(777, 1);
-$ok($a['campaigns'] === 3 && $a['hours'] === 2, 'ads sync: 3 campaigns, 2 hourly rows');
+$ok($a['campaigns'] === 5 && $a['hours'] === 2, 'ads sync: rejected campaign ids are skipped, the rest still load');
 $pdo->exec("UPDATE ka_products SET cost = 20000 WHERE sku = 'BONG-2H'");
 $d = ShopeeAds::dashboard(date('Y-m-d'), date('Y-m-d'));
 $c = array_column($d['campaigns'], null, 'id');
