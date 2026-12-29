@@ -128,9 +128,9 @@ switch ($path) {
             $rows[] = ['start_date' => date('Y-m-d', $t), 'end_date' => date('Y-m-d', $t + 86400), 'gmv' => $m(date('j', $t) === '1' ? '1500000' : '1000000'), 'sku_orders' => 9];
         }
         $out(['performance' => ['intervals' => $rows], 'latest_available_date' => date('Y-m-d', strtotime('-2 day'))]);
-    case '/analytics/202409/shop_videos/performance':
+    case '/analytics/202605/shop_videos/performance': // gmv = trực tiếp, attributed_gmv = trực tiếp + gián tiếp
         if ((int) ($q['page_size'] ?? 0) > 100) { $out([], 36009005, 'page_size too large'); }
-        $vid = static fn (string $n, string $t, string $u, string $gmv, int $units, int $views) => ['id' => '76000000000000000' . $n, 'title' => $t, 'username' => $u, 'gmv' => $m($gmv), 'sku_orders' => $units, 'units_sold' => $units,
+        $vid = static fn (string $n, string $t, string $u, string $gmv, int $units, int $views) => ['id' => '76000000000000000' . $n, 'title' => $t, 'username' => $u, 'gmv' => $m((string) ((int) $gmv * 0.8)), 'attributed_gmv' => $m($gmv), 'sku_orders' => $units, 'items_sold' => $units,
             'views' => $views, 'click_through_rate' => '2.50', 'products' => [['id' => 'P1', 'name' => 'Bông tẩy trang']], 'video_post_time' => date('Y-m-d H:i:s', strtotime('-20 day'))];
         if ($q['end_date_lt'] === date('Y-m-d', strtotime('-8 day'))) { // 7 ngày liền trước
             $out(['videos' => [$vid('05', 'Video đang tụt', 'an.koc', '900000', 12, 9000)], 'next_page_token' => '']);

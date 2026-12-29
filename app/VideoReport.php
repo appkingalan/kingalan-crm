@@ -113,7 +113,7 @@ final class VideoReport
             foreach (TikTokShop::shops() as $shop) {
                 $s = self::state((string) $shop['shop_id']);
                 // Lỗi thì 1 giờ sau thử lại; bình thường 1 giờ hỏi xem có ngày mới không
-                if (time() > $until - 60 || (!$force && $s['v'] === 2 && time() - $s['try'] < 3600 && !self::missing($s))) {
+                if (time() > $until - 60 || (!$force && $s['v'] === 3 && time() - $s['try'] < 3600 && !self::missing($s))) {
                     continue;
                 }
                 $out[] = self::sync((string) $shop['shop_id'], $until, $force);
@@ -134,9 +134,9 @@ final class VideoReport
     {
         $s = self::state($shopId);
         $s['try'] = time();
-        if ($s['v'] !== 2) { // số theo ngày lấy bằng API cũ bị trống: lấy lại từ đầu
+        if ($s['v'] !== 3) { // số theo ngày lấy bằng API cũ bị trống: lấy lại từ đầu
             self::db()->prepare('DELETE FROM tiktok_video_days WHERE shop_id = ?')->execute([$shopId]);
-            $s['v'] = 2;
+            $s['v'] = 3;
         }
         self::save($shopId, $s);
         try {
@@ -219,11 +219,12 @@ final class VideoReport
         foreach ($views ? ['gmv', 'views'] : ['gmv'] as $sort) {
             $token = '';
             for ($page = 1; ; $page++) {
-                $d = TikTokShop::shopCall($shop, 'GET', '/analytics/202409/shop_videos/performance', ['start_date_ge' => $from, 'end_date_lt' => date('Y-m-d', strtotime($to . ' +1 day')),
-                    'page_size' => 100, 'sort_field' => $sort, 'sort_order' => 'DESC', 'currency' => 'LOCAL', 'account_type' => 'ALL'] + ($token !== '' ? ['page_token' => $token] : []));
+                $d = TikTokShop::shopCall($shop, 'GET', '/analytics/202605/shop_videos/performance', ['start_date_ge' => $from, 'end_date_lt' => date('Y-m-d', strtotime($to . ' +1 day')),
+                    'page_size' => 100, 'sort_field' => $sort, 'sort_order' => 'DESC', 'currency' => 'LOCAL'] + ($token !== '' ? ['page_token' => $token] : []));
                 $end = false;
                 foreach ($d['videos'] ?? [] as $x) {
-                    $gmv = self::money($x['gmv'] ?? 0);
+                    // attributed_gmv = trực tiếp + gián tiếp, cùng cách tính với tổng theo ngày; gmv chỉ là phần trực tiếp
+                    $gmv = self::money($x['attributed_gmv'] ?? $x['gmv'] ?? 0);
                     $n = (int) ($x['views'] ?? 0);
                     if ($sort === 'gmv' ? $gmv <= 0 : $n < self::MIN_VIEWS) {
                         $end = true;
@@ -234,8 +235,8 @@ final class VideoReport
                     }
                     $posted = $x['video_post_time'] ?? 0;
                     $ctr = $x['click_through_rate'] ?? null;
-                    $v[$id] = ['title' => (string) ($x['title'] ?? ''), 'username' => ltrim((string) ($x['username'] ?? ''), '@'), 'product' => implode(', ', array_filter(array_map(static fn ($p) => (string) ($p['name'] ?? ''), array_slice($x['products'] ?? [], 0, 2)))),
-                        'posted' => is_numeric($posted) ? (int) $posted : (int) strtotime((string) $posted), 'gmv' => $gmv, 'orders' => (int) ($x['sku_orders'] ?? 0), 'units' => (int) ($x['units_sold'] ?? 0),
+                    $v[$id] = ['title' => (string) ($x['title'] ?? ''), 'username' => ltrim((string) ($x['username'] ?? $x['creator']['username'] ?? ''), '@'), 'product' => implode(', ', array_filter(array_map(static fn ($p) => (string) ($p['name'] ?? ''), array_slice($x['products'] ?? [], 0, 2)))),
+                        'posted' => is_numeric($posted) ? (int) $posted : (int) strtotime((string) $posted), 'gmv' => $gmv, 'orders' => (int) ($x['sku_orders'] ?? 0), 'units' => (int) ($x['units_sold'] ?? $x['items_sold'] ?? 0),
                         'views' => $n, 'ctr' => $ctr === null ? null : (float) $ctr];
                 }
                 $token = (string) ($d['next_page_token'] ?? '');

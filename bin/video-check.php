@@ -18,6 +18,19 @@ try {
         $id = (string) $shop['shop_id'];
         $ms = MarketAnalytics::state(FlashSale::shop('tiktok:' . $id) ?? ['key' => '-']);
         echo '  GMV theo loại nội dung: lấy lúc ' . ($ms['at'] ? date('d/m H:i', $ms['at']) : '-') . ($ms['error'] !== '' ? ', lỗi: ' . $ms['error'] : '') . "\n";
+        if (!$ms['at'] || !(int) VideoReport::db()->query('SELECT COUNT(*) FROM mkt_shop_perf')->fetchColumn()) { // chưa có số theo loại nội dung: in tên trường TikTok trả về, không in giá trị
+            $keys = static function ($v) use (&$keys): string {
+                return is_array($v) ? (array_is_list($v) ? '[' . count($v) . ' x ' . ($v ? $keys($v[0]) : '') . ']' : '{' . implode(', ', array_map(static fn ($k) => $k . (is_array($v[$k]) ? ':' . $keys($v[$k]) : ''), array_keys($v))) . '}') : '';
+            };
+            foreach (['202405', '202509', '202609'] as $ver) {
+                try {
+                    echo "  shop/performance $ver: " . mb_substr($keys(TikTokShop::shopCall(TikTokShop::freshShop($id), 'GET', "/analytics/$ver/shop/performance", ['start_date_ge' => date('Y-m-d', strtotime('-4 day')),
+                        'end_date_lt' => date('Y-m-d', strtotime('-2 day')), 'granularity' => '1D', 'currency' => 'LOCAL'])), 0, 1800) . "\n";
+                } catch (Throwable $e) {
+                    echo "  shop/performance $ver lỗi: " . mb_substr($e->getMessage(), 0, 200) . "\n";
+                }
+            }
+        }
         $s = VideoReport::state($id);
         echo 'Shop #' . ($i + 1) . ': số tới ' . ($s['latest'] ?: '-') . ($s['error'] !== '' ? ', lỗi: ' . $s['error'] : '') . "\n";
         foreach (VideoReport::WINDOWS as $w) {
