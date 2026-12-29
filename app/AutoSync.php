@@ -205,6 +205,16 @@ final class AutoSync
             } catch (Throwable $e) {
                 $out[] = 'QC Shopee ' . $id . ' LỖI: ' . $e->getMessage();
             }
+            if (time() < $deadline - 40) {
+                try {
+                    $n = ShopeeAffiliate::sync(Shopee::freshShop($id), min($deadline - 30, time() + 90));
+                    if ($n !== null) {
+                        $out[] = 'Tiếp thị liên kết Shopee ' . $shop['shop_name'] . ': ' . $n . ' dòng';
+                    }
+                } catch (Throwable $e) {
+                    $out[] = 'Tiếp thị liên kết Shopee ' . $id . ' LỖI: ' . $e->getMessage();
+                }
+            }
         }
         try {
             TikTokShop::rebuildSkuStats('shopee'); // số bán 30 ngày từng SKU cho Sản phẩm / SKU, Kho
