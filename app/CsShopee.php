@@ -84,15 +84,15 @@ final class CsShopee
         return $n;
     }
 
-    /** @return array{convs:int, msgs:int} */
-    public static function sync(array $shop, int $deadline): array
+    /** $quick: dò nhanh mỗi phút (CsNotify::watch), chỉ trang đầu + tin mới, không làm mới token. @return array{convs:int, msgs:int} */
+    public static function sync(array $shop, int $deadline, bool $quick = false): array
     {
-        $shop = Shopee::freshShop((int) $shop['shop_id']);
+        $shop = $quick ? $shop : Shopee::freshShop((int) $shop['shop_id']);
         $acc = (string) $shop['shop_id'];
         $todo = [];
         $cursor = '';
         $nc = 0;
-        for ($page = 0; $page < 10 && time() < $deadline - 6; $page++) {
+        for ($page = 0; $page < ($quick ? 1 : 10) && time() < $deadline - 6; $page++) {
             $res = Shopee::call(self::CONVS, ['direction' => $cursor === '' ? 'latest' : 'older', 'type' => 'all', 'page_size' => 50] + ($cursor !== '' ? ['next_timestamp_nano' => $cursor] : []), $shop)['response'] ?? [];
             $stop = false;
             foreach ($res['conversations'] ?? [] as $c) {
@@ -111,7 +111,7 @@ final class CsShopee
                     'unread' => $unread, 'last_time' => $lastTime, 'last_text' => $last ? CsInbox::preview($last['type'], $last['content']) : '',
                     'last_from_buyer' => (int) ($last['from_buyer'] ?? 0), 'extra' => (string) ($c['latest_message_id'] ?? ''),
                 ]);
-                if (!$old || (int) $old['msgs_at'] === 0 || $unread > 0 || $lastTime > (int) $old['last_time']) {
+                if (!$old || (int) $old['msgs_at'] <= $lastTime || (!$quick && $unread > 0) || $lastTime > (int) $old['last_time']) {
                     $todo[] = $id;
                 } elseif ((int) $old['msgs_at'] > 0) {
                     $stop = true;

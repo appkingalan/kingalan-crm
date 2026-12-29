@@ -70,6 +70,10 @@ final class CsInbox
             if (!$pdo->query("SHOW COLUMNS FROM cs_state LIKE 'job_json'")->fetch()) {
                 $pdo->exec('ALTER TABLE cs_state ADD COLUMN job_json TEXT NULL'); // vị trí đang lấy toàn bộ hội thoại cũ
             }
+            if (!$pdo->query("SHOW COLUMNS FROM cs_convs LIKE 'notified_at'")->fetch()) {
+                $pdo->exec('ALTER TABLE cs_convs ADD COLUMN notified_at INT UNSIGNED NOT NULL DEFAULT 0'); // tin khách mới nhất đã báo người trực
+                $pdo->exec('UPDATE cs_convs SET notified_at = last_time');
+            }
             self::$ready = true;
         }
         return $pdo;
@@ -483,6 +487,11 @@ final class CsInbox
                 self::setState($pf, $id, $msg);
                 $out[] = 'Tin nhắn ' . self::PLATFORMS[$pf] . ' ' . $name . ' LỖI: ' . $msg;
             }
+        }
+        try {
+            CsNotify::run(); // tin khách vừa lấy về => báo người trực
+        } catch (Throwable $e) {
+            error_log('CsNotify: ' . $e->getMessage());
         }
         if (time() < $deadline - 5) {
             try {

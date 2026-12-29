@@ -73,7 +73,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Lưu ý
 
-- Nhân viên chỉ thấy các phân hệ được cấp quyền. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.
+- Nhân viên thấy đủ menu và trang như anh Hoàng, riêng doanh thu hiện *** (cần mã PIN), tiền công ty, giá nhập, lương luôn hiện *** nếu chưa được cấp phân hệ đó. Ngoài phân hệ được cấp thì chỉ xem: không thêm, sửa, xoá, xuất tệp. Nhân viên sửa được dữ liệu mình tạo hoặc được giao; quản lý sửa được tất cả.
 - Xoá không làm mất dữ liệu: mục bị xoá vào Thùng rác (Cài đặt hệ thống > Thùng rác) cùng bình luận và tệp, bấm "Khôi phục" để đưa về. Chỉ người tạo hoặc quản lý mới xoá được; nhân viên khôi phục được mục mình xoá, quản lý khôi phục được tất cả.
 - Dữ liệu lưu trên máy chủ (MySQL), tải lại trang hay đăng nhập lại vẫn còn.
 - Dữ liệu còn thiếu (quản lý): đầu trang Dữ liệu các phân hệ có khung "Dữ liệu còn thiếu" đếm khách chưa có số điện thoại / người phụ trách / tỉnh / nguồn, khách đang nợ mà chưa ghi hạn thanh toán, sản phẩm đang bán chưa có giá bán / giá vốn / ảnh, sản phẩm đang bán có giá bán lẻ thấp hơn giá vốn hoặc giá sỉ cao hơn giá lẻ (nhập nhầm giá), sản phẩm đang tồn âm (thiếu phiếu nhập, nên kiểm kê), đơn chưa có nhân viên bán, đơn ghi đã thu nhiều hơn tổng tiền, đơn chưa huỷ mà tổng tiền bằng 0, đơn mua trả NCC nhiều hơn tổng tiền hoặc đã huỷ mà vẫn ghi đã trả, cơ hội thất bại chưa ghi lý do, cơ hội đang mở chưa có giá trị dự kiến / ngày dự kiến chốt, phiếu CSKH đang mở chưa có hạn xử lý hoặc đã giải quyết mà chưa ghi cách xử lý, nhân viên chưa có tài khoản / ngày vào làm / số điện thoại / lương cơ bản / phòng ban, nhà cung cấp chưa có số điện thoại, nhà cung cấp đã mua hàng mà chưa ghi hạn thanh toán, và khách / nhân viên / nhà cung cấp có số điện thoại sai (thiếu / thừa số, nút Gọi / Zalo không chạy). Bấm từng dòng để mở đúng danh sách cần điền (bấm × trên nhãn để bỏ lọc). Quản lý hỏi KA AI "dữ liệu nào còn thiếu", "có gì nhập sai không" (hoặc bấm gợi ý Dữ liệu cần sửa) để có danh sách kèm link mở đúng chỗ cần sửa. Sáng thứ Hai, quản lý nhận 1 thông báo tổng hợp số mục cần sửa (3 mục nhiều nhất).
@@ -393,7 +393,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
-- Tin nhắn mới tự gửi thông báo cho thành viên phòng chat.
+- Có tin nhắn mới là thành viên phòng chat nhận thông báo ngay (người gửi và người đang mở đúng phòng đó thì không). Muốn nhận cả khi đóng CRM: vào Thông báo > Bật thông báo trên từng máy.
 - Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.
 
 ### Lưu ý
@@ -564,6 +564,7 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Hệ thống tự làm
 
+- Khách vừa nhắn (TikTok Shop, Shopee, Facebook, Zalo OA) là quản lý và người có quyền Kinh doanh / TMĐT nhận thông báo kèm tên khách và nội dung, bấm vào mở đúng hội thoại. CRM dò tin mới mỗi phút (Facebook 2 phút). Khi một người đã trả lời từ CRM, thông báo đó tự tắt ở mọi người.
 - Cứ 10 phút CRM tự lấy hội thoại và tin mới từ các kênh đã kết nối (Zalo OA có webhook thì tin về ngay), lưu vào cơ sở dữ liệu; bấm "Cập nhật ngay" để lấy liền.
 - Ảnh đại diện khách được tải về máy chủ CRM (link của sàn hết hạn sau vài ngày).
 - Thẻ sản phẩm / đơn hàng trong tin hiện tên, ảnh, giá, trạng thái đơn lấy từ dữ liệu sàn đã đồng bộ.

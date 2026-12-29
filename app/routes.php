@@ -154,7 +154,7 @@ switch ($page) {
         exit;
 
     case 'so-quy': // sổ quỹ theo tài khoản (Tiền mặt / Ngân hàng / Ví sàn), in / PDF
-        if (!Perm::can('tai-chinh')) {
+        if (!Perm::grants('tai-chinh')) {
             deny($shared, 'Sổ quỹ chỉ dành cho bộ phận Tài chính.');
         }
         $qTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($_GET['den'] ?? '')) ? (string) $_GET['den'] : date('Y-m-d');
@@ -524,9 +524,6 @@ switch ($page) {
         render_page($shared, 'Tìm nhanh', '', view('partials/search-page', ['q' => $sq, 'groups' => Search::run($sq, 10)]));
 
     case 'nhat-ky':
-        if (!Perm::isManager()) {
-            deny($shared, 'Chỉ Quản trị / Quản lý xem được nhật ký hoạt động.');
-        }
         // Lọc theo người (u) và/hoặc theo phân hệ dữ liệu (e), có phân trang
         $who = (string) ($_GET['u'] ?? '');
         $ent = Records::def((string) ($_GET['e'] ?? '')) ? (string) $_GET['e'] : '';
@@ -572,7 +569,7 @@ switch ($page) {
         if (!$def) {
             redirect(url('du-lieu'));
         }
-        if (!Perm::can($def['module'])) {
+        if (!Perm::can($def['module']) || (isset($_GET['new']) && !Perm::grants($def['module']))) {
             deny($shared);
         }
         $active = $def['page'] ?? $def['module'];
@@ -1341,7 +1338,7 @@ switch ($page) {
     case 'tep':
         $field = (string) ($_GET['f'] ?? '');
         $row = $def && $id ? Records::find($e, $id) : null;
-        if (!$row || !Perm::can($def['module']) || ($def['fields'][$field]['type'] ?? '') !== 'file' || empty($row[$field])) {
+        if (!$row || !Perm::canFile($def) || ($def['fields'][$field]['type'] ?? '') !== 'file' || empty($row[$field])) {
             deny($shared, 'Không tìm thấy tệp.');
         }
         $path = realpath(Records::uploadDir() . '/' . $row[$field]);
@@ -1380,8 +1377,9 @@ switch ($page) {
 
     // ------------------------------------------------------------ Tài khoản & phân quyền
     case 'tai-khoan':
-        if (!Perm::isAdmin()) {
-            deny($shared, 'Chỉ tài khoản Quản trị mới quản lý được tài khoản nhân viên.');
+        if (!Perm::isAdmin()) { // người khác chỉ xem danh sách
+            unset($_GET['new'], $_GET['ds'], $_GET['emp']);
+            $id = 0;
         }
         $edit = $id ? (array_values(array_filter(Users::all(), static fn ($u) => (int) $u['id'] === $id))[0] ?? null) : null;
         $content = view('records/accounts', $shared + ['users' => Users::all(), 'edit' => $edit, 'isNew' => isset($_GET['new']), 'flash' => flash('rec')]);
@@ -1539,6 +1537,10 @@ switch ($page) {
         }
         if ($method !== 'POST') {
             json_out(['error' => 'Sai phương thức'], 405);
+        }
+        if ($a === 'leave') {
+            Chat::leave((int) $room['id']);
+            json_out(['ok' => true]);
         }
         if ($a === 'dm') {
             $other = (string) ($_POST['user'] ?? '');

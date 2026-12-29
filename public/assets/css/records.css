@@ -418,3 +418,7 @@ input.kk-in.over-stock { border-color: #ff6b5e !important; box-shadow: 0 0 0 2px
 .rev-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px dashed rgba(242, 195, 81, .35); border-radius: 12px; color: #cfd6e6; text-decoration: none; text-align: center; padding: 12px; }
 .rev-stub b { font-size: 24px; letter-spacing: 4px; color: #f2c351; }
 @media (max-width: 760px) { .rev-bar form { margin: 0; width: 100%; } .rev-bar .rev-pin { flex: 1; min-width: 0; } }
+
+/* Chỉ xem (phân hệ chưa được cấp) */
+.view-only .main form[method="post" i]:not(.rec-form):not([action*="ma-pin"]), .view-only .main .rec-form button[type="submit"], .view-only .main a[data-noperm].btn-gold { display: none; }
+.vo-note { display: flex; align-items: center; gap: 6px; margin: 10px 16px 0; font-size: 13px; opacity: .8; }

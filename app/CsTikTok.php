@@ -119,16 +119,17 @@ final class CsTikTok
      * 1) Hội thoại mới / có tin mới (đầu danh sách) => lấy tin mới.
      * 2) Lấy dần TOÀN BỘ hội thoại cũ (lưu vị trí trang, lần sau chạy tiếp).
      * 3) Hội thoại chưa có đủ lịch sử => lấy hết tin, mới nhất trước.
+     * $quick: dò nhanh mỗi phút (CsNotify::watch), chỉ trang đầu + tin mới, không làm mới token.
      * @return array{convs:int, msgs:int}
      */
-    public static function sync(array $shop, int $deadline): array
+    public static function sync(array $shop, int $deadline, bool $quick = false): array
     {
-        $shop = TikTokShop::freshShop((string) $shop['shop_id']);
+        $shop = $quick ? $shop : TikTokShop::freshShop((string) $shop['shop_id']);
         $acc = (string) $shop['shop_id'];
         $todo = [];
         $token = '';
         $nc = 0;
-        for ($page = 0; $page < 15 && time() < $deadline - 6; $page++) {
+        for ($page = 0; $page < ($quick ? 1 : 15) && time() < $deadline - 6; $page++) {
             $res = self::listPage($shop, $token);
             $stop = false;
             foreach ($res['conversations'] ?? [] as $c) {
@@ -136,7 +137,7 @@ final class CsTikTok
                     continue;
                 }
                 [$old, $lastTime, $unread] = self::saveConvRow($acc, $c);
-                if (!$old || (int) $old['msgs_at'] === 0 || $unread > 0 || $lastTime > (int) $old['last_time']) {
+                if (!$old || (int) $old['msgs_at'] <= $lastTime || (!$quick && $unread > 0) || $lastTime > (int) $old['last_time']) {
                     $todo[] = (string) $c['id'];
                 } elseif ((int) $old['msgs_at'] > 0) {
                     $stop = true; // danh sách xếp theo tin mới nhất: từ đây trở đi đã có đủ
@@ -153,7 +154,10 @@ final class CsTikTok
             if (time() > $deadline - 5) {
                 break;
             }
-            $nm += self::fetchMessages($shop, $id, 2);
+            $nm += self::fetchMessages($shop, $id, $quick ? 1 : 2);
+        }
+        if ($quick) {
+            return ['convs' => $nc, 'msgs' => $nm];
         }
         // 2) Toàn bộ hội thoại cũ
         $job = CsInbox::job('tiktok', $acc);

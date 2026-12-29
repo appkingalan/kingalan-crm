@@ -24,6 +24,9 @@ $saved = false;
 if (is_array($e)) {
     try {
         $saved = CsZalo::webhook($e);
+        if ($saved) {
+            CsNotify::run(); // khách nhắn => báo người trực ngay
+        }
     } catch (Throwable $ex) {
         error_log('Zalo webhook: ' . $ex->getMessage());
     }

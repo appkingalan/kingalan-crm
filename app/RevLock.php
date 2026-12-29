@@ -169,6 +169,7 @@ final class RevLock
     public static function fullPage(string $page): bool
     {
         return match (true) {
+            Perm::hidesSales($page) => true,
             $page === 'ql' => ($_GET['e'] ?? '') === 'ecom_settlements',
             $page === 'ai-api' => ($_GET['a'] ?? $_POST['a'] ?? 'history') === 'history', // câu trả lời cũ có thể chứa doanh thu xem lúc đang mở khoá
             default => !in_array($page, self::WORK, true),
@@ -235,7 +236,8 @@ final class RevLock
     /** Bộ lọc cuối cùng của mọi trang (index.php gọi 1 lần sau khi đăng nhập). */
     public static function guard(string $page): void
     {
-        if (!self::locked()) {
+        $cost = Perm::hidesCost($page);
+        if (!self::locked() && !$cost) {
             return;
         }
         if (self::blocksExport($page)) {
@@ -245,8 +247,9 @@ final class RevLock
         if (in_array($page, ['tep', 'chat-file', 'vx-file', 'vx-up', 'anh-dai-dien', 'cs-anh', 'kol-anh', 'phong-live-anh'], true)) {
             return; // tệp, ảnh
         }
-        $full = self::fullPage($page);
-        ob_start(static function (string $out, int $phase) use ($full): string {
+        $full = $cost || self::fullPage($page);
+        $viewOnly = $cost || ($full && Perm::viewOnly($page));
+        ob_start(static function (string $out, int $phase) use ($full, $viewOnly): string {
             if ($out === '' || ($phase & PHP_OUTPUT_HANDLER_CLEAN)) {
                 return $out;
             }
@@ -260,8 +263,21 @@ final class RevLock
                 $j = json_decode($out);
                 return $j === null ? $out : (string) json_encode(self::scrub($j, $full), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
             }
-            return str_contains($type, 'text/') ? self::mask($out, $full) : $out;
+            if (!str_contains($type, 'text/')) {
+                return $out;
+            }
+            // Người chỉ được xem: số nằm sẵn trong ô nhập, thuộc tính data- cũng bỏ (họ không lưu được nên không sợ ghi đè)
+            $out = $viewOnly ? self::blankInputs($out) : $out;
+            return self::mask($out, $full);
         });
+    }
+
+    private static function blankInputs(string $s): string
+    {
+        $r = preg_replace_callback('~<input\b[^>]*>~i', static fn (array $m): string => preg_match('/type="(?:hidden|search|date|month|checkbox|radio)"|name="(?:q|tu|den)"/i', $m[0]) ? $m[0]
+            : (string) preg_replace('~\bvalue="[-−\d.,\s]*\d[^"]*"~u', 'value="' . self::STARS . '"', $m[0]), $s);
+        $r = $r === null ? null : preg_replace('~\bhref="[^"]*new=1[^"]*"~', '', $r); // link lập phiếu điền sẵn số tiền
+        return $r === null ? '' : (string) preg_replace('~\bdata-(?:price|cost|retail|whole|v|gia|total|amount)="[^"]*"~', '', $r);
     }
 
     // ================= Biểu đồ =================

@@ -86,6 +86,8 @@ $products = null;
                                 </select>
                                 <?php if ($canEdit): ?><a class="icon-btn" title="Thêm mới" href="<?= e(url('ql', ['e' => $f['ref'], 'new' => 1, 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('plus', 'ico sm') ?></a><?php endif; ?>
                             </span>
+                        <?php elseif ($f['type'] === 'lines' && !Perm::grants($def['module'])): // chỉ xem: không kèm giá ?>
+                            <div class="rec-ro"><?php foreach (is_string($v) ? (json_decode($v, true) ?: []) : [] as $it): ?><div><?= e(Records::refLabel('products', (int) ($it['product_id'] ?? 0))) ?> × <?= e(num((float) ($it['qty'] ?? 0))) ?></div><?php endforeach; ?></div>
                         <?php elseif ($f['type'] === 'lines'):
                             $products ??= Records::rows('products', ['limit' => 1000, 'order' => 'name']);
                             $items = is_string($v) ? (json_decode($v, true) ?: []) : [];
@@ -117,7 +119,7 @@ $products = null;
                                 </table>
                             </div>
                         <?php elseif ($f['type'] === 'file'): ?>
-                            <?php if ($row && !empty($row[$name])): ?>
+                            <?php if ($row && !empty($row[$name]) && Perm::canFile($def)): ?>
                                 <span class="rec-file"><a class="gold" href="<?= e(url('tep', ['e' => $def['key'], 'id' => $row['id'], 'f' => $name])) ?>"><?= icon('download', 'ico sm') ?> <?= e(preg_replace('/^[0-9a-f]{10}_/', '', basename((string) $row[$name]))) ?></a>
                                 <?php if ($canEdit): ?><label class="rec-check"><input type="checkbox" name="<?= e($name) ?>__remove" value="1"> Gỡ tệp</label><?php endif; ?></span>
                             <?php endif; ?>
@@ -182,14 +184,14 @@ $products = null;
                         </div>
                     </form>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'stock_moves' && Perm::can('kho') && $row['kind'] !== 'Điều chỉnh'): $pk = $row['kind'] === 'Nhập' ? 'nhập kho' : 'xuất kho'; ?>
+                <?php if ($def['key'] === 'stock_moves' && Perm::grants('kho') && $row['kind'] !== 'Điều chỉnh'): $pk = $row['kind'] === 'Nhập' ? 'nhập kho' : 'xuất kho'; ?>
                     <section class="panel">
                         <?= ph('file', 'In phiếu ' . $pk) ?>
                         <p class="muted" style="margin-top:0">Phiếu <?= $pk ?> theo mẫu <?= $row['kind'] === 'Nhập' ? '01' : '02' ?>-VT (Thông tư 133), gồm mọi dòng cùng số phiếu <?= e((string) $row['code']) ?>, có chỗ ký thủ kho.</p>
                         <a class="btn-ghost sm" href="<?= e(url('in-phieu-kho', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> In phiếu <?= $pk ?></a>
                     </section>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'transactions' && Perm::can('tai-chinh')): ?>
+                <?php if ($def['key'] === 'transactions' && Perm::grants('tai-chinh')): ?>
                     <section class="panel">
                         <?= ph('file', 'In phiếu ' . mb_strtolower((string) $row['kind'])) ?>
                         <p class="muted" style="margin-top:0">Phiếu <?= e(mb_strtolower((string) $row['kind'])) ?> theo mẫu <?= $row['kind'] === 'Thu' ? '01' : '02' ?>-TT (Thông tư 133), có số tiền bằng chữ và chỗ ký, khổ A5.</p>
@@ -201,14 +203,14 @@ $products = null;
                         <?= ph('wallet', 'Phân cấp duyệt chi') ?>
                         <p class="muted" style="margin-top:0">Hạn mức CFO tự duyệt: <b><?= Finance::limit() > 0 ? e(vnd(Finance::limit())) . ' / khoản' : 'chưa đặt (mọi khoản lên CEO)' ?></b>.
                             <?= (int) $row['amount'] > Finance::limit() ? 'Khoản này cần <b>CEO</b> duyệt.' : 'Khoản này trong hạn mức của <b>CFO</b>.' ?></p>
-                        <?php if ($row['status'] === 'Đã duyệt' && Perm::can('tai-chinh')): ?>
+                        <?php if ($row['status'] === 'Đã duyệt' && Perm::grants('tai-chinh')): ?>
                             <a class="btn-gold" href="<?= e(url('ql', ['e' => 'transactions', 'new' => 1, 'kind' => 'Chi', 'amount' => (string) (int) $row['amount'], 'note' => 'Chi theo đề xuất đã duyệt: ' . $row['title'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('plus', 'ico sm') ?> Lập phiếu chi</a>
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
                 <?php if ($def['key'] === 'employees'): $held = Records::query("SELECT id, code, name, category, status FROM ka_assets WHERE employee_id = ? AND status <> 'Thanh lý' ORDER BY name", [(int) $row['id']]); ?>
                     <section class="panel">
-                        <?= ph('package', 'Tài sản đang giữ', Perm::can('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'assets', 'new' => 1, 'employee_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Giao tài sản</a>' : '') ?>
+                        <?= ph('package', 'Tài sản đang giữ', Perm::grants('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'assets', 'new' => 1, 'employee_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Giao tài sản</a>' : '') ?>
                         <ul class="list">
                             <?php foreach ($held as $a): ?>
                                 <li><?= icon('package') ?><a class="t" href="<?= e(url('ql', ['e' => 'assets', 'id' => $a['id']])) ?>"><?= e($a['name']) ?><br><small class="muted"><?= e(trim($a['code'] . ' · ' . $a['category'], ' ·')) ?></small></a><span class="pill <?= $a['status'] === 'Đang dùng' ? 'green' : 'gold' ?>"><?= e($a['status']) ?></span></li>
@@ -275,14 +277,14 @@ $products = null;
                             <?php endforeach; ?>
                             <?php if (!$kmOrders): ?><li class="muted">Chưa có đơn nào dùng chương trình này. Chọn ở ô "Khuyến mãi" khi lên đơn.</li><?php endif; ?>
                         </ul>
-                        <?php if (Perm::can('kinh-doanh')): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'promo_id' => $row['id']])) ?>"><?= icon('plus', 'ico sm') ?> Lên đơn với khuyến mãi này</a><?php endif; ?>
+                        <?php if (Perm::grants('kinh-doanh')): ?><a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'promo_id' => $row['id']])) ?>"><?= icon('plus', 'ico sm') ?> Lên đơn với khuyến mãi này</a><?php endif; ?>
                     </section>
                 <?php endif; ?>
                 <?php if ($def['key'] === 'customers'): $corders = Records::rows('orders', ['filters' => ['customer_id' => $row['id']], 'limit' => 20]); ?>
                     <section class="panel">
                         <?= ph('cart', 'Đơn hàng', '<a class="more" href="' . e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Tạo đơn</a>') ?>
                         <p class="muted" style="margin:0 0 8px">Doanh số: <b class="gold"><?= e(vnd((float) $row['revenue'])) ?></b> · Công nợ: <b class="<?= $row['debt'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['debt'])) ?></b>
-                            <?php if ($corders && (Perm::isManager() || Perm::owns($def, $row) || Perm::can('tai-chinh'))): ?> · <a class="gold" href="<?= e(url('cong-no-kh', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ (chọn kỳ, in / lưu PDF gửi khách)">Đối chiếu công nợ</a><?php endif; ?></p>
+                            <?php if ($corders && (Perm::isManager() || Perm::owns($def, $row) || Perm::grants('tai-chinh'))): ?> · <a class="gold" href="<?= e(url('cong-no-kh', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ (chọn kỳ, in / lưu PDF gửi khách)">Đối chiếu công nợ</a><?php endif; ?></p>
                         <?php try { $sco = SupplierScore::of((int) $row['id']); } catch (Throwable) { $sco = null; } if ($sco): ?><p class="c360-note"><b>Đánh giá 12 tháng</b> <?= cell_html(SupplierScore::tone($sco['grade']) . '|' . $sco['grade']) ?> <small class="muted"><?= e(SupplierScore::line($sco)) ?></small></p><?php endif; ?>
                         <ul class="list">
                             <?php foreach ($corders as $o): ?>
@@ -296,7 +298,7 @@ $products = null;
                 <?php if ($def['key'] === 'suppliers'): $spos = Records::rows('purchase_orders', ['filters' => ['supplier_id' => $row['id']], 'limit' => 20]); ?>
                     <section class="panel">
                         <?= ph('download', 'Đơn mua hàng', '<a class="more" href="' . e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['id'], 'back' => $_SERVER['REQUEST_URI'] ?? ''])) . '">' . icon('plus', 'ico xs') . ' Lên đơn mua</a>') ?>
-                        <p class="muted" style="margin:0 0 8px">Còn phải trả NCC: <b class="<?= (float) $row['payable'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['payable'])) ?></b><?php if ($spos && (Perm::isManager() || Perm::can('tai-chinh'))): ?> · <a class="gold" href="<?= e(url('cong-no-ncc', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ với nhà cung cấp (chọn kỳ, in / lưu PDF)">Đối chiếu công nợ</a><?php endif; ?></p>
+                        <p class="muted" style="margin:0 0 8px">Còn phải trả NCC: <b class="<?= (float) $row['payable'] > 0 ? 'gold' : '' ?>"><?= e(vnd((float) $row['payable'])) ?></b><?php if ($spos && (Perm::isManager() || Perm::grants('tai-chinh'))): ?> · <a class="gold" href="<?= e(url('cong-no-ncc', ['id' => $row['id']])) ?>" target="_blank" rel="noopener" title="Biên bản đối chiếu công nợ với nhà cung cấp (chọn kỳ, in / lưu PDF)">Đối chiếu công nợ</a><?php endif; ?></p>
                         <?php try { $sco = SupplierScore::of((int) $row['id']); } catch (Throwable) { $sco = null; } if ($sco): ?><p class="c360-note"><b>Đánh giá 12 tháng</b> <?= cell_html(SupplierScore::tone($sco['grade']) . '|' . $sco['grade']) ?> <small class="muted"><?= e(SupplierScore::line($sco)) ?></small></p><?php endif; ?>
                         <ul class="list">
                             <?php foreach ($spos as $o): ?>
@@ -346,26 +348,26 @@ $products = null;
                             <?php $rt = Returns::product((int) $row['id']); if ($rt['back'] > 0): ?><div><small>Khách trả 90 ngày</small><b><?= cell_html((($rt['pct'] ?? 100) >= 5 ? 'bad' : 'warn') . '|' . num($rt['back']) . ($rt['pct'] !== null ? ' · ' . num($rt['pct'], 1) . '%' : '')) ?></b></div><?php endif; ?>
                             <?php if ($margin !== null): ?><div><small>Lãi gộp / <?= e($row['unit'] ?: 'đơn vị') ?> (giá lẻ)</small><b><?= e(vnd($margin)) ?> · <?= num($margin / (float) $row['price'] * 100) ?>%</b></div><?php endif; ?>
                         </div>
-                        <?php if ($stock < 0): ?><p class="c360-note rec-warn"><?= icon('flag', 'ico xs') ?> <b>Tồn âm <?= e(StockCount::n($stock)) ?>:</b> đã xuất nhiều hơn nhập, thường do thiếu phiếu nhập hoặc nhập nhầm sản phẩm. Kiểm tra phiếu kho bên dưới<?= Perm::can('kho') ? ' hoặc <a class="gold" href="' . e(url('kiem-ke')) . '">kiểm kê</a> để đưa về số thực tế' : '' ?>.</p><?php endif; ?>
+                        <?php if ($stock < 0): ?><p class="c360-note rec-warn"><?= icon('flag', 'ico xs') ?> <b>Tồn âm <?= e(StockCount::n($stock)) ?>:</b> đã xuất nhiều hơn nhập, thường do thiếu phiếu nhập hoặc nhập nhầm sản phẩm. Kiểm tra phiếu kho bên dưới<?= Perm::grants('kho') ? ' hoặc <a class="gold" href="' . e(url('kiem-ke')) . '">kiểm kê</a> để đưa về số thực tế' : '' ?>.</p><?php endif; ?>
                         <?php if ($margin !== null && $margin < 0 && $row['status'] === 'Đang bán'): ?><p class="c360-note rec-warn"><?= icon('flag', 'ico xs') ?> <b>Giá bán lẻ thấp hơn giá vốn <?= e(vnd(-$margin)) ?>/<?= e($row['unit'] ?: 'đơn vị') ?>:</b> mỗi đơn đều lỗ. Kiểm tra lại giá bán hoặc giá vốn.</p><?php endif; ?>
                         <?php $byWh = Records::query('SELECT w.id, w.name, SUM(m.qty) q FROM ka_stock_moves m JOIN ka_warehouses w ON w.id = m.warehouse_id WHERE m.product_id = ? GROUP BY w.id, w.name HAVING q <> 0 ORDER BY q DESC', [(int) $row['id']]);
                         if (count($byWh) > 1 || ($byWh && (float) $byWh[0]['q'] != $stock)): ?>
                             <p class="c360-note wh-split"><b>Tồn theo kho:</b> <?php foreach ($byWh as $i => $w): ?><?= $i ? ' · ' : '' ?><?= e($w['name']) ?> <b class="<?= (float) $w['q'] < 0 ? 'bad' : '' ?>"><?= e(StockCount::n((float) $w['q'])) ?></b><?php endforeach; ?>
-                                <?php if (Perm::can('kho') && count(Records::options('warehouses')) > 1): ?> <a class="more" href="<?= e(url('chuyen-kho', ['tu' => (int) $byWh[0]['id']])) ?>">Chuyển kho</a><?php endif; ?></p>
+                                <?php if (Perm::grants('kho') && count(Records::options('warehouses')) > 1): ?> <a class="more" href="<?= e(url('chuyen-kho', ['tu' => (int) $byWh[0]['id']])) ?>">Chuyển kho</a><?php endif; ?></p>
                         <?php endif; ?>
-                        <?php $spP = Perm::can('kho') ? (OrderPrint::supplierPrices((int) $row['id'])[(int) $row['id']] ?? []) : []; if ($spP): ?>
+                        <?php $spP = Perm::grants('kho') ? (OrderPrint::supplierPrices((int) $row['id'])[(int) $row['id']] ?? []) : []; if ($spP): ?>
                             <p class="c360-note"><b>Giá nhập theo NCC</b> <small class="muted">(lần gần nhất, 12 tháng)</small>: <?php $i = 0; foreach (array_slice($spP, 0, 4) as $sp): ?><?= $i++ ? ' · ' : '' ?><a class="<?= $i === 1 && count($spP) > 1 ? 'gold' : '' ?>" href="<?= e(url('ql', ['e' => 'suppliers', 'id' => $sp['sid']])) ?>"><?= e($sp['name']) ?></a> <b><?= e(vnd($sp['price'])) ?></b> <small class="muted"><?= e($sp['date']) ?><?= $sp['min'] < $sp['price'] ? ', từng ' . e(vnd($sp['min'])) : '' ?></small><?php endforeach; ?></p>
                         <?php endif; ?>
                         <?php try { $xsP = CrossSell::forProduct((int) $row['id']); } catch (Throwable) { $xsP = []; } if ($xsP): ?>
                             <p class="c360-note"><b>Khách hay mua kèm:</b> <?php foreach ($xsP as $i => [$xid, $xn, $xc]): ?><?= $i ? ' · ' : '' ?><a class="gold" href="<?= e(url('ql', ['e' => 'products', 'id' => $xid])) ?>"><?= e($xn) ?></a> <small class="muted">(<?= num($xc) ?> đơn)</small><?php endforeach; ?>
                                 <br><small class="muted">Gợi ý làm combo / khuyến mãi mua kèm, nhân viên thấy nút thêm nhanh khi lên đơn.</small></p>
                         <?php endif; ?>
-                        <?php if ($need > 0 && ($row['status'] ?? '') !== 'Ngừng' && ($days === null ? $stock < $min : $days < 21) && Perm::can('cong-viec')): ?>
+                        <?php if ($need > 0 && ($row['status'] ?? '') !== 'Ngừng' && ($days === null ? $stock < $min : $days < 21) && Perm::grants('cong-viec')): ?>
                             <p class="c360-note"><?= cell_html($dtone . '|Nên nhập') ?> khoảng <b><?= num($need) ?></b> <?= e($row['unit'] ?: '') ?> để đủ bán ~45 ngày.
                                 <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'approvals', 'new' => 1, 'kind' => 'Mua hàng', 'level' => $days !== null && $days < 7 ? 'Cao' : 'Bình thường',
                                     'title' => 'Nhập hàng ' . $row['sku'] . ' (' . date('d/m') . ')', 'amount' => $row['cost'] ? (string) (int) round($need * (float) $row['cost']) : null,
                                     'description' => 'Nhập ' . num($need) . ' ' . ($row['unit'] ?: '') . ' ' . $row['sku'] . ' ' . $row['name'] . ': tồn ' . num($stock) . ', bán 30 ngày ' . num($sold) . ($days !== null ? ', đủ bán ' . $days . ' ngày' : '') . '.', 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('send', 'ico xs') ?> Đề xuất mua</a>
-                                <?php if (Perm::isManager() && Perm::can('kho')): $lastSup = Records::query('SELECT supplier_id FROM ka_stock_moves WHERE product_id = ? AND supplier_id IS NOT NULL ORDER BY id DESC LIMIT 1', [$row['id']])[0]['supplier_id'] ?? null; ?>
+                                <?php if (Perm::isManager() && Perm::grants('kho')): $lastSup = Records::query('SELECT supplier_id FROM ka_stock_moves WHERE product_id = ? AND supplier_id IS NOT NULL ORDER BY id DESC LIMIT 1', [$row['id']])[0]['supplier_id'] ?? null; ?>
                                     <a class="btn-ghost sm" title="Lên đơn mua nhà cung cấp (NCC lần nhập gần nhất)" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $lastSup, 'items' => json_encode([['product_id' => (int) $row['id'], 'qty' => $need, 'price' => (int) ($row['cost'] ?? 0)]]), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'back' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('plus', 'ico xs') ?> Lên đơn mua</a>
                                 <?php endif; ?></p>
                         <?php endif; ?>
@@ -400,7 +402,7 @@ $products = null;
                 <?php if ($def['key'] === 'orders' && $row['customer_id'] && !in_array($row['status'], ['Đã giao', 'Đã huỷ'], true) && ($oAlert = trim((string) (Records::query('SELECT alert_note FROM ka_customers WHERE id = ?', [(int) $row['customer_id']])[0]['alert_note'] ?? ''))) !== ''): ?>
                     <p class="cust-alert"><?= icon('pin', 'ico xs') ?> <b>Lưu ý khách:</b> <?= e($oAlert) ?></p>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (Perm::can('tai-chinh') || Perm::canEdit($def, $row))): $vi = (string) ($row['vat_invoice'] ?? 'Không cần'); ?>
+                <?php if ($def['key'] === 'orders' && $row['status'] !== 'Đã huỷ' && (Perm::grants('tai-chinh') || Perm::canEdit($def, $row))): $vi = (string) ($row['vat_invoice'] ?? 'Không cần'); ?>
                     <section class="panel" id="hoa-don">
                         <?= ph('file', 'Hoá đơn VAT', '<span class="pill ' . (['Cần xuất' => 'gold', 'Đã xuất' => 'green'][$vi] ?? 'gray') . '">' . e($vi) . '</span>') ?>
                         <?php if ($vi === 'Không cần'): ?>
@@ -488,7 +490,7 @@ $products = null;
                         <a class="btn-ghost sm" href="<?= e(url('ql', ['e' => 'candidates', 'recruitment_id' => $row['id'], 'xem' => 'the'])) ?>">Xem dạng thẻ (kéo thả giai đoạn)</a>
                     </section>
                 <?php endif; ?>
-                <?php if ($def['key'] === 'candidates' && in_array($row['stage'], ['Đạt', 'Nhận việc'], true) && Perm::can('nhan-su')):
+                <?php if ($def['key'] === 'candidates' && in_array($row['stage'], ['Đạt', 'Nhận việc'], true) && Perm::grants('nhan-su')):
                     $crec = $row['recruitment_id'] ? Records::find('recruitments', (int) $row['recruitment_id']) : null;
                     $hasEmp = $row['phone'] ? (int) (Records::query('SELECT COUNT(*) n FROM ka_employees WHERE phone = ?', [$row['phone']])[0]['n'] ?? 0) : 0; ?>
                     <section class="panel">
@@ -518,7 +520,7 @@ $products = null;
                             <?php if ($row['status'] !== 'Đã huỷ'): $sp = Records::query('SELECT name, contact, phone FROM ka_suppliers WHERE id = ?', [(int) $row['supplier_id']])[0] ?? []; $wh = $row['warehouse_id'] ? (Records::options('warehouses')[(int) $row['warehouse_id']] ?? '') : ''; ?>
                                 <?= zalo_msg_btn(OrderPrint::poText($row, (string) ($sp['name'] ?? ''), (string) ($sp['contact'] ?? ''), (string) $wh), (string) ($sp['phone'] ?? ''), 'Gửi NCC qua Zalo', 'btn-ghost sm', 'purchase_orders:' . (int) $row['id'] . ':ncc') ?>
                             <?php endif; ?>
-                            <?php $re = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (float) ($i['qty'] ?? 0) > 0)); if ($re && Perm::can($def['module'])): ?>
+                            <?php $re = array_values(array_filter(json_decode((string) ($row['items'] ?? ''), true) ?: [], static fn ($i) => (float) ($i['qty'] ?? 0) > 0)); if ($re && Perm::grants($def['module'])): ?>
                                 <a class="btn-ghost sm" title="Cùng NCC, sản phẩm, số lượng và giá mua lần này" href="<?= e(url('ql', ['e' => 'purchase_orders', 'new' => 1, 'supplier_id' => $row['supplier_id'], 'warehouse_id' => $row['warehouse_id'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'expected_date' => date('Y-m-d', strtotime('+7 day')), 'note' => 'Đặt lại theo đơn ' . $row['code']])) ?>"><?= icon('refresh', 'ico xs') ?> Đặt lại đơn này</a>
                             <?php endif; ?>
                         </div>
@@ -568,7 +570,7 @@ $products = null;
                             <a class="btn-ghost sm" href="<?= e(url('in-don', ['id' => $row['id'], 'mau' => 'bao-gia'])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> Báo giá</a>
                             <a class="btn-gold sm" href="<?= e(url('in-don', ['id' => $row['id']])) ?>" target="_blank" rel="noopener"><?= icon('file', 'ico xs') ?> Hoá đơn bán hàng</a>
                             <a class="btn-ghost sm" href="<?= e(url('in-don', ['id' => $row['id'], 'mau' => 'giao-hang'])) ?>" target="_blank" rel="noopener"><?= icon('package', 'ico xs') ?> Phiếu giao hàng</a>
-                            <?php $re = OrderPrint::reorderItems((string) ($row['items'] ?? '')); if ($re && Perm::can($def['module'])): ?>
+                            <?php $re = OrderPrint::reorderItems((string) ($row['items'] ?? '')); if ($re && Perm::grants($def['module'])): ?>
                                 <a class="btn-ghost sm" title="Tạo đơn mới cùng khách, cùng sản phẩm và số lượng, giá theo bảng giá hiện tại" href="<?= e(url('ql', ['e' => 'orders', 'new' => 1, 'customer_id' => $row['customer_id'], 'channel' => $row['channel'], 'items' => json_encode($re, JSON_UNESCAPED_UNICODE), 'note' => 'Đặt lại theo đơn ' . $row['code'], 'back' => url('ql', ['e' => 'orders', 'id' => $row['id']])])) ?>"><?= icon('refresh', 'ico xs') ?> Tạo đơn giống đơn này</a>
                             <?php endif; ?>
                         </div>

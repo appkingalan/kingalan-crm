@@ -26,7 +26,7 @@ final class CashBook
     /** CEO, CFO hoặc quản lý có quyền Tài chính. */
     public static function canSet(): bool
     {
-        return Perm::isAdmin() || (Perm::can('tai-chinh') && (Perm::isManager() || Finance::cfo() === (Perm::me()['username'] ?? '')));
+        return Perm::isAdmin() || (Perm::grants('tai-chinh') && (Perm::isManager() || Finance::cfo() === (Perm::me()['username'] ?? '')));
     }
 
     public static function setOpening(string $acc, string $date, float $amount): bool
