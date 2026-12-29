@@ -443,7 +443,7 @@ final class Records
     public static function sortBy(array $d, array $get): array
     {
         $col = (string) ($get['sx'] ?? '');
-        if ($col === '' || !in_array($col, $d['list'] ?? [], true) || (!empty($d['fields'][$col]['private']) && !Perm::isManager())) {
+        if ($col === '' || !in_array($col, $d['list'] ?? [], true) || (!empty($d['fields'][$col]['private']) && !Perm::isManager()) || Perm::hides($d, $col)) {
             return [];
         }
         $dir = ($get['chieu'] ?? '') === 'tang' ? 'ASC' : 'DESC';
@@ -718,6 +718,9 @@ final class Records
     {
         if ($row && in_array($d['key'], ['kpis', 'goals'], true) && in_array($col, ['target', 'actual', 'current'], true)) {
             return RevLock::hidesGoal($row);
+        }
+        if (Perm::hides($d, $col)) {
+            return true;
         }
         return !empty(($d['fields'][$col] ?? $d['virtual'][$col] ?? [])['rev']) && RevLock::locked();
     }

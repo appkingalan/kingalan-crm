@@ -226,7 +226,7 @@ $fmtTime = static fn (int $t) => $t ? date($t >= strtotime('today') ? 'H:i' : ($
                             <a class="btn-ghost sm" href="<?= e($ilink(['a' => null, 'c' => null])) ?>">Đóng</a>
                         </div>
                     </header>
-                    <?php $phs = CsInbox::phones($msgs); if ($phs): $canKd = Perm::can('kinh-doanh'); $back = $_SERVER['REQUEST_URI'] ?? ''; ?>
+                    <?php $phs = CsInbox::phones($msgs); if ($phs): $canKd = Perm::grants('kinh-doanh'); $back = $_SERVER['REQUEST_URI'] ?? ''; ?>
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line-soft);background:rgba(242,195,81,.05)">
                             <small class="muted"><?= icon('phone', 'ico sm') ?> Khách đã gửi số:</small>
                             <?php foreach ($phs as $ph): ?>

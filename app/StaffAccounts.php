@@ -93,6 +93,8 @@ final class StaffAccounts
                 isset($seen[$p]) => 'Trùng số điện thoại với ' . $seen[$p],
                 isset($owner[$p]) && $owner[$p] !== $r['username'] => 'Số này đang thuộc tài khoản ' . $owner[$p],
                 count($m) > 1 => 'Có nhiều hồ sơ cùng tên trong CRM',
+                !$u && $e && in_array($e['code'], Perm::ADMIN_ONLY_CODES, true) && !Perm::isAdmin() => 'Tài khoản này chỉ quản trị cấp được',
+                $u && !Perm::canManageUser($u) && $u['level'] !== 'admin' && !Perm::isAdmin() => 'Tài khoản này chỉ quản trị cấp được',
                 $u && !$u['active'] => 'Tài khoản đang bị khoá',
                 default => '',
             };
@@ -131,6 +133,9 @@ final class StaffAccounts
                 Users::setPassword($username, $pass, $force);
             }
             $n[$r['do']]++;
+        }
+        if (!Perm::isAdmin()) {
+            Notify::send(RevLock::owner(), 'user', Perm::me()['name'] . ' vừa cấp ' . ($n['cap'] + $n['tao']) . ' tài khoản theo danh sách.', url('tai-khoan'));
         }
         Records::log('sua', 'users', 0, 'Cấp tài khoản theo danh sách: ' . $n['cap'] . ' tài khoản có sẵn, ' . $n['tao'] . ' tạo mới, ' . $n['giu'] . ' giữ mật khẩu cũ');
         return $n;
@@ -177,7 +182,7 @@ final class StaffAccounts
         $pos = $r['position'] ?: 'Nhân viên';
         Users::create($username, $r['name'], bin2hex(random_bytes(16)), trim($pos . ' ' . ($dept[1] ?? '')), 'staff');
         Users::update((int) Users::find($username)['id'], ['department_id' => $dept[0] ?? null,
-            'modules' => implode(',', array_unique(array_merge(Perm::BASE, Records::DEPT_MODULES[$dept[1] ?? ''] ?? [])))]);
+            'modules' => implode(',', array_diff(array_unique(array_merge(Perm::BASE, Records::DEPT_MODULES[$dept[1] ?? ''] ?? [])), Perm::isAdmin() ? [] : Perm::ADMIN_ONLY_MODULES))]);
         Records::pdo()->prepare('UPDATE ka_employees SET username = ? WHERE id = ?')->execute([$username, (int) $empId]);
         return null;
     }
