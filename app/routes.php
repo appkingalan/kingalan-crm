@@ -1544,74 +1544,20 @@ switch ($page) {
         if (!Perm::can('chat')) {
             json_out(['error' => 'Không có quyền'], 403);
         }
-        $a = (string) ($_GET['a'] ?? $_POST['a'] ?? 'rooms');
-        if ($a === 'rooms') {
-            json_out(['rooms' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'title' => $r['title'], 'kind' => $r['kind'], 'unread' => (int) $r['unread'],
-                'last' => $r['last_body'] ? ($r['last_name'] . ': ' . mb_strimwidth($r['last_body'], 0, 60, '…')) : ($r['topic'] ?? '')], Chat::rooms())]);
+        session_write_close(); // trang chat hỏi máy chủ liên tục: không giữ khoá phiên, kẻo các trang khác phải chờ
+        try {
+            json_out(Chat::api((string) ($_GET['a'] ?? $_POST['a'] ?? 'rooms'), $method === 'POST'));
+        } catch (ChatError $x) {
+            json_out(['error' => $x->getMessage()], $x->getCode() ?: 400);
         }
-        $room = Chat::room((int) ($_GET['room'] ?? $_POST['room'] ?? 0));
-        if (!$room && $a !== 'dm' && $a !== 'group') {
-            json_out(['error' => 'Không tìm thấy cuộc trò chuyện'], 404);
-        }
-        if ($a === 'messages') {
-            $meet = Meet::activeFor((int) $room['id']);
-            json_out(['messages' => Chat::messages((int) $room['id'], (int) ($_GET['after'] ?? 0)),
-                'meet' => $meet ? ['n' => $meet['n'], 'mode' => $meet['mode'], 'url' => url('hop', ['t' => $meet['token'], 'vao' => 1])] : null]);
-        }
-        if ($method !== 'POST') {
-            json_out(['error' => 'Sai phương thức'], 405);
-        }
-        if ($a === 'leave') {
-            Chat::leave((int) $room['id']);
-            json_out(['ok' => true]);
-        }
-        if ($a === 'dm') {
-            $other = (string) ($_POST['user'] ?? '');
-            if (!isset(Users::names()[$other]) || $other === $user['username']) {
-                json_out(['error' => 'Không tìm thấy người này'], 404);
-            }
-            json_out(['ok' => true, 'room' => Chat::dm($other)]);
-        }
-        if ($a === 'group') {
-            $name = trim((string) ($_POST['name'] ?? ''));
-            if ($name === '') {
-                json_out(['error' => 'Nhập tên nhóm'], 400);
-            }
-            json_out(['ok' => true, 'room' => Chat::createGroup($name, (array) ($_POST['members'] ?? []), (string) ($_POST['topic'] ?? ''))]);
-        }
-        if ($a === 'send') {
-            $body = trim((string) ($_POST['body'] ?? ''));
-            $file = null;
-            if (!empty($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
-                $file = Records::storeUpload('chat', $_FILES['file']);
-                if (str_starts_with($file, '!')) {
-                    json_out(['error' => substr($file, 1)], 400);
-                }
-                $body = $body !== '' ? $body : '📎 ' . preg_replace('/^[0-9a-f]{10}_/', '', basename($file));
-            }
-            if ($body === '') {
-                json_out(['error' => 'Tin nhắn trống'], 400);
-            }
-            Chat::send((int) $room['id'], $body, $file);
-            json_out(['ok' => true, 'messages' => Chat::messages((int) $room['id'], (int) ($_POST['after'] ?? 0))]);
-        }
-        json_out(['error' => 'Không rõ thao tác'], 400);
 
     case 'chat-file':
-        $mid = (int) ($_GET['m'] ?? 0);
-        $msg = Records::query('SELECT room_id, file FROM ka_chat_messages WHERE id = ?', [$mid])[0] ?? null;
-        if (!$msg || !$msg['file'] || !Chat::room((int) $msg['room_id'])) {
+        session_write_close();
+        $path = Perm::can('chat') ? Chat::filePath((int) ($_GET['m'] ?? 0)) : null;
+        if (!$path) {
             deny($shared, 'Không tìm thấy tệp.');
         }
-        $path = realpath(Records::uploadDir() . '/' . $msg['file']);
-        if (!$path || !str_starts_with($path, realpath(Records::uploadDir()) . DIRECTORY_SEPARATOR)) {
-            deny($shared, 'Không tìm thấy tệp.');
-        }
-        header('Content-Type: application/octet-stream');
-        header('Content-Length: ' . filesize($path));
-        header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode(preg_replace('/^[0-9a-f]{10}_/', '', basename($path))));
-        readfile($path);
-        exit;
+        Chat::serve($path, isset($_GET['dl']));
 
     // ------------------------------------------------------------ Thông báo
     case 'thong-bao-doc':

@@ -18,5 +18,8 @@ ok(not bad(h) and 'TikTok' not in h.split('<main')[-1].split('Cài đặt tính 
 ok(not bad(h),'no PHP errors on ads page')
 r,u=post('?p=shopee-ads-sync',{'days':'1'},h); ok('Đồng bộ xong' in r and '5 chiến dịch' in r,'manual refresh works')
 h=get('?p=ql&e=products'); ok('Lấy SKU từ Shopee' in h,'products page has Shopee import button')
+import time
+if time.strftime('%H%M')>'0935':
+    h=get('?p=phan-tich-san&san=shopee&shop=777'); ok('Linh Review' in h and 'Shopee Video' in h and '8.000đ' in h,'affiliate creators on Shopee analytics')
 r,u=post('?p=sp-shopee',{},h); ok('Đã lấy SKU Shopee' in r,'Shopee SKU import route')
 print('FAIL' if FAILS else 'ALL OK'); sys.exit(1 if FAILS else 0)

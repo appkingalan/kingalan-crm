@@ -385,15 +385,21 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ### Các bước
 
-1. Mở "Trò chuyện nội bộ", chọn phòng chat bên trái, gõ tin nhắn rồi bấm Gửi.
-2. Gọi điện, họp nhóm: mở phòng chat rồi bấm ☎ (gọi thoại) hoặc nút máy quay (gọi video) ở đầu khung chat. Người trong nhóm / phòng ban thấy khung "Nghe / Từ chối" ở bất kỳ trang CRM nào đang mở và nhận thông báo; phòng Toàn công ty không đổ chuông, mọi người bấm "Vào họp" ở đầu khung chat. Trong cuộc họp có tắt / bật micro, camera, chia sẻ màn hình (máy tính), nhắn tin, gọi thêm nhân viên.
-3. Họp với đối tác: ở cột bên phải trang Trò chuyện, khung "Họp với đối tác", nhập tên cuộc họp (và giờ hẹn nếu có) > Tạo link mời > Chép link > gửi qua Zalo. Đối tác bấm link, nhập tên, chờ anh/chị bấm "Cho vào". Đối tác không cần tài khoản và không xem được gì khác trong CRM. Đang gọi dở cũng mời được: bấm nút thêm người > Chép link mời.
-4. Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.
-5. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.
+1. Mở "Trò chuyện nội bộ", chọn cuộc trò chuyện bên trái (hoặc tab Danh bạ để nhắn riêng một người), gõ tin nhắn rồi Enter hoặc bấm Gửi; Shift + Enter để xuống dòng. Ô trống mà bấm 👍 là gửi ngay một like.
+2. Gửi ảnh, video, tệp: bấm nút ảnh hoặc kẹp giấy; trên máy tính dán ảnh bằng Ctrl + V hoặc kéo thả vào khung chat. Bấm micro để ghi âm rồi Gửi. Bấm vào ảnh để xem lớn.
+3. Với một tin nhắn: máy tính rê chuột hoặc bấm chuột phải, điện thoại giữ ngón tay. Có thả cảm xúc, trả lời, chuyển tiếp, sao chép, ghim, tạo công việc từ tin nhắn, thu hồi (trong 24 giờ) và xoá ở phía mình.
+4. Nhóm: bấm hình người có dấu cộng để tạo nhóm. Bấm nút Thông tin hội thoại ở góc phải để thêm người, đổi tên, tắt thông báo, ghim hội thoại, xem lại ảnh / tệp / link, rời nhóm. Trưởng nhóm mời được thành viên ra. Gõ @ để nhắc tên một người hoặc @Tất cả.
+5. Biết ai đang online: hàng "người đang online" ở đầu danh sách, bấm vào ảnh để nhắn ngay. Tab Danh bạ xếp người đang online lên đầu, người khác ghi lần online gần nhất; đầu khung chat nhóm ghi mấy người đang online. Người vừa tắt CRM còn hiện online tối đa khoảng 3 phút.
+6. Tìm: ô tìm trên cùng bên trái tìm người, nhóm và nội dung tin nhắn; nút kính lúp ở đầu khung chat chỉ tìm trong cuộc trò chuyện đang mở.
+7. Gọi điện, họp nhóm: mở phòng chat rồi bấm ☎ (gọi thoại) hoặc nút máy quay (gọi video) ở đầu khung chat. Người trong nhóm / phòng ban thấy khung "Nghe / Từ chối" ở bất kỳ trang CRM nào đang mở và nhận thông báo; phòng Toàn công ty không đổ chuông, mọi người bấm "Vào họp" ở đầu khung chat. Trong cuộc họp có tắt / bật micro, camera, chia sẻ màn hình (máy tính), nhắn tin, gọi thêm nhân viên.
+8. Họp với đối tác: ở trang Trò chuyện, bấm nút máy quay cạnh ô tìm (Họp với đối tác), nhập tên cuộc họp (và giờ hẹn nếu có) > Tạo link mời > Chép link > gửi qua Zalo. Đối tác bấm link, nhập tên, chờ anh/chị bấm "Cho vào". Đối tác không cần tài khoản và không xem được gì khác trong CRM. Đang gọi dở cũng mời được: bấm nút thêm người > Chép link mời.
+9. Danh bạ: tìm nhân sự theo tên, phòng ban; tab Đối tác để lưu liên hệ bên ngoài.
+10. Thông báo: xem các việc được giao, đề xuất cần duyệt, tin nhắn mới; bấm để mở đúng mục. Thông báo chia theo ngày (Hôm nay, Hôm qua...), có nút "Chưa đọc" để chỉ xem tin chưa đọc, ô tìm trong thông báo và trang Cũ hơn / Mới hơn. Cùng một nội dung gửi lại trong 12 giờ mà bạn chưa đọc thì không thêm dòng trùng, chỉ đưa tin đó lên đầu.
 
 ### Hệ thống tự làm
 
-- Có tin nhắn mới là thành viên phòng chat nhận thông báo ngay (người gửi và người đang mở đúng phòng đó thì không). Muốn nhận cả khi đóng CRM: vào Thông báo > Bật thông báo trên từng máy.
+- Dưới tin cuối có ✓ Đã gửi (máy người kia chưa nhận), ✓✓ Đã nhận, chưa xem (CRM đang mở hoặc điện thoại đã nhận thông báo) và ✓✓ xanh Đã xem; trong nhóm bấm vào dòng đó, hoặc chọn "Ai đã xem" ở menu của tin mình gửi, để thấy tên từng người đã xem / đã nhận / chưa nhận; người kia đang gõ thì hiện "đang soạn tin". Tin đang gõ dở được giữ lại khi chuyển sang cuộc trò chuyện khác.
+- Có tin nhắn mới là thành viên phòng chat nhận thông báo ngay (người gửi, người đang mở đúng phòng đó và người đã tắt thông báo phòng thì không; được @nhắc tên thì vẫn báo). Muốn nhận cả khi đóng CRM: vào Thông báo > Bật thông báo trên từng máy.
 - Hỏi KA AI "sđt của chị Thu" hoặc "số điện thoại công ty bao bì": tìm theo tên / công ty trong Danh bạ đối tác, đồng nghiệp đang làm và nhà cung cấp (nếu có quyền Kho), trả về số điện thoại, email.
 
 ### Lưu ý

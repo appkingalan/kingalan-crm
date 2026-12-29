@@ -52,6 +52,16 @@ $ok(Shopee::backfillOrders(Shopee::shop(777), time() + 60) === 1 && Shopee::back
 $_SESSION['user'] = ['username' => 'hoang', 'name' => 'H', 'role' => '', 'initials' => 'H'];
 $ok(str_contains(json_encode(Search::run('khach_SO1'), JSON_UNESCAPED_UNICODE), 'Đơn SO1'), 'search finds Shopee order by buyer');
 unset($_SESSION['user']);
+// Tiếp thị liên kết
+$t0 = strtotime('today 09:30') > time() ? null : 1; // đơn giả đặt 9h30 hôm nay
+ShopeeAffiliate::sync(Shopee::shop(777), time() + 60, true);
+$af = MarketAnalytics::report(FlashSale::shop('shopee:777'), date('Y-m-d'), date('Y-m-d'))['cur'];
+$ok($t0 === null || ($af['aff'] === ['VIDEO' => 80000.0] && abs($af['creators']['koc_linh']['comm'] - 8000) < 1 && count($af['creators']['koc_linh']['oids']) === 1), 'affiliate order matched to creator, channel, commission');
+$ok(ShopeeAffiliate::sync(Shopee::shop(777), time() + 60) === null, 'affiliate sync waits an hour');
+try { ShopeeAffiliate::sync(['access_token' => 'no-ams'] + Shopee::shop(777), time() + 60, true); } catch (ShopeeError) { }
+$ok(ShopeeAffiliate::state(777)['scope'] === true && ShopeeAffiliate::state(777)['full'] > 0, 'missing AMS permission remembered');
+ShopeeAffiliate::sync(Shopee::shop(777), time() + 60, true);
+$ok(ShopeeAffiliate::state(777)['scope'] === false, 'permission granted later: warning gone');
 // Quảng cáo
 $a = ShopeeAds::sync(777, 1);
 $ok($a['campaigns'] === 5 && $a['hours'] === 2, 'ads sync: rejected campaign ids are skipped, the rest still load');
