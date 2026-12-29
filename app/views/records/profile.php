@@ -40,7 +40,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
         <div class="hero-btns profile-btns">
             <a class="btn-gold" href="<?= e(url('office', ['u' => $un])) ?>"><?= icon('home', 'ico sm') ?> Xem chỗ ngồi 3D</a>
             <?php if (Perm::isAdmin() && $acc): ?><a class="btn-ghost" href="<?= e(url('tai-khoan', ['id' => $acc['id']])) ?>"><?= icon('settings', 'ico sm') ?> Tài khoản & quyền</a><?php endif; ?>
-            <?php if ($emp && Perm::can('nhan-su')): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'employees', 'id' => $emp['id']])) ?>"><?= icon('user', 'ico sm') ?> Sửa hồ sơ</a><?php endif; ?>
+            <?php if ($emp && Perm::grants('nhan-su')): ?><a class="btn-ghost" href="<?= e(url('ql', ['e' => 'employees', 'id' => $emp['id']])) ?>"><?= icon('user', 'ico sm') ?> Sửa hồ sơ</a><?php endif; ?>
             <?php if ($self): ?><button type="button" class="btn-ghost" data-avatar-open><?= icon('image', 'ico sm') ?> Đổi ảnh đại diện</button><?php endif; ?>
             <?php if ($self): ?><a class="btn-ghost" href="<?= e(url('doi-mat-khau')) ?>"><?= icon('lock', 'ico sm') ?> Đổi mật khẩu</a><?php endif; ?>
         </div>
@@ -106,7 +106,7 @@ $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 
     <?php if ($full): ?>
     <div class="row c3">
         <section class="panel">
-            <?= ph('target', 'KPI cá nhân', $emp && Perm::can('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'kpis', 'new' => 1, 'employee_id' => $emp['id'], 'period' => date('Y-m')])) . '">' . icon('plus', 'ico xs') . ' Giao KPI</a>' : '') ?>
+            <?= ph('target', 'KPI cá nhân', $emp && Perm::grants('nhan-su') ? '<a class="more" href="' . e(url('ql', ['e' => 'kpis', 'new' => 1, 'employee_id' => $emp['id'], 'period' => date('Y-m')])) . '">' . icon('plus', 'ico xs') . ' Giao KPI</a>' : '') ?>
             <div class="hbars">
                 <?php foreach ($kpis as $k): $v = (float) $k['target'] > 0 ? 100 * (float) $k['actual'] / (float) $k['target'] : 0; ?>
                     <div style="grid-template-columns:minmax(0,1fr) 100px 50px"><span><?= e($k['metric']) ?><br><small class="muted"><?= e($k['period']) ?> · <?= RevLock::goal($k, num((float) $k['actual'])) ?>/<?= RevLock::goal($k, num((float) $k['target'])) ?> <?= e($k['unit'] ?? '') ?></small></span><?= bar(min(100, $v), $v >= 100 ? 'green' : ($v >= 70 ? 'gold' : 'yellow')) ?><b><?= num($v) ?>%</b></div>

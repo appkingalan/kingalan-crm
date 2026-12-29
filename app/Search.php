@@ -54,7 +54,7 @@ final class Search
         $keys = array_values(array_unique(array_merge(array_intersect(self::FIRST, $keys), $keys)));
         foreach ($keys as $key) {
             $d = Records::def($key);
-            if (!$d || !Perm::can($d['module'] ?? null)) {
+            if (!$d || !Perm::grants($d['module'] ?? null)) {
                 continue;
             }
             try {
@@ -67,10 +67,10 @@ final class Search
                     'items' => array_slice($items, 0, $per), 'more' => count($items) > $per ? url('ql', ['e' => $key, 'q' => $q]) : ''];
             }
         }
-        if (Perm::canPage('tin-nhan-kh') && ($conv = self::chats($q, $per))) {
+        if (Perm::grantsPage('tin-nhan-kh') && ($conv = self::chats($q, $per))) {
             $groups[] = ['key' => 'chat', 'title' => 'Hội thoại khách hàng', 'icon' => 'chat', 'items' => $conv, 'more' => url('tin-nhan-kh', ['q' => $q])];
         }
-        if (Perm::canPage('tmdt') && ($tt = self::tiktokOrders($q, $phone, $per))) {
+        if (Perm::grantsPage('tmdt') && ($tt = self::tiktokOrders($q, $phone, $per))) {
             $groups[] = ['key' => 'tiktok', 'title' => 'Đơn TikTok Shop', 'icon' => 'cart', 'items' => $tt, 'more' => ''];
         }
         return $groups;

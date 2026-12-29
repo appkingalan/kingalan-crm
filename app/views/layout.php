@@ -47,7 +47,8 @@ unset($navItem);
     <script src="<?= e(asset('js/watch.js')) ?>" data-url="<?= e(url('loi-trinh-duyet')) ?>"></script>
 </head>
 <?php $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, ['chat', 'dung-video'], true); // chat và dựng video cần trọn màn hình ?>
-<body class="<?= e($bodyClass . ($mnav ? ' has-mnav' : '')) ?>">
+<?php $vo = $live && $active !== 'office' && Perm::viewOnly((string) ($_GET['p'] ?? 'office')); // chỉ xem: ẩn biểu mẫu, máy chủ cũng chặn mọi thao tác ?>
+<body class="<?= e($bodyClass . ($vo ? ' view-only' : '') . ($mnav ? ' has-mnav' : '')) ?>">
 <div class="app">
     <header class="topbar">
         <button class="icon-btn only-mobile" type="button" data-toggle-sidebar aria-label="Mở menu"><?= icon('menu') ?></button>
@@ -254,6 +255,7 @@ unset($navItem);
     <main class="main" id="main">
         <?= Security::banner() ?>
         <?php if ($live && $active !== 'office'): ?><?= view('partials/rev-bar', ['page' => (string) ($_GET['p'] ?? 'office')]) ?><?php endif; ?>
+        <?php if ($vo): ?><div class="vo-note"><?= icon('eye', 'ico xs') ?> Bạn xem được mục này. Cần thêm, sửa thì nhờ quản trị cấp quyền.</div><?php endif; ?>
         <?= Perm::lockLinks($content) ?>
     </main>
 

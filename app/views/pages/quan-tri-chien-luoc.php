@@ -16,7 +16,7 @@ $memCount = $ok ? (int) Records::scalar('SELECT COUNT(*) FROM ka_docs WHERE cate
 $playbooks = Playbooks::all();
 $names = Users::names();
 $here = url('quan-tri-chien-luoc');
-$canCreate = Perm::can('chien-luoc');
+$canCreate = Perm::grants('chien-luoc');
 $old = $_SESSION['_old_input'] ?? [];
 unset($_SESSION['_old_input']);
 $pickPb = isset($playbooks[$_GET['mau'] ?? '']) ? (string) $_GET['mau'] : (string) ($old['playbook'] ?? '');
