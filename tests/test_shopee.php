@@ -6,6 +6,14 @@ $_ENV['SHOPEE_PARTNER_KEY'] = 'testkey';
 $_ENV['SHOPEE_HOST'] = 'http://127.0.0.1:8093';
 $fails = 0;
 $ok = static function (bool $c, string $m) use (&$fails): void { echo ($c ? 'OK  ' : 'FAIL') . " $m\n"; $fails += $c ? 0 : 1; };
+// Gợi ý khi .env sai: nói đúng dòng nào, không in ra khoá
+$keep = $_ENV;
+[$_ENV['SHOPEE_PARTNER_ID'], $_ENV['SHOPEE_PARTNER_KEY']] = ['...', 'bimat!'];
+$hint = implode(' ', Shopee::configProblems());
+$ok(!Shopee::configured() && str_contains($hint, 'SHOPEE_PARTNER_ID') && str_contains($hint, '6 ký tự') && !str_contains($hint, 'bimat!'), 'config hint names the bad line, never prints the key');
+[$_ENV['SHOPEE_PARTNER_ID'], $_ENV['SHOPEE_PARTNER_KEY']] = ['1234567', str_repeat('a1', 32)];
+$ok(Shopee::configured() && Shopee::configProblems() === [], 'valid config: no hint');
+$_ENV = $keep;
 $db = Shopee::db();
 $db->exec("REPLACE INTO shopee_shops (shop_id, shop_name, access_token, refresh_token, token_expires_at, refresh_expires_at) VALUES (777, 'Q.P Shopee', 'old', 'ref', 0, " . (time() + 86400 * 20) . ")");
 // Sản phẩm đã có sẵn trong CRM với mã TikTok trùng mã Shopee => đồng bộ chỉ điền Mã SKU Shopee
@@ -13,6 +21,8 @@ $pdo = Records::pdo();
 $pdo->exec("INSERT INTO ka_products (sku, name, cost, tiktok_sku, status) VALUES ('BONG-2H', 'Bông combo 2 hộp', NULL, 'QP-BONG-2H', 'Đang bán')");
 $r = Shopee::sync(777, 60);
 $ok($r['done'] && (int) $db->query('SELECT COUNT(*) FROM shopee_orders')->fetchColumn() === 4, 'orders synced');
+preg_match_all('/get_order_list \S*time_range_field=update_time&time_from=(\d+)&time_to=(\d+)/', (string) @file_get_contents('/tmp/ka_mock_shopee.log'), $w, PREG_SET_ORDER);
+$ok(count($w) >= 100 && max(array_map(static fn ($x) => $x[2] - $x[1], $w)) <= 6 * 3600, 'first sync asks 6-hour windows, so progress is saved between 40s runs (' . count($w) . ')');
 $ok($r['products'] === 3, 'SKU rows: 2 models + 1 single item (' . $r['products'] . ')');
 $ok($r['finance'] === 3, 'wallet payout for 3 non-cancelled orders (' . $r['finance'] . ')');
 $ok(Shopee::shop(777)['access_token'] === 'new-tok', 'token refreshed');

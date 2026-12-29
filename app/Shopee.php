@@ -25,6 +25,8 @@ final class Shopee
     ];
     /** Shopee chỉ cho lấy đơn theo khoảng tối đa 15 ngày mỗi lần gọi. */
     private const ORDER_WINDOW = 15 * 86400;
+    /** Mỗi khoảng khi đồng bộ đơn: ngắn để 1 lượt bấm (40 giây) luôn xong ít nhất 1 khoảng và lưu mốc, không làm lại từ đầu. */
+    private const SYNC_WINDOW = 6 * 3600;
     /** Lần đồng bộ đầu tiên lấy đơn của bao nhiêu ngày gần nhất. */
     private const FIRST_SYNC_DAYS = 30;
 
@@ -33,6 +35,28 @@ final class Shopee
     public static function configured(): bool
     {
         return self::partnerId() > 0 && (string) env('SHOPEE_PARTNER_KEY', '') !== '';
+    }
+
+    /**
+     * Vì sao trang còn báo "Chưa cấu hình": chỉ nói về DẠNG của 2 dòng trong .env, không bao giờ in ra giá trị khoá.
+     * @return list<string>
+     */
+    public static function configProblems(): array
+    {
+        $out = [];
+        foreach (['SHOPEE_PARTNER_ID' => 'Live Partner_id', 'SHOPEE_PARTNER_KEY' => 'Live API Partner Key'] as $k => $label) {
+            $v = array_key_exists($k, $_ENV) ? (string) $_ENV[$k] : (getenv($k) === false ? null : (string) getenv($k));
+            if ($v === null) {
+                $out[] = "Máy chủ chưa thấy dòng {$k} trong file .env (chưa bấm Save, hoặc sửa nhầm file khác).";
+            } elseif ($v === '') {
+                $out[] = "Dòng {$k} đang để trống. Nếu trong file có 2 dòng {$k} thì xoá dòng trống, vì máy chủ lấy dòng nằm dưới cùng.";
+            } elseif ($k === 'SHOPEE_PARTNER_ID' && !ctype_digit($v)) {
+                $out[] = "Dòng {$k} phải là dãy số ({$label}), không có chữ, dấu chấm hay dấu cách.";
+            } elseif ($k === 'SHOPEE_PARTNER_KEY' && !preg_match('/^[A-Za-z0-9]{16,}$/', $v)) {
+                $out[] = "Dòng {$k} chưa đúng dạng khoá ({$label}): đang có " . strlen($v) . ' ký tự, có thể còn chữ mẫu, dán thiếu hoặc dính ký tự lạ.';
+            }
+        }
+        return $out;
     }
 
     public static function mode(): string
@@ -411,7 +435,7 @@ final class Shopee
     }
 
     /**
-     * Đơn theo update_time, từng khoảng tối đa 15 ngày (giới hạn của Shopee), lưu mốc sau mỗi khoảng/trang:
+     * Đơn theo update_time, từng khoảng 6 giờ, lưu mốc sau mỗi khoảng:
      * bị ngắt giữa chừng thì lần sau chạy tiếp từ mốc đó.
      * @return array{0:int,1:bool}
      */
@@ -428,7 +452,7 @@ final class Shopee
             if (time() > $deadline - 5) {
                 return [$count, false];
             }
-            $to = min($from + self::ORDER_WINDOW - 60, $now);
+            $to = min($from + self::SYNC_WINDOW, $now);
             $cursor = '';
             do {
                 $res = self::call('/api/v2/order/get_order_list', [
