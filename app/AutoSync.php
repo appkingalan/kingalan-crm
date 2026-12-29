@@ -120,6 +120,11 @@ final class AutoSync
                     }
                 }
             }
+            try {
+                $out = array_merge($out, MarketProducts::auto($deadline)); // hiển thị, lượt bấm từng sản phẩm: vài lần gọi, chạy trước Shopee vì tải đơn / ví Shopee hay dùng hết giờ
+            } catch (Throwable $e) {
+                $out[] = 'Hiệu suất sản phẩm LỖI: ' . $e->getMessage();
+            }
             if (Shopee::configured()) {
                 $out = array_merge($out, self::runShopee($deadline));
             }
@@ -132,11 +137,6 @@ final class AutoSync
                 $out = array_merge($out, FlashSale::auto($deadline));
             } catch (Throwable $e) {
                 $out[] = 'Flash sale LỖI: ' . $e->getMessage();
-            }
-            try {
-                $out = array_merge($out, MarketProducts::auto($deadline)); // hiển thị, lượt bấm từng sản phẩm
-            } catch (Throwable $e) {
-                $out[] = 'Hiệu suất sản phẩm LỖI: ' . $e->getMessage();
             }
             try {
                 $out = array_merge($out, MarketAnalytics::auto($deadline)); // GMV theo LIVE / Video / Thẻ sản phẩm
