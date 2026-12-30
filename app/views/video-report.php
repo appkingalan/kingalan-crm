@@ -61,8 +61,8 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
         <ul class="vrp-camps">
         <?php foreach ($camps as $c): $vs = TikTokAds::VIDEO_STATUS[$c['status']] ?? ['Đã từng chạy', 'info', false]; ?>
             <li><div><a href="<?= e(url('tiktok-ads', ['c' => $c['campaign_id'], 'from' => $vr['from'], 'to' => $vr['to'], 'vq' => $x['id']])) ?>" title="Mở chiến dịch để chỉnh ngân sách, ROI"><?= e($c['campaign_name']) ?></a>
-                    <small><span class="pill <?= $vs[1] ?>"><?= e($vs[0]) ?></span><?= $c['on'] ? '' : ' chiến dịch đang tắt' ?></small></div>
-                <?php if ($canEdit && !in_array($c['status'], ['UNAVAILABLE', 'REJECTED'], true)): $ad = $c['status'] === 'EXCLUDED'; ?>
+                    <small><span class="pill <?= $vs[1] ?>"><?= e($vs[0]) ?></span><?= $c['on'] ? '' : ' chiến dịch đang tắt, không tốn tiền; TikTok chỉ cho sửa video khi chiến dịch bật' ?></small></div>
+                <?php $ad = $c['status'] === 'EXCLUDED'; if ($canEdit && VideoReport::blocked($c, $ad ? 'ADD' : 'REMOVE') === null): ?>
                 <form method="post" action="<?= e(url('phan-tich-video-sua')) ?>" data-confirm="<?= $ad ? 'Thêm lại video vào chiến dịch này?' : 'Loại video khỏi chiến dịch này? Video vẫn còn trên TikTok và thêm lại được.' ?>"><?= $hid ?>
                     <input type="hidden" name="v" value="<?= e($x['id']) ?>"><input type="hidden" name="item[]" value="<?= e($x['id']) ?>"><input type="hidden" name="cid" value="<?= e($c['campaign_id']) ?>">
                     <button class="btn-ghost sm" type="submit" name="action" value="<?= $ad ? 'ADD' : 'REMOVE' ?>"><?= $ad ? 'Thêm lại' : 'Loại' ?></button></form>
@@ -96,7 +96,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
                 <a class="<?= $f['loc'] === $k ? 'on' : '' ?>" href="<?= e($link(['loc' => $k, 'q' => $f['q']])) ?>#bang-video"><?= e($lb) ?> <?= num($vr['done'][$k]) ?></a>
             <?php endif; endforeach; ?>
         </div>
-        <?php if ($canEdit && $rows): $all = in_array($f['loc'], VideoReport::BULK, true) && $f['q'] === '' && $found > 1; ?>
+        <?php if ($canEdit && $rows): $all = in_array($f['loc'], VideoReport::BULK, true) && $f['q'] === '' ? count(array_filter($rows, static fn ($x) => $x['can'] > 0)) : 0; ?>
         <form method="post" action="<?= e(url('phan-tich-video-sua')) ?>" data-video-form><?= $hid ?><input type="hidden" name="action" value="REMOVE">
         <div class="tta-bulk">
             <label class="vrp-all"><input type="checkbox" data-check-all> Chọn cả trang</label>
@@ -104,7 +104,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
             <button class="btn-ghost sm" type="submit" name="action" value="ADD" data-bulk data-confirm="Thêm lại {n} video đã chọn vào các chiến dịch đã loại?"><?= icon('plus', 'ico sm') ?> Thêm lại</button>
             <?php if ($f['loc'] === 'an'): ?><button class="btn-ghost sm" type="submit" name="action" value="SHOW" data-bulk data-confirm="Hiện lại {n} video trong đề xuất?">Hiện lại</button>
             <?php else: ?><button class="btn-ghost sm" type="submit" name="action" value="HIDE" data-bulk data-confirm="Ẩn {n} video khỏi đề xuất? Quảng cáo của video không đổi.">Ẩn khỏi đề xuất</button><?php endif; ?>
-            <?php if ($all): ?><button class="btn-ghost sm" type="button" data-group data-confirm="Loại cả <?= num($found) ?> video trong nhóm này khỏi mọi chiến dịch quảng cáo? TikTok khuyên không loại quá 10% số video của một chiến dịch trong một lần.">Loại cả nhóm (<?= num($found) ?>)</button><input type="hidden" name="n" value="<?= $found ?>"><?php endif; ?>
+            <?php if ($all > 1): ?><button class="btn-ghost sm" type="button" data-group data-confirm="Loại cả <?= num($all) ?> video đang nằm trong quảng cáo của nhóm này khỏi mọi chiến dịch quảng cáo? TikTok khuyên không loại quá 10% số video của một chiến dịch trong một lần.">Loại cả nhóm (<?= num($all) ?>)</button><input type="hidden" name="n" value="<?= $all ?>"><?php endif; ?>
         </div>
         <?php endif; ?>
         <div class="tta-wrap"><table class="table tta-tbl">
@@ -125,7 +125,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
                     <td class="num" data-l="Hoàn huỷ"><?php if ($x['loss'] !== null): ?><?= num($x['loss'], 1) ?>%<small><?= num($x['lost_units']) ?> / <?= num($x['aff_units']) ?> món</small><?php else: ?>—<?php endif; ?></td>
                     <td class="tta-verdict"><?php foreach ($x['tags'] as $k): ?><span class="pill <?= VideoReport::ACTIONS[$k][0] ?>"><?= e(VideoReport::ACTIONS[$k][1]) ?></span> <?php endforeach; ?><?php if ($x['ex']): ?><span class="pill"><?= $x['out'] ? 'Đã loại khỏi QC' : 'Đã loại ở ' . $x['ex'] . ' chiến dịch' ?></span><?php endif; ?><?php if ($x['hide']): ?> <span class="pill">Đã ẩn</span><?php endif; ?></td>
                     <td class="tta-act"><?php if ($canEdit && $x['out']): ?><button class="linkbtn" type="button" data-one="<?= e($x['id']) ?>" data-act="ADD" data-confirm="Thêm lại video này vào các chiến dịch đã loại?">Thêm lại</button>
-                        <?php elseif ($canEdit && $x['cost'] > 0): ?><button class="linkbtn" type="button" data-one="<?= e($x['id']) ?>" data-act="REMOVE" data-confirm="Loại video này khỏi mọi chiến dịch quảng cáo? Video vẫn còn trên TikTok và thêm lại được.">Loại</button><?php endif; ?>
+                        <?php elseif ($canEdit && $x['can'] > 0): ?><button class="linkbtn" type="button" data-one="<?= e($x['id']) ?>" data-act="REMOVE" data-confirm="Loại video này khỏi mọi chiến dịch quảng cáo? Video vẫn còn trên TikTok và thêm lại được.">Loại</button><?php endif; ?>
                         <a class="linkbtn" href="<?= e($link(['v' => $x['id'], 'tr' => $tr] + $keep)) ?>#sua-video"><?= $canEdit ? 'Chỉnh' : 'Chi tiết' ?></a></td>
                 </tr>
             <?php endforeach; ?>
@@ -139,7 +139,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
             <p>GMV, món bán, lượt xem: số TikTok Shop Analytics báo cho từng video, gồm video của KOC và kênh của shop, chậm 1 đến 2 ngày. Bảng gồm video có đơn, video từ <?= num(VideoReport::MIN_VIEWS) ?> lượt xem và video có tiêu tiền quảng cáo.</p>
             <p>ROAS = doanh thu / chi phí của video trong các chiến dịch GMV Max sản phẩm, không tính LIVE và thẻ sản phẩm. Video chi chưa bằng 1 đơn trung bình thì chưa xếp vào nhóm ROAS thấp.</p>
             <p>Hoàn huỷ = số món bị huỷ hoặc hoàn hết tiền / số món đã đặt qua link của KOC. TikTok không cho biết đơn thuộc video nào của kênh shop, nên các video đó để trống. Đơn mới có thể còn bị hoàn thêm sau này.</p>
-            <p>Loại khỏi quảng cáo: CRM gửi lệnh tới mọi chiến dịch GMV Max sản phẩm có video đó, TikTok áp dụng sau khoảng 20 phút. Bài đăng trên TikTok không bị xóa, đơn tự nhiên vẫn tính. Video đã loại không còn bị nhắc trong đề xuất. Video trong chiến dịch LIVE chưa xử lý ở trang này.</p>
+            <p>Loại khỏi quảng cáo: CRM gửi lệnh tới mọi chiến dịch GMV Max sản phẩm đang bật có video đó, TikTok áp dụng sau khoảng 20 phút. Bài đăng trên TikTok không bị xóa, đơn tự nhiên vẫn tính. Video đã loại không còn bị nhắc trong đề xuất. Video trong chiến dịch LIVE chưa xử lý ở trang này.</p>
             <?php if ($vr['cut']): ?><p>Kỳ này có nhiều video hơn giới hạn tải, bảng giữ các video có GMV và lượt xem cao nhất.</p><?php endif; ?>
             <?php if ($vr['adsError'] !== ''): ?><p>Số quảng cáo lỗi: <?= e($vr['adsError']) ?></p><?php endif; ?></details>
     </section>

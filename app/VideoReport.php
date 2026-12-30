@@ -31,8 +31,10 @@ final class VideoReport
     ];
     /** Nhóm do người dùng xử lý trên CRM, chỉ để lọc bảng. */
     public const DONE = ['loai' => 'Đã loại khỏi QC', 'an' => 'Đã ẩn đề xuất'];
-    /** Nhóm được loại cả nhóm bằng một nút: video đang tốn tiền quảng cáo mà không hiệu quả. */
-    public const BULK = ['dot', 'roas'];
+    /** Nhóm kém, được loại cả nhóm bằng một nút. */
+    public const BULK = ['hoan', 'dot', 'roas', 'xem', 'giam'];
+    /** Trạng thái TikTok không nhận lệnh loại (đã loại, hoặc video vốn không chạy được). */
+    private const NO_REMOVE = ['EXCLUDED', 'UNAVAILABLE', 'REJECTED', 'AUTHORIZATION_NEEDED'];
 
     public static function db(): PDO
     {
@@ -135,7 +137,7 @@ final class VideoReport
             foreach (TikTokShop::shops() as $shop) {
                 $s = self::state((string) $shop['shop_id']);
                 // Lỗi thì 1 giờ sau thử lại; bình thường 1 giờ hỏi xem có ngày mới không
-                if (time() > $until - 60 || (!$force && $s['v'] === 6 && time() - $s['try'] < 3600 && !self::missing($s))) {
+                if (time() > $until - 60 || (!$force && $s['v'] === 7 && time() - $s['try'] < 3600 && !self::missing($s))) {
                     continue;
                 }
                 $out[] = self::sync((string) $shop['shop_id'], $until, $force);
@@ -157,9 +159,9 @@ final class VideoReport
     {
         $s = self::state($shopId);
         $s['try'] = time();
-        if ($redo = $s['v'] !== 6) { // đổi cách lấy số: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
+        if ($redo = $s['v'] !== 7) { // đổi cách lấy số: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
             $s['win'] = array_map(static fn ($w) => ['at' => 0] + $w, $s['win']);
-            $s['v'] = 6;
+            $s['v'] = 7;
         }
         self::save($shopId, $s);
         try {
@@ -314,10 +316,11 @@ final class VideoReport
                 $x['product'] = mb_substr($x['product'], 0, 255);
                 $ins->execute([$id, $w, (string) $vid, ...array_map(static fn ($c) => $x[$c], $cols), $a['cost'] ?? 0, $a['rev'] ?? 0, $a['orders'] ?? 0, $a['campaign'] ?? '', $loss[$vid][0] ?? 0, $loss[$vid][1] ?? 0]);
             }
-            $camp = $db->prepare('INSERT IGNORE INTO tiktok_video_camps (id, campaign_id) VALUES (?, ?)');
+            $camp = $db->prepare("INSERT INTO tiktok_video_camps (id, campaign_id, status, spu) VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE status = IF(acted_at > ? OR VALUES(status) = '', status, VALUES(status)), spu = IF(VALUES(spu) = '', spu, VALUES(spu))");
             foreach ($ads ?? [] as $vid => $a) {
-                foreach ($a['camps'] as $cid => $_) {
-                    $camp->execute([(string) $vid, (string) $cid]);
+                foreach ($a['camps'] as $cid => $x) {
+                    $camp->execute([(string) $vid, (string) $cid, mb_substr($x['st'], 0, 30), implode(',', array_unique(array_filter($x['spu']))), time() - 7200]);
                 }
             }
             $db->commit();
@@ -442,10 +445,11 @@ final class VideoReport
                 $before[$r['id']] = [(float) $r['p'], (float) $r['c']];
             }
         }
-        // out: đã loại khỏi mọi chiến dịch đang bật; ex: số chiến dịch đã loại
+        // can: số chiến dịch đang bật còn loại được; ex: số chiến dịch đã loại
         $ads = [];
-        foreach ($db->query("SELECT v.id, SUM(v.status = 'EXCLUDED') ex, SUM(v.status <> 'EXCLUDED' AND c.operation_status <> 'DISABLE') run FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id) GROUP BY v.id HAVING ex > 0")->fetchAll() as $r) {
-            $ads[$r['id']] = ['ex' => (int) $r['ex'], 'out' => (int) $r['run'] === 0];
+        foreach ($db->query("SELECT v.id, SUM(v.status = 'EXCLUDED') ex, SUM(c.operation_status <> 'DISABLE' AND v.status NOT IN ('" . implode("','", self::NO_REMOVE) . "')) can
+            FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id) WHERE c.promotion_type <> 'LIVE_GMV_MAX' AND c.secondary_status NOT LIKE '%DELETE%' GROUP BY v.id")->fetchAll() as $r) {
+            $ads[$r['id']] = ['ex' => (int) $r['ex'], 'can' => (int) $r['can']];
         }
         $st = $db->prepare('SELECT id, hide, note FROM tiktok_video_marks WHERE shop_id = ?');
         $st->execute([$shopId]);
@@ -464,7 +468,8 @@ final class VideoReport
                 'giam' => $x['before'] !== null && $x['before'][1] <= $x['before'][0] / 2, 'tot' => $good, 'qc' => $good && $w['ads'] && $x['cost'] <= 0,
             ]));
             $x['ex'] = $ads[$vid]['ex'] ?? 0;
-            $x['out'] = $ads[$vid]['out'] ?? false;
+            $x['can'] = $ads[$vid]['can'] ?? 0;
+            $x['out'] = $x['ex'] > 0 && $x['can'] === 0;
             $x['hide'] = (bool) ($marks[$vid]['hide'] ?? false);
             $x['note'] = (string) ($marks[$vid]['note'] ?? '');
             if ($x['out']) { // đã xử lý: không nhắc loại nữa
@@ -510,45 +515,83 @@ final class VideoReport
         return $out;
     }
 
+    /** Lệnh này gửi được cho video trong chiến dịch này không; không thì trả lý do. TikTok chỉ nhận lệnh khi chiến dịch đang bật. */
+    public static function blocked(array $r, string $action): ?string
+    {
+        return match (true) {
+            $action === 'ADD' && $r['status'] !== 'EXCLUDED' => 'không bị loại nên không cần thêm lại',
+            $action !== 'ADD' && $r['status'] === 'EXCLUDED' => 'đã loại từ trước',
+            !$r['on'] => 'chỉ nằm trong chiến dịch đang tắt, không tốn tiền',
+            $action !== 'ADD' && in_array($r['status'], self::NO_REMOVE, true) => 'TikTok đang không cho chạy (thiếu ủy quyền hoặc video không dùng được), không tốn tiền',
+            default => null,
+        };
+    }
+
     /**
-     * Loại (REMOVE) hoặc thêm lại (ADD) video ở mọi chiến dịch của nó, hoặc riêng một chiến dịch. Gửi thẳng TikTok, chiến dịch lỗi không chặn chiến dịch khác.
-     * @return array{ok:string[],bad:string[]}
+     * Loại (REMOVE) hoặc thêm lại (ADD) video ở mọi chiến dịch đang bật của nó, hoặc riêng một chiến dịch. Gửi thẳng TikTok.
+     * Một video hay một chiến dịch bị TikTok từ chối không làm hỏng các video còn lại.
+     * @return array{done:int,ok:string[],skip:string[],bad:string[]}
      */
     public static function toggle(array $ids, string $action, string $only = ''): array
     {
-        $by = [];
-        $names = [];
-        $skip = 0;
+        $by = $names = $why = [];
         foreach (self::camps($ids) as $id => $rows) {
+            $no = null;
             $hit = false;
             foreach ($rows as $r) {
-                $can = $action === 'ADD' ? $r['status'] === 'EXCLUDED' : !in_array($r['status'], ['EXCLUDED', 'UNAVAILABLE', 'REJECTED'], true);
-                if (!$can || ($only !== '' && $only !== $r['campaign_id'])) {
+                if ($only !== '' && $only !== $r['campaign_id']) {
+                    continue;
+                }
+                if ($b = self::blocked($r, $action)) {
+                    $no ??= $b;
                     continue;
                 }
                 $by[$r['campaign_id']][$id] = array_values(array_filter(explode(',', (string) $r['spu']))) ?: array_map('strval', json_decode((string) $r['item_group_ids'], true) ?: []);
                 $names[$r['campaign_id']] = $r['campaign_name'];
                 $hit = true;
             }
-            $skip += $hit ? 0 : 1;
-        }
-        $ok = $bad = [];
-        foreach ($by as $cid => $items) {
-            try {
-                TikTokAds::updateVideos((string) $cid, $action, $items);
-                foreach (array_chunk(array_map('strval', array_keys($items)), 500) as $part) {
-                    self::db()->prepare('UPDATE tiktok_video_camps SET status = ?, acted_at = ? WHERE campaign_id = ? AND id IN (' . implode(',', array_fill(0, count($part), '?')) . ')')
-                        ->execute([$action === 'ADD' ? 'IN_QUEUE' : 'EXCLUDED', time(), $cid, ...$part]);
-                }
-                $ok[] = count($items) . ' video ' . ($action === 'ADD' ? 'vào' : 'khỏi') . ' "' . $names[$cid] . '"';
-            } catch (Throwable $e) {
-                $bad[] = '"' . $names[$cid] . '": ' . $e->getMessage();
+            if (!$hit) {
+                $no ??= 'chưa từng chạy quảng cáo, đơn đến tự nhiên';
+                $why[$no] = ($why[$no] ?? 0) + 1;
             }
         }
-        if ($skip) {
-            $bad[] = $skip . ' video ' . ($action === 'ADD' ? 'không bị loại ở chiến dịch nào nên không cần thêm lại' : 'không nằm trong chiến dịch GMV Max sản phẩm nào nên không có gì để loại');
+        $ok = $bad = $done = [];
+        $calls = 0;
+        foreach ($by as $cid => $items) {
+            $sent = [];
+            $err = [];
+            $queue = array_chunk($items, 400, true);
+            while ($queue) {
+                $part = array_shift($queue);
+                try {
+                    $calls++;
+                    TikTokAds::updateVideos((string) $cid, $action, $part);
+                    $sent += $part;
+                } catch (Throwable $e) {
+                    $m = $e->getMessage();
+                    // Lỗi chung (quyền, giới hạn, mạng) thì thôi; lỗi do vài video thì chia đôi để các video khác vẫn được gửi
+                    if (count($part) > 1 && $calls < 60 && !$e instanceof TikTokAdsRateLimit && !preg_match('/2\.500|quyền|truy cập|Không kết nối|AUTO_SELECTION|campaign status|not active/iu', $m)) {
+                        array_unshift($queue, ...array_chunk($part, (int) ceil(count($part) / 2), true));
+                        continue;
+                    }
+                    $err[$m] = ($err[$m] ?? 0) + count($part);
+                }
+            }
+            foreach (array_chunk(array_map('strval', array_keys($sent)), 500) as $part) {
+                self::db()->prepare('UPDATE tiktok_video_camps SET status = ?, acted_at = ? WHERE campaign_id = ? AND id IN (' . implode(',', array_fill(0, count($part), '?')) . ')')
+                    ->execute([$action === 'ADD' ? 'IN_QUEUE' : 'EXCLUDED', time(), $cid, ...$part]);
+            }
+            $done += $sent;
+            if ($sent) {
+                $ok[] = '"' . $names[$cid] . '" ' . count($sent) . ' video';
+            }
+            foreach ($err as $m => $n) {
+                $bad[] = '"' . $names[$cid] . '" ' . $n . ' video: ' . $m;
+                ErrorLog::add('may-chu', 'phan-tich-video-sua', 'TikTok từ chối ' . $action . ' ' . $n . ' video: ' . preg_replace('/\d{6,}/', '#', $m));
+            }
         }
-        return ['ok' => $ok, 'bad' => $bad];
+        arsort($why);
+        return ['done' => count($done), 'ok' => $ok, 'skip' => array_map(static fn ($k, $n) => $n . ' video ' . $k, array_keys($why), $why), 'bad' => $bad];
     }
 
     /** Ẩn / hiện video trong đề xuất, ghi chú. null = giữ nguyên. */
