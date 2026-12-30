@@ -43,6 +43,11 @@ ok('data-live-chat="' in an.html and 'chat-boot' in an.html and not bad(an.html)
 ok(an.post('group',name=' ')['code']==400,'group needs a name')
 g=an.post('group',name='Nhóm <Thử>',**{'members[]':['tch_binh','tch_chi']})['room']
 ok(binh.room(g)['title']=='Nhóm <Thử>' and binh.room(g)['unread']==0,'members see the group, system line is not unread')
+# cửa sổ chat nhỏ ở góc phải (chat-dock.js mở ?p=chat&khung=1)
+f=an.raw('?p=chat&khung=1&room=%d'%g)[0].decode(); ok('data-live-chat="%d"'%g in f and 'data-frame="min"' in f and 'class="topbar"' not in f and not bad(f),'small window shows the room without menus')
+f=dung.raw('?p=chat&khung=1&room=%d'%g)[0].decode(); ok('data-live-chat' not in f and 'Nhóm &lt;Thử' not in f,'small window refuses an outsider')
+f=an.raw('?p=chat&khung=1&go=1&dm=tch_binh')[0].decode(); ok('data-frame="min"' in f and '"go":true' in f,'small window opens a private chat by username')
+f=an.raw('?p=danh-ba')[0].decode(); ok('data-talk="tch_binh"' in f and 'data-talk="tch_an"' not in f and 'js/chat-dock.js' in f,'avatars of others open a chat, own avatar does not')
 # người ngoài không chạm được vào phòng, tin, tệp
 m1=an.post('send',room=g,body='Chào nhóm QZX',cid='abc1')['id']
 ok(an.post('send',room=g,body='Chào nhóm QZX',cid='abc1')['id']==m1 and len([m for m in an.get('messages',room=g)['messages'] if m['kind']=='text'])==1,'resending after a network error makes no duplicate')

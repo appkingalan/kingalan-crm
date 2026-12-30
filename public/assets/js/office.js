@@ -1567,6 +1567,7 @@
   pop.querySelector('[data-npc-chat]').addEventListener('click', async () => {
     const s = popAgent && popAgent.s;
     if (!s || !s.username) return;
+    if (window.KAChat && KAChat.open(s.username, s.name)) { hidePop(); return; }
     try {
       const fd = new FormData();
       fd.append('a', 'dm'); fd.append('user', s.username);

@@ -1824,7 +1824,7 @@ final class TikTokAds
     /**
      * Chi phí + doanh thu quảng cáo của từng video trong khoảng ngày, cộng mọi chiến dịch GMV Max sản phẩm có tiêu tiền (đã đổi sang đồng).
      * Dùng cho Phân tích video, chạy nền. Lỗi ở một chiến dịch thì dừng luôn, không trả số thiếu.
-     * @return array<string,array{cost:float,rev:float,orders:int,title:string,account:string,campaign:string}>
+     * @return array<string,array{cost:float,rev:float,orders:int,title:string,account:string,campaign:string,camps:array<string,true>}>
      */
     public static function videoCosts(string $from, string $to, string $storeId = ''): array
     {
@@ -1857,7 +1857,8 @@ final class TikTokAds
                             continue; // video không tiêu tiền thì không có ROAS
                         }
                         $x = &$out[$id];
-                        $x ??= ['cost' => 0.0, 'rev' => 0.0, 'orders' => 0, 'title' => self::clean($m['title'] ?? ''), 'account' => self::clean($m['tt_account_name'] ?? ''), 'campaign' => (string) $cid];
+                        $x ??= ['cost' => 0.0, 'rev' => 0.0, 'orders' => 0, 'title' => self::clean($m['title'] ?? ''), 'account' => self::clean($m['tt_account_name'] ?? ''), 'campaign' => (string) $cid, 'camps' => []];
+                        $x['camps'][(string) $cid] = true;
                         $x['cost'] += $cost;
                         $x['rev'] += (float) ($m['gross_revenue'] ?? 0) * $rate;
                         $x['orders'] += (int) ($m['orders'] ?? 0);

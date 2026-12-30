@@ -29,6 +29,10 @@ final class VideoReport
         'hoan' => ['bad', 'Hoàn huỷ cao'], 'dot' => ['bad', 'Chi QC không ra đơn'], 'roas' => ['warn', 'ROAS thấp'], 'xem' => ['warn', 'Nhiều xem, chưa bán'],
         'giam' => ['warn', 'Đang giảm'], 'tot' => ['ok', 'Ra đơn tốt'], 'qc' => ['info', 'Bán tốt, chưa chạy QC'],
     ];
+    /** Nhóm do người dùng xử lý trên CRM, chỉ để lọc bảng. */
+    public const DONE = ['loai' => 'Đã loại khỏi QC', 'an' => 'Đã ẩn đề xuất'];
+    /** Nhóm được loại cả nhóm bằng một nút: video đang tốn tiền quảng cáo mà không hiệu quả. */
+    public const BULK = ['dot', 'roas'];
 
     public static function db(): PDO
     {
@@ -62,6 +66,24 @@ final class VideoReport
                 gmv DECIMAL(16,2) NOT NULL DEFAULT 0,
                 orders INT NOT NULL DEFAULT 0,
                 PRIMARY KEY (shop_id, day)
+            )" . $t);
+            // Video nằm trong chiến dịch quảng cáo nào, trạng thái ở đó; acted_at = lúc bấm Loại / Thêm lại trên CRM
+            $pdo->exec("CREATE TABLE IF NOT EXISTS tiktok_video_camps (
+                id VARCHAR(40) NOT NULL,
+                campaign_id VARCHAR(40) NOT NULL,
+                status VARCHAR(30) NOT NULL DEFAULT '',
+                spu TEXT NULL,
+                acted_at INT UNSIGNED NOT NULL DEFAULT 0,
+                PRIMARY KEY (id, campaign_id)
+            )" . $t);
+            $pdo->exec("CREATE TABLE IF NOT EXISTS tiktok_video_marks (
+                shop_id VARCHAR(40) NOT NULL,
+                id VARCHAR(40) NOT NULL,
+                hide TINYINT NOT NULL DEFAULT 0,
+                note VARCHAR(300) NOT NULL DEFAULT '',
+                username VARCHAR(60) NOT NULL DEFAULT '',
+                updated_at INT UNSIGNED NOT NULL DEFAULT 0,
+                PRIMARY KEY (shop_id, id)
             )" . $t);
             self::$ready = true;
         }
@@ -113,11 +135,12 @@ final class VideoReport
             foreach (TikTokShop::shops() as $shop) {
                 $s = self::state((string) $shop['shop_id']);
                 // Lỗi thì 1 giờ sau thử lại; bình thường 1 giờ hỏi xem có ngày mới không
-                if (time() > $until - 60 || (!$force && $s['v'] === 5 && time() - $s['try'] < 3600 && !self::missing($s))) {
+                if (time() > $until - 60 || (!$force && $s['v'] === 6 && time() - $s['try'] < 3600 && !self::missing($s))) {
                     continue;
                 }
                 $out[] = self::sync((string) $shop['shop_id'], $until, $force);
             }
+            self::indexCamps($until);
         } finally {
             $db->query("SELECT RELEASE_LOCK('ka_video_report')");
         }
@@ -134,9 +157,9 @@ final class VideoReport
     {
         $s = self::state($shopId);
         $s['try'] = time();
-        if ($redo = $s['v'] !== 5) { // đổi cách tính GMV từng video: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
+        if ($redo = $s['v'] !== 6) { // đổi cách lấy số: lấy lại mọi kỳ, số cũ vẫn hiện tới khi có số mới
             $s['win'] = array_map(static fn ($w) => ['at' => 0] + $w, $s['win']);
-            $s['v'] = 5;
+            $s['v'] = 6;
         }
         self::save($shopId, $s);
         try {
@@ -291,12 +314,55 @@ final class VideoReport
                 $x['product'] = mb_substr($x['product'], 0, 255);
                 $ins->execute([$id, $w, (string) $vid, ...array_map(static fn ($c) => $x[$c], $cols), $a['cost'] ?? 0, $a['rev'] ?? 0, $a['orders'] ?? 0, $a['campaign'] ?? '', $loss[$vid][0] ?? 0, $loss[$vid][1] ?? 0]);
             }
+            $camp = $db->prepare('INSERT IGNORE INTO tiktok_video_camps (id, campaign_id) VALUES (?, ?)');
+            foreach ($ads ?? [] as $vid => $a) {
+                foreach ($a['camps'] as $cid => $_) {
+                    $camp->execute([(string) $vid, (string) $cid]);
+                }
+            }
             $db->commit();
         } catch (Throwable $e) {
             $db->rollBack();
             throw $e;
         }
         return ['n' => count($v), 'cut' => $cut, 'ads' => $ads !== null, 'ads_error' => $adsError];
+    }
+
+    /**
+     * Ghi trạng thái của video trong từng chiến dịch từ danh sách video 7 ngày mà phần Quảng cáo đã lấy sẵn (không gọi thêm TikTok).
+     * Mỗi chiến dịch là một dòng vài MB: đọc từng dòng. Video vừa bấm Loại / Thêm lại trong 2 giờ thì giữ theo CRM vì TikTok cập nhật chậm.
+     */
+    private static function indexCamps(int $until): void
+    {
+        $db = self::db();
+        $done = json_decode((string) Settings::get('tt_video_idx', ''), true) ?: [];
+        $rows = $db->query("SELECT v.k, v.campaign_id, v.fetched_at FROM tiktok_ads_cache v JOIN tiktok_ads_campaigns c USING (campaign_id) WHERE v.k LIKE 'v7:%' AND v.data IS NOT NULL AND c.promotion_type <> 'LIVE_GMV_MAX'")->fetchAll();
+        $new = array_filter($rows, static fn ($r) => ($done[$r['campaign_id']] ?? 0) < (int) $r['fetched_at']);
+        if (!$new) {
+            return;
+        }
+        $known = array_flip($db->query('SELECT DISTINCT id FROM tiktok_video_perf')->fetchAll(PDO::FETCH_COLUMN));
+        $get = $db->prepare('SELECT data FROM tiktok_ads_cache WHERE k = ?');
+        $put = $db->prepare('INSERT INTO tiktok_video_camps (id, campaign_id, status, spu) VALUES (?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE status = IF(acted_at > ?, status, VALUES(status)), spu = VALUES(spu)');
+        foreach ($new as $r) {
+            if (time() > $until) {
+                break;
+            }
+            $get->execute([$r['k']]);
+            $list = json_decode((string) $get->fetchColumn(), true) ?: [];
+            $get->closeCursor();
+            $db->beginTransaction();
+            foreach ($list as $x) {
+                if (isset($known[$x['id']])) {
+                    $put->execute([(string) $x['id'], $r['campaign_id'], mb_substr((string) $x['status'], 0, 30), implode(',', $x['spu']), time() - 7200]);
+                }
+            }
+            $db->commit();
+            unset($list);
+            $done[$r['campaign_id']] = (int) $r['fetched_at'];
+        }
+        Settings::set('tt_video_idx', json_encode(array_intersect_key($done, array_column($rows, 'k', 'campaign_id'))));
     }
 
     /** Món bán qua đơn affiliate của từng video và số món bị huỷ / hoàn. @return array<string,array{0:int,1:int}> */
@@ -376,6 +442,15 @@ final class VideoReport
                 $before[$r['id']] = [(float) $r['p'], (float) $r['c']];
             }
         }
+        // out: đã loại khỏi mọi chiến dịch đang bật; ex: số chiến dịch đã loại
+        $ads = [];
+        foreach ($db->query("SELECT v.id, SUM(v.status = 'EXCLUDED') ex, SUM(v.status <> 'EXCLUDED' AND c.operation_status <> 'DISABLE') run FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id) GROUP BY v.id HAVING ex > 0")->fetchAll() as $r) {
+            $ads[$r['id']] = ['ex' => (int) $r['ex'], 'out' => (int) $r['run'] === 0];
+        }
+        $st = $db->prepare('SELECT id, hide, note FROM tiktok_video_marks WHERE shop_id = ?');
+        $st->execute([$shopId]);
+        $marks = array_column($st->fetchAll(), null, 'id');
+        $done = ['loai' => 0, 'an' => 0];
         $act = array_fill_keys(array_keys(self::ACTIONS), ['n' => 0, 'gmv' => 0.0, 'cost' => 0.0]);
         foreach ($videos as $vid => &$x) {
             $lossBad = $x['aff_units'] >= self::MIN_UNITS && $x['loss'] >= self::LOSS;
@@ -388,6 +463,18 @@ final class VideoReport
                 'hoan' => $lossBad, 'dot' => $burn, 'roas' => $roasLow, 'xem' => $x['views'] !== null && $x['views'] >= self::MIN_VIEWS && $x['gmv'] <= 0 && $x['ad_orders'] === 0,
                 'giam' => $x['before'] !== null && $x['before'][1] <= $x['before'][0] / 2, 'tot' => $good, 'qc' => $good && $w['ads'] && $x['cost'] <= 0,
             ]));
+            $x['ex'] = $ads[$vid]['ex'] ?? 0;
+            $x['out'] = $ads[$vid]['out'] ?? false;
+            $x['hide'] = (bool) ($marks[$vid]['hide'] ?? false);
+            $x['note'] = (string) ($marks[$vid]['note'] ?? '');
+            if ($x['out']) { // đã xử lý: không nhắc loại nữa
+                $x['tags'] = array_values(array_diff($x['tags'], self::BULK, ['qc']));
+                $done['loai']++;
+            }
+            if ($x['hide']) {
+                $x['tags'] = [];
+                $done['an']++;
+            }
             foreach ($x['tags'] as $k) {
                 $act[$k]['n']++;
                 $act[$k]['gmv'] += $x['gmv'];
@@ -397,7 +484,81 @@ final class VideoReport
         unset($x);
         return ['win' => $win, 'from' => $w['from'], 'to' => $w['to'], 'pFrom' => $pFrom, 'pTo' => $pTo, 'at' => $w['at'], 'cut' => $w['cut'], 'ads' => $w['ads'], 'adsError' => $w['ads_error'], 'error' => $s['error'],
             'days' => $days, 'cur' => $cur, 'prev' => $prev['n'] === $win ? $prev : null, 'videos' => $videos, 'sum' => $sum, 'roas' => $roas, 'cpo' => $cpo,
-            'loss' => $sum['aff_units'] > 0 ? 100.0 * $sum['lost_units'] / $sum['aff_units'] : null, 'act' => $act, 'share' => self::share($shopId, $w['from'], $w['to']), 'creators' => self::creators($videos)];
+            'loss' => $sum['aff_units'] > 0 ? 100.0 * $sum['lost_units'] / $sum['aff_units'] : null, 'act' => $act, 'done' => $done, 'share' => self::share($shopId, $w['from'], $w['to']), 'creators' => self::creators($videos)];
+    }
+
+    public static function inGroup(array $x, string $k): bool
+    {
+        return match ($k) { '' => true, 'loai' => $x['out'], 'an' => $x['hide'], default => in_array($k, $x['tags'], true) };
+    }
+
+    // ------------------------------------------------------------------ Loại / thêm lại / ẩn video
+
+    /** Các chiến dịch GMV Max sản phẩm mà video đang nằm trong đó. @return array<string,array<int,array>> theo mã video */
+    public static function camps(array $ids): array
+    {
+        $out = array_fill_keys($ids, []);
+        foreach (array_chunk($ids, 500) as $part) {
+            $st = self::db()->prepare("SELECT v.*, c.campaign_name, c.operation_status, c.item_group_ids FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id)
+                WHERE v.id IN (" . implode(',', array_fill(0, count($part), '?')) . ") AND c.promotion_type <> 'LIVE_GMV_MAX' AND c.secondary_status NOT LIKE '%DELETE%' ORDER BY c.operation_status = 'DISABLE', c.campaign_name");
+            $st->execute($part);
+            foreach ($st->fetchAll() as $r) {
+                $r['on'] = $r['operation_status'] !== 'DISABLE';
+                $out[$r['id']][] = $r;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Loại (REMOVE) hoặc thêm lại (ADD) video ở mọi chiến dịch của nó, hoặc riêng một chiến dịch. Gửi thẳng TikTok, chiến dịch lỗi không chặn chiến dịch khác.
+     * @return array{ok:string[],bad:string[]}
+     */
+    public static function toggle(array $ids, string $action, string $only = ''): array
+    {
+        $by = [];
+        $names = [];
+        $skip = 0;
+        foreach (self::camps($ids) as $id => $rows) {
+            $hit = false;
+            foreach ($rows as $r) {
+                $can = $action === 'ADD' ? $r['status'] === 'EXCLUDED' : !in_array($r['status'], ['EXCLUDED', 'UNAVAILABLE', 'REJECTED'], true);
+                if (!$can || ($only !== '' && $only !== $r['campaign_id'])) {
+                    continue;
+                }
+                $by[$r['campaign_id']][$id] = array_values(array_filter(explode(',', (string) $r['spu']))) ?: array_map('strval', json_decode((string) $r['item_group_ids'], true) ?: []);
+                $names[$r['campaign_id']] = $r['campaign_name'];
+                $hit = true;
+            }
+            $skip += $hit ? 0 : 1;
+        }
+        $ok = $bad = [];
+        foreach ($by as $cid => $items) {
+            try {
+                TikTokAds::updateVideos((string) $cid, $action, $items);
+                foreach (array_chunk(array_map('strval', array_keys($items)), 500) as $part) {
+                    self::db()->prepare('UPDATE tiktok_video_camps SET status = ?, acted_at = ? WHERE campaign_id = ? AND id IN (' . implode(',', array_fill(0, count($part), '?')) . ')')
+                        ->execute([$action === 'ADD' ? 'IN_QUEUE' : 'EXCLUDED', time(), $cid, ...$part]);
+                }
+                $ok[] = count($items) . ' video ' . ($action === 'ADD' ? 'vào' : 'khỏi') . ' "' . $names[$cid] . '"';
+            } catch (Throwable $e) {
+                $bad[] = '"' . $names[$cid] . '": ' . $e->getMessage();
+            }
+        }
+        if ($skip) {
+            $bad[] = $skip . ' video ' . ($action === 'ADD' ? 'không bị loại ở chiến dịch nào nên không cần thêm lại' : 'không nằm trong chiến dịch GMV Max sản phẩm nào nên không có gì để loại');
+        }
+        return ['ok' => $ok, 'bad' => $bad];
+    }
+
+    /** Ẩn / hiện video trong đề xuất, ghi chú. null = giữ nguyên. */
+    public static function mark(string $shopId, array $ids, ?bool $hide, ?string $note = null): void
+    {
+        $st = self::db()->prepare('INSERT INTO tiktok_video_marks (shop_id, id, hide, note, username, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE hide = IF(?, VALUES(hide), hide), note = IF(?, VALUES(note), note), username = VALUES(username), updated_at = VALUES(updated_at)');
+        foreach ($ids as $id) {
+            $st->execute([$shopId, $id, (int) $hide, mb_substr((string) $note, 0, 300), Perm::me()['username'] ?? '', time(), (int) ($hide !== null), (int) ($note !== null)]);
+        }
     }
 
     /** Video chiếm bao nhiêu % GMV toàn shop (số TikTok theo loại nội dung); thiếu ngày thì không nói. */

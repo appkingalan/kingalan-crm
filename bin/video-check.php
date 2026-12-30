@@ -20,6 +20,8 @@ try {
         echo '  GMV theo loại nội dung: lấy lúc ' . ($ms['at'] ? date('d/m H:i', $ms['at']) : '-') . ($ms['error'] !== '' ? ', lỗi: ' . $ms['error'] : '') . "\n";
         $s = VideoReport::state($id);
         echo 'Shop #' . ($i + 1) . ': số tới ' . ($s['latest'] ?: '-') . ($s['error'] !== '' ? ', lỗi: ' . $s['error'] : '') . "\n";
+        $n = VideoReport::db()->query("SELECT COUNT(DISTINCT v.id) v, COUNT(DISTINCT v.campaign_id) c, SUM(v.status = '') blank, SUM(v.status = 'EXCLUDED') ex FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id)")->fetch();
+        echo '  Trong quảng cáo: ' . $n['v'] . ' video, ' . $n['c'] . ' chiến dịch, ' . (int) $n['blank'] . ' chưa rõ trạng thái, ' . (int) $n['ex'] . " đang bị loại\n";
         foreach (VideoReport::WINDOWS as $w) {
             if (!$r = VideoReport::report($id, $w)) {
                 echo "  $w ngày: chưa có số\n";

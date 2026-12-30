@@ -1,0 +1,41 @@
+/* Cửa sổ chat ở góc phải dưới, kiểu Facebook (chat-dock.js). Phần .zl-frame là bên trong cửa sổ (views/chat-frame.php). */
+.cd { position: fixed; z-index: 55; right: calc(18px * var(--z)); bottom: 0; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: calc(12px * var(--z)); pointer-events: none; }
+.cd-box { pointer-events: auto; position: relative; width: calc(350px * var(--z)); height: min(calc(490px * var(--z)), calc(100dvh - var(--top-h) - 14px)); overflow: hidden; border: 1px solid rgba(231, 182, 74, .55); border-bottom: 0; border-radius: 14px 14px 0 0; background: #0a1124; box-shadow: 0 -4px 34px rgba(0, 0, 0, .6); animation: cd-in .18s ease-out; }
+.cd-box iframe { display: block; width: 100%; height: 100%; border: 0; background: #0a1124; color-scheme: normal; }
+.cd-wait { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0a1124; color: #9fabc6; }
+.cd-wait header { display: flex; align-items: center; gap: 10px; height: 58px; flex: none; padding: 0 8px 0 14px; background: #0d1630; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.cd-wait strong { flex: 1; min-width: 0; color: #eef1f7; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-wait p { margin: auto; font-size: 14px; }
+.cd-wait button { width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: #c6d0e6; font-size: 22px; line-height: 1; cursor: pointer; } .cd-wait button:hover { background: rgba(255, 255, 255, .09); }
+.cd-tabs { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; zoom: var(--z); } .cd-tabs:empty { display: none; }
+.cd-tab { pointer-events: auto; position: relative; width: 52px; height: 52px; }
+.cd-tab > button:first-child { width: 52px; height: 52px; padding: 0; overflow: hidden; border: 2px solid var(--gold); border-radius: 50%; background: #1d4f91; color: #fff; font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .55); }
+.cd-tab img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cd-tab b { position: absolute; left: -3px; top: -3px; width: 17px; height: 17px; border-radius: 50%; background: #e5394b; border: 2px solid #0a1124; pointer-events: none; }
+.cd-tab .x { position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #2a3759; color: #fff; font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; } .cd-tab:hover .x, .cd-tab:focus-within .x { opacity: 1; }
+.cd button:focus-visible, .ka-talk:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ka-talk { cursor: pointer; transition: box-shadow .15s; } .ka-talk:hover { box-shadow: 0 0 0 3px rgba(231, 182, 74, .75); }
+@keyframes cd-in { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) { .cd-box { animation: none; } }
+@media (max-width: 860px), (max-height: 420px) { .cd { display: none; } }
+@media print { .cd { display: none; } }
+
+.cd-view { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: rgba(3, 6, 14, .94); color: #fff; } .cd-view[open] { display: grid; place-items: center; }
+.cd-view img { max-width: 96vw; max-height: calc(100dvh - 110px); object-fit: contain; }
+.cd-view header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 14px; } .cd-view header span { flex: 1; font-size: 14px; }
+.cd-view button, .cd-view header a { min-width: 44px; height: 44px; display: grid; place-items: center; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; cursor: pointer; } .cd-view [hidden] { display: none; }
+.cd-view .pv, .cd-view .nx { position: absolute; top: calc(50% - 22px); font-size: 22px; } .cd-view .pv { left: 14px; } .cd-view .nx { right: 14px; }
+
+/* ---- Bên trong cửa sổ ---- */
+.zl-frame, .zl-frame .main { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; overflow: hidden; background: #0a1124; }
+.zl-frame .zl { position: absolute; inset: 0; font-size: 14.5px; }
+.zl-frame .zl-left, .zl-frame .zl-back, .zl-frame .zl-info-btn { display: none; }
+.zl-frame .zl.opened .zl-mid { position: absolute; inset: 0; height: auto; }
+.zl-frame .zl-head { gap: 0; padding: 0 4px 0 10px; } .zl-frame .zl-head .zl-ib { width: 31px; height: 34px; } .zl-frame .zl-head .ico { width: 18px; height: 18px; } .zl-frame .zl-calls { gap: 0; }
+.zl-frame .zl-head .zl-ib span { font-size: 24px; line-height: 1; }
+.zl-frame .zl-who { gap: 8px; } .zl-frame .zl-who strong { font-size: 15px; } .zl-frame .main .zl-who .t > small { font-size: 12px; white-space: nowrap; } .zl-frame .zl-who .zl-rava, .zl-frame .zl-who .zl-rava:not(.multi) .zl-ava { width: 36px; height: 36px; }
+.zl-frame .zl-right { position: absolute; inset: 0; }
+.zl-frame .main .zl-input textarea { font-size: 14.5px; }
+.zl-frame .zl-emo { grid-template-columns: repeat(7, 1fr); height: 220px; }
+.zl-frame .zl-dlg { max-height: calc(100% - 24px); }
+.zl-frame .toast { max-width: calc(100% - 24px); }

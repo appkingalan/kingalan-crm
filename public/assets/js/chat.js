@@ -44,6 +44,8 @@
     if (!r.ok || j.error) throw new Error(j.error || 'Lỗi ' + r.status);
     return j;
   }
+  /** Đang chạy trong cửa sổ chat nhỏ ở góc màn hình: báo cho trang ngoài (chat-dock.js). */
+  const tell = (op, data = {}) => { if (boot.frame && parent !== window) parent.postMessage({ kaChat: op, room, ...data }, location.origin); };
   const act = (a, data = {}) => call({ a }, { a, ...data });
   const run = (p) => p.catch((e) => { toast(e.message); return null; });
 
@@ -66,10 +68,16 @@
 
   /** Bọc ảnh thành nút đổi ảnh, có dấu máy ảnh ở góc. */
   function camera(ava, title, fn) { const b = btn('zl-cam', '', fn); const c = el('i', 'cam'); c.append(ico('camera')); b.append(ava, c); b.title = title; b.setAttribute('aria-label', title); return b; }
+  /** Hộp chọn ảnh. Cửa sổ chat nhỏ thì mượn hộp của trang ngoài (trang ngoài không có kiểu dáng của chat nên ảnh hiện tại vẽ đơn giản). */
+  function photoBox(o) {
+    if (!boot.frame) { KAAvatar.open(o); return; }
+    if (o.now) { const s = el('span', 'avatar xl' + (cur.img ? ' has-img' : ''), cur.img ? '' : cur.title.charAt(0)); if (cur.img) { const i = el('img'); i.src = cur.img; s.append(i); } o = { ...o, now: s }; }
+    parent.KAAvatar.open(o);
+  }
   /** Đổi ảnh nhóm / phòng. */
-  const roomPhoto = (r) => KAAvatar.open({ title: 'Ảnh ' + r.title, api: api + '&a=photo', data: { a: 'photo', room: r.id }, removeData: { a: 'photo', room: r.id, off: 1 }, now: roomAva({ ...r, id: r.id }, 'big'), has: !!r.img, done: async () => { await loadRooms(); poll(); if (r.id === room && !right.hidden) info(true); } });
+  const roomPhoto = (r) => photoBox({ title: 'Ảnh ' + r.title, api: api + '&a=photo', data: { a: 'photo', room: r.id }, removeData: { a: 'photo', room: r.id, off: 1 }, now: roomAva({ ...r, id: r.id }, 'big'), has: !!r.img, done: async () => { await loadRooms(); poll(); if (r.id === room && !right.hidden) info(true); } });
   /** Đổi ảnh của mình: mọi người thấy ở chat và khắp CRM. */
-  const myPhoto = () => KAAvatar.open({ title: 'Ảnh đại diện của tôi' });
+  const myPhoto = () => photoBox({ title: 'Ảnh đại diện của tôi' });
   const canPhoto = (r) => r.kind === 'group' || (r.kind !== 'dm' && boot.manager);
 
   // ================= Thời gian =================
@@ -123,7 +131,7 @@
     const l = el('div', 'who-on'); const my = camera(face(boot.me), 'Đổi ảnh đại diện của tôi', myPhoto); my.append(el('small', '', 'Đổi ảnh')); l.append(my); us.forEach((u) => { const b = btn('', '', () => talk(u)), f = el('span', 'zl-rava'); f.append(face(u), el('i', 'on')); b.append(f, el('small', '', shortName(people[u].name))); b.title = 'Nhắn cho ' + people[u].name; l.append(b); });
     w.replaceChildren(h, l); l.scrollLeft = y;
   }
-  const talk = async (u) => { const j = await run(act('dm', { user: u })); if (j) { await loadRooms(); findBox.value = ''; found = null; tab = 'chat'; tabs(); open(j.room); } };
+  const talk = async (u) => { if (boot.frame) { tell('talk', { user: u, name: nameOf(u) }); return; } const j = await run(act('dm', { user: u })); if (j) { await loadRooms(); findBox.value = ''; found = null; tab = 'chat'; tabs(); open(j.room); } };
   const inKind = (r) => !chip || (chip === 'unread' ? r.unread > 0 && r.id !== room : chip === 'dept' ? r.kind === 'dept' || r.kind === 'all' : r.kind === chip);
   function drawList(force) {
     const q = fold(findBox.value.trim());
@@ -171,7 +179,7 @@
       const j = await call({ a: 'rooms' });
       rooms = j.rooms; Object.keys(people).forEach((u) => { people[u].img = j.img[u] || null; }); online = new Set(j.online); seen = j.seen; drawOnline();
       const c = rooms.find((r) => r.id === room);
-      if (c) { cur = c; head(); } else if (room && cur) { close(); toast('Bạn không còn trong cuộc trò chuyện này.'); }
+      if (c) { cur = c; head(); } else if (room && cur) { tell('close', { say: 'Bạn không còn trong cuộc trò chuyện này.' }); close(); toast('Bạn không còn trong cuộc trò chuyện này.'); }
       drawList(); badge();
     } catch (e) { if (!rooms.length) list.replaceChildren(el('p', 'zl-none', e.message)); }
   }
@@ -216,7 +224,7 @@
     input.value = store.get('ka_nhap_' + boot.me + id) || ''; grow();
     head(); drawList(true); badge();
     if (!right.hidden) info(!phone.matches);
-    if (!touch.matches) input.focus();
+    if (!touch.matches && (!boot.frame || boot.go)) input.focus();
     try {
       const j = await call({ a: 'messages', room: id });
       if (g !== gen) return;
@@ -684,8 +692,9 @@
   }
   /** Xem ảnh lớn, bấm trái / phải để sang ảnh khác trong cuộc trò chuyện. */
   function viewer(id, pics) {
-    pics = pics || [...msgs.values()].filter((m) => m.file && m.file.type === 'image' && !m.gone).sort((a, b) => a.id - b.id).map((m) => ({ id: m.id, ...m.file, user: m.user, at: m.at }));
-    let i = pics.findIndex((p) => p.id === id); if (i < 0) return;
+    const all = pics || [...msgs.values()].filter((m) => m.file && m.file.type === 'image' && !m.gone).sort((a, b) => a.id - b.id).map((m) => ({ id: m.id, ...m.file, user: m.user, at: m.at }));
+    if (boot.frame) { tell('pics', { pics: all.map((p) => ({ id: p.id, url: p.url, name: p.name, cap: p.user + ' · ' + hm(p.at) + ' ' + dayName(p.at) })), id }); return; }
+    pics = all; let i = pics.findIndex((p) => p.id === id); if (i < 0) return;
     const d = el('dialog', 'zl-view'), im = el('img'), cap = el('span'), dl = el('a', 'zl-ib'); dl.append(ico('download')); dl.title = 'Tải về';
     const show = () => { const p = pics[i]; im.src = p.url; im.alt = p.name; cap.textContent = p.user + ' · ' + hm(p.at) + ' ' + dayName(p.at); dl.href = p.url + '&dl=1'; prev.hidden = i === 0; next.hidden = i === pics.length - 1; };
     const prev = btn('zl-ib pv', '', () => { i--; show(); }, 'arrow-left'), next = btn('zl-ib nx', '', () => { i++; show(); }, 'arrow-right');
@@ -718,7 +727,7 @@
     if (j.photo) acts.append(btn('', 'Đổi ảnh', () => roomPhoto(r), 'camera'));
     if (r.kind === 'group') acts.append(btn('', 'Thêm người', () => { const c = chooser(staff(j.members)); dialog('Thêm vào nhóm', c.nodes, [btn('btn-gold', 'Thêm', async () => { if (await run(act('add', { room: r.id, members: c.get() }))) { dlg.close(); again(); } })]); }, 'user-plus'),
       btn('', 'Đổi tên', () => { const n = el('input', 'zl-q'); n.value = r.title; n.maxLength = 120; dialog('Đổi tên nhóm', [n], [btn('btn-gold', 'Lưu', async () => { if (await run(act('rename', { room: r.id, name: n.value }))) { dlg.close(); again(); } })]); n.select(); }, 'edit'));
-    if (r.kind === 'dm') acts.append(btn('', 'Hồ sơ', () => { location.href = '/?p=ho-so&u=' + encodeURIComponent(r.other); }, 'contacts'));
+    if (r.kind === 'dm') acts.append(btn('', 'Hồ sơ', () => { window.top.location.href = '/?p=ho-so&u=' + encodeURIComponent(r.other); }, 'contacts'));
     const again = async () => { await loadRooms(); poll(); info(true); };
     const link = (t, i, href) => { const a = el('a', 'zl-line'); a.href = href; a.append(ico(i), el('span', '', t)); return a; };
     const back = '/?p=chat&room=' + r.id;
@@ -735,7 +744,7 @@
     sec('Ảnh, video', j.media.length, j.media.length ? [gal] : [el('p', 'zl-none', 'Chưa có ảnh nào.')], true);
     sec('Tệp', j.files.length, j.files.length ? j.files.map((f) => fileNode({ file: f })) : [el('p', 'zl-none', 'Chưa có tệp nào.')], j.files.length > 0);
     sec('Link', j.links.length, j.links.length ? j.links.map((l) => { const a = el('a', 'zl-line', l.url); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }) : [el('p', 'zl-none', 'Chưa có link nào.')], false);
-    if (r.kind === 'group') out.push(btn('zl-line red', 'Rời nhóm', () => ask('Rời nhóm này?', 'Bạn sẽ không xem được tin nhắn của nhóm nữa.', 'Rời nhóm', async () => { if (await run(act('out', { room: r.id }))) { cur = null; close(); history.replaceState({}, '', '/?p=chat'); loadRooms(); } }), 'logout'));
+    if (r.kind === 'group') out.push(btn('zl-line red', 'Rời nhóm', () => ask('Rời nhóm này?', 'Bạn sẽ không xem được tin nhắn của nhóm nữa.', 'Rời nhóm', async () => { if (await run(act('out', { room: r.id }))) { tell('close'); cur = null; close(); history.replaceState({}, '', '/?p=chat'); loadRooms(); } }), 'logout'));
     right.replaceChildren(...out);
   }
   const kick = (u, r, again) => ask('Mời ' + nameOf(u) + ' ra khỏi nhóm?', 'Người này sẽ không xem được tin nhắn của nhóm nữa.', 'Mời ra', async () => { if (await run(act('remove', { room: r.id, user: u }))) again(); });
@@ -756,15 +765,22 @@
 
   // Điện thoại: khung chat ôm đúng phần màn hình còn lại khi bàn phím bật lên
   new ResizeObserver(keepDown).observe(box);
-  if (window.visualViewport) {
+  if (window.visualViewport && !boot.frame) {
     const fit = () => { root.style.setProperty('--vh', visualViewport.height + 'px'); root.style.setProperty('--vt', visualViewport.offsetTop + 'px'); keepDown(); };
     visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit();
   }
+
+  $$('[data-frame]').forEach((b) => b.addEventListener('click', () => {
+    if (pending.some((p) => !p.fail) || mr) { toast(mr ? 'Đang ghi âm, gửi hoặc huỷ trước đã.' : 'Tin đang gửi, đợi một chút.'); return; }
+    saveDraft(); tell(b.dataset.frame);
+  }));
+  if (boot.frame) addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !dlg.open && right.hidden && mentionBox.hidden && emo.hidden && !quote) $('[data-frame="close"]').click(); });
 
   (async () => {
     await loadRooms();
     const id = +root.dataset.liveChat;
     if (id && rooms.some((r) => r.id === id) && (boot.asked || !phone.matches)) { history.replaceState({ room: id }, '', location.href); await open(id, false); }
+    if (cur) tell('ready', { title: cur.title, user: cur.kind === 'dm' ? cur.other : '', img: cur.img || (cur.kind === 'dm' && people[cur.other] ? people[cur.other].img : null) || '' });
     poll();
   })();
 })();

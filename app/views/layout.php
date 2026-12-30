@@ -43,6 +43,8 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/kpi.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
+    <?php $dock = $live && $active !== 'chat' && Perm::can('chat'); // cửa sổ chat ở góc phải dưới, như Facebook ?>
+    <?php if ($dock): ?><link rel="stylesheet" href="<?= e(asset('css/chat-dock.css')) ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= e(asset('css/screen.css')) ?>">
     <?php if ($active === 'trang-chu'): ?><link rel="stylesheet" href="<?= e(asset('css/phone-home.css')) ?>"><?php endif; ?>
     <?php if ($active === 'chat'): ?><link rel="stylesheet" href="<?= e(asset('css/chat.css')) ?>"><?php endif; ?>
@@ -361,6 +363,7 @@ $mnav = str_contains($bodyClass, 'is-module') && !in_array($active, $staffPhone 
 <script src="<?= e(asset('js/passkey.js')) ?>" defer></script>
 <?php endif; ?>
 <script src="<?= e(asset('js/install.js')) ?>" defer></script>
+<?php if ($dock): ?><script src="<?= e(asset('js/chat-dock.js')) ?>" data-url="<?= e(url('chat')) ?>" data-api="<?= e(url('chat-api')) ?>" data-user="<?= e($user['username'] ?? '') ?>" defer></script><?php endif; ?>
 <script src="<?= e(asset('js/notify.js')) ?>" defer></script>
 <script src="<?= e(asset('js/avatar.js')) ?>" defer></script>
 <script src="<?= e(asset('js/records.js')) ?>" defer></script>

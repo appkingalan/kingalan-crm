@@ -1975,6 +1975,16 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
 .vrp-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); font-size: 13.5px; }
 .vrp-top a { color: #fff; font-weight: 600; overflow-wrap: anywhere; }
 .vrp-top small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.vrp-camps { margin: 0; padding: 0; list-style: none; }
+.vrp-camps li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.vrp-camps li > div { min-width: 0; }
+.vrp-camps a { color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+.vrp-camps small { display: block; margin-top: 4px; color: var(--muted); }
+.vrp-all { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.vrp-all input { width: 16px; height: 16px; accent-color: var(--gold); }
+.vrp-note { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 14px 0 6px; }
+.vrp-note label { flex: 1 1 260px; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.tta-act .linkbtn + .linkbtn { margin-left: 12px; }
 .vrp-sp { display: -webkit-box !important; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
 @media (max-width: 1500px) { .vrp .pts-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .vrp-two { grid-template-columns: minmax(0, 1fr); } }
