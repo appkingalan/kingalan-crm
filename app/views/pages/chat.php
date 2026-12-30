@@ -5,20 +5,24 @@ if (!Records::ready()) {
     echo view('records/denied', ['msg' => 'Chat cần kết nối cơ sở dữ liệu (DB_* trong .env).']);
     return;
 }
+$frame = isset($_GET['khung']); // cửa sổ chat nhỏ ở góc màn hình (chat-dock.js), xem views/chat-frame.php
 if (!empty($_GET['dm']) && is_string($_GET['dm']) && isset(Users::names()[$_GET['dm']]) && $_GET['dm'] !== $user['username']) {
-    redirect(url('chat', ['room' => Chat::dm($_GET['dm'])]));
+    redirect(url('chat', ['room' => Chat::dm($_GET['dm'])] + ($frame ? ['khung' => 1] + (isset($_GET['go']) ? ['go' => 1] : []) : [])));
 }
 $rooms = Chat::rooms();
 $ids = array_map(static fn ($r) => (int) $r['id'], $rooms);
 $want = (int) ($_GET['room'] ?? 0);
-$cur = in_array($want, $ids, true) ? $want : ($ids[0] ?? 0);
+$cur = in_array($want, $ids, true) ? $want : ($frame ? 0 : ($ids[0] ?? 0));
+if ($frame && !$cur) {
+    return; // không còn trong cuộc trò chuyện này: khung ngoài tự đóng
+}
 $depts = array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
 $people = [];
 foreach (Users::all() as $u) {
     $people[$u['username']] = ['name' => $u['name'], 'role' => (string) $u['role'], 'dept' => $depts[$u['department_id']] ?? '', 'img' => Avatar::url($u['username']), 'on' => (bool) $u['active']];
 }
 $boot = ['me' => $user['username'], 'people' => $people, 'emojis' => Chat::EMOJIS, 'max' => Chat::maxUpload(), 'recall' => Chat::RECALL_HOURS, 'asked' => $want === $cur && $want > 0,
-    'admin' => Perm::isAdmin(), 'manager' => Perm::isManager(), 'tasks' => Perm::can('tasks')];
+    'admin' => Perm::isAdmin(), 'manager' => Perm::isManager(), 'tasks' => Perm::can('tasks'), 'frame' => $frame, 'go' => isset($_GET['go'])];
 $myMeets = Meet::mine($user['username']);
 $linkNew = is_string($_GET['link'] ?? null) ? $_GET['link'] : '';
 $ib = static fn (string $ico, string $label, string $attr, string $cls = '') => '<button class="zl-ib ' . $cls . '" type="button" ' . $attr . ' title="' . e($label) . '" aria-label="' . e($label) . '">' . icon($ico) . '</button>';
@@ -52,6 +56,11 @@ $ib = static fn (string $ico, string $label, string $attr, string $cls = '') => 
                 <button class="zl-ib" type="submit" name="mode" value="video" title="Gọi video / họp nhóm" aria-label="Gọi video / họp nhóm"><?= icon('video') ?></button>
             </form>
             <?= $ib('menu', 'Thông tin hội thoại', 'data-info-toggle', 'zl-info-btn') ?>
+            <?php if ($frame): ?>
+                <a class="zl-ib" href="<?= e(url('chat', ['room' => $cur])) ?>" title="Mở trang chat lớn" aria-label="Mở trang chat lớn"><?= icon('maximize') ?></a>
+                <button class="zl-ib" type="button" data-frame="min" title="Thu nhỏ" aria-label="Thu nhỏ"><span aria-hidden="true">–</span></button>
+                <button class="zl-ib" type="button" data-frame="close" title="Đóng" aria-label="Đóng"><?= icon('x') ?></button>
+            <?php endif; ?>
         </header>
         <a class="meet-bar" data-meet-bar target="_blank" href="#" hidden><i></i><span data-meet-text></span><b>Vào họp</b></a>
         <div class="zl-pin" data-pin hidden><?= icon('pushpin', 'ico sm') ?><button type="button" class="t" data-pin-go><b></b><span></span></button><?= $ib('x', 'Bỏ ghim', 'data-pin-off') ?></div>

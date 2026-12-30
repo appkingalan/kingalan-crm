@@ -6,7 +6,8 @@
 $names = Users::names();
 $face = static function (array $p, int $size = 56): string {
     $u = Avatar::url($p['username'] ?? null);
-    return $u ? '<img class="cul-photo" src="' . e($u) . '" alt="" style="width:' . $size . 'px;height:' . $size . 'px">' : '<span class="cul-chibi">' . chibi_svg($p, $size) . '</span>';
+    $talk = Avatar::talk($p['username'] ?? null);
+    return $u ? '<img class="cul-photo"' . $talk . ' src="' . e($u) . '" alt="" style="width:' . $size . 'px;height:' . $size . 'px">' : '<span class="cul-chibi"' . $talk . '>' . chibi_svg($p, $size) . '</span>';
 };
 $sub = static fn (array $p): string => trim(($p['position'] ?? '') . (!empty($p['department']) ? ' · ' . $p['department'] : ''), ' ·');
 $ico = ['sn' => 'gift', 'kn' => 'trophy', 'moi' => 'users'];

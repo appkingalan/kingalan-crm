@@ -57,10 +57,20 @@ final class Avatar
     public static function html(?string $username, string $initials, string $class = 'avatar'): string
     {
         $u = self::url($username);
+        $talk = self::talk($username);
         if ($u) {
-            return '<span class="' . e($class) . ' has-img"><img src="' . e($u) . '" alt="" loading="lazy"></span>';
+            return '<span class="' . e($class) . ' has-img"' . $talk . '><img src="' . e($u) . '" alt="" loading="lazy"></span>';
         }
-        return '<span class="' . e($class) . '">' . e($initials) . '</span>';
+        return '<span class="' . e($class) . '"' . $talk . '>' . e($initials) . '</span>';
+    }
+
+    /** Thuộc tính cho ảnh của đồng nghiệp: bấm vào ảnh là mở cửa sổ chat riêng (public/assets/js/chat-dock.js). Rỗng nếu là ảnh của mình, người không có tài khoản, hoặc không có quyền chat. */
+    public static function talk(?string $username): string
+    {
+        if (!$username || !Records::ready() || !Perm::can('chat') || $username === (Perm::me()['username'] ?? '') || !isset(Users::names()[$username])) {
+            return '';
+        }
+        return ' data-talk="' . e($username) . '" data-talk-name="' . e((string) Users::names()[$username]) . '"';
     }
 
     /** Lưu ảnh tải lên cho tài khoản. Trả về ['ok'=>bool,'msg'=>string]. */
