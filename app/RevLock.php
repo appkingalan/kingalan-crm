@@ -19,7 +19,7 @@ final class RevLock
     /** Đang chạy việc nền của hệ thống (đồng bộ, agent tự động): không che, vì kết quả lưu vào CSDL. */
     public static bool $system = false;
 
-    private const WORK = ['office', 'ql', 'tim', 'tim-api', 'phe-duyet', 'cong-viec', 'du-an', 'giao-viec', 'giao-viec-api', 'lich-lam-viec', 'thong-bao', 'thong-bao-api', 'thong-bao-moi',
+    private const WORK = ['office', 'ql', 'tim', 'tim-api', 'phe-duyet', 'cong-viec', 'du-an', 'giao-viec', 'giao-viec-api', 'kpi-api', 'lich-lam-viec', 'thong-bao', 'thong-bao-api', 'thong-bao-moi',
         'chat', 'chat-api', 'hop', 'hop-api', 'hop-goi', 'danh-ba', 'ho-so', 'van-hoa', 'ho-tro', 'ung-dung', 'huong-dan', 'khu-thu-gian', 'game-api', 'lounge-api',
         'in-don', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'in-don-san', 'kiem-ke-in', 'bang-gia', 'gia-cu', 'cong-no-kh', 'cong-no-ncc', 'bang-luong', 'cham-cong',
         'san-pham-san', 'flash-sale', 'kho', 'kiem-ke', 'chuyen-kho', 'khach-trung', 'sp-trung', 'ncc-trung', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tinh-trang-shop', 'kenh-aff',

@@ -608,7 +608,7 @@ $products = null;
                                 <button class="btn-ghost sm" type="submit"><?= icon('plus', 'ico xs') ?> Thêm</button>
                             </form>
                         <?php endif; ?>
-                        <?php if ($cl && $clDone === count($cl) && ($row['status'] ?? '') !== 'Hoàn thành' && $clEdit): ?>
+                        <?php if ($cl && $clDone === count($cl) && ($row['status'] ?? '') !== 'Hoàn thành' && $clEdit && WorkKpi::finishBlock($row) === null): ?>
                             <form method="post" action="<?= e(url('viec-buoc', ['id' => $row['id']])) ?>" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="op" value="xong"><button class="btn-gold sm" type="submit"><?= icon('check', 'ico xs') ?> Xong hết, đánh dấu hoàn thành</button></form>
                         <?php endif; ?>
                         <p class="muted" style="margin:6px 0 0;font-size:12px">Tick bước nào xong thì Tiến độ tự cập nhật. Việc lặp lại sẽ mang theo các bước sang kỳ sau.</p>
@@ -617,6 +617,24 @@ $products = null;
                         <?php endif; ?>
                     </section>
                 <?php endif; ?>
+                <?php if ($def['key'] === 'tasks'):
+                    $kpMine = ($row['assignee'] ?? '') === Perm::me()['username'];
+                    $kpRev = !$kpMine && (string) ($row['assignee'] ?? '') !== '' && WorkKpi::canReview((string) $row['assignee'], $row);
+                    $kpRes = $kpMine || $kpRev ? (WorkKpi::results('task', [(int) $row['id']])[(int) $row['id']] ?? []) : [];
+                    $kpWait = ($kpRes[0]['status'] ?? '') === 'cho';
+                    $kpSend = $kpMine && !$kpWait && !in_array($row['status'] ?? '', ['Hoàn thành', 'Tạm dừng'], true);
+                    if ($kpRes || $kpSend || ($kpRev && ($row['status'] ?? '') === 'Chờ duyệt')): ?>
+                    <section class="panel" id="ket-qua" data-id="<?= (int) $row['id'] ?>">
+                        <?= ph('check', 'Báo cáo kết quả') ?>
+                        <?php foreach ($kpRes as $r): ?><?= view('partials/kpi-report', ['r' => $r, 'who' => true]) ?><?php endforeach; ?>
+                        <?php if ($kpRev && ($row['status'] ?? '') === 'Chờ duyệt'): ?><div style="margin-top:10px"><?= view('partials/kpi-decide', ['kind' => 'task', 'id' => (int) $row['id']]) ?></div><?php endif; ?>
+                        <?php if ($kpMine && $kpWait): ?><p style="margin:10px 0 0"><button type="button" class="btn-ghost sm" data-kp-back="task">Rút lại để sửa</button></p><?php endif; ?>
+                        <?php if ($kpSend): ?><input type="hidden" data-v="title" value="<?= e($row['title']) ?>">
+                            <p style="margin:<?= $kpRes ? '10px' : '0' ?> 0 0"><button type="button" class="btn-gold sm" data-kp-send="task"><?= icon('check', 'ico sm') ?> Báo cáo & hoàn thành</button></p>
+                            <p class="muted" style="margin:6px 0 0;font-size:12px">Gửi kết quả kèm hình, tệp. Lead duyệt là việc hoàn thành.</p><?php endif; ?>
+                    </section>
+                    <?= view('partials/kpi-dialog') ?>
+                <?php endif; endif; ?>
                 <?php if ($def['key'] === 'tasks' && !in_array($row['status'] ?? '', ['Hoàn thành', 'Tạm dừng'], true) && (($xp = Extend::pending((int) $row['id'])) || Extend::canAsk($row))): $xn = Users::names(); ?>
                     <section class="panel" id="doi-han">
                         <?= ph('clock', 'Xin dời hạn') ?>

@@ -186,6 +186,7 @@ DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_aff_channels.py 2>&1 | tee /tm
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_chat.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" tests/test_video_report.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_video_report.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
+DB_PASSWORD="${DB_PASSWORD:-}" python3 tests/test_work_kpi.py 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { report; exit 1; }
 php "${PHPTZ[@]}" bin/page-check.php 2>&1 | tee /tmp/ka_test.out; [ "${PIPESTATUS[0]}" = 0 ] || { grep -a "^LỖI" /tmp/ka_test.out | while read -r l; do echo "::error::$l"; done; exit 1; }
 # Lịch trang trí theo mùa (Noel, năm mới, Tết, ngày đôi) bật và tắt đúng ngày
 node tests/test_season.js

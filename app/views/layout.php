@@ -41,6 +41,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/call.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/kpi.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/screen.css')) ?>">
     <?php if ($active === 'trang-chu'): ?><link rel="stylesheet" href="<?= e(asset('css/phone-home.css')) ?>"><?php endif; ?>

@@ -90,6 +90,7 @@ require APP_PATH . '/Onboarding.php';
 require APP_PATH . '/DataQuality.php';
 require APP_PATH . '/Workload.php';
 require APP_PATH . '/AssignBoard.php';
+require APP_PATH . '/WorkKpi.php';
 require APP_PATH . '/LateBoard.php';
 require APP_PATH . '/Expiry.php';
 require APP_PATH . '/TicketSla.php';
