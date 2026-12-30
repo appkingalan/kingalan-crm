@@ -125,8 +125,8 @@ $money = static fn (float $v) => number_format(round($v / 100) * 100, 0, ',', '.
                                 $can = Perm::canEdit($tdef, $t);
                             ?>
                                 <li class="<?= $done ? 'done' : '' ?><?= $late ? ' late' : '' ?>">
-                                    <?php if (!$done && $can && WorkKpi::finishBlock($t) !== null): ?>
-                                        <span data-id="<?= (int) $t['id'] ?>"><input type="hidden" data-v="title" value="<?= e($t['title']) ?>"><?php if ($t['status'] !== 'Chờ duyệt'): ?><button type="button" class="pj-check" data-kp-send="task" title="Báo cáo kết quả và hoàn thành" aria-label="Báo cáo kết quả và hoàn thành"></button><?php else: ?><span class="pj-check off" title="Đang chờ lead duyệt"></span><?php endif; ?></span>
+                                    <?php if (!$done && $t['assignee'] === $me && !Perm::isAdmin()): ?>
+                                        <span data-id="<?= (int) $t['id'] ?>"><input type="hidden" data-v="title" value="<?= e($t['title']) ?>"><button type="button" class="pj-check" data-kp-send="task" title="Báo cáo kết quả và hoàn thành" aria-label="Báo cáo kết quả và hoàn thành"></button></span>
                                     <?php elseif ($can): ?>
                                         <form method="post" action="<?= e(url('du-an-viec')) ?>">
                                             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? $back) ?>">

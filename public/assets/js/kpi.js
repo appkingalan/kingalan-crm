@@ -91,7 +91,6 @@
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (go.disabled) return;
-    if (!form.elements.body.value.trim() && !atts.length) { msg.textContent = 'Ghi vài dòng kết quả hoặc đính kèm hình / tệp.'; return; }
     go.disabled = true; msg.textContent = '';
     const lb = go.querySelector('span'); lb.textContent = 'Đang gửi...';
     const j = await api({ op: 'gui', kind: cur.kind, id: cur.id, body: form.elements.body.value, actual: form.elements.actual.value }, atts);
@@ -114,7 +113,6 @@
       else { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xoá'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Xoá'; }, 4000); }
     } else if (b.dataset.kpOp) {
       const w = b.closest('[data-kp-decide]'), note = w.querySelector('[data-kp-note]');
-      if (b.dataset.kpOp === 'lai' && !note.value.trim()) { note.focus(); toast('Ghi rõ cần sửa gì để người làm biết.'); return; }
       run(b, { op: b.dataset.kpOp, kind: w.dataset.kind, id: w.dataset.id, note: note.value });
     }
   });

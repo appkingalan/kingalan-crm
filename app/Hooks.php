@@ -378,9 +378,6 @@ final class Hooks
                 }
                 break;
             case 'tasks':
-                if ($old && ($data['status'] ?? '') === 'Hoàn thành' && $old['status'] !== 'Hoàn thành' && ($why = WorkKpi::finishBlock($old)) !== null) {
-                    return $why;
-                }
                 if (($data['status'] ?? '') === 'Hoàn thành') {
                     $data['progress'] = 100;
                 }
@@ -754,7 +751,8 @@ final class Hooks
                     } catch (Throwable) {
                     }
                 }
-                if ($old && !WorkKpi::$busy && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                $selfDone = $old && WorkKpi::selfDone($old, $new);
+                if ($old && !WorkKpi::$busy && !$selfDone && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
                     Notify::send($new['created_by'], 'tasks', $me['name'] . ' cập nhật "' . $new['title'] . '": ' . $new['status'], $link);
                 }
                 // Người giao / quản lý duyệt hoặc trả lại việc => báo người làm
@@ -771,10 +769,12 @@ final class Hooks
                 }
                 if ($old) {
                     WorkKpi::taskChanged($old, $new);
+                    if ($selfDone && !WorkKpi::$busy) {
+                        WorkKpi::autoReport($new);
+                    }
                 }
-                // Việc lặp lại: người làm báo cáo xong (chờ duyệt) là có ngay việc kỳ sau, không phải đợi lead duyệt
-                $sent = WorkKpi::$busy && $new['status'] === 'Chờ duyệt';
-                if ($old && $old['status'] !== $new['status'] && ($sent || $new['status'] === 'Hoàn thành') && WorkKpi::reports('task', $id) === ($sent ? 1 : 0)) {
+                // Việc lặp lại chỉ tạo kỳ sau 1 lần: bị yêu cầu làm lại rồi hoàn thành lần nữa thì không tạo thêm
+                if ($old && $old['status'] !== 'Hoàn thành' && $new['status'] === 'Hoàn thành' && WorkKpi::reports('task', $id) <= ($selfDone ? 1 : 0)) {
                     self::repeatTask($new);
                 }
                 break;

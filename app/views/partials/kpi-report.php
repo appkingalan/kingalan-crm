@@ -5,8 +5,9 @@ $src = static fn (int $i, bool $dl = false): string => url('kpi-tep', ['r' => $r
 $isImg = static fn (array $f): bool => (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $f['f']);
 ?>
 <div class="kp-rep">
-    <div class="kp-rep-top"><small class="muted">Báo cáo <?= e(($who ?? false) ? 'của ' . ($kn[$r['username']] ?? $r['username']) . ' · ' : '') ?><?= e(date('H:i d/m/Y', strtotime((string) $r['created_at']))) ?></small> <em class="pill <?= e($tone) ?>"><?= e($r['status'] === 'cho' ? 'Chờ duyệt' : $lbl) ?></em></div>
+    <div class="kp-rep-top"><small class="muted">Báo cáo <?= e(($who ?? false) ? 'của ' . ($kn[$r['username']] ?? $r['username']) . ' · ' : '') ?><?= e(date('H:i d/m/Y', strtotime((string) $r['created_at']))) ?></small> <em class="pill <?= e($tone) ?>"><?= e($lbl) ?></em></div>
     <?php if ((string) $r['body'] !== ''): ?><p class="kp-rep-body"><?= nl2br((string) preg_replace('~https?://[^\s<]+~u', '<a class="gold" href="$0" target="_blank" rel="noopener nofollow">$0</a>', e($r['body']))) ?></p><?php endif; ?>
+    <?php if ((string) $r['body'] === '' && !$r['files']): ?><p class="kp-rep-note">Bấm hoàn thành, không kèm báo cáo.</p><?php endif; ?>
     <?php if ($r['files']): ?>
         <div class="kp-files">
             <?php foreach ($r['files'] as $i => $f): ?>
@@ -16,6 +17,6 @@ $isImg = static fn (array $f): bool => (bool) preg_match('/\.(jpe?g|png|gif|webp
         </div>
     <?php endif; ?>
     <?php if ($r['decided_at'] && $r['reviewer']): ?>
-        <p class="kp-rep-note <?= $r['status'] === 'lai' ? 'bad' : '' ?>"><b><?= e($kn[$r['reviewer']] ?? $r['reviewer']) ?></b> <?= $r['status'] === 'lai' ? 'yêu cầu làm lại' : 'đã duyệt' ?> lúc <?= e(date('H:i d/m', strtotime((string) $r['decided_at']))) ?><?= (string) $r['note'] !== '' ? ': ' . e($r['note']) : '' ?></p>
+        <p class="kp-rep-note <?= $r['status'] === 'lai' ? 'bad' : '' ?>"><b><?= e($kn[$r['reviewer']] ?? $r['reviewer']) ?></b> <?= $r['status'] === 'lai' ? 'báo cần làm lại' : 'đã OK' ?> lúc <?= e(date('H:i d/m', strtotime((string) $r['decided_at']))) ?><?= (string) $r['note'] !== '' ? ': ' . e($r['note']) : '' ?></p>
     <?php endif; ?>
 </div>
