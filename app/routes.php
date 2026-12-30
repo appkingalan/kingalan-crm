@@ -72,7 +72,7 @@ function json_out(array $data, int $code = 200): never
     exit;
 }
 
-$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-wifi', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu', 'tai-khoan-danh-sach',
+$recRoutes = ['tre-han-nhac', 'ql-doi-han-nhanh', 'viec-nhan-ban', 'kpi-api', 'kpi-tep', 'don-hoa-don', 'viec-buoc', 'chuyen-kho-luu', 'kh-goi', 'ql-duyet-nhieu', 'ql-loc', 'viec-doi-han', 'viec-nhac-het', 'viec-nhac', 'ql-lien-he', 'gia-cap-luu', 'ban-giao', 'bang-luong-luu', 'bang-luong-chot', 'bang-luong-mo', 'cham-cong-bam', 'cham-cong-sua', 'cham-cong-cai', 'cham-cong-wifi', 'cham-cong-csv', 'cong-no-ncc', 'don-van-don', 'don-mua-tra-hang', 'hh-ban-luu', 'don-tra-hang', 'don-buoc', 'ns-chinh-thuc', 'phep-nam', 'ngan-sach-luu', 'so-quy', 'so-quy-dau', 'gia-cu', 'cong-no-kh', 'bang-gia', 'in-don-mua', 'in-phieu', 'in-phieu-kho', 'in-phieu-luong', 'kiem-ke-in', 'don-mua-nhan', 'don-mua-tra', 'khach-trung-gop', 'sp-trung-gop', 'ncc-trung-gop', 'ql-keo', 'ql-nhap', 'ql-nhap-mau', 'ql-hang-loat', 'don-thu-tien', 'kiem-ke-luu', 'tim', 'tim-api', 'in-don', 'in-don-luu', 'thung-rac', 'thung-rac-khoi-phuc', 'nhat-ky', 'tai-khoan-moi', 'ql', 'ql-save', 'ql-delete', 'ql-comment', 'ql-duyet', 'ql-csv', 'tep', 'du-lieu', 'tai-khoan', 'tai-khoan-luu', 'tai-khoan-danh-sach',
     'chat-api', 'chat-file', 'thong-bao-doc', 'thong-bao-mo', 'y-tuong', 'y-tuong-luu', 'y-tuong-ai', 'y-tuong-gui', 'y-tuong-bao-cao', 'y-tuong-trang-thai', 'y-tuong-mau', 'y-tuong-nhanh', 'cl-muc-tieu', 'ai-api', 'tc-han-muc', 'bc-muc-tieu', 'tai-khoan-moi-all', 'ho-so', 'sp-tiktok', 'sp-shopee', 'gia-von-quy-cach', 'tri-thuc-nhap', 'agent-chay', 'agent-cskh', 'agent-chuoi', 'tt-viec', 'du-an-viec', 'giao-viec-api', 'thong-bao-api'];
 
 /** Trả trang cho người dùng ngay, rồi chạy tiếp việc lâu (KA AI) ở nền. Máy chủ không có PHP-FPM => chạy luôn rồi mới chuyển trang. */
@@ -120,7 +120,7 @@ $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
 // POST nào cũng phải có mã chống giả mạo.
 if ($method === 'POST' && !csrf_valid()) {
-    if (in_array($page, ['giao-viec-api', 'thong-bao-api'], true) || $page === 'chat-api' || $page === 'ai-api' || $page === 'agent-cskh') {
+    if (in_array($page, ['giao-viec-api', 'thong-bao-api', 'kpi-api'], true) || $page === 'chat-api' || $page === 'ai-api' || $page === 'agent-cskh') {
         json_out(['error' => 'Phiên làm việc đã hết hạn, tải lại trang.'], 419);
     }
     flash('rec', 'bad|Phiên làm việc đã hết hạn, vui lòng thử lại.');
@@ -1248,6 +1248,10 @@ switch ($page) {
         if (!$row || $method !== 'POST' || !Perm::canEdit($def, $row) || !in_array($to, $def['fields']['status']['options'], true)) {
             deny($shared, 'Bạn chỉ tick được việc mình được giao, mình tạo, hoặc khi là quản lý.');
         }
+        if ($to === 'Hoàn thành' && $row['status'] !== $to && ($why = WorkKpi::finishBlock($row)) !== null) {
+            flash('rec', 'bad|' . $why);
+            redirect(safe_back($_POST['back'] ?? null, url('du-an', ['id' => (int) $row['project_id']])));
+        }
         if ($row['status'] !== $to) {
             $prog = $to === 'Hoàn thành' ? 100 : ($row['status'] === 'Hoàn thành' ? 0 : (float) $row['progress']);
             Records::pdo()->prepare('UPDATE ka_tasks SET status = ?, progress = ? WHERE id = ?')->execute([$to, $prog, $id]);
@@ -1592,6 +1596,60 @@ switch ($page) {
                 json_out($r['sent'] ? ['ok' => true, 'sent' => $r['sent']] : ['error' => $r['errors'] ? 'Chưa gửi được: ' . $r['errors'][0] : 'Chưa có máy nào bật thông báo.'], $r['sent'] ? 200 : 422);
         }
         json_out(['error' => 'Thao tác không hợp lệ.'], 400);
+
+    case 'kpi-api': // nhân viên tự điền KPI, gửi báo cáo kết quả; lead duyệt / yêu cầu làm lại
+        if ($method !== 'POST') {
+            json_out(['error' => 'Không hợp lệ.'], 405);
+        }
+        $kStr = static fn (string $k): string => is_string($_POST[$k] ?? null) ? $_POST[$k] : '';
+        $kKind = $kStr('kind') === 'task' ? 'task' : 'kpi';
+        [$kPeriod, $kStart] = WorkKpi::period($_POST['ky'] ?? null, $_POST['ngay'] ?? null);
+        $kMsg = '';
+        switch ($kStr('op')) {
+            case 'them':
+                [, $err] = WorkKpi::add($kPeriod, $kStart, $_POST);
+                break;
+            case 'sua':
+                $err = WorkKpi::edit($id, $_POST);
+                break;
+            case 'so':
+                $err = WorkKpi::progress($id, $kStr('actual'));
+                break;
+            case 'xoa':
+                $err = WorkKpi::remove($id);
+                break;
+            case 'chep':
+                [$kn, $err] = WorkKpi::copyLast($kPeriod, $kStart);
+                $kMsg = 'Đã chép ' . $kn . ' dòng, số đã làm bắt đầu lại từ 0.';
+                break;
+            case 'gui':
+                $err = WorkKpi::submit($kKind, $id, $kStr('body'), $kStr('actual'), WorkKpi::uploads($_FILES['files'] ?? []));
+                $kMsg = Perm::isAdmin() ? 'Đã lưu báo cáo và hoàn thành.' : 'Đã gửi báo cáo, chờ lead duyệt.';
+                break;
+            case 'rut':
+                $err = WorkKpi::withdraw($kKind, $id);
+                $kMsg = 'Đã rút lại báo cáo. Sửa xong thì gửi lại.';
+                break;
+            case 'duyet':
+            case 'lai':
+                $err = WorkKpi::decide($kKind, $id, $kStr('op') === 'duyet', $kStr('note'));
+                $kMsg = $kStr('op') === 'duyet' ? 'Đã duyệt và báo người làm.' : 'Đã yêu cầu làm lại và báo người làm.';
+                break;
+            default:
+                $err = 'Thao tác không hợp lệ.';
+        }
+        if ($err === null && $kMsg !== '') {
+            flash('rec', 'ok|' . $kMsg);
+        }
+        json_out($err === null ? ['ok' => true] : ['error' => $err], $err === null ? 200 : 422);
+
+    case 'kpi-tep': // hình, tệp đính kèm báo cáo kết quả
+        session_write_close();
+        $path = WorkKpi::file((int) ($_GET['r'] ?? 0), (int) ($_GET['i'] ?? 0));
+        if (!$path) {
+            deny($shared, 'Không tìm thấy tệp, hoặc bạn không phải người gửi / người duyệt báo cáo này.');
+        }
+        Chat::serve($path, isset($_GET['dl']));
 
     case 'giao-viec-api': // bảng giao việc: giao mới (1 hoặc nhiều người), kéo thả chuyển người, người nhận bấm Nhận việc
         if ($method !== 'POST') {

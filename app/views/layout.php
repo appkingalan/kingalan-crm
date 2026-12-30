@@ -41,6 +41,7 @@ unset($navItem);
     <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/call.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/assign.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/kpi.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/vip.css')) ?>">
     <?php $dock = $live && $active !== 'chat' && Perm::can('chat'); // cửa sổ chat ở góc phải dưới, như Facebook ?>
     <?php if ($dock): ?><link rel="stylesheet" href="<?= e(asset('css/chat-dock.css')) ?>"><?php endif; ?>

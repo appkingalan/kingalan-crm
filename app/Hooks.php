@@ -378,6 +378,9 @@ final class Hooks
                 }
                 break;
             case 'tasks':
+                if ($old && ($data['status'] ?? '') === 'Hoàn thành' && $old['status'] !== 'Hoàn thành' && ($why = WorkKpi::finishBlock($old)) !== null) {
+                    return $why;
+                }
                 if (($data['status'] ?? '') === 'Hoàn thành') {
                     $data['progress'] = 100;
                 }
@@ -751,11 +754,11 @@ final class Hooks
                     } catch (Throwable) {
                     }
                 }
-                if ($old && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
+                if ($old && !WorkKpi::$busy && $old['status'] !== $new['status'] && $new['created_by'] && $new['created_by'] !== $me['username']) {
                     Notify::send($new['created_by'], 'tasks', $me['name'] . ' cập nhật "' . $new['title'] . '": ' . $new['status'], $link);
                 }
                 // Người giao / quản lý duyệt hoặc trả lại việc => báo người làm
-                if ($old && $old['status'] !== $new['status'] && $new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) === $new['assignee']) {
+                if ($old && !WorkKpi::$busy && $old['status'] !== $new['status'] && $new['assignee'] && $new['assignee'] !== $me['username'] && ($old['assignee'] ?? null) === $new['assignee']) {
                     $msg = match (true) {
                         $old['status'] === 'Chờ duyệt' && $new['status'] === 'Hoàn thành' => $me['name'] . ' đã duyệt xong "' . $new['title'] . '". Cảm ơn bạn!',
                         $old['status'] === 'Chờ duyệt' => $me['name'] . ' trả lại "' . $new['title'] . '" (' . $new['status'] . '), xem ghi chú / bình luận để sửa tiếp.',
@@ -766,7 +769,12 @@ final class Hooks
                 foreach (array_unique(array_filter([(int) ($old['project_id'] ?? 0), (int) $new['project_id']])) as $pid) {
                     self::projectProgress($pid);
                 }
-                if ($old && $old['status'] !== 'Hoàn thành' && $new['status'] === 'Hoàn thành') {
+                if ($old) {
+                    WorkKpi::taskChanged($old, $new);
+                }
+                // Việc lặp lại: người làm báo cáo xong (chờ duyệt) là có ngay việc kỳ sau, không phải đợi lead duyệt
+                $sent = WorkKpi::$busy && $new['status'] === 'Chờ duyệt';
+                if ($old && $old['status'] !== $new['status'] && ($sent || $new['status'] === 'Hoàn thành') && WorkKpi::reports('task', $id) === ($sent ? 1 : 0)) {
                     self::repeatTask($new);
                 }
                 break;
