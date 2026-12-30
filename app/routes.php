@@ -1248,10 +1248,6 @@ switch ($page) {
         if (!$row || $method !== 'POST' || !Perm::canEdit($def, $row) || !in_array($to, $def['fields']['status']['options'], true)) {
             deny($shared, 'Bạn chỉ tick được việc mình được giao, mình tạo, hoặc khi là quản lý.');
         }
-        if ($to === 'Hoàn thành' && $row['status'] !== $to && ($why = WorkKpi::finishBlock($row)) !== null) {
-            flash('rec', 'bad|' . $why);
-            redirect(safe_back($_POST['back'] ?? null, url('du-an', ['id' => (int) $row['project_id']])));
-        }
         if ($row['status'] !== $to) {
             $prog = $to === 'Hoàn thành' ? 100 : ($row['status'] === 'Hoàn thành' ? 0 : (float) $row['progress']);
             Records::pdo()->prepare('UPDATE ka_tasks SET status = ?, progress = ? WHERE id = ?')->execute([$to, $prog, $id]);
@@ -1624,7 +1620,7 @@ switch ($page) {
                 break;
             case 'gui':
                 $err = WorkKpi::submit($kKind, $id, $kStr('body'), $kStr('actual'), WorkKpi::uploads($_FILES['files'] ?? []));
-                $kMsg = Perm::isAdmin() ? 'Đã lưu báo cáo và hoàn thành.' : 'Đã gửi báo cáo, chờ lead duyệt.';
+                $kMsg = Perm::isAdmin() ? 'Đã lưu báo cáo và hoàn thành.' : 'Đã hoàn thành. Lead và anh Hoàng nhận được thông tin để xem.';
                 break;
             case 'rut':
                 $err = WorkKpi::withdraw($kKind, $id);
@@ -1633,7 +1629,7 @@ switch ($page) {
             case 'duyet':
             case 'lai':
                 $err = WorkKpi::decide($kKind, $id, $kStr('op') === 'duyet', $kStr('note'));
-                $kMsg = $kStr('op') === 'duyet' ? 'Đã duyệt và báo người làm.' : 'Đã yêu cầu làm lại và báo người làm.';
+                $kMsg = $kStr('op') === 'duyet' ? 'Đã OK và báo người làm.' : 'Đã báo người làm cần làm lại.';
                 break;
             default:
                 $err = 'Thao tác không hợp lệ.';

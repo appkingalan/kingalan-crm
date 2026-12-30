@@ -22,12 +22,12 @@ $prog = static function (array $p): string {
 <section class="panel kp" id="kpi" data-kpi data-ky="<?= e($ky) ?>" data-ngay="<?= e($start) ?>">
     <div class="gv-head">
         <div><h2><?= icon('target') ?> KPI & khối lượng việc</h2>
-            <p class="muted">Mỗi người tự điền việc và chỉ tiêu của mình, làm xong thì báo cáo kết quả, lead duyệt.</p></div>
+            <p class="muted">Mỗi người tự điền việc và chỉ tiêu của mình, làm xong bấm Hoàn thành, lead hoặc anh Hoàng xem rồi bấm OK.</p></div>
     </div>
     <div class="kp-bar">
         <nav class="pj-tabs" aria-label="Xem">
             <a class="<?= $tab === 'toi' ? 'on' : '' ?>" href="<?= e($link(['kt' => 'toi'])) ?>">Của tôi</a>
-            <?php if ($team || $queue): ?><a class="<?= $tab === 'duyet' ? 'on' : '' ?>" href="<?= e($link(['kt' => 'duyet'])) ?>">Chờ tôi duyệt<?= $queue ? ' (' . count($queue) . ')' : '' ?></a><?php endif; ?>
+            <?php if ($team || $queue): ?><a class="<?= $tab === 'duyet' ? 'on' : '' ?>" href="<?= e($link(['kt' => 'duyet'])) ?>">Chờ tôi xem<?= $queue ? ' (' . count($queue) . ')' : '' ?></a><?php endif; ?>
             <?php if ($team): ?><a class="<?= $tab === 'doi' ? 'on' : '' ?>" href="<?= e($link(['kt' => 'doi'])) ?>">Cả đội</a><?php endif; ?>
         </nav>
         <?php if ($tab !== 'duyet'): ?>
@@ -72,7 +72,7 @@ $prog = static function (array $p): string {
                     <div class="kp-act">
                         <?php if ($open): ?>
                             <input type="hidden" data-v="title" value="<?= e($p['title']) ?>"><input type="hidden" data-v="target" value="<?= e($p['target'] !== null ? str_replace('.', ',', (string) (float) $p['target']) : '') ?>"><input type="hidden" data-v="unit" value="<?= e($p['unit']) ?>"><input type="hidden" data-v="note" value="<?= e($p['note']) ?>">
-                            <button type="button" class="btn-gold sm" data-kp-send="kpi"><?= icon('check', 'ico sm') ?> Báo cáo & hoàn thành</button>
+                            <button type="button" class="btn-gold sm" data-kp-send="kpi"><?= icon('check', 'ico sm') ?> Hoàn thành</button>
                             <button type="button" class="btn-ghost sm" data-kp-edit>Sửa</button>
                             <?php if (!$r): ?><button type="button" class="btn-ghost sm" data-kp-del>Xoá</button><?php endif; ?>
                         <?php elseif ($p['status'] === 'cho'): ?><button type="button" class="btn-ghost sm" data-kp-back="kpi">Rút lại để sửa</button><?php endif; ?>
@@ -81,18 +81,18 @@ $prog = static function (array $p): string {
             <?php endforeach; ?>
         </div>
         <?php if ($last !== null): ?><p class="kp-foot"><button type="button" class="btn-ghost sm" data-kp-copy><?= icon('layers', 'ico xs') ?> Chép từ <?= e(mb_strtolower(mb_substr(WorkKpi::label($ky, $last), 0, 1)) . mb_substr(WorkKpi::label($ky, $last), 1)) ?></button></p><?php endif; ?>
-        <?php if (!Perm::isAdmin()): ?><p class="muted kp-foot">Người duyệt: <?= e($leads ? implode(', ', $leads) : 'quản trị (phòng của bạn chưa bổ nhiệm trưởng phòng)') ?>.</p><?php endif; ?>
+        <?php if (!Perm::isAdmin()): ?><p class="muted kp-foot">Người xem kết quả: <?= e($leads ? implode(', ', $leads) . ' và anh Hoàng' : 'anh Hoàng') ?>.</p><?php endif; ?>
 
         <?php if ($tasks): ?>
             <h3 class="kp-h"><?= icon('tasks', 'ico sm') ?> Việc được giao cho tôi <small class="muted"><?= num(count($tasks)) ?></small></h3>
             <div class="kp-list<?= count($tasks) > 6 ? ' cut' : '' ?>">
-                <?php foreach ($tasks as $t): $wait = $t['status'] === 'Chờ duyệt'; $r = $tres[(int) $t['id']][0] ?? null; $late = !$wait && $t['deadline'] && strtotime((string) $t['deadline']) < time(); ?>
+                <?php foreach ($tasks as $t): $r = $tres[(int) $t['id']][0] ?? null; $wait = ($r['status'] ?? '') === 'cho'; $late = !$wait && $t['deadline'] && strtotime((string) $t['deadline']) < time(); ?>
                     <article class="kp-line" data-id="<?= (int) $t['id'] ?>">
-                        <header><a href="<?= e(url('ql', ['e' => 'tasks', 'id' => $t['id'], 'back' => url('du-an')])) ?>"><?= e($t['title']) ?></a><?= $r && $r['status'] === 'lai' && !$wait ? $pill('lai') : '<em class="pill ' . ($wait ? 'gold' : 'info') . '">' . e($t['status']) . '</em>' ?></header>
+                        <header><a href="<?= e(url('ql', ['e' => 'tasks', 'id' => $t['id'], 'back' => url('du-an')])) ?>"><?= e($t['title']) ?></a><?= $r && in_array($r['status'], ['lai', 'cho'], true) ? $pill($r['status']) : '<em class="pill info">' . e($t['status']) . '</em>' ?></header>
                         <?php if ($t['deadline']): ?><small class="<?= $late ? 'bad' : 'muted' ?>"><?= $late ? 'Trễ hạn ' : 'Hạn ' ?><?= e(date('H:i d/m', strtotime((string) $t['deadline']))) ?></small><?php endif; ?>
                         <?php if ($r): ?><?= view('partials/kpi-report', ['r' => $r]) ?><?php endif; ?>
                         <div class="kp-act"><input type="hidden" data-v="title" value="<?= e($t['title']) ?>">
-                            <?php if (!$r || $r['status'] !== 'cho'): ?><button type="button" class="btn-gold sm" data-kp-send="task"><?= icon('check', 'ico sm') ?> Báo cáo & hoàn thành</button>
+                            <?php if (!$r || $r['status'] !== 'cho'): ?><button type="button" class="btn-gold sm" data-kp-send="task"><?= icon('check', 'ico sm') ?> Hoàn thành</button>
                             <?php else: ?><button type="button" class="btn-ghost sm" data-kp-back="task">Rút lại để sửa</button><?php endif; ?></div>
                     </article>
                 <?php endforeach; ?>
@@ -101,7 +101,7 @@ $prog = static function (array $p): string {
         <?php endif; ?>
 
     <?php elseif ($tab === 'duyet'): ?>
-        <?php if (!$queue): ?><p class="kp-empty muted">Không có báo cáo nào đang chờ bạn duyệt.</p><?php endif; ?>
+        <?php if (!$queue): ?><p class="kp-empty muted">Không có kết quả nào đang chờ bạn xem.</p><?php endif; ?>
         <div class="kp-list">
             <?php foreach (array_slice($queue, 0, 60) as $q): ?>
                 <article class="kp-line">
@@ -113,7 +113,7 @@ $prog = static function (array $p): string {
                 </article>
             <?php endforeach; ?>
         </div>
-        <?php if (count($queue) > 60): ?><p class="muted kp-foot">Còn <?= num(count($queue) - 60) ?> báo cáo nữa, duyệt bớt sẽ hiện tiếp.</p><?php endif; ?>
+        <?php if (count($queue) > 60): ?><p class="muted kp-foot">Còn <?= num(count($queue) - 60) ?> kết quả nữa, xem bớt sẽ hiện tiếp.</p><?php endif; ?>
 
     <?php else:
         $all = WorkKpi::plans(array_keys($team), $ky, $start);
@@ -127,7 +127,7 @@ $prog = static function (array $p): string {
                 $avg = $n ? array_sum(array_map(static fn ($p) => min(100, WorkKpi::pct($p)), $l)) / $n : 0; ?>
                 <details class="kp-man<?= $n ? '' : ' none' ?>" data-name="<?= e($u['name']) ?>">
                     <summary><?= $ava((string) $un) ?><span class="kp-man-n"><b><?= e($u['name']) ?></b><small class="muted"><?= e($depts[(int) $u['department_id']] ?? (string) $u['role']) ?></small></span>
-                        <?php if ($n): ?><span class="kp-man-c"><?= num($n) ?> dòng<?= !empty($cnt['duyet']) ? ' · ' . num($cnt['duyet']) . ' đã duyệt' : '' ?><?= !empty($cnt['cho']) ? ' · <b class="warn">' . num($cnt['cho']) . ' chờ duyệt</b>' : '' ?></span>
+                        <?php if ($n): ?><span class="kp-man-c"><?= num($n) ?> dòng<?= !empty($cnt['duyet']) ? ' · ' . num($cnt['duyet']) . ' đã OK' : '' ?><?= !empty($cnt['cho']) ? ' · <b class="warn">' . num($cnt['cho']) . ' chờ xem</b>' : '' ?></span>
                             <span class="kp-prog"><?= bar($avg, $avg >= 100 ? 'green' : 'yellow') ?><b><?= num($avg) ?>%</b></span>
                         <?php else: ?><span class="kp-man-c muted">Chưa điền</span><?php endif; ?></summary>
                     <?php if ($n): ?><div class="kp-list"><?php foreach ($l as $p): $r = $res[(int) $p['id']][0] ?? null; ?>

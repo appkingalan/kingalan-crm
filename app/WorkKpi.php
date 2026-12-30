@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Nhân viên tự điền KPI / khối lượng việc theo ngày, tuần, tháng; làm xong gửi báo cáo (chữ, hình, tệp) rồi bấm Hoàn thành; lead duyệt.
- * Việc được giao (ka_tasks) dùng chung cách báo cáo này: gửi báo cáo => "Chờ duyệt", lead duyệt => "Hoàn thành".
+ * Việc được giao (ka_tasks): người làm bấm Hoàn thành là việc "Hoàn thành" ngay, đồng thời tạo 1 báo cáo chờ xem; lead hoặc anh Hoàng bấm OK, hoặc Cần làm lại => việc về "Đang làm".
  *
  * ka_work_plans   = từng dòng KPI của một người trong một kỳ.
  * ka_work_results = từng lần gửi báo cáo (giữ lại cả lần bị yêu cầu làm lại). kind 'kpi' => ref_id là ka_work_plans.id, 'task' => ka_tasks.id.
@@ -14,7 +14,7 @@ declare(strict_types=1);
 final class WorkKpi
 {
     public const PERIODS = ['ngay' => 'Ngày', 'tuan' => 'Tuần', 'thang' => 'Tháng'];
-    public const STATES = ['dang' => ['info', 'Đang làm'], 'cho' => ['gold', 'Chờ duyệt'], 'lai' => ['bad', 'Cần làm lại'], 'duyet' => ['ok', 'Đã duyệt'], 'rut' => ['mute', 'Đã rút lại']];
+    public const STATES = ['dang' => ['info', 'Đang làm'], 'cho' => ['gold', 'Đã xong, chờ xem'], 'lai' => ['bad', 'Cần làm lại'], 'duyet' => ['ok', 'Đã OK'], 'rut' => ['mute', 'Đã rút lại']];
     public const MAX_LINES = 40;
     public const MAX_FILES = 10;
 
@@ -134,17 +134,13 @@ final class WorkKpi
     }
 
     /**
-     * Người làm không tự đóng việc người khác giao: phải gửi báo cáo để lead duyệt. Việc tự tạo cho mình thì tự đóng được.
-     * Trả lý do không được, hoặc null.
+     * Người làm vừa tự bấm Hoàn thành việc của mình (ở bất kỳ chỗ nào trong CRM): việc xong ngay, lead và anh Hoàng nhận thông tin để bấm OK / Cần làm lại.
+     * Quản trị thì không cần ai xem lại.
      */
-    public static function finishBlock(array $old): ?string
+    public static function selfDone(array $old, array $new): bool
     {
         $me = (string) Perm::me()['username'];
-        $by = (string) ($old['created_by'] ?? '');
-        if ($me === '' || (string) $old['assignee'] !== $me || $by === '' || $by === $me || Perm::isManager() || !isset(self::people()['users'][$by])) {
-            return null;
-        }
-        return 'Việc này do người khác giao: bấm "Báo cáo & hoàn thành" để gửi kết quả, lead duyệt là xong.';
+        return $old['status'] !== 'Hoàn thành' && $new['status'] === 'Hoàn thành' && $me !== '' && $new['assignee'] === $me && !Perm::isAdmin() && isset(self::people()['users'][$me]);
     }
 
     // ================= Đọc =================
@@ -191,8 +187,9 @@ final class WorkKpi
     /** Việc được giao đang mở của mình. @return list<array> */
     public static function myTasks(): array
     {
-        return Records::query("SELECT * FROM ka_tasks WHERE assignee = ? AND status NOT IN ('Hoàn thành', 'Tạm dừng')
-            ORDER BY status = 'Chờ duyệt', deadline IS NULL, deadline, id DESC LIMIT 60", [(string) Perm::me()['username']]);
+        return Records::query("SELECT * FROM ka_tasks WHERE assignee = ? AND (status NOT IN ('Hoàn thành', 'Tạm dừng')
+            OR (status = 'Hoàn thành' AND id IN (SELECT ref_id FROM ka_work_results WHERE kind = 'task' AND status = 'cho' AND username = ?)))
+            ORDER BY status IN ('Chờ duyệt', 'Hoàn thành'), deadline IS NULL, deadline, id DESC LIMIT 60", [(string) Perm::me()['username'], (string) Perm::me()['username']]);
     }
 
     /** Mọi thứ đang chờ mình duyệt, gửi trước đứng trước. @return list<array{kind:string, id:int, user:string, title:string, sub:string, target:?string, pct:?float, at:string, report:?array}> */
@@ -207,7 +204,8 @@ final class WorkKpi
                 'target' => self::amount($p), 'pct' => (float) $p['target'] > 0 ? self::pct($p) : null, 'at' => (string) ($r['created_at'] ?? $p['updated_at']), 'report' => $r];
         }
         $me = (string) Perm::me()['username'];
-        $tasks = array_filter(Records::query("SELECT * FROM ka_tasks WHERE status = 'Chờ duyệt' AND assignee IS NOT NULL AND assignee <> '' ORDER BY updated_at LIMIT 500"), static fn ($t) => $t['assignee'] !== $me && self::canReview((string) $t['assignee'], $t));
+        $tasks = array_filter(Records::query("SELECT * FROM ka_tasks WHERE assignee IS NOT NULL AND assignee <> ''
+            AND (status = 'Chờ duyệt' OR (status = 'Hoàn thành' AND id IN (SELECT ref_id FROM ka_work_results WHERE kind = 'task' AND status = 'cho'))) ORDER BY updated_at LIMIT 500"), static fn ($t) => $t['assignee'] !== $me && self::canReview((string) $t['assignee'], $t));
         $res = self::results('task', array_column($tasks, 'id'));
         $pj = $tasks ? Records::options('projects') : [];
         foreach ($tasks as $t) {
@@ -276,8 +274,8 @@ final class WorkKpi
             return 'Không tìm thấy dòng KPI này của bạn.';
         }
         return match ($p['status']) {
-            'cho' => 'Dòng này đang chờ duyệt. Bấm "Rút lại" trước rồi sửa.',
-            'duyet' => 'Dòng này đã được duyệt nên không sửa được nữa.',
+            'cho' => 'Dòng này đang chờ xem. Bấm "Rút lại" trước rồi sửa.',
+            'duyet' => 'Dòng này đã được OK nên không sửa được nữa.',
             default => $p,
         };
     }
@@ -390,7 +388,7 @@ final class WorkKpi
                 return 'Chỉ người được giao việc này mới gửi báo cáo kết quả.';
             }
             if ($task['status'] === 'Hoàn thành' || self::pending('task', $id)) {
-                return $task['status'] === 'Hoàn thành' ? 'Việc này đã hoàn thành rồi.' : 'Báo cáo của việc này đang chờ duyệt.';
+                return 'Việc này đã hoàn thành rồi.';
             }
         } else {
             $p = self::mine($id);
@@ -401,9 +399,6 @@ final class WorkKpi
             if ($v === null || $v < 0 || $v > 1e12) {
                 return 'Kết quả đạt được phải là số.';
             }
-        }
-        if ($body === '' && !$files) {
-            return 'Ghi vài dòng kết quả hoặc đính kèm hình / tệp trước khi gửi.';
         }
         if (count($files) > self::MAX_FILES) {
             return 'Mỗi báo cáo tối đa ' . self::MAX_FILES . ' tệp.';
@@ -436,7 +431,7 @@ final class WorkKpi
         $pdo->prepare("INSERT INTO ka_work_results (kind, ref_id, username, body, actual, files, status) VALUES (?, ?, ?, ?, ?, ?, 'cho')")
             ->execute([$p ? 'kpi' : 'task', $id, $un, $body, $v, json_encode($saved, JSON_UNESCAPED_UNICODE)]);
         $rid = (int) $pdo->lastInsertId();
-        if ($task && ($err = self::taskStatus($id, 'Chờ duyệt', 'gửi báo cáo kết quả')) !== null) {
+        if ($task && ($err = self::taskStatus($id, 'Hoàn thành', 'người làm hoàn thành', 100)) !== null) {
             $pdo->prepare('DELETE FROM ka_work_results WHERE id = ?')->execute([$rid]);
             $undo();
             return $err;
@@ -445,16 +440,42 @@ final class WorkKpi
         if ($self) { // CEO / quản trị: không có cấp trên để chờ
             return self::decide($p ? 'kpi' : 'task', $id, true, '');
         }
-        $to = [...self::leadsOf($un), ...($task ? self::taskBosses($task) : [])];
-        $active = self::people()['users'];
-        $to = array_values(array_unique(array_filter($to, static fn ($u) => $u !== $un && isset($active[$u]))));
-        if (!$to) { // chưa bổ nhiệm lead => quản trị duyệt
-            $to = array_column(array_filter($active, static fn ($u) => $u['level'] === 'admin' && $u['username'] !== $un), 'username');
-        }
-        foreach ($to as $u) {
-            Notify::send((string) $u, 'check', $me['name'] . ' báo cáo xong "' . $title . '"' . ($p && (float) $p['target'] > 0 ? ' (' . self::amount(['actual' => $v] + $p) . ')' : '') . ', chờ bạn duyệt.', url('du-an', ['kt' => 'duyet']) . '#kpi');
-        }
+        self::tell($title . '"' . ($p && (float) $p['target'] > 0 ? ' (' . self::amount(['actual' => $v] + $p) . ')' : ''), $task);
         return null;
+    }
+
+    /** Người làm bấm Hoàn thành ở chỗ khác (ô tick, thẻ kéo, biểu mẫu, các bước): tạo báo cáo trống để lead / anh Hoàng xem. Gọi từ Hooks. */
+    public static function autoReport(array $task): void
+    {
+        if (self::pending('task', (int) $task['id'])) {
+            return;
+        }
+        Records::pdo()->prepare("INSERT INTO ka_work_results (kind, ref_id, username, body, files, status) VALUES ('task', ?, ?, '', '[]', 'cho')")->execute([(int) $task['id'], (string) $task['assignee']]);
+        self::tell($task['title'] . '"', $task);
+    }
+
+    /** Báo lead (và người giao việc) từng tin; anh Hoàng nhận 1 tin gộp, chưa đọc thì chỉ cập nhật chứ không kêu thêm. */
+    private static function tell(string $what, ?array $task): void
+    {
+        $me = Perm::me();
+        $un = (string) $me['username'];
+        $active = self::people()['users'];
+        $owner = RevLock::owner();
+        $link = url('du-an', ['kt' => 'duyet']) . '#kpi';
+        $to = array_values(array_unique(array_filter([...self::leadsOf($un), ...($task ? self::taskBosses($task) : [])], static fn ($u) => $u !== $un && $u !== $owner && isset($active[$u]))));
+        foreach ($to as $u) {
+            Notify::send((string) $u, 'check', $me['name'] . ' đã hoàn thành "' . $what . ', mời bạn xem và bấm OK hoặc Cần làm lại.', $link);
+        }
+        if ($owner !== '' && $owner !== $un && !Notify::$mute) {
+            $n = (int) Records::scalar("SELECT COUNT(*) FROM ka_work_results WHERE status = 'cho'");
+            $body = $me['name'] . ' đã hoàn thành "' . $what . '.' . ($n > 1 ? ' Có ' . $n . ' kết quả đang chờ xem.' : ' Mời anh xem.');
+            $old = (int) (Records::query("SELECT id FROM ka_notifications WHERE username = ? AND link = ? AND read_at IS NULL ORDER BY id DESC LIMIT 1", [$owner, $link])[0]['id'] ?? 0);
+            if ($old) {
+                Records::pdo()->prepare('UPDATE ka_notifications SET body = ?, created_at = NOW() WHERE id = ?')->execute([mb_substr($body, 0, 500), $old]);
+            } else {
+                Notify::send($owner, 'check', $body, $link);
+            }
+        }
     }
 
     /** Số lần đã gửi báo cáo (tính cả lần rút lại). */
@@ -469,10 +490,11 @@ final class WorkKpi
     }
 
     /** Đổi trạng thái việc mà không gửi thông báo mặc định. */
-    private static function taskStatus(int $id, string $to, string $why): ?string
+    private static function taskStatus(int $id, string $to, string $why, int $progress): ?string
     {
         self::$busy = true;
         try {
+            Records::pdo()->prepare('UPDATE ka_tasks SET progress = ? WHERE id = ?')->execute([$progress, $id]); // trước khi đổi trạng thái để tiến độ dự án tính đúng
             return Records::setField('tasks', $id, 'status', $to, $why);
         } finally {
             self::$busy = false;
@@ -484,23 +506,23 @@ final class WorkKpi
     {
         $r = self::pending($kind, $id);
         if (!$r || $r['username'] !== Perm::me()['username']) {
-            return 'Không có báo cáo nào của bạn đang chờ duyệt ở đây (có thể vừa được duyệt).';
+            return 'Không có báo cáo nào của bạn đang chờ xem ở đây (có thể vừa được OK).';
         }
         $st = Records::pdo()->prepare("UPDATE ka_work_results SET status = 'rut' WHERE id = ? AND status = 'cho'");
         $st->execute([$r['id']]);
         if (!$st->rowCount()) {
-            return 'Báo cáo vừa được duyệt, tải lại trang để xem.';
+            return 'Báo cáo vừa được OK, tải lại trang để xem.';
         }
         if ($kind === 'kpi') {
             Records::pdo()->prepare("UPDATE ka_work_plans SET status = 'dang' WHERE id = ? AND status = 'cho'")->execute([$id]);
-        } elseif ($err = self::taskStatus($id, 'Đang làm', 'rút lại báo cáo')) {
+        } elseif ($err = self::taskStatus($id, 'Đang làm', 'rút lại báo cáo', 90)) {
             return $err;
         }
         Records::log('sua', $kind === 'kpi' ? 'kpi-tu-dien' : 'tasks', $id, 'Rút lại báo cáo kết quả');
         return null;
     }
 
-    /** Lead duyệt hoặc yêu cầu làm lại. Trả lỗi hoặc null. */
+    /** Lead hoặc quản lý bấm OK / Cần làm lại. Trả lỗi hoặc null. */
     public static function decide(string $kind, int $id, bool $ok, string $note): ?string
     {
         $me = Perm::me();
@@ -510,11 +532,8 @@ final class WorkKpi
         if (!$x || !self::canReview($owner, $kind === 'task' ? $x : null)) {
             return 'Bạn không phải người duyệt của mục này.';
         }
-        if ($x['status'] !== ($kind === 'task' ? 'Chờ duyệt' : 'cho')) {
-            return 'Mục này không còn chờ duyệt (người khác vừa xử lý hoặc người gửi đã rút lại).';
-        }
-        if (!$ok && $note === '') {
-            return 'Ghi rõ cần sửa gì để người làm biết.';
+        if ($kind === 'task' ? $x['status'] !== 'Chờ duyệt' && !($x['status'] === 'Hoàn thành' && self::pending('task', $id)) : $x['status'] !== 'cho') {
+            return 'Mục này không còn chờ xem (người khác vừa xử lý hoặc người gửi đã rút lại).';
         }
         $pdo = Records::pdo();
         if ($kind === 'kpi') {
@@ -523,29 +542,33 @@ final class WorkKpi
             if (!$st->rowCount()) {
                 return 'Mục này vừa được người khác xử lý.';
             }
-        } elseif ($err = self::taskStatus($id, $ok ? 'Hoàn thành' : 'Đang làm', $ok ? 'duyệt kết quả' : 'yêu cầu làm lại')) {
+        } elseif ($err = self::taskStatus($id, $ok ? 'Hoàn thành' : 'Đang làm', $ok ? 'OK kết quả' : 'cần làm lại', $ok ? 100 : 90)) {
             return $err;
-        }
-        if ($kind === 'task' && $ok) {
-            $pdo->prepare('UPDATE ka_tasks SET progress = 100 WHERE id = ?')->execute([$id]);
         }
         $pdo->prepare("UPDATE ka_work_results SET status = ?, reviewer = ?, note = ?, decided_at = ? WHERE kind = ? AND ref_id = ? AND status = 'cho'")
             ->execute([$ok ? 'duyet' : 'lai', $me['username'], $note, date('Y-m-d H:i:s'), $kind, $id]);
-        Records::log('sua', $kind === 'kpi' ? 'kpi-tu-dien' : 'tasks', $id, ($ok ? 'Duyệt' : 'Yêu cầu làm lại') . ' kết quả "' . $x['title'] . '" của ' . (Users::names()[$owner] ?? $owner) . ($note !== '' ? ': ' . $note : ''));
+        Records::log('sua', $kind === 'kpi' ? 'kpi-tu-dien' : 'tasks', $id, ($ok ? 'OK' : 'Yêu cầu làm lại') . ' kết quả "' . $x['title'] . '" của ' . (Users::names()[$owner] ?? $owner) . ($note !== '' ? ': ' . $note : ''));
         if ($owner !== $me['username']) {
-            Notify::send($owner, $ok ? 'check' : 'flag', $me['name'] . ($ok ? ' đã duyệt "' : ' yêu cầu làm lại "') . $x['title'] . '"' . ($note !== '' ? ': ' . $note : ($ok ? '. Cảm ơn bạn!' : '')),
+            Notify::send($owner, $ok ? 'check' : 'flag', $me['name'] . ($ok ? ' đã OK "' : ' báo cần làm lại "') . $x['title'] . '"' . ($note !== '' ? ': ' . $note : ($ok ? '. Cảm ơn bạn!' : '')),
                 $kind === 'task' ? url('ql', ['e' => 'tasks', 'id' => $id]) : url('du-an', ['kt' => 'toi', 'ky' => $x['period'], 'ngay' => $x['start']]) . '#kpi');
         }
         return null;
     }
 
-    /** Việc đổi trạng thái ở chỗ khác (biểu mẫu, kéo thẻ) khi báo cáo còn chờ => báo cáo đóng theo. Gọi từ Hooks. */
+    /** Việc đổi trạng thái ở chỗ khác (biểu mẫu, kéo thẻ) khi báo cáo còn chờ xem => báo cáo đóng theo. Gọi từ Hooks. */
     public static function taskChanged(array $old, array $new): void
     {
-        if ($old['status'] === 'Chờ duyệt' && $new['status'] !== 'Chờ duyệt' && self::$busy === false) {
-            Records::pdo()->prepare("UPDATE ka_work_results SET status = ?, reviewer = ?, decided_at = ? WHERE kind = 'task' AND ref_id = ? AND status = 'cho'")
-                ->execute([$new['status'] === 'Hoàn thành' ? 'duyet' : 'lai', Perm::me()['username'], date('Y-m-d H:i:s'), (int) $new['id']]);
+        if (self::$busy || $old['status'] === $new['status'] || $new['status'] === 'Chờ duyệt') {
+            return;
         }
+        $me = (string) Perm::me()['username'];
+        $mine = $new['assignee'] === $me;
+        if ($new['status'] === 'Hoàn thành' && $mine && !Perm::isAdmin()) {
+            return; // tự bấm hoàn thành: báo cáo vẫn chờ người khác xem
+        }
+        $to = $new['status'] === 'Hoàn thành' ? 'duyet' : ($mine ? 'rut' : 'lai');
+        Records::pdo()->prepare("UPDATE ka_work_results SET status = ?, reviewer = ?, decided_at = ? WHERE kind = 'task' AND ref_id = ? AND status = 'cho'")
+            ->execute([$to, $me, date('Y-m-d H:i:s'), (int) $new['id']]);
     }
 
     /** Đường dẫn tệp đính kèm nếu mình được xem: người gửi, lead, quản lý, người giao việc. */
