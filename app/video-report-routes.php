@@ -26,7 +26,7 @@ if ($page === 'phan-tich-video-sua') {
             if (!in_array($p('loc'), VideoReport::BULK, true)) {
                 throw new RuntimeException('Nhóm này không loại cả nhóm được, hãy chọn từng video.');
             }
-            $ids = array_map('strval', array_keys(array_filter($vr['videos'], static fn ($x) => VideoReport::inGroup($x, $p('loc')))));
+            $ids = array_map('strval', array_keys(array_filter($vr['videos'], static fn ($x) => $x['can'] > 0 && VideoReport::inGroup($x, $p('loc')))));
             if (count($ids) !== (int) $p('n')) {
                 throw new RuntimeException('Danh sách vừa đổi (còn ' . count($ids) . ' video). Xem lại bảng rồi bấm lại.');
             }
@@ -39,7 +39,9 @@ if ($page === 'phan-tich-video-sua') {
         }
         if ($act === 'REMOVE' || $act === 'ADD') {
             $r = VideoReport::toggle($ids, $act, preg_replace('/\D/', '', $p('cid')));
-            flash('phan-tich-video', (!$r['bad'] ? 'ok|' : ($r['ok'] ? 'warn|' : 'bad|')) . ($r['ok'] ? ($act === 'ADD' ? 'Đã thêm lại ' : 'Đã loại ') . implode(', ', $r['ok']) . '. TikTok áp dụng sau khoảng 20 phút. ' : '') . implode(' · ', $r['bad']));
+            $say = $r['done'] ? ($act === 'ADD' ? 'Đã thêm lại ' : 'Đã loại ') . $r['done'] . ' video (' . implode(', ', $r['ok']) . '). TikTok áp dụng sau khoảng 20 phút.' : ($act === 'ADD' ? 'Chưa thêm lại được video nào.' : 'Chưa loại được video nào.');
+            $say .= ($r['skip'] ? ' Bỏ qua: ' . implode('; ', $r['skip']) . '.' : '') . ($r['bad'] ? ' TikTok từ chối: ' . implode(' · ', $r['bad']) : '');
+            flash('phan-tich-video', ($r['bad'] ? ($r['done'] ? 'warn|' : 'bad|') : ($r['done'] ? 'ok|' : 'warn|')) . $say);
         } elseif ($act === 'HIDE' || $act === 'SHOW') {
             VideoReport::mark($sid, $ids, $act === 'HIDE');
             flash('phan-tich-video', 'ok|' . ($act === 'HIDE' ? 'Đã ẩn ' . count($ids) . ' video khỏi đề xuất. Quảng cáo của video không đổi.' : 'Đã cho ' . count($ids) . ' video hiện lại trong đề xuất.'));

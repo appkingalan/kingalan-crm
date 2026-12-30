@@ -168,6 +168,9 @@ switch ($path) {
         if ($path === '/campaign/gmv_max/creative/update/' && ($body['item_list'][0]['item_id'] ?? '') === '7400000000000000008') {
             $out([], 40002, 'Rule count must be below the allowed limit for append rules.'); // danh sách loại đã đầy
         }
+        if (in_array('7600000000000000004', array_column($body['item_list'] ?? [], 'item_id'), true)) {
+            $out([], 40002, 'item_id 7600000000000000004 is not eligible'); // 1 video hỏng làm TikTok từ chối cả danh sách
+        }
         $out(['campaign_id' => $body['campaign_id'] ?? '']);
 }
 $out([], 40404, 'unknown path ' . $path);

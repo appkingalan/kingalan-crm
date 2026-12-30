@@ -22,6 +22,25 @@ try {
         echo 'Shop #' . ($i + 1) . ': số tới ' . ($s['latest'] ?: '-') . ($s['error'] !== '' ? ', lỗi: ' . $s['error'] : '') . "\n";
         $n = VideoReport::db()->query("SELECT COUNT(DISTINCT v.id) v, COUNT(DISTINCT v.campaign_id) c, SUM(v.status = '') blank, SUM(v.status = 'EXCLUDED') ex FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id)")->fetch();
         echo '  Trong quảng cáo: ' . $n['v'] . ' video, ' . $n['c'] . ' chiến dịch, ' . (int) $n['blank'] . ' chưa rõ trạng thái, ' . (int) $n['ex'] . " đang bị loại\n";
+        // Vì sao loại được / không loại được: đếm theo trạng thái, và kiểu chọn video của chiến dịch đang bật (TikTok chỉ cho loại khi AUTO_SELECTION)
+        $on = VideoReport::db()->query("SELECT IF(c.operation_status = 'DISABLE', 'tắt', 'bật') o, IF(v.status = '', '?', v.status) s, COUNT(*) n, SUM(COALESCE(v.spu, '') = '') k FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id) GROUP BY o, s")->fetchAll();
+        echo '    ' . implode(', ', array_map(static fn ($r) => $r['o'] . ' ' . $r['s'] . ' ' . $r['n'] . ($r['k'] ? ' (thiếu SP ' . $r['k'] . ')' : ''), $on)) . "\n";
+        $vr = VideoReport::report($id, 30);
+        foreach ($vr ? VideoReport::BULK : [] as $k) {
+            $g = array_filter($vr['videos'], static fn ($x) => VideoReport::inGroup($x, $k));
+            echo "    nhóm $k: " . count($g) . ' video, loại được ' . count(array_filter($g, static fn ($x) => $x['can'] > 0)) . ', có tiêu tiền ' . count(array_filter($g, static fn ($x) => $x['cost'] > 0)) . "\n";
+        }
+        $types = [];
+        foreach (VideoReport::db()->query("SELECT DISTINCT c.campaign_id FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id) WHERE c.operation_status <> 'DISABLE'")->fetchAll(PDO::FETCH_COLUMN) as $cid) {
+            $t = TikTokAds::videoMode((string) $cid);
+            $types[$t] = ($types[$t] ?? 0) + 1;
+        }
+        echo '    kiểu chọn video của chiến dịch đang bật: ' . json_encode($types, JSON_UNESCAPED_UNICODE) . "\n";
+        foreach (ErrorLog::recent() as $l) {
+            if ($l['page'] === 'phan-tich-video-sua') {
+                echo '    lỗi khi bấm: ' . $l['n'] . ' lần, lúc ' . substr($l['last'], 5, 11) . ', ' . $l['what'] . "\n";
+            }
+        }
         foreach (VideoReport::WINDOWS as $w) {
             if (!$r = VideoReport::report($id, $w)) {
                 echo "  $w ngày: chưa có số\n";

@@ -1824,7 +1824,7 @@ final class TikTokAds
     /**
      * Chi phí + doanh thu quảng cáo của từng video trong khoảng ngày, cộng mọi chiến dịch GMV Max sản phẩm có tiêu tiền (đã đổi sang đồng).
      * Dùng cho Phân tích video, chạy nền. Lỗi ở một chiến dịch thì dừng luôn, không trả số thiếu.
-     * @return array<string,array{cost:float,rev:float,orders:int,title:string,account:string,campaign:string,camps:array<string,true>}>
+     * @return array<string,array{cost:float,rev:float,orders:int,title:string,account:string,campaign:string,camps:array<string,array{st:string,spu:string[]}>}>
      */
     public static function videoCosts(string $from, string $to, string $storeId = ''): array
     {
@@ -1848,7 +1848,7 @@ final class TikTokAds
                 $spu = array_values(array_unique(array_map('strval', json_decode((string) ($c['item_group_ids'] ?? '[]'), true) ?: [])));
                 foreach ($spu ? array_chunk($spu, 100) : [[]] as $chunk) {
                     $rows = self::report((string) $c['advertiser_id'], (string) $c['access_token'], $stores, $chunk ? ['item_id'] : ['item_group_id', 'item_id'], $from, $to,
-                        ['title', 'tt_account_name', 'shop_content_type'], ['campaign_ids' => [(string) $cid]] + ($chunk ? ['item_group_ids' => $chunk] : []), ['sort_field' => 'cost', 'sort_type' => 'DESC']);
+                        ['title', 'tt_account_name', 'shop_content_type', 'creative_delivery_status'], ['campaign_ids' => [(string) $cid]] + ($chunk ? ['item_group_ids' => $chunk] : []), ['sort_field' => 'cost', 'sort_type' => 'DESC']);
                     foreach ($rows as $r) {
                         $m = $r['metrics'] ?? [];
                         $id = (string) ($r['dimensions']['item_id'] ?? '');
@@ -1858,7 +1858,7 @@ final class TikTokAds
                         }
                         $x = &$out[$id];
                         $x ??= ['cost' => 0.0, 'rev' => 0.0, 'orders' => 0, 'title' => self::clean($m['title'] ?? ''), 'account' => self::clean($m['tt_account_name'] ?? ''), 'campaign' => (string) $cid, 'camps' => []];
-                        $x['camps'][(string) $cid] = true;
+                        $x['camps'][(string) $cid] ??= ['st' => self::clean($m['creative_delivery_status'] ?? ''), 'spu' => []];
                         $x['cost'] += $cost;
                         $x['rev'] += (float) ($m['gross_revenue'] ?? 0) * $rate;
                         $x['orders'] += (int) ($m['orders'] ?? 0);
@@ -1867,6 +1867,21 @@ final class TikTokAds
                             $x['campaign'] = (string) $cid;
                         }
                         unset($x);
+                    }
+                }
+                if ($c['operation_status'] !== 'DISABLE') { // sản phẩm gắn với từng video: TikTok bắt buộc khi loại / thêm lại
+                    try {
+                        self::$maxPages = 20;
+                        foreach (self::report((string) $c['advertiser_id'], (string) $c['access_token'], $stores, ['item_group_id', 'item_id'], $from, $to, [], ['campaign_ids' => [(string) $cid]]) as $r) {
+                            $id = (string) ($r['dimensions']['item_id'] ?? '');
+                            if (isset($out[$id]['camps'][(string) $cid])) {
+                                $out[$id]['camps'][(string) $cid]['spu'][] = (string) ($r['dimensions']['item_group_id'] ?? '');
+                            }
+                        }
+                    } catch (TikTokAdsError $e) {
+                        error_log('videoCosts spu ' . $cid . ': ' . $e->getMessage()); // chỉ thiếu danh sách sản phẩm, số tiền vẫn đúng
+                    } finally {
+                        self::$maxPages = 6;
                     }
                 }
             }
@@ -2518,6 +2533,18 @@ final class TikTokAds
             'listed' => count($v), 'th' => $th,
             'stars' => $stars, 'starCmp' => $cmp, 'starCreators' => array_slice($creators, 0, 8, true), 'starTips' => $starTips, 'top3' => $top3,
         ];
+    }
+
+    /** Chiến dịch tự chọn video (AUTO_SELECTION) hay chọn tay; TikTok chỉ cho loại video ở kiểu tự chọn. */
+    public static function videoMode(string $campaignId): string
+    {
+        try {
+            $c = self::campaign($campaignId);
+            $i = $c ? self::call('GET', '/campaign/gmv_max/info/', ['advertiser_id' => (string) $c['advertiser_id'], 'campaign_id' => $campaignId], (string) $c['access_token']) : [];
+            return (string) ($i['product_video_specific_type'] ?? '') ?: 'không rõ';
+        } catch (TikTokAdsError $e) {
+            return 'lỗi: ' . mb_substr((string) preg_replace('/\d{6,}/', '#', $e->getMessage()), 0, 120);
+        }
     }
 
     /** Loại video khỏi chiến dịch (REMOVE) hoặc thêm lại (ADD). $items = [item_id => [spu...]]. */
