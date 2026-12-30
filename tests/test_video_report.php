@@ -94,6 +94,8 @@ $ok($x['done'] === 2 && count($x['bad']) === 1 && str_contains($x['bad'][0], '1 
 VideoReport::toggle([$id('02'), $id('07')], 'ADD');
 $ads->exec("UPDATE tiktok_ads_campaigns SET operation_status = 'DISABLE' WHERE campaign_id = '1880000000000078'");
 @unlink('/tmp/ka_mock_ads.log');
+$r = VideoReport::report($shop, 30);
+$ok($r['videos'][$id('02')]['off'] === 'Chiến dịch đã tắt' && $r['act']['hoan']['n'] === 0, 'video of a paused campaign leaves the to-do group');
 $x = VideoReport::toggle([$id('02')], 'REMOVE');
 $ok($x['done'] === 0 && !$x['bad'] && str_contains($x['skip'][0], 'đang tắt') && !is_file('/tmp/ka_mock_ads.log'), 'paused campaign not called, reason given');
 $ads->exec("UPDATE tiktok_ads_campaigns SET operation_status = 'ENABLE' WHERE campaign_id = '1880000000000078'");

@@ -34,7 +34,9 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
             <?php if ($vr): ?><a class="btn-ghost sm" href="<?= e(url('phan-tich-video-csv', array_filter($keep + $base))) ?>"><?= icon('download', 'ico sm') ?> Xuất CSV</a><?php endif; ?>
         </div>
     </header>
-    <?php if ($flashMsg): ?><div class="alert <?= e($flashTone) ?>" role="status"><?= e($flashMsg) ?></div><?php endif; ?>
+    <?php // Kết quả vừa bấm: hiện ngay chỗ trang cuộn tới (bảng video hoặc ô Chỉnh), không để tận đầu trang
+    $say = $flashMsg ? '<div class="alert vrp-say ' . e($flashTone) . '" role="status">' . e($flashMsg) . '</div>' : '';
+    if (!$vr) { echo $say; } ?>
     <?php if ($error): ?><div class="alert bad"><?= e($error) ?></div><?php endif; ?>
     <?php if ($state && $state['error'] !== ''): ?><div class="alert warn"><?= $vr ? 'Lần lấy số gần nhất bị lỗi, đang hiện số cũ' : 'Chưa lấy được số video' ?>. CRM tự thử lại mỗi giờ. Chi tiết: <?= e(TikTokLive::explain($state['error'])) ?></div><?php endif; ?>
     <?php if (!$vr && !$error): ?>
@@ -54,6 +56,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
     <?php if ($sua): $x = $sua; ?>
     <section class="panel tta-panel" id="sua-video">
         <header class="tta-head"><h2><?= icon('settings', 'ico') ?> Chỉnh video</h2><a class="btn-ghost sm" href="<?= e($link(['tr' => $tr] + $keep)) ?>#bang-video">Đóng</a></header>
+        <?= $say ?>
         <p><a class="gold" href="<?= e(VideoReport::link($x)) ?>" target="_blank" rel="noopener"><?= e($sTitle($x)) ?></a>
             <small class="muted"><?= $x['username'] !== '' ? '@' . e($x['username']) . ' · ' : '' ?>GMV <?= $money($x['gmv']) ?> · chi quảng cáo <?= $money($x['cost']) ?><?= $x['roas'] !== null ? ' · ROAS ' . num($x['roas'], 2) : '' ?></small></p>
         <h3 class="vrp-h">Trong các chiến dịch quảng cáo</h3>
@@ -87,6 +90,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
                 <input type="search" name="q" class="tta-q" value="<?= e($f['q']) ?>" placeholder="Tìm tên video, kênh, sản phẩm…" aria-label="Tìm video">
                 <button class="btn-gold sm" type="submit">Tìm</button>
             </form></header>
+        <?= $sua ? '' : $say ?>
         <div class="tta-chips tta-chips-a" style="margin-bottom:10px">
             <a class="<?= $f['loc'] === '' ? 'on' : '' ?>" href="<?= e($link(['q' => $f['q']])) ?>#bang-video">Tất cả <?= num(count($vr['videos'])) ?></a>
             <?php foreach (VideoReport::ACTIONS as $k => [, $lb]): if ($vr['act'][$k]['n'] || $f['loc'] === $k): ?>
@@ -107,7 +111,7 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
             <?php if ($all > 1): ?><button class="btn-ghost sm" type="button" data-group data-confirm="Loại cả <?= num($all) ?> video đang nằm trong quảng cáo của nhóm này khỏi mọi chiến dịch quảng cáo? TikTok khuyên không loại quá 10% số video của một chiến dịch trong một lần.">Loại cả nhóm (<?= num($all) ?>)</button><input type="hidden" name="n" value="<?= $all ?>"><?php endif; ?>
         </div>
         <?php endif; ?>
-        <div class="tta-wrap"><table class="table tta-tbl">
+        <div class="tta-wrap"><table class="table tta-tbl vrp-tbl">
             <thead><tr><?php if ($canEdit): ?><th class="tta-ck"></th><?php endif; ?><th>Video</th><?= $th('gmv', 'GMV', 'TikTok Shop báo') ?><?= $th('units', 'Món bán', 'đơn SKU') ?><?= $th('views', 'Lượt xem', 'CTR') ?><?= $th('cost', 'Chi QC', 'doanh thu QC') ?><?= $th('roas', 'ROAS', 'chung ' . ($vr['roas'] !== null ? num($vr['roas'], 2) : '—')) ?><?= $th('loss', 'Hoàn huỷ', 'đơn KOC') ?><th>Đánh giá</th><th></th></tr></thead>
             <tbody>
             <?php foreach (array_slice($rows, ($tr - 1) * $per, $per) as $x): ?>
@@ -123,13 +127,13 @@ $th = static function (string $k, string $lb, string $sm = '') use ($f, $link, $
                     <td class="num" data-l="Chi quảng cáo"><?php if ($x['cost'] > 0): ?><a class="gold" href="<?= e(url('tiktok-ads', ['c' => $x['campaign_id'], 'from' => $vr['from'], 'to' => $vr['to'], 'vq' => $x['id']])) ?>" title="Mở video này trong chiến dịch"><?= $money($x['cost']) ?></a><small><?= $money($x['ad_rev']) ?></small><?php else: ?>—<?php endif; ?></td>
                     <td class="num" data-l="ROAS"><?= $x['roas'] !== null ? num($x['roas'], 2) : '—' ?></td>
                     <td class="num" data-l="Hoàn huỷ"><?php if ($x['loss'] !== null): ?><?= num($x['loss'], 1) ?>%<small><?= num($x['lost_units']) ?> / <?= num($x['aff_units']) ?> món</small><?php else: ?>—<?php endif; ?></td>
-                    <td class="tta-verdict"><?php foreach ($x['tags'] as $k): ?><span class="pill <?= VideoReport::ACTIONS[$k][0] ?>"><?= e(VideoReport::ACTIONS[$k][1]) ?></span> <?php endforeach; ?><?php if ($x['ex']): ?><span class="pill"><?= $x['out'] ? 'Đã loại khỏi QC' : 'Đã loại ở ' . $x['ex'] . ' chiến dịch' ?></span><?php endif; ?><?php if ($x['hide']): ?> <span class="pill">Đã ẩn</span><?php endif; ?></td>
+                    <td class="tta-verdict"><?php foreach ($x['tags'] as $k): ?><span class="pill <?= VideoReport::ACTIONS[$k][0] ?>"><?= e(VideoReport::ACTIONS[$k][1]) ?></span> <?php endforeach; ?><?php if ($x['ex']): ?><span class="pill"><?= $x['out'] ? 'Đã loại khỏi QC' : 'Đã loại ở ' . $x['ex'] . ' chiến dịch' ?></span><?php endif; ?><?php if ($x['off'] !== ''): ?> <span class="pill" title="Quảng cáo của video đã ngừng sẵn nên không cần loại"><?= e($x['off']) ?></span><?php endif; ?><?php if ($x['hide']): ?> <span class="pill">Đã ẩn</span><?php endif; ?></td>
                     <td class="tta-act"><?php if ($canEdit && $x['out']): ?><button class="linkbtn" type="button" data-one="<?= e($x['id']) ?>" data-act="ADD" data-confirm="Thêm lại video này vào các chiến dịch đã loại?">Thêm lại</button>
                         <?php elseif ($canEdit && $x['can'] > 0): ?><button class="linkbtn" type="button" data-one="<?= e($x['id']) ?>" data-act="REMOVE" data-confirm="Loại video này khỏi mọi chiến dịch quảng cáo? Video vẫn còn trên TikTok và thêm lại được.">Loại</button><?php endif; ?>
                         <a class="linkbtn" href="<?= e($link(['v' => $x['id'], 'tr' => $tr] + $keep)) ?>#sua-video"><?= $canEdit ? 'Chỉnh' : 'Chi tiết' ?></a></td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$rows): ?><tr><td colspan="10" class="tta-empty">Không có video nào khớp. <a class="gold" href="<?= e($link()) ?>#bang-video">Xem tất cả</a></td></tr><?php endif; ?>
+            <?php if (!$rows): ?><tr><td colspan="10" class="tta-empty"><?= $f['q'] === '' && in_array($f['loc'], VideoReport::BULK, true) ? 'Nhóm này đã xử lý hết, không còn video nào đang chạy quảng cáo.' : 'Không có video nào khớp.' ?> <a class="gold" href="<?= e($link()) ?>#bang-video">Xem tất cả</a></td></tr><?php endif; ?>
             </tbody></table></div>
         <?php if ($canEdit && $rows): ?></form><?php endif; ?>
         <?php if ($pages > 1): ?><div class="tta-foot"><small class="muted">Trang <?= num($tr) ?> / <?= num($pages) ?></small><div class="tta-pager">

@@ -445,11 +445,11 @@ final class VideoReport
                 $before[$r['id']] = [(float) $r['p'], (float) $r['c']];
             }
         }
-        // can: số chiến dịch đang bật còn loại được; ex: số chiến dịch đã loại
+        // can: số chiến dịch đang bật còn loại được; ex: số chiến dịch đã loại; on: số chiến dịch đang bật có video này
         $ads = [];
-        foreach ($db->query("SELECT v.id, SUM(v.status = 'EXCLUDED') ex, SUM(c.operation_status <> 'DISABLE' AND v.status NOT IN ('" . implode("','", self::NO_REMOVE) . "')) can
+        foreach ($db->query("SELECT v.id, SUM(v.status = 'EXCLUDED') ex, SUM(c.operation_status <> 'DISABLE' AND v.status NOT IN ('" . implode("','", self::NO_REMOVE) . "')) can, SUM(c.operation_status <> 'DISABLE') live
             FROM tiktok_video_camps v JOIN tiktok_ads_campaigns c USING (campaign_id) WHERE c.promotion_type <> 'LIVE_GMV_MAX' AND c.secondary_status NOT LIKE '%DELETE%' GROUP BY v.id")->fetchAll() as $r) {
-            $ads[$r['id']] = ['ex' => (int) $r['ex'], 'can' => (int) $r['can']];
+            $ads[$r['id']] = ['ex' => (int) $r['ex'], 'can' => (int) $r['can'], 'live' => (int) $r['live']];
         }
         $st = $db->prepare('SELECT id, hide, note FROM tiktok_video_marks WHERE shop_id = ?');
         $st->execute([$shopId]);
@@ -470,11 +470,13 @@ final class VideoReport
             $x['ex'] = $ads[$vid]['ex'] ?? 0;
             $x['can'] = $ads[$vid]['can'] ?? 0;
             $x['out'] = $x['ex'] > 0 && $x['can'] === 0;
+            // off: quảng cáo đã ngừng sẵn, không còn gì để loại (chiến dịch tắt, hoặc TikTok không cho video chạy)
+            $x['off'] = !isset($ads[$vid]) || $x['out'] || $x['can'] > 0 ? '' : ($ads[$vid]['live'] ? 'TikTok không cho chạy' : 'Chiến dịch đã tắt');
             $x['hide'] = (bool) ($marks[$vid]['hide'] ?? false);
             $x['note'] = (string) ($marks[$vid]['note'] ?? '');
-            if ($x['out']) { // đã xử lý: không nhắc loại nữa
+            if ($x['out'] || $x['off'] !== '') { // không còn chạy quảng cáo: không nhắc loại nữa; chiến dịch bật lại thì tự nhắc lại
                 $x['tags'] = array_values(array_diff($x['tags'], self::BULK, ['qc']));
-                $done['loai']++;
+                $done['loai'] += (int) $x['out'];
             }
             if ($x['hide']) {
                 $x['tags'] = [];

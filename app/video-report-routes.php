@@ -52,6 +52,7 @@ if ($page === 'phan-tich-video-sua') {
             throw new RuntimeException('Thao tác không hợp lệ.');
         }
     } catch (Throwable $e) {
+        ErrorLog::add('may-chu', 'phan-tich-video-sua', $e::class . ': ' . preg_replace('/\d{6,}/', '#', $e->getMessage()));
         flash('phan-tich-video', 'bad|' . $e->getMessage());
     }
     redirect($to);
