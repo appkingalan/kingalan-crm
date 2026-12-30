@@ -1987,6 +1987,8 @@ button.pts-card:hover { background: rgba(255, 255, 255, .05); }
 .tta-act .linkbtn + .linkbtn { margin-left: 12px; }
 .vrp-sp { display: -webkit-box !important; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
 @media (max-width: 1500px) { .vrp .pts-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.alert.vrp-say { margin: 0 0 12px; scroll-margin-top: 90px; }
+@media (min-width: 901px) { .vrp-tbl tbody td.tta-act { position: sticky; right: 0; background: #091024; box-shadow: -10px 0 12px -10px rgba(0, 0, 0, .6); } }
 @media (max-width: 900px) { .vrp-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .vrp .pts-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
