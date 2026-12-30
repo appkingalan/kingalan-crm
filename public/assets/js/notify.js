@@ -80,6 +80,7 @@
       act.append(take);
     }
     const see = el('a', 'btn-ghost sm', task ? 'Xem chi tiết' : msg ? 'Mở trả lời' : 'Mở xem'); see.href = it.url; act.append(see);
+    if (msg) [body, see].forEach((a) => a.addEventListener('click', (e) => { if (window.KAChat && KAChat.room(it.room, e)) { closed.add(it.id); gone(); } }));
     if (!it.task) act.append(btn('Đã rõ', 'btn-ghost sm', read));
     c.append(top, body, act);
     root.prepend(c);
@@ -89,6 +90,7 @@
   const closed = new Set();
   function chatCards(list) {
     if (document.querySelector('[data-live-chat]')) return; // đang ở trang chat: danh sách bên trái đã hiện tin mới
+    if (window.KAChat) { KAChat.unread(list); list = list.filter((i) => !KAChat.showing(i.room)); } // cửa sổ chat góc phải đang mở đúng phòng này
     list = list.filter((i) => !closed.has(i.id));
     root.querySelectorAll('.ntf-card.ntf-chat').forEach((c) => { if (!list.some((i) => String(i.id) === c.dataset.n)) c.remove(); });
     list.reverse().forEach(card);
