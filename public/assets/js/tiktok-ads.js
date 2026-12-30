@@ -143,6 +143,16 @@
       f._ok = true;
       return;
     }
+    var grp = ev.target.closest('button[data-group]');
+    f = grp && vform(grp);
+    if (f) {
+      if (!window.confirm(grp.getAttribute('data-confirm'))) return;
+      f.querySelector('input[type=hidden][name=action]').value = 'REMOVE_ALL';
+      grp.disabled = true;
+      f._ok = true;
+      f.submit();
+      return;
+    }
     var one = ev.target.closest('button[data-one]');
     f = one && vform(one);
     if (f) {
