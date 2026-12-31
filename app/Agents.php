@@ -137,7 +137,7 @@ final class Agents
         // Quy định CEO: số liệu doanh số / quảng cáo / giá vốn chỉ CEO & quản lý => agent dùng các số đó chỉ cho quản lý
         return match ($key) {
             'cskh' => Perm::canPage('tin-nhan-kh'),
-            'noi-dung', 'live-koc', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh' => Perm::grants('contents') || Perm::grants('tq-tmdt') || Perm::grants('thuong-hieu') || Perm::isManager(),
+            'noi-dung', 'live-koc', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh' => Perm::inTeam('contents') || Perm::grants('tq-tmdt') || Perm::grants('thuong-hieu') || Perm::isManager(),
             'danh-gia' => Perm::grants('tq-tmdt') || Perm::grants('cskh_cases') || Perm::isManager(),
             'khach-cu' => Perm::grants('customers') || Perm::isManager(),
             'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong' => Perm::isManager(),

@@ -24,7 +24,7 @@ $title = $row ? (string) ($row[$def['label']] ?? ('#' . $row['id'])) : 'Thêm ' 
 $products = null;
 ?>
 <div class="dash">
-    <?= hero_deco($def['icon'], $title, $def['title'] . ($row ? ' · tạo bởi ' . (Users::names()[$row['created_by']] ?? $row['created_by'] ?? '—') . ' lúc ' . date('d/m/Y H:i', strtotime($row['created_at'])) : ''),
+    <?= hero_deco($def['icon'], $title, $def['title'] . ($row ? ' · ' . (isset($def['labels']['created_by']) ? mb_strtolower($def['labels']['created_by']) . ': ' : 'tạo bởi ') . (Users::names()[$row['created_by']] ?? $row['created_by'] ?? '—') . ' lúc ' . date('d/m/Y H:i', strtotime($row['created_at'])) : ''),
         '<div class="hero-btns"><a class="btn-ghost" href="' . e($back) . '">' . icon('arrow-left', 'ico sm') . 'Quay lại</a>'
         . ($row ? '<a class="btn-ghost" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $back])) . '">' . icon('plus', 'ico sm') . 'Thêm mới</a>' : '') . '</div>') ?>
     <?php require __DIR__ . '/_flash.php'; ?>
@@ -150,7 +150,9 @@ $products = null;
                 <div class="form-foot">
                     <?php if (!$row): ?><button type="submit" name="after" value="new" class="btn-ghost">Lưu &amp; thêm tiếp</button><?php endif; ?>
                     <button type="submit" name="after" value="back" class="btn-ghost">Lưu &amp; quay lại</button>
-                    <button type="submit" class="btn-gold"><?= icon('check', 'ico sm') ?> Lưu</button>
+                    <?php $canSubmit = $def['key'] === 'contents' && in_array($row['stage'] ?? 'Ý tưởng', ['Ý tưởng', 'Viết kịch bản', 'Quay / thiết kế', 'Dựng / hoàn thiện', ''], true); ?>
+                    <button type="submit" class="<?= $canSubmit ? 'btn-ghost' : 'btn-gold' ?>"><?= icon('check', 'ico sm') ?> Lưu</button>
+                    <?php if ($canSubmit): ?><button type="submit" name="after" value="gui" class="btn-gold"><?= icon('send', 'ico sm') ?> Gửi duyệt</button><?php endif; ?>
                 </div>
             <?php else: ?>
                 <p class="muted" style="margin-top:14px"><?= icon('lock', 'ico xs') ?> Bạn chỉ xem được mục này (sửa: người tạo, người được giao hoặc quản lý).</p>

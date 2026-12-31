@@ -788,27 +788,29 @@ Bản này sinh từ `app/guide.php` (cùng nội dung với trang **Cài đặt
 
 ## Nội dung & Truyền thông (Lịch đăng, Ý tưởng & kịch bản, Hiệu quả video)
 
-**Ai dùng:** Media, Digital Marketing, Design
+**Ai dùng:** Mọi nhân viên (viết và gửi kịch bản, ý tưởng); Media, Digital Marketing, Design
 
 **Dùng để:** Quản lý nội dung từ ý tưởng đến khi đăng, lịch đăng và đo hiệu quả từng video.
 
 ### Các bước
 
-1. Thêm nội dung: tên, kênh đăng, định dạng, người phụ trách, chiến dịch, kịch bản.
-2. Chuyển giai đoạn: Ý tưởng → Viết kịch bản → Quay / thiết kế → Dựng → Chờ duyệt → Đã lên lịch → Đã đăng.
-3. Khi đã đăng: dán link bài, sau vài ngày nhập Lượt xem, Thích, Bình luận, Chia sẻ, Đơn, Doanh thu.
-4. Mở "Hiệu quả video" để xem xếp hạng theo lượt xem và theo kênh.
+1. Ai cũng viết được: mở Ý tưởng & kịch bản > Viết kịch bản / nội dung, gõ kịch bản hoặc đính kèm tệp (tối đa 25 MB), bấm Lưu để viết tiếp sau hoặc Gửi duyệt để gửi lên. Danh sách hiện tên Người viết.
+2. Thêm nội dung: tên, kênh đăng, định dạng, người phụ trách, chiến dịch, kịch bản.
+3. Chuyển giai đoạn: Ý tưởng → Viết kịch bản → Quay / thiết kế → Dựng → Chờ duyệt → Đã lên lịch → Đã đăng.
+4. Khi đã đăng: dán link bài, sau vài ngày nhập Lượt xem, Thích, Bình luận, Chia sẻ, Đơn, Doanh thu.
+5. Mở "Hiệu quả video" để xem xếp hạng theo lượt xem và theo kênh.
 
 ### Hệ thống tự làm
 
 - Tỷ lệ tương tác = (Thích + Bình luận + Chia sẻ) ÷ Lượt xem (tự tính).
 - Việc cần xử lý hôm nay (Tổng quan, quản lý có quyền Marketing) báo nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" và bài Chờ duyệt có lịch đăng trong 24 giờ tới.
-- Chuyển sang Chờ duyệt thì quản trị nhận thông báo (kèm giờ đăng); quản trị chuyển Đã lên lịch / Đã đăng là duyệt, chuyển về giai đoạn trước là trả lại: người phụ trách được báo ngay.
+- Chuyển sang Chờ duyệt thì quản trị nhận thông báo (kèm giờ đăng); quản trị chuyển Đã lên lịch / Đã đăng là duyệt, chuyển về giai đoạn trước là trả lại: người phụ trách và người viết được báo ngay.
 - Bài Đã lên lịch: 1 giờ trước giờ đăng người phụ trách được nhắc đăng đúng giờ. Chuyển Đã đăng mà chưa dán Link bài đăng thì CRM nhắc 1 lần (bấm Lưu lần nữa nếu chưa có link).
 - Hỏi KA AI "lịch đăng tuần này" hoặc "nội dung nào chờ duyệt": liệt kê bài chưa đăng đang chờ duyệt, trễ lịch hoặc sắp đăng trong 7 ngày (quản lý Marketing thấy hết, người khác thấy bài mình phụ trách).
 
 ### Lưu ý
 
+- Mỗi người chỉ sửa được bài mình viết hoặc được giao phụ trách, chỉ xoá được bài mình viết; quản lý sửa, xoá được mọi bài.
 - Số liệu video hiện nhập tay; hệ thống chưa tự lấy từ TikTok/Facebook.
 
 **Mở nhanh:** `/?p=noi-dung` (Tổng quan nội dung) · `/?p=hieu-qua-video` (Hiệu quả video)

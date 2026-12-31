@@ -30,4 +30,20 @@ h=get('?p=ql&e=tasks'); tid=re.search(r'e=tasks&amp;id=(\d+)',h).group(1)
 h=get('?p=ql&e=tasks&id='+tid); ok('Xoá công việc' not in h,'no delete for assigned task')
 r,u=post('?p=ql-save',{'e':'tasks','id':tid,'title':'Chuẩn bị flash sale 12.12','assignee':'thuy','status':'Đang làm','priority':'Cao','progress':'50'},h); ok('Đã lưu' in r,'assignee can update')
 
+# Kịch bản & ý tưởng: ai cũng viết, gửi được dù không có phân hệ Marketing; hiện tên người viết; không sửa được bài người khác
+h=get('?p=ql&e=contents&stage=%C3%9D+t%C6%B0%E1%BB%9Fng'); ok('Viết kịch bản / nội dung' in h and 'Người viết' in h,'staff opens ideas & scripts')
+oid=re.search(r'e=contents&amp;id=(\d+)',get('?p=ql&e=contents&q=Video+review+serum')).group(1)
+h=get('?p=ql&e=contents&id='+oid); ok('Bạn chỉ xem được mục này' in h and 'Xoá nội dung' not in h,"others' content is read only")
+try: post('?p=ql-save',{'e':'contents','id':oid,'title':'Sửa trộm'},h); code=200
+except Exception as ex: code=getattr(ex,'code',0)
+ok(code==403,"cannot save others' content")
+h=get('?p=ql&e=contents&new=1'); ok('value="gui"' in h,'submit button')
+r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Kịch bản của Thuỷ','owner':'thuy','stage':'Ý tưởng','after':'gui'},h); ok('Viết kịch bản hoặc đính kèm tệp' in r and 'Kịch bản của Thuỷ' in r,'empty script is not submitted, text kept')
+r,u=post('?p=ql-save',{'e':'contents','id':'0','title':'Kịch bản của Thuỷ','owner':'thuy','stage':'Ý tưởng','script':'Cảnh 1: mở hộp bông','after':'gui'},h); ok('Đã gửi duyệt' in r and 'người viết: Trần Thị Lệ Thuỷ' in r,'staff writes and submits a script')
+r=get('?p=ql&e=contents&q='+urllib.parse.quote('Kịch bản của Thuỷ')); ok('data-l="Người viết"' in r and 'Chờ duyệt' in r,'list shows the writer')
+for p in ['ql&e=kols&new=1','ql&e=campaigns&new=1']:
+    try: op.open(B+'?p='+p); code=200
+    except Exception as ex: code=getattr(ex,'code',0)
+    ok(code==403,f'other marketing data stays closed: {p}')
+
 sys.exit(1 if FAILS else 0)

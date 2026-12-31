@@ -748,7 +748,7 @@ final class Records
     /** Nhãn của một cột (kể cả cột hệ thống / tính toán). */
     public static function colLabel(array $d, string $col): string
     {
-        return $d['fields'][$col]['label'] ?? $d['virtual'][$col]['label'] ?? match ($col) {
+        return $d['fields'][$col]['label'] ?? $d['virtual'][$col]['label'] ?? $d['labels'][$col] ?? match ($col) {
             'created_by' => 'Người tạo', 'created_at' => 'Ngày tạo', 'updated_at' => 'Cập nhật', default => $col,
         };
     }

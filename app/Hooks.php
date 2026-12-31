@@ -946,7 +946,8 @@ final class Hooks
                 break;
             case 'contents':
                 // Gửi duyệt => quản trị biết (kèm lịch đăng); quản trị duyệt / trả về => báo người phụ trách
-                if ($old && $old['stage'] !== $new['stage']) {
+                // Nhân viên bấm "Gửi duyệt" ngay khi viết mới cũng báo; kịch bản AI tự tạo hàng loạt thì không
+                if ($old ? $old['stage'] !== $new['stage'] : ($_POST['e'] ?? '') === 'contents') {
                     $when = $new['publish_at'] ? ' · lịch đăng ' . date('H:i d/m', strtotime((string) $new['publish_at'])) : '';
                     if ($new['stage'] === 'Chờ duyệt') {
                         foreach (array_filter(Users::all(true), static fn ($u) => $u['level'] === 'admin') as $u) {
@@ -954,10 +955,13 @@ final class Hooks
                                 Notify::send($u['username'], 'video', $me['name'] . ' gửi duyệt nội dung "' . $new['title'] . '" (' . $new['channel'] . ')' . $when, $link);
                             }
                         }
-                    } elseif ($old['stage'] === 'Chờ duyệt' && $new['owner'] && $new['owner'] !== $me['username']) {
+                    } elseif ($old && $old['stage'] === 'Chờ duyệt') {
                         $ok = in_array($new['stage'], ['Đã lên lịch', 'Đã đăng'], true);
-                        Notify::send((string) $new['owner'], 'video', $me['name'] . ($ok ? ' đã duyệt' : ' trả về "' . $new['stage'] . '"') . ' nội dung "' . $new['title'] . '"'
-                            . ($ok ? $when : ' · xem bình luận để sửa'), $link . ($ok ? '' : '#binh-luan'));
+                        // Báo cả người phụ trách và người viết
+                        foreach (array_diff(array_unique(array_filter([(string) $new['owner'], (string) $new['created_by']], static fn ($u) => isset(Users::names()[$u]))), [$me['username']]) as $u) {
+                            Notify::send($u, 'video', $me['name'] . ($ok ? ' đã duyệt' : ' trả về "' . $new['stage'] . '"') . ' nội dung "' . $new['title'] . '"'
+                                . ($ok ? $when : ' · xem bình luận để sửa'), $link . ($ok ? '' : '#binh-luan'));
+                        }
                     }
                 }
                 break;

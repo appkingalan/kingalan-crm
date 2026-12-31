@@ -570,6 +570,8 @@ return [
         'overdue' => ['col' => 'publish_at', 'done' => ['Đã đăng'], 'who' => 'owner', 'what' => 'nội dung', 'status' => 'stage'],
         'fields' => [
             'title' => $f('Tên nội dung / video', 'text', ['required' => true]),
+            'script' => $f('Kịch bản / nội dung', 'textarea', ['rows' => 12]),
+            'file' => $f('Tệp (kịch bản, ảnh, video, thiết kế)', 'file', ['hint' => 'Tối đa 25 MB. Tệp lớn hơn thì dán link Google Drive vào ô Kịch bản.']),
             'brand' => $f('Thương hiệu', 'select', ['options' => $brands]),
             'format' => $f('Định dạng', 'select', ['options' => ['Video ngắn', 'Livestream', 'Bài viết', 'Ảnh / Banner', 'Quảng cáo', 'Khác'], 'default' => 'Video ngắn']),
             'channel' => $f('Kênh đăng', 'select', ['options' => ['TikTok', 'Facebook', 'YouTube', 'Instagram', 'Shopee', 'Zalo', 'Website', 'Khác'], 'default' => 'TikTok']),
@@ -585,10 +587,9 @@ return [
             'comments' => $f('Bình luận', 'number'),
             'shares' => $f('Chia sẻ', 'number'),
             'revenue' => $f('Doanh thu mang về', 'money', ['rev' => true]),
-            'script' => $f('Kịch bản / nội dung', 'textarea', ['rows' => 8]),
-            'file' => $f('Tệp (kịch bản, thiết kế)', 'file'),
         ],
-        'list' => ['title', 'channel', 'owner', 'publish_at', 'views', 'stage'], 'order' => "stage = 'Đã đăng', publish_at IS NULL, publish_at",
+        'labels' => ['created_by' => 'Người viết'], // tên cột hệ thống trên danh sách
+        'list' => ['title', 'created_by', 'channel', 'owner', 'publish_at', 'views', 'stage'], 'order' => "stage = 'Đã đăng', publish_at IS NULL, publish_at",
         'filters' => ['stage', 'channel', 'brand', 'owner', 'project_id'], 'search' => ['title', 'script'], 'own' => ['owner'],
     ],
 
