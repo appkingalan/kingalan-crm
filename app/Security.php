@@ -16,7 +16,7 @@ final class Security
     public const COOKIE = 'ka_dev';
     public const PLATFORMS = ['TikTok Shop', 'Kênh TikTok (live)', 'Shopee', 'Facebook', 'Email', 'Ngân hàng / ví', 'Khác'];
     public const KINDS = [
-        'thiet-bi-moi' => 'Thiết bị lạ đăng nhập CRM', 'thiet-bi-chan' => 'Thiết bị bị chặn thử vào', 'sai-mat-khau' => 'Sai mật khẩu nhiều lần',
+        'thiet-bi-moi' => 'Thiết bị lạ đăng nhập CRM', 'thiet-bi-chan' => 'Thiết bị bị chặn thử vào', 'sai-mat-khau' => 'Sai mật khẩu nhiều lần', 'dat-lai-mk' => 'Đặt lại mật khẩu trên máy chủ',
         'xem-mat-khau' => 'Xem mật khẩu tài khoản', 'live-ngoai-lich' => 'Live ngoài lịch', 'canh-bao-san' => 'Cảnh báo từ sàn', 'cau-hinh' => 'Đổi cài đặt bảo mật', 'khuon-mat' => 'Mở CRM bằng khuôn mặt',
     ];
     private const PENDING_TTL = 1800;
