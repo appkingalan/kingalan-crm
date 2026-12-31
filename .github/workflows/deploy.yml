@@ -149,6 +149,11 @@ jobs:
             curl -s -o /dev/null --max-time 20 https://app.kingalan.com.vn/?p=login || true
             timeout 60 $PHPCLI bin/backup.php --neu-chua 2>&1 | tail -n 2
           fi
+          # Thông báo nghỉ Tết Dương lịch 2027 cho toàn bộ nhân viên (mỗi người 1 lần, chỉ in số lượng)
+          if [ -n "$PHPCLI" ] && [ -f bin/thong-bao-nghi.php ]; then
+            timeout 120 $PHPCLI bin/thong-bao-nghi.php 2>&1 | tail -n 5
+            [ "${PIPESTATUS[0]}" = 0 ] || echo "::warning::Gửi thông báo nghỉ lễ lỗi, xem dòng trên."
+          fi
           # Mở thử mọi trang trong menu với dữ liệu thật (chỉ in tên trang, thời gian, loại lỗi)
           if [ -n "$PHPCLI" ] && [ -f bin/page-check.php ]; then
             timeout 420 $PHPCLI bin/page-check.php 2>&1 | tail -n 40
