@@ -76,10 +76,13 @@ $ok(AssignBoard::accept($tid) !== null, 'only the assignee can accept');
 WebPush::flush();
 
 // 5) Máy đã gỡ (410) thì xoá; tài khoản khoá thì không gửi
-$pdo->prepare('UPDATE ka_push_subs SET endpoint = ? WHERE username = ?')->execute(['http://127.0.0.1:8098/gone', $a]);
+$pdo->prepare('UPDATE ka_push_subs SET endpoint = ?, ep_hash = ? WHERE username = ?')->execute(['http://127.0.0.1:8098/gone', hash('sha256', 'http://127.0.0.1:8098/gone'), $a]);
 Notify::send($a, 'bell', 'GVT thử 410', '/');
 $r = WebPush::flush();
-$ok($r['failed'] === 1 && !WebPush::has($a, $dev), 'expired device removed');
+$ok($r['failed'] === 1 && !WebPush::has($a, $dev), 'expired device no longer used');
+$ok(WebPush::subscribe($a, 'http://127.0.0.1:8098/gone', WebPush::b64($uaPub), WebPush::b64($auth), $dev, 'x') === WebPush::HET_HAN, 'dead address refused, browser asked for a new one');
+$ok(WebPush::renew('http://127.0.0.1:8098/gone', 'http://127.0.0.1:8098/moi', WebPush::b64($uaPub), WebPush::b64($auth)) && WebPush::has($a, $dev), 'address renewed by the service worker without login');
+$ok(!WebPush::renew('http://127.0.0.1:8098/la', 'http://127.0.0.1:8098/x', WebPush::b64($uaPub), WebPush::b64($auth)) && !WebPush::renew('http://127.0.0.1:8098/moi', 'https://evil.example/x', WebPush::b64($uaPub), WebPush::b64($auth)), 'unknown old address or foreign host refused');
 WebPush::subscribe($a, 'http://127.0.0.1:8098/ok', WebPush::b64($uaPub), WebPush::b64($auth), $dev, 'x');
 $pdo->prepare('UPDATE users SET active = 0 WHERE username = ?')->execute([$a]);
 Notify::send($a, 'bell', 'GVT khoá', '/');

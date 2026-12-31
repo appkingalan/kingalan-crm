@@ -20,10 +20,27 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
+// Google / Apple đổi địa chỉ nhận của máy này: đăng ký lại ngay, người dùng không phải bật lại
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil((async () => {
+    const memo = await caches.open('ka-push');
+    const hit = await memo.match('/ka-push-dia-chi'); // js/notify.js ghi lúc bật: { ep: địa chỉ, key: khoá máy chủ }
+    const saved = hit ? await hit.json() : {};
+    const old = (e.oldSubscription && e.oldSubscription.endpoint) || saved.ep;
+    const s = e.newSubscription || await self.registration.pushManager.getSubscription()
+      || (saved.key && await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: saved.key }));
+    if (!s || !old) return; // lần mở app tới trang sẽ tự đăng ký
+    const j = s.toJSON();
+    const r = await fetch('/?p=doi-dia-chi-nhan', { method: 'POST', body: new URLSearchParams({ cu: old, endpoint: s.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }) });
+    if (r.ok) await memo.put('/ka-push-dia-chi', new Response(JSON.stringify({ ep: s.endpoint, key: saved.key })));
+  })().catch(() => {}));
+});
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { /* nội dung hỏng: vẫn báo chung chung bên dưới */ }
   e.waitUntil((async () => {
+    if (d.n && self.navigator.setAppBadge) self.navigator.setAppBadge(d.n).catch(() => {});
     await self.registration.showNotification(d.title || 'KING ALAN AI OS', {
       body: d.body || 'Bạn có thông báo mới, bấm để xem.',
       icon: '/assets/img/app/icon-192.png',

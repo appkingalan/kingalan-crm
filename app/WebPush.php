@@ -14,6 +14,8 @@ final class WebPush
     private const SPKI = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
     private const TITLES = ['assign' => 'Việc mới được giao', 'tasks' => 'Cập nhật công việc', 'bell' => 'Nhắc việc', 'clock' => 'Nhắc hạn', 'chat' => 'Tin nhắn mới', 'phone' => 'Cuộc gọi', 'video' => 'Cuộc họp'];
 
+    public const HET_HAN = 'HET_HAN';
+
     /** @var array<string, array<int, array>> username => [id thông báo => nội dung] */
     private static array $queue = [];
     private static bool $hooked = false;
@@ -65,12 +67,48 @@ final class WebPush
         if (strlen(self::unb64($p256dh)) !== 65 || strlen(self::unb64($auth)) !== 16) {
             return 'Dữ liệu đăng ký thông báo không hợp lệ.';
         }
+        // Địa chỉ này Google / Apple đã báo hết hiệu lực: trình duyệt phải xin địa chỉ mới (js/notify.js làm khi nhận HET_HAN)
+        if (Records::query('SELECT id FROM ka_push_subs WHERE ep_hash = ? AND gone = 1', [hash('sha256', $endpoint)])) {
+            return self::HET_HAN;
+        }
         // Mỗi máy + tài khoản 1 dòng; máy đổi người dùng thì chuyển sang người mới
         Records::pdo()->prepare('DELETE FROM ka_push_subs WHERE username = ? AND dev_hash = ? AND ep_hash <> ?')->execute([$username, $dev, hash('sha256', $endpoint)]);
         Records::pdo()->prepare('INSERT INTO ka_push_subs (username, dev_hash, ep_hash, endpoint, p256dh, auth, label) VALUES (?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE username = VALUES(username), dev_hash = VALUES(dev_hash), p256dh = VALUES(p256dh), auth = VALUES(auth), label = VALUES(label), last_error = NULL')
             ->execute([$username, $dev, hash('sha256', $endpoint), $endpoint, $p256dh, $auth, mb_substr($label, 0, 120)]);
         return null;
+    }
+
+    /**
+     * Trình duyệt tự đổi địa chỉ nhận khi CRM đang đóng (sw.js pushsubscriptionchange), có thể đã hết phiên đăng nhập:
+     * ai biết địa chỉ cũ (chỉ máy đó và máy chủ biết) thì được thay bằng địa chỉ mới.
+     */
+    public static function renew(string $old, string $endpoint, string $p256dh, string $auth): bool
+    {
+        if ($old === '' || !self::allowed($endpoint) || strlen($endpoint) > 1000 || strlen(self::unb64($p256dh)) !== 65 || strlen(self::unb64($auth)) !== 16) {
+            return false;
+        }
+        try {
+            $st = Records::pdo()->prepare('UPDATE ka_push_subs SET endpoint = ?, ep_hash = ?, p256dh = ?, auth = ?, gone = 0, last_error = NULL WHERE ep_hash = ?');
+            $st->execute([$endpoint, hash('sha256', $endpoint), $p256dh, $auth, hash('sha256', $old)]);
+            return $st->rowCount() === 1;
+        } catch (Throwable) {
+            return false; // địa chỉ mới đã được trang đăng ký trước
+        }
+    }
+
+    /** Số máy đã bật và tình trạng gửi theo hãng, không kèm tên người (in khi deploy). */
+    public static function health(): string
+    {
+        $out = [];
+        foreach (['Google / Android' => 'googleapis.com', 'Apple / iPhone' => 'push.apple.com', 'khác' => ''] as $name => $host) {
+            $w = $host !== '' ? "endpoint LIKE '%$host%'" : "endpoint NOT LIKE '%googleapis.com%' AND endpoint NOT LIKE '%push.apple.com%'";
+            $r = Records::query("SELECT COUNT(*) n, COALESCE(SUM(gone), 0) g, COALESCE(SUM(gone = 0 AND last_ok IS NOT NULL), 0) k, MAX(last_ok) t, MAX(IF(gone = 0, last_error, NULL)) e FROM ka_push_subs WHERE $w")[0];
+            if ((int) $r['n']) {
+                $out[] = $name . ': ' . $r['n'] . ' máy, ' . $r['k'] . ' máy đã nhận được' . ($r['t'] ? ' (gần nhất ' . $r['t'] . ')' : '') . ', ' . $r['g'] . ' máy hết hạn' . ($r['e'] ? ', lỗi ' . mb_substr((string) $r['e'], 0, 60) : '');
+            }
+        }
+        return $out ? implode('; ', $out) : 'chưa có máy nào bật';
     }
 
     /** Gỡ thiết bị (tắt thông báo, đăng xuất, bị chặn). */
@@ -84,13 +122,13 @@ final class WebPush
 
     public static function has(string $username, string $dev): bool
     {
-        return (bool) Records::query('SELECT id FROM ka_push_subs WHERE username = ? AND dev_hash = ? LIMIT 1', [$username, $dev]);
+        return (bool) Records::query('SELECT id FROM ka_push_subs WHERE username = ? AND dev_hash = ? AND gone = 0 LIMIT 1', [$username, $dev]);
     }
 
     /** @return array<string,int> username => số thiết bị đã bật thông báo */
     public static function counts(): array
     {
-        return array_map('intval', array_column(Records::query('SELECT username, COUNT(*) n FROM ka_push_subs GROUP BY username'), 'n', 'username'));
+        return array_map('intval', array_column(Records::query('SELECT username, COUNT(*) n FROM ka_push_subs WHERE gone = 0 GROUP BY username'), 'n', 'username'));
     }
 
     // ================= Gửi =================
@@ -142,7 +180,9 @@ final class WebPush
         }
         $in = implode(',', array_fill(0, count($q), '?'));
         // PHP đổi khoá mảng dạng số thành int => ép lại chuỗi khi so tài khoản
-        $subs = Records::query("SELECT s.* FROM ka_push_subs s JOIN users u ON u.username = s.username AND u.active = 1 WHERE s.username IN ($in)", array_map('strval', array_keys($q)));
+        $subs = Records::query("SELECT s.* FROM ka_push_subs s JOIN users u ON u.username = s.username AND u.active = 1 WHERE s.gone = 0 AND s.username IN ($in)", array_map('strval', array_keys($q)));
+        // Số trên biểu tượng app ở màn hình chính, cập nhật cả khi app đang đóng
+        $unread = array_column($subs ? Records::query("SELECT username, COUNT(*) n FROM ka_notifications WHERE read_at IS NULL AND username IN ($in) GROUP BY username", array_map('strval', array_keys($q))) : [], 'n', 'username');
         $jobs = [];
         foreach ($subs as $s) {
             $list = $q[$s['username']] ?? [];
@@ -151,7 +191,7 @@ final class WebPush
                 $list = [['title' => 'Bạn có ' . count($list) . ' thông báo mới', 'body' => $last['body'], 'url' => url('thong-bao'), 'tag' => 'ka-gop', 'keep' => false]];
             }
             foreach ($list as $m) {
-                $jobs[] = [$s, $m];
+                $jobs[] = [$s, $m + ['n' => (int) ($unread[$s['username']] ?? 0)]];
             }
         }
         foreach (array_chunk($jobs, 20) as $chunk) {
@@ -183,8 +223,8 @@ final class WebPush
                     $out['failed']++;
                     $err = 'Mã ' . $code . ' ' . mb_substr(trim(curl_error($ch) . ' ' . strip_tags((string) curl_multi_getcontent($ch))), 0, 200);
                     $out['errors'][] = $err;
-                    if ($code === 404 || $code === 410) { // người dùng đã tắt / gỡ trên máy
-                        Records::pdo()->prepare('DELETE FROM ka_push_subs WHERE id = ?')->execute([$s['id']]);
+                    if ($code === 404 || $code === 410) { // địa chỉ hết hiệu lực: giữ lại dấu để máy đó mở app thì tự xin địa chỉ mới
+                        Records::pdo()->prepare('UPDATE ka_push_subs SET gone = 1 WHERE id = ?')->execute([$s['id']]);
                     } else {
                         Records::pdo()->prepare('UPDATE ka_push_subs SET last_error = ? WHERE id = ?')->execute([mb_substr($err, 0, 250), $s['id']]);
                     }
@@ -206,7 +246,7 @@ final class WebPush
         curl_setopt_array($ch, [
             CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: high',
+            CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 259200', 'Urgency: high',
                 'Authorization: ' . self::vapid((string) $s['endpoint'])],
         ]);
         return $ch;

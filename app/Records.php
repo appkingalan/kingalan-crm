@@ -87,7 +87,7 @@ final class Records
                 link VARCHAR(255) NULL, read_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY u (username, read_at)',
             'ka_push_subs' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL, dev_hash CHAR(64) NOT NULL, ep_hash CHAR(64) NOT NULL,
                 endpoint VARCHAR(1000) NOT NULL, p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, label VARCHAR(120) NOT NULL DEFAULT \'\', last_ok DATETIME NULL, last_error VARCHAR(250) NULL,
-                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY ep (ep_hash), KEY u (username, dev_hash)',
+                gone TINYINT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY ep (ep_hash), KEY u (username, dev_hash)',
             'ka_chat_rooms' => 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, kind VARCHAR(20) NOT NULL DEFAULT \'group\',
                 department_id INT UNSIGNED NULL, members TEXT NULL, topic VARCHAR(255) NULL, created_by VARCHAR(64) NULL, pin_msg INT UNSIGNED NULL, photo VARCHAR(160) NULL,
                 last_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
@@ -133,6 +133,7 @@ final class Records
             'ka_chat_rooms' => ['pin_msg' => 'INT UNSIGNED NULL', 'photo' => 'VARCHAR(160) NULL'],
             'ka_chat_messages' => ['kind' => "VARCHAR(10) NOT NULL DEFAULT 'text'", 'meta' => 'TEXT NULL', 'reply_to' => 'INT UNSIGNED NULL', 'recalled' => 'TINYINT(1) NOT NULL DEFAULT 0',
                 'cid' => 'VARCHAR(32) NULL, ADD KEY c (username, cid)', 'rev' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0, ADD KEY rv (room_id, rev)'],
+            'ka_push_subs' => ['gone' => 'TINYINT NOT NULL DEFAULT 0'],
             'ka_chat_reads' => ['seen_at' => 'INT UNSIGNED NOT NULL DEFAULT 0', 'typing_at' => 'INT UNSIGNED NOT NULL DEFAULT 0', 'pinned' => 'TINYINT(1) NOT NULL DEFAULT 0', 'muted' => 'TINYINT(1) NOT NULL DEFAULT 0'],
         ] as $t => $add) {
             $have = array_column($pdo->query("SHOW COLUMNS FROM $t")->fetchAll(), 'Field');

@@ -31,6 +31,9 @@ try {
     if ($check || $n) {
         printf("[%s] Đã báo %d khách nhắn mới\n", date('Y-m-d H:i'), $n);
     }
+    if ($check) {
+        printf("[%s] Thông báo đẩy điện thoại: %s\n", date('Y-m-d H:i'), WebPush::health());
+    }
 } catch (Throwable $e) {
     printf("[%s] Dò tin nhắn khách lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
     exit(1);

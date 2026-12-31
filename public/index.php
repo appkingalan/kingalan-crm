@@ -81,6 +81,14 @@ if ($page === 'cai-app') {
     exit;
 }
 
+// ---- Trình duyệt tự đổi địa chỉ nhận thông báo khi app đang đóng (sw.js), kể cả đã hết phiên: phải biết địa chỉ cũ ----
+if ($page === 'doi-dia-chi-nhan') {
+    session_write_close();
+    $f = static fn (string $k): string => is_string($_POST[$k] ?? null) ? $_POST[$k] : '';
+    http_response_code($method === 'POST' && Records::ready() && WebPush::renew($f('cu'), $f('endpoint'), $f('p256dh'), $f('auth')) ? 204 : 404);
+    exit;
+}
+
 // ---- Tạo tài khoản quản trị lần đầu (chỉ mở khi DB chưa có tài khoản nào) ----
 if ($page === 'setup') {
     if (!Auth::needsSetup()) {
