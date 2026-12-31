@@ -6,7 +6,9 @@
   const me = root.dataset.user;
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
   const LAST = 'ka_ntf_last_' + me;
-  const LATER = 'ka_push_later_' + me;
+  const LATER = 'ka_push_later_' + me; // "Để sau": chỉ hoãn lời mời
+  const OFF = 'ka_push_off_' + me; // tự bấm "Tắt trên máy này": không tự bật lại
+  const EP = 'ka_push_ep_' + me; // địa chỉ nhận đã báo máy chủ
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* trình duyệt chặn lưu */ } },
@@ -143,14 +145,23 @@
     let s = await sw.pushManager.getSubscription();
     if (s && s.options.applicationServerKey && b64(s.options.applicationServerKey) !== KEY) { await s.unsubscribe(); s = null; }
     s = s || await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(KEY) });
-    const j = await api('thong-bao-api', { op: 'dang-ky', endpoint: s.endpoint, p256dh: b64(s.getKey('p256dh')), auth: b64(s.getKey('auth')) });
+    const send = () => api('thong-bao-api', { op: 'dang-ky', endpoint: s.endpoint, p256dh: b64(s.getKey('p256dh')), auth: b64(s.getKey('auth')) });
+    let j = await send();
+    if (j.error === 'HET_HAN') { // Google / Apple đã bỏ địa chỉ cũ của máy này: xin địa chỉ mới
+      await s.unsubscribe();
+      s = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(KEY) });
+      j = await send();
+    }
     if (j.error) throw new Error(j.error);
     pushState = true;
+    store.set(EP, s.endpoint);
+    try { await (await caches.open('ka-push')).put('/ka-push-dia-chi', new Response(JSON.stringify({ ep: s.endpoint, key: KEY }))); } catch (e) { /* sw.js không tự đổi được thì lần mở app sau sẽ sửa */ }
   }
   async function turnOn() {
     try {
       // Phải hỏi quyền ngay trong lúc bấm (iPhone không cho hỏi sau khi chờ việc khác)
       if (await Notification.requestPermission() !== 'granted') { render(); window.KA.toast('Trình duyệt chưa cho phép thông báo.'); return; }
+      store.set(OFF, ''); store.set(LATER, 0);
       await subscribe();
       const j = await api('thong-bao-api', { op: 'thu' });
       window.KA.toast(j.error ? 'Đã bật. ' + j.error : 'Đã bật thông báo trên máy này.');
@@ -161,13 +172,20 @@
     try { const s = await (await reg).pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { /* vẫn gỡ ở máy chủ */ }
     await api('thong-bao-api', { op: 'huy' });
     pushState = false;
-    store.set(LATER, Date.now() + 30 * 864e5);
+    store.set(OFF, '1'); store.set(LATER, Date.now() + 30 * 864e5);
     render();
   }
-  // Đã cho phép trước đó nhưng máy chủ chưa có (đăng nhập lại, đổi tài khoản trên cùng máy) => tự đăng ký lại
+  // Bật một lần là giữ luôn: mỗi lần mở trang so lại, máy chủ chưa có (đăng nhập lại, hết hạn) hoặc địa chỉ nhận đã đổi thì tự đăng ký lại.
   async function syncPush() {
-    if (can && !pushState && Notification.permission === 'granted' && !(+store.get(LATER) > Date.now())) {
-      try { await subscribe(); } catch (e) { /* bấm nút để thử lại */ }
+    if (can && Notification.permission === 'granted') {
+      if (pushState) store.set(OFF, '');
+      else if (store.get(OFF) === null && +store.get(LATER) > Date.now() + 4 * 864e5) store.set(OFF, '1'); // đã tắt ở bản cũ (hoãn 30 ngày)
+      if (store.get(OFF) !== '1') {
+        try {
+          const s = await (await reg).pushManager.getSubscription();
+          if (!pushState || !s || s.endpoint !== store.get(EP)) await subscribe();
+        } catch (e) { /* bấm nút để thử lại */ }
+      }
     }
     render();
   }
@@ -182,8 +200,8 @@
     ios: ['Nhận việc trên iPhone kể cả khi đóng CRM', 'Cài CRM lên màn hình chính như một app (miễn phí, khoảng 1 phút), rồi mở app và bấm "Bật thông báo".'],
     no: ['Trình duyệt này không nhận được thông báo khi đóng CRM', 'Mở CRM bằng Chrome, Edge hoặc Cốc Cốc (iPhone dùng Safari). Khi CRM đang mở, thông báo vẫn hiện bình thường.'],
     denied: ['Thông báo đang bị chặn trên máy này', 'Bấm biểu tượng ổ khoá cạnh địa chỉ trang, chọn Thông báo, đổi sang Cho phép rồi tải lại trang.'],
-    off: ['Bật thông báo trên máy này', 'Khi được giao việc, thông báo hiện ngay trên điện thoại / máy tính, kể cả khi đang đóng CRM.'],
-    on: ['Máy này đang nhận thông báo', 'Việc mới được giao hiện ngay cả khi đang đóng CRM.'],
+    off: ['Bật thông báo trên máy này', 'Có tin nhắn hoặc được giao việc, thông báo hiện ngay trên điện thoại / máy tính, kể cả khi đang đóng CRM.'],
+    on: ['Máy này đang nhận thông báo', 'Tin nhắn và việc mới hiện ngay cả khi đang đóng CRM. Bật một lần là giữ luôn, đăng nhập lại hay cập nhật app không phải bật lại.'],
   };
   function render() {
     const st = state();
@@ -203,6 +221,7 @@
     const strip = document.querySelector('[data-push-strip]');
     if (strip) {
       strip.hidden = !['off', 'ios'].includes(st);
+      strip.className = 'btn-gold sm'; // chưa bật thì phải thấy ngay
       strip.textContent = st === 'ios' ? 'Nhận thông báo' : 'Bật thông báo';
       strip.onclick = st === 'ios' ? () => { location.href = '/?p=cai-app'; } : turnOn;
       return;

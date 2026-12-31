@@ -17,7 +17,7 @@ h=get('?p=cai-app'); ok('Thêm vào Màn hình chính' in h and 'Cài trên Andr
 h=get('?p=login'); ok('?p=cai-app' in h and 'manifest.json' in h and 'js/install.js' in h,'login page offers install')
 sw=raw('/sw.js').decode(); ok("addEventListener('push'" in sw and '/offline.html' in sw,'service worker has push + offline page')
 # Không được lưu trang CRM nào: chỉ trang báo mất mạng và logo
-ok(re.findall(r"addAll\(\[(.*?)\]\)",sw)==["'/offline.html', '/assets/img/app/icon-192.png'"] and '.put(' not in sw,'no CRM page is ever cached')
+ok(re.findall(r"addAll\(\[(.*?)\]\)",sw)==["'/offline.html', '/assets/img/app/icon-192.png'"] and re.findall(r"\.put\(([^,]*),",sw)==["'/ka-push-dia-chi'"],'no CRM page is ever cached')
 ok('Không kết nối được CRM' in raw('/offline.html').decode(),'offline page')
 post('?p=login',{'username':'hoang','password':'matkhau123'},h)
 h=get('?p=thong-bao'); ok('Cài app lên điện thoại' in h and 'data-app-back' in h and 'js/notify.js' in h and not bad(h),'install entry in account menu')
