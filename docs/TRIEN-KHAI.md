@@ -61,6 +61,8 @@ Hai lệnh đồng bộ đơn, sản phẩm và làm mới token của các shop
 2. Hệ thống tự tạo 9 phòng ban, 15 nhân sự theo spec V2.0 và tài khoản `ka001` … `ka014` (mật khẩu ngẫu nhiên). Tài khoản CEO (KA000) gắn với quản trị đầu tiên.
 3. Vào Cài đặt hệ thống → Tài khoản & phân quyền → "Tạo link kích hoạt cho tất cả", gửi link cho từng người để họ tự đặt mật khẩu.
 
+**Quản trị quên mật khẩu:** aaPanel → Terminal, chạy `bash /www/wwwroot/app.kingalan.com.vn/bin/dat-lai-mat-khau.sh`, gõ tên đăng nhập rồi mật khẩu mới (không hiện ra màn hình). Mọi máy của tài khoản đó bị đăng xuất. Nhân viên quên mật khẩu thì quản trị đặt lại ở Tài khoản & phân quyền.
+
 ## 6. Kiểm thử
 
 - Tự động trên mỗi Pull Request (GitHub Actions).

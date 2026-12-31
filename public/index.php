@@ -356,6 +356,7 @@ if ($page === 'doi-mat-khau') {
             $error = $msg;
         } else {
             Users::setPassword($row['username'], (string) $_POST['password']);
+            Records::log('sua', 'users', (int) $row['id'], 'Đổi mật khẩu tài khoản ' . $row['username']);
             $_SESSION['_pw_at'] = time();
             $ok = 'Đã đổi mật khẩu. Máy nào đang mở bằng khuôn mặt thì cần bật lại.';
         }
