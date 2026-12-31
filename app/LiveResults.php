@@ -246,7 +246,7 @@ final class LiveResults
 
     public static function saveGoal(string $target, string $pct): void
     {
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý đổi được target.');
         }
         $t = (int) preg_replace('/\D/', '', $target);
@@ -370,7 +370,7 @@ final class LiveResults
     /** Quản lý gán các phiên TikTok ("shop:id") cho một người live; $hostId = 0 là bỏ gán. */
     public static function assign(array $keys, int $hostId): int
     {
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý gán được phiên live.');
         }
         $h = $hostId ? LiveRoom::host($hostId) : null;

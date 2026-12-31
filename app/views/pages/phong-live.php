@@ -3,7 +3,7 @@
 // Phòng Live (app/LiveRoom.php): đang live / lịch đăng ký / báo cáo / quy định & vi phạm / người live
 $tabs = ['hoat-dong' => ['Đang live', 'video'], 'ket-qua' => ['Kết quả từng bạn', 'trophy'], 'lich' => ['Lịch live', 'calendar'], 'bao-cao' => ['Báo cáo phiên', 'chart'], 'vi-pham' => ['Quy định & vi phạm', 'shield'], 'nguoi-live' => ['Người live', 'users']];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? (string) $_GET['tab'] : 'hoat-dong';
-$mgr = Perm::isManager();
+$mgr = Perm::managesLive();
 $seeAll = Perm::seesLive(); // quản lý và cả đội live xem hết số của nhau
 $err = null;
 try {

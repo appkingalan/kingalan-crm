@@ -152,7 +152,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 flash('live', 'ok|' . ($n ? 'Đã lưu target tháng cho ' . $n . ' bạn.' : 'Target không có gì thay đổi.'));
                 break;
             case 'comm-base':
-                if (!Perm::isManager()) {
+                if (!Perm::managesLive()) {
                     throw new InvalidArgumentException('Chỉ quản lý đổi được cách tính hoa hồng.');
                 }
                 $cb = ($_POST['base'] ?? '') === 'shop' ? 'shop' : 'live';
@@ -161,7 +161,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 flash('live', 'ok|Hoa hồng giờ tính trên ' . ($cb === 'live' ? 'doanh thu riêng của phiên live.' : 'mọi đơn của shop trong giờ live.'));
                 break;
             case 'kpi':
-                if (!Perm::isManager()) {
+                if (!Perm::managesLive()) {
                     throw new InvalidArgumentException('Chỉ quản lý đặt được mục tiêu.');
                 }
                 $v = max(0, (int) preg_replace('/\D/', '', (string) ($_POST['kpi'] ?? '0')));
@@ -170,7 +170,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 flash('live', 'ok|' . ($v ? 'Đã đặt mục tiêu ' . number_format($v, 0, ',', '.') . 'đ doanh thu / giờ live.' : 'Đã tắt mục tiêu doanh thu / giờ.'));
                 break;
             case 'channel':
-                if (!Perm::isManager()) {
+                if (!Perm::managesLive()) {
                     throw new InvalidArgumentException('Chỉ quản lý đổi được kênh mặc định.');
                 }
                 $c = (string) ($_POST['channel'] ?? '');
@@ -182,7 +182,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 flash('live', 'ok|Đã đổi kênh tính doanh thu: ' . LiveRoom::channelName($c) . '.');
                 break;
             case 'watch':
-                if (!Perm::isManager()) {
+                if (!Perm::managesLive()) {
                     throw new InvalidArgumentException('Chỉ quản lý cài được tài khoản xem live.');
                 }
                 $w = LiveRoom::parseWatch((string) ($_POST['accounts'] ?? ''));
@@ -207,7 +207,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 flash('live', 'ok|Đã huỷ ca live.');
                 break;
             case 'slots':
-                if (!Perm::isManager()) {
+                if (!Perm::managesLive()) {
                     throw new InvalidArgumentException('Chỉ quản lý cài được khung giờ.');
                 }
                 $s = LiveRoom::parseSlots((string) ($_POST['slots'] ?? ''));
@@ -228,7 +228,7 @@ if (in_array($page, ['phong-live-anh', 'phong-live-api', 'phong-live-luu', 'phon
                 flash('live', 'ok|Đã xoá phiên live (dữ liệu vẫn được lưu lại trong hệ thống).');
                 break;
             case 'host':
-                if (!Perm::isManager()) {
+                if (!Perm::managesLive()) {
                     throw new InvalidArgumentException('Chỉ quản lý thêm / sửa được người live.');
                 }
                 $hid = LiveRoom::saveHost($_POST, $id);

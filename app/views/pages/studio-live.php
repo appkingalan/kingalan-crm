@@ -71,7 +71,7 @@ try {
 $names = Records::ready() ? Users::names() : [];
 $perHour = static fn (array $x) => $x['min'] > 0 ? $x['rev'] / ($x['min'] / 60) : 0;
 $hh = static fn (int $h) => sprintf('%02d:00', $h % 24);
-$mgr = Perm::isManager();
+$mgr = Perm::managesLive();
 $seeAll = Perm::seesLive(); // quản lý và đội live
 ?>
 <div class="dash">

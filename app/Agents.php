@@ -140,7 +140,8 @@ final class Agents
             'noi-dung', 'live-koc', 'nghien-cuu', 'kieu-video', 'kich-ban', 'tang-kenh' => Perm::grants('contents') || Perm::grants('tq-tmdt') || Perm::grants('thuong-hieu') || Perm::isManager(),
             'danh-gia' => Perm::grants('tq-tmdt') || Perm::grants('cskh_cases') || Perm::isManager(),
             'khach-cu' => Perm::grants('customers') || Perm::isManager(),
-            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong', 'team-live' => Perm::isManager(),
+            'bao-cao', 'chien-luoc', 'doi-thu', 'gia-km', 'quang-cao', 'ton-kho', 'tong-hop', 'tang-truong' => Perm::isManager(),
+            'team-live' => Perm::managesLive(),
             default => false,
         };
     }
