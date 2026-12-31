@@ -20,7 +20,7 @@ def send(q,data):
 def main(h): return h[h.find('<main'):h.find('<nav class="dock"')]
 def login(u):
     cj.clear(); h=get('?p=login'); post('?p=login',{'username':u,'password':'matkhau123'},h)
-CLEAN='''$p=Records::pdo(); LiveRoom::hosts(); foreach (["shifts","runs","violations"] as $t) $p->exec("DELETE FROM ka_live_$t WHERE host_id IN (SELECT id FROM ka_live_hosts WHERE name LIKE 'TLS %')"); $p->exec("DELETE FROM ka_live_hosts WHERE name LIKE 'TLS %'"); $p->exec("DELETE FROM ka_live_sessions WHERE title LIKE 'TLS %'"); $p->exec("DELETE FROM users WHERE username LIKE 'tls_%'"); $p->exec("DELETE FROM ka_notifications WHERE body LIKE 'TLS %'");'''
+CLEAN='''Settings::set("live_managers", null); $p=Records::pdo(); LiveRoom::hosts(); $p->exec("DELETE FROM ka_live_rules WHERE title = 'TLS luật'"); foreach (["shifts","runs","violations"] as $t) $p->exec("DELETE FROM ka_live_$t WHERE host_id IN (SELECT id FROM ka_live_hosts WHERE name LIKE 'TLS %')"); $p->exec("DELETE FROM ka_live_hosts WHERE name LIKE 'TLS %'"); $p->exec("DELETE FROM ka_live_sessions WHERE title LIKE 'TLS %'"); $p->exec("DELETE FROM users WHERE username LIKE 'tls_%'"); $p->exec("DELETE FROM ka_notifications WHERE body LIKE 'TLS %'");'''
 php(CLEAN+'''$d=(int)Records::scalar("SELECT id FROM ka_departments WHERE name='Livestream'"); foreach (["tls_a"=>$d,"tls_b"=>null,"tls_c"=>null] as $u=>$dep) { Users::create($u,"TLS ".$u,"matkhau123","NV","staff"); Users::update((int)Users::find($u)["id"],["modules"=>"","department_id"=>$dep]); }
 foreach (["tls_a"=>41111,"tls_b"=>52222] as $u=>$w) $p->prepare("INSERT INTO ka_live_hosts (name,username,wage_hour,commission_pct) VALUES (?,?,?,1)")->execute(["TLS $u",$u,$w]);
 $h=(int)Records::scalar("SELECT id FROM ka_live_hosts WHERE username='tls_b'"); $p->prepare("INSERT INTO ka_live_runs (host_id,kind,started_at,ended_at,m_tiktok_orders,m_tiktok_revenue,wage_hour,commission_pct,created_by) VALUES (?,'manual',?,?,5,7654321,52222,1,'tls_b')")->execute([$h,time()-7200,time()-3600]);
@@ -63,6 +63,14 @@ php(f'LiveRoom::q2("SELECT 1"); Records::pdo()->exec("UPDATE ka_live_hosts SET a
 login('hoang'); uid=php('echo Users::find("tls_a")["id"];'); h=main(page('?p=tai-khoan&id='+uid)); ok(h.count('nhân viên live tự có')==9,'account form shows the automatic items')
 post('?p=tai-khoan-luu',{'id':uid,'name':'TLS tls_a','level':'staff','active':'1','subs_form':'1','subs[]':['tasks'],'department_id':php('echo Users::find("tls_a")["department_id"];')},h)
 ok(php('echo Users::find("tls_a")["subs"], "|", Perm::userHas(Users::find("tls_a"),"phong-live") ? 1 : 0;')=='tasks|1','saving the form keeps them automatic')
+# Toàn quyền Studio Live: anh Hoàng tích ở trang tài khoản, người đó làm được như quản lý trong Studio Live, không hơn ở nơi khác
+ok('name="live_full"' in h,'owner can grant full Studio Live rights')
+full=lambda on: post('?p=tai-khoan-luu',{'id':uid,'name':'TLS tls_a','level':'staff','active':'1','subs_form':'1','live_form':'1','department_id':php('echo Users::find("tls_a")["department_id"];'),**({'live_full':'1'} if on else {})},page('?p=tai-khoan&id='+uid))
+php(f'LiveRoom::q2("SELECT 1"); Records::pdo()->exec("UPDATE ka_live_hosts SET active=1 WHERE id={hid["tls_b"]}");'); full(True); login('tls_a'); p={q:page('?p='+q) for q in TABS}; ok(not [q for q in TABS if bad(p[q])] and 'value="goal"' in p['phong-live&tab=ket-qua'] and 'value="slots"' in p['phong-live&tab=lich'] and 'value="'+hid['tls_b']+'"' in p['phong-live&tab=lich'],'full rights show the manager forms')
+b0=n('tls_b'); send('?p=phong-live-luu',{'op':'register','host_id':hid['tls_b'],'date':d,'mode':'tuy-chon','from':'05:10','to':'06:10'}); ok(b0=='0' and n('tls_b')=='1','books a shift for someone else')
+send('?p=phong-live-luu',{'op':'host','id':hid['tls_b'],'name':'TLS tls_b','username':'tls_b','wage_hour':'61111','commission_pct':'1'}); ok(php(f'echo (int) LiveRoom::host({hid["tls_b"]})["wage_hour"];')=='61111','edits host pay')
+ok('view-only' in page('?p=tiktok') and send('?p=ql-save',{'e':'products','name':'TLS SP'})=='403' and 'name="live_full"' not in page('?p=tai-khoan&id='+uid),'nothing more outside Studio Live')
+login('hoang'); full(False); ok(php('echo count(Perm::liveManagers());')=='0','owner can take it back')
 # Cấp riêng từng mục Studio Live: chỉ đúng tab đó dùng được
 php('Users::update((int) Users::find("tls_c")["id"], Perm::pack(["live-lich"]));')
 login('tls_c'); ok('view-only' not in page('?p=phong-live&tab=lich') and 'view-only' in page('?p=phong-live&tab=bao-cao') and 'view-only' in page('?p=phong-live'),'one ticked item opens only its own tab')

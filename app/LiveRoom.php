@@ -146,7 +146,7 @@ final class LiveRoom
     /** Quản lý: mọi người live. Nhân viên: chỉ người live gắn với tài khoản mình. */
     public static function canAct(int $hostId): bool
     {
-        if (Perm::isManager()) {
+        if (Perm::managesLive()) {
             return true;
         }
         $me = self::myHost();
@@ -291,7 +291,7 @@ final class LiveRoom
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
             throw new InvalidArgumentException('Ngày live không hợp lệ.');
         }
-        if (!Perm::isManager() && $date < date('Y-m-d')) {
+        if (!Perm::managesLive() && $date < date('Y-m-d')) {
             throw new InvalidArgumentException('Không đăng ký được ngày đã qua.');
         }
         if ($end <= $start || $end - $start > 720 || $start >= 1440) {
@@ -317,7 +317,7 @@ final class LiveRoom
         if (!self::canAct((int) $s['host_id'])) {
             throw new InvalidArgumentException('Bạn chỉ huỷ được ca của chính mình.');
         }
-        if (!Perm::isManager() && $s['live_date'] < date('Y-m-d')) {
+        if (!Perm::managesLive() && $s['live_date'] < date('Y-m-d')) {
             throw new InvalidArgumentException('Ca đã qua, nhờ quản lý chỉnh.');
         }
         self::x('DELETE FROM ka_live_shifts WHERE id = ?', [$id]);
@@ -569,7 +569,7 @@ final class LiveRoom
         if (!$r || $r['kind'] !== 'auto') {
             throw new InvalidArgumentException('Không tìm thấy phiên.');
         }
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý sửa được phiên tự động.');
         }
         $date = (string) ($in['date'] ?? date('Y-m-d', (int) $r['started_at']));
@@ -601,7 +601,7 @@ final class LiveRoom
         if (!$r) {
             throw new InvalidArgumentException('Không tìm thấy phiên.');
         }
-        if (!Perm::isManager() && !($r['kind'] === 'manual' && self::canAct((int) $r['host_id']) && $r['created_by'] === (Perm::me()['username'] ?? ''))) {
+        if (!Perm::managesLive() && !($r['kind'] === 'manual' && self::canAct((int) $r['host_id']) && $r['created_by'] === (Perm::me()['username'] ?? ''))) {
             throw new InvalidArgumentException('Chỉ quản lý xoá được phiên live.');
         }
         self::x('UPDATE ka_live_runs SET deleted_at = NOW() WHERE id = ?', [$id]);
@@ -941,7 +941,7 @@ final class LiveRoom
 
     public static function saveRule(array $in, int $id = 0): int
     {
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý sửa được quy định.');
         }
         $title = trim(mb_substr((string) ($in['title'] ?? ''), 0, 190));
@@ -961,7 +961,7 @@ final class LiveRoom
 
     public static function deleteRule(int $id): void
     {
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý xoá được quy định.');
         }
         $r = self::q('SELECT * FROM ka_live_rules WHERE id = ? AND deleted_at IS NULL', [$id])[0] ?? null;
@@ -984,7 +984,7 @@ final class LiveRoom
 
     public static function addViolation(array $in): int
     {
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý ghi được vi phạm.');
         }
         $h = self::host((int) ($in['host_id'] ?? 0));
@@ -1016,7 +1016,7 @@ final class LiveRoom
 
     public static function deleteViolation(int $id): void
     {
-        if (!Perm::isManager()) {
+        if (!Perm::managesLive()) {
             throw new InvalidArgumentException('Chỉ quản lý xoá được vi phạm.');
         }
         $v = self::q('SELECT * FROM ka_live_violations WHERE id = ? AND deleted_at IS NULL', [$id])[0] ?? null;

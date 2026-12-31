@@ -1442,6 +1442,9 @@ switch ($page) {
             if (RevLock::isOwner() && isset($_POST['granter_form'])) {
                 Perm::setGranter($u['username'], isset($_POST['granter']) && $level !== 'admin' && $fields['active']);
             }
+            if (RevLock::isOwner() && isset($_POST['live_form'])) {
+                Perm::setLiveManager($u['username'], isset($_POST['live_full']) && $level === 'staff' && $fields['active']);
+            }
             if (!$admin) {
                 Notify::send(RevLock::owner(), 'user', Perm::me()['name'] . ' vừa sửa tài khoản ' . $name . ($pass !== '' ? ' (đặt mật khẩu mới)' : '') . '.', url('tai-khoan', ['id' => $id]));
             }

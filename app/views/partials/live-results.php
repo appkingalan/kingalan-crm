@@ -1,7 +1,7 @@
 <?php
 /** Kết quả live từng bạn (app/LiveResults.php). $lrCompact = true: khung tóm tắt 30 ngày ở Studio Live KA; còn lại: tab đầy đủ trong Phòng Live. */
 $lrCompact ??= false;
-$lrMgr = Perm::isManager();
+$lrMgr = Perm::managesLive();
 $lrAll = Perm::seesLive(); // quản lý và cả đội live xem hết, gán phiên / đổi target chỉ quản lý
 $lrMe = LiveRoom::myHost();
 $isD = static fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v);

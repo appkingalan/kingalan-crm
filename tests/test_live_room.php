@@ -102,6 +102,25 @@ if ($nowMin >= 30 && $nowMin < 1300) {
 (new ReflectionProperty(Perm::class, 'me'))->setValue(null, ['username' => 'nv-live', 'name' => 'NV', 'role' => '', 'initials' => 'N', 'level' => 'staff', 'modules' => ['tmdt'], 'department_id' => null, 'active' => 1, 'id' => 0]);
 try { LiveRoom::start($ngoc, 'tiktok:LIVE1'); $ok(false, 'staff blocked'); } catch (InvalidArgumentException) { $ok(true, 'staff cannot start live for others'); }
 try { LiveRoom::saveRule(['title' => 'x']); $ok(false, 'staff rule blocked'); } catch (InvalidArgumentException) { $ok(true, 'staff cannot edit rules'); }
+// Toàn quyền Studio Live (không phải quản lý): làm được như quản lý trong Studio Live, không hơn ở nơi khác
+$ok(!Perm::managesLive() && !LiveRoom::canAct($ngoc) && !Agents::can('team-live'), 'plain staff has no full live rights');
+$lmOld = Settings::get('live_managers');
+Perm::setLiveManager('nv-live', true);
+$ok(Perm::managesLive() && Perm::seesLive() && Perm::setsLiveTarget() && !Perm::isManager(), 'full live rights without being a manager');
+$ok(in_array('live-lich', Perm::allSubs(['username' => 'nv-live', 'level' => 'staff', 'modules' => '', 'subs' => '', 'department_id' => null]), true), 'full live rights include every Studio Live item');
+$ld = date('Y-m-d', strtotime('+40 day'));
+$ls = LiveRoom::register($ngoc, $ld, 480, 660);
+$ok($ls > 0, 'registers a shift for another host');
+LiveRoom::unregister($ls);
+$lr = LiveRoom::saveRule(['title' => 'LMTEST', 'fine' => '1000']);
+LiveRoom::deleteRule($lr);
+$ok(true, 'edits rules');
+$ls = ['id' => 1, 'created_by' => 'nguoi-khac', 'host' => 'nguoi-khac'];
+$ok(Perm::canEdit(Records::def('live_sessions'), $ls) && Perm::canDelete(Records::def('live_sessions'), $ls), 'edits any live log entry');
+$ok(!Perm::canEdit(Records::def('tasks'), ['id' => 1, 'created_by' => 'nguoi-khac']) && !Agents::can('bao-cao') && !Perm::managesAccounts(), 'nothing more outside Studio Live');
+Perm::setLiveManager('nv-live', false);
+$ok(!Perm::managesLive(), 'full live rights removed');
+Settings::set('live_managers', $lmOld);
 $asAdmin();
 $pdo->exec("DELETE FROM tiktok_orders WHERE shop_id = 'LIVE1'");
 $pdo->exec("DELETE FROM tiktok_shops WHERE shop_id = 'LIVE1'");

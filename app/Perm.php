@@ -299,7 +299,7 @@ final class Perm
         }
         $names ??= array_column(Records::query('SELECT id, name FROM ka_departments'), 'name', 'id');
         $un = (string) ($u['username'] ?? '');
-        return Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost($un) || self::isLiveLead($un);
+        return Records::isLiveDept($names[(int) ($u['department_id'] ?? 0)] ?? '') || LiveRoom::isHost($un) || self::isLiveLead($un) || in_array($un, self::liveManagers(), true);
     }
 
     /** Trưởng phòng Livestream (Phòng ban › Trưởng phòng / Tài khoản trưởng phòng). */
@@ -319,7 +319,25 @@ final class Perm
     /** Điền được target doanh số live: trưởng phòng Livestream và quản lý (anh Hoàng 29/12/2026: "để lead điền"). */
     public static function setsLiveTarget(): bool
     {
-        return self::isManager() || self::isLiveLead(self::me()['username']);
+        return self::managesLive() || self::isLiveLead(self::me()['username']);
+    }
+
+    /** Những người anh Hoàng cho toàn quyền Studio Live (Tài khoản & phân quyền › Toàn quyền Studio Live). @return list<string> */
+    public static function liveManagers(): array
+    {
+        return array_values(array_filter(explode(',', (string) Settings::get('live_managers', ''))));
+    }
+
+    public static function setLiveManager(string $username, bool $on): void
+    {
+        $l = array_diff(self::liveManagers(), [$username]);
+        Settings::set('live_managers', implode(',', $on ? [...$l, $username] : $l));
+    }
+
+    /** Toàn quyền Studio Live như quản lý (ca, phiên, người live, lương, target, quy định, vi phạm). Không mở thêm gì ngoài Studio Live. */
+    public static function managesLive(): bool
+    {
+        return self::isManager() || in_array(self::me()['username'], self::liveManagers(), true);
     }
 
     /** Người đang đăng nhập thuộc đội live: xem hết số trong Studio Live, của cả đội, không cần mã PIN (chỉ xem, sửa vẫn là quản lý). */
@@ -613,13 +631,19 @@ final class Perm
         return ['(' . implode(' OR ', array_map(static fn ($c) => "t.`$c` = ?", $cols)) . ')', array_fill(0, count($cols), self::me()['username'])];
     }
 
+    /** Sửa / xoá được bản ghi của mọi người: quản lý; riêng nhật ký phiên live thì cả người có toàn quyền Studio Live. */
+    private static function managesAll(array $def): bool
+    {
+        return self::isManager() || ($def['key'] === 'live_sessions' && self::managesLive());
+    }
+
     public static function canEdit(array $def, array $row): bool
     {
-        return self::grants(self::of($def)) && (self::isManager() || self::owns($def, $row));
+        return self::grants(self::of($def)) && (self::managesAll($def) || self::owns($def, $row));
     }
 
     public static function canDelete(array $def, array $row): bool
     {
-        return self::grants(self::of($def)) && (self::isManager() || ($row['created_by'] ?? null) === self::me()['username']);
+        return self::grants(self::of($def)) && (self::managesAll($def) || ($row['created_by'] ?? null) === self::me()['username']);
     }
 }
