@@ -60,9 +60,15 @@ final class Attendance
         return Perm::isManager();
     }
 
-    /** Ngày làm việc (bỏ Chủ nhật; bỏ thứ 7 nếu cài không làm thứ 7). */
+    /** Ngày cả công ty nghỉ theo thông báo: không nhắc vào ca, không tính vắng, không trừ lương. */
+    private const OFF = ['2027-01-01'];
+
+    /** Ngày làm việc (bỏ Chủ nhật; bỏ thứ 7 nếu cài không làm thứ 7; bỏ ngày cả công ty nghỉ). */
     public static function workday(string $day): bool
     {
+        if (in_array($day, self::OFF, true)) {
+            return false;
+        }
         $n = (int) date('N', strtotime($day));
         return $n < 6 || ($n === 6 && self::conf()['sat']);
     }
