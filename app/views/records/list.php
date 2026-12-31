@@ -12,7 +12,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
 ?>
 <div class="dash">
     <?= hero_deco($def['icon'], $def['title'], 'Có ' . num($res['total']) . ' ' . $def['one'] . ($q !== '' || array_filter($filters) ? ' khớp điều kiện lọc' : '') . '. Bấm vào một dòng để xem, sửa, bình luận.',
-        '<div class="hero-btns"><a class="btn-gold" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) . '">' . icon('plus', 'ico sm') . 'Thêm ' . e($def['one']) . '</a>'
+        '<div class="hero-btns"><a class="btn-gold" href="' . e(url('ql', ['e' => $def['key'], 'new' => 1, 'back' => $here])) . '">' . icon('plus', 'ico sm') . ($def['key'] === 'contents' ? 'Viết kịch bản / nội dung' : 'Thêm ' . e($def['one'])) . '</a>'
         . ($def['key'] === 'products' ? '<form method="post" action="' . e(url('sp-tiktok')) . '" style="display:inline">' . csrf_field()
             . '<button class="btn-ghost" type="submit" title="Thêm mọi SKU đang có trên TikTok Shop vào danh mục, giá vốn để trống, không ghi đè dữ liệu đã nhập">' . icon('download', 'ico sm') . 'Lấy SKU từ TikTok Shop</button></form>'
             . '<form method="post" action="' . e(url('sp-shopee')) . '" style="display:inline">' . csrf_field()
@@ -168,7 +168,7 @@ $bulk = Perm::isManager() ? Records::bulkFields($def) : [];
                             <a class="kb-card<?= $kbLate ? ' kb-late' : '' ?>" draggable="true" data-kb-id="<?= (int) $r['id'] ?>" data-kb-val="<?= $bc['sum'] ? (float) ($r[$bc['sum']] ?? 0) : 0 ?>" href="<?= e(url('ql', ['e' => $def['key'], 'id' => $r['id'], 'back' => $here])) ?>">
                                 <b><?= e(mb_strimwidth((string) ($r[$bc['title']] ?? ''), 0, 90, '…')) ?></b><?= $def['key'] === 'tasks' ? Checklist::chip($r) : '' ?><?= $kbLate ? '<span class="kb-late-tag">⚠ Quá hạn</span>' : '' ?>
                                 <?php if ($bc['sum'] && (float) ($r[$bc['sum']] ?? 0) > 0): ?><span class="kb-val"><?= e(vnd((float) $r[$bc['sum']])) ?></span><?php endif; ?>
-                                <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = Records::colType($def, $sf) === 'phone' ? (string) $r[$sf] : trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', $bits)); ?></small>
+                                <small><?php $bits = []; foreach ($bc['sub'] as $sf) { if (($r[$sf] ?? '') !== '' && $r[$sf] !== null) { $bits[] = Records::colType($def, $sf) === 'phone' ? (string) $r[$sf] : trim(html_entity_decode(strip_tags(Records::display($def, $sf, $r)), ENT_QUOTES)); } } echo e(implode(' · ', array_unique($bits))); ?></small>
                             </a>
                         <?php endforeach; ?>
                         <?php if (!$col['rows']): ?><p class="kb-empty">Kéo thẻ vào đây</p><?php endif; ?>

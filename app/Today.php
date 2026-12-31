@@ -107,7 +107,7 @@ final class Today
                 'detail' => ($late ? num($late) . ' đã quá hạn cần xử lý · ' : '') . 'phản hồi rồi chuyển "Đã xử lý"', 'link' => url('ql', ['e' => 'work_reports'])];
         });
         $add('noi-dung', static function () use ($now): ?array {
-            if (!Perm::grants('contents')) {
+            if (!Perm::inTeam('contents')) {
                 return null;
             }
             // Nội dung quá giờ lịch đăng 2 tiếng mà chưa "Đã đăng" + bài chờ duyệt sắp tới giờ đăng (≤ 24h)

@@ -37,6 +37,12 @@ final class Perm
     /** Nhân viên nào cũng có. */
     public const BASE = ['cong-viec', 'chat', 'tri-thuc'];
 
+    /**
+     * Mục nhỏ mà mọi nhân viên dùng được dù không được tích (anh Hoàng 31/12/2026: ai cũng viết và gửi kịch bản, ý tưởng).
+     * Tích mục này ở trang cấp quyền = thuộc đội phụ trách: xem inTeam().
+     */
+    public const EVERYONE = ['contents'];
+
     /** Trang => phân hệ cần quyền (mảng = 1 trong các phân hệ). Trang không có ở đây thì ai đăng nhập cũng vào được. */
     public const PAGES = [
         'tong-quan' => 'bao-cao', 'bao-cao' => 'bao-cao', 'thu-ky-ceo' => 'bao-cao',
@@ -172,8 +178,8 @@ final class Perm
         'thuong-hieu' => ['cac-thuong-hieu', 'phat-trien-sp'], 'products' => ['sp-trung'], 'suppliers' => ['ncc-trung'], 'customers' => ['khach-trung'], 'tasks' => ['giao-viec'],
     ];
 
-    /** Mục mà nhân viên tích rồi vẫn chỉ xem, phần sửa là của quản lý. */
-    private const NOTES = ['live-vi-pham' => 'xem, quản lý ghi phạt', 'live-nguoi' => 'xem, quản lý sửa lương', 'live-phuong-an' => 'xem, quản lý chạy',
+    /** Ghi chú cạnh mục: tích rồi vẫn chỉ xem (phần sửa là của quản lý), hoặc không tích vẫn dùng được. */
+    private const NOTES = ['contents' => 'ai cũng viết và gửi được; tích = đội nội dung, nhận nhắc việc', 'live-vi-pham' => 'xem, quản lý ghi phạt', 'live-nguoi' => 'xem, quản lý sửa lương', 'live-phuong-an' => 'xem, quản lý chạy',
         'khach-trung' => 'xem, quản lý gộp', 'sp-trung' => 'xem, quản lý gộp', 'ncc-trung' => 'xem, quản lý gộp'];
 
     /** Mục nhỏ của một tab. */
@@ -342,10 +348,22 @@ final class Perm
         return self::isManager() || ($def['key'] === 'live_sessions' && self::liveTeam());
     }
 
-    /** Mọi mục nhỏ tài khoản dùng được: được cấp + tự có. @return list<string> */
-    public static function allSubs(array $u): array
+    /** Mục nhỏ thuộc phần việc của tài khoản: được cấp + tự có theo đội. @return list<string> */
+    private static function teamSubs(array $u): array
     {
         return array_values(array_unique([...self::subsFor($u), ...self::autoSubs($u)]));
+    }
+
+    /** Mọi mục nhỏ tài khoản dùng được: phần việc của mình + mục ai cũng dùng được. @return list<string> */
+    public static function allSubs(array $u): array
+    {
+        return array_values(array_unique([...self::teamSubs($u), ...self::EVERYONE]));
+    }
+
+    /** Người đang đăng nhập thuộc đội phụ trách mục này (được cấp thật, không tính mục ai cũng dùng được). */
+    public static function inTeam(string $sub): bool
+    {
+        return self::grants($sub) && (!in_array($sub, self::EVERYONE, true) || isset(self::me()['team'][$sub]) || !isset(self::me()['team']));
     }
 
     /** Đổi danh sách mục nhỏ được tích thành 2 cột để lưu: phân hệ đủ hết mục nhỏ + các mục nhỏ lẻ. @return array{modules:string, subs:string} */
@@ -363,10 +381,10 @@ final class Perm
         return in_array(self::SUBS[$sub][2][0] ?? '', self::ADMIN_ONLY_MODULES, true);
     }
 
-    /** Tài khoản này (dòng bảng users) có mục nhỏ đó không, dùng khi chọn người nhận thông báo. */
+    /** Tài khoản này (dòng bảng users) có phụ trách mục nhỏ đó không, dùng khi chọn người nhận thông báo. */
     public static function userHas(array $u, string $sub): bool
     {
-        return in_array($sub, self::allSubs($u), true);
+        return in_array($sub, self::teamSubs($u), true);
     }
 
     /** Quyền cần có để dùng một loại dữ liệu: mục nhỏ của nó, chưa khai báo mục nhỏ thì cả phân hệ. */
@@ -418,6 +436,7 @@ final class Perm
                 'id' => (int) $row['id'], 'name' => $row['name'], 'role' => $row['role'], 'level' => $level,
                 'modules' => $level === 'staff' ? array_values(array_unique(array_merge(self::BASE, $mods))) : array_keys(self::MODULES),
                 'subs' => array_flip(self::allSubs(['level' => $level] + $row)),
+                'team' => array_flip(self::teamSubs(['level' => $level] + $row)),
                 'department_id' => $row['department_id'] !== null ? (int) $row['department_id'] : null,
                 'active' => (int) $row['active'],
             ]);

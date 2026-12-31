@@ -1111,6 +1111,16 @@ switch ($page) {
             $_SESSION['_old_input'] = $_POST;
             redirect(url('ql', ['e' => $e, 'id' => $id, 'sua' => 1, 'back' => $_POST['back'] ?? '']));
         }
+        $submit = $e === 'contents' && ($_POST['after'] ?? '') === 'gui'; // nút "Gửi duyệt"
+        if ($submit) {
+            $hasFile = ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE || (!empty($row['file']) && empty($_POST['file__remove']));
+            if (trim((string) ($_POST['script'] ?? '')) === '' && !$hasFile) {
+                flash('rec', 'bad|Viết kịch bản hoặc đính kèm tệp trước khi gửi duyệt.');
+                $_SESSION['_old_input'] = $_POST;
+                redirect(url('ql', ['e' => $e] + ($row ? ['id' => $id] : ['new' => 1]) + ['back' => $_POST['back'] ?? '']));
+            }
+            $_POST['stage'] = 'Chờ duyệt';
+        }
         try {
             [$newId, $err] = Records::save($e, $_POST, $row ? $id : null, $_FILES);
         } catch (Throwable $ex) {
@@ -1121,7 +1131,7 @@ switch ($page) {
             $_SESSION['_old_input'] = $_POST;
             redirect($row ? url('ql', ['e' => $e, 'id' => $id, 'sua' => 1]) : url('ql', ['e' => $e, 'new' => 1, 'back' => $_POST['back'] ?? '']));
         }
-        flash('rec', 'ok|Đã lưu ' . $def['one'] . '.');
+        flash('rec', $submit ? 'ok|Đã gửi duyệt. Có kết quả bạn sẽ nhận thông báo.' : 'ok|Đã lưu ' . $def['one'] . '.');
         if ($e === 'ideas' && !$row) {
             redirect(url('y-tuong', ['id' => $newId]));
         }

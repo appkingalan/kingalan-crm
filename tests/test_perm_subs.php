@@ -39,6 +39,10 @@ $full = Perm::pack([...Perm::subsOf('marketing'), 'orders']);
 $ok($full === ['modules' => 'marketing', 'subs' => 'orders'], 'a module with every item ticked is saved as the whole module: ' . json_encode($full));
 $ok(Perm::subsFor(['level' => 'staff'] + Perm::pack([])) === [], 'nothing ticked means nothing granted');
 $ok(count(Perm::subsFor(['level' => 'manager', 'modules' => '', 'subs' => ''])) === count(Perm::SUBS), 'managers have every item');
+// Kịch bản, ý tưởng: ai cũng viết được, nhưng chỉ đội nội dung (được tích) nhận nhắc việc
+$plain = ['level' => 'staff', 'username' => 'x', 'modules' => '', 'subs' => 'tasks'];
+$ok(in_array('contents', Perm::allSubs($plain), true) && !Perm::userHas($plain, 'contents') && !in_array('kols', Perm::allSubs($plain), true), 'everyone can write content, only the content team gets its reminders');
+$ok(Perm::userHas(['subs' => 'contents'] + $plain, 'contents'), 'ticked content item = content team');
 $ok(Perm::adminOnlySub('transactions') && Perm::adminOnlySub('products') && !Perm::adminOnlySub('orders'), 'money items are admin only');
 
 // Danh sách cấp quyền đủ mọi mục của menu trái, mỗi mục nhỏ có đúng một dòng chính
