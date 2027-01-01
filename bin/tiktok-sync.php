@@ -181,6 +181,14 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Phân tích video lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Canh video mới của sản phẩm sắp chạy quảng cáo (báo chuông khi có video, kể cả chưa có đơn)
+try {
+    foreach (NewVideos::cron() as $line) {
+        printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Canh video mới lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 // Bộ não nội dung: sáng thứ Hai tự ra lệnh chiến dịch tuần mới (nếu bật)
 try {
     if ($line = ContentEngine::weeklyCron()) {

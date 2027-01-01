@@ -25,6 +25,18 @@ $money = static fn (float $v): string => num(round($v)) . 'đ';
     <?php if ($flashMsg): ?><div class="alert <?= e($flashTone) ?>"><?= e($flashMsg) ?></div><?php endif; ?>
     <?php if ($nw['error']): ?><div class="alert bad"><?= e($nw['error']) ?></div><?php endif; ?>
 
+    <?php foreach ($edit ? [] : NewVideos::WATCH as $spu => $wn): $ws = NewVideos::state((string) $spu); ?>
+    <section class="tta-ins-box">
+        <h3>Video mới của <?= e($wn) ?> <small class="muted"><?= num(count($ws['videos'])) ?> video<?= $ws['ads_at'] ? ', kiểm tra lúc ' . e(date('H:i d/m', $ws['ads_at'])) : ', chưa kiểm tra lần nào' ?></small></h3>
+        <?php if ($ws['ads_err'] !== '' || $ws['shop_err'] !== ''): ?><div class="alert bad"><?= e(trim($ws['ads_err'] . ' ' . $ws['shop_err'])) ?></div><?php endif; ?>
+        <?php foreach (array_slice($ws['videos'], 0, 10, true) as $vid => $v): ?>
+            <p><a class="gold" target="_blank" rel="noopener" href="https://www.tiktok.com/@<?= e(rawurlencode($v['user'] ?: 'tiktok')) ?>/video/<?= e((string) $vid) ?>"><?= e($v['title'] !== '' ? $v['title'] : 'Video ' . $vid) ?></a> <small class="muted"><?= $v['user'] !== '' ? '@' . e($v['user']) . ', ' : '' ?>đăng <?= e(date('H:i d/m/Y', $v['posted'])) ?></small></p>
+        <?php endforeach; ?>
+        <?php if (!$ws['videos']): ?><p class="muted">Chưa thấy video nào gắn sản phẩm này. Có video mới CRM sẽ báo chuông.</p><?php endif; ?>
+        <p class="muted">Video của tài khoản được phép quảng cáo kiểm tra 30 phút/lần. Video của KOC khác TikTok trả số chậm 1-2 ngày<?= $ws['shop_cut'] ? ', và chỉ xem được nhóm nhiều lượt xem nhất' : '' ?>.</p>
+    </section>
+    <?php endforeach; ?>
+
     <?php if ($nw['store']): ?>
     <form method="post" action="<?= e(url($edit ? 'tiktok-ads-products' : 'tiktok-ads-create')) ?>" class="tta-new" data-tta-new
           data-confirm="<?= $edit ? 'Lưu danh sách sản phẩm mới cho chiến dịch? TikTok áp dụng ngay.' : 'Tạo chiến dịch "{name}" với ngân sách {budget}/ngày, ROI mục tiêu {roi}? TikTok sẽ bắt đầu chi tiền ngay.' ?>">
