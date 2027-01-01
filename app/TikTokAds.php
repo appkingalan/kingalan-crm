@@ -1116,7 +1116,7 @@ final class TikTokAds
         }
         // Phần nặng (đọc từng đơn): nhớ lại tới khi có đơn / tiền về ví mới
         [$real, $missingCost, $finCount, $avgRatio, $totalOrders, $totalCancelled, $totalUnpaid] = DataCache::get(
-            'tta-don ' . json_encode([$from, $toNext, date('Y-m-d H'), $map, array_keys($groups), $costBySku]),
+            'tta-don2 ' . json_encode([$from, $toNext, date('Y-m-d H'), $map, array_keys($groups), $costBySku]),
             ['tiktok_orders', 'tiktok_settlements'],
             static fn (): array => self::realOrders($db, $from, $toNext, $gkey, $costBySku)
         );
@@ -1297,7 +1297,8 @@ final class TikTokAds
                     }
                 }
             }
-            $sum = array_sum($lineRev) ?: 1;
+            $v0 = array_sum($lineRev);
+            $sum = $v0 ?: 1;
             $payout = null;
             if (!$isCancel && !$skip) {
                 $f = $fin[(string) $o['order_id']] ?? null;
@@ -1317,7 +1318,8 @@ final class TikTokAds
                     $real[$k]['cancelled'] += $share;
                 } elseif (!$skip) {
                     $real[$k]['rev'] += $v;
-                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v / $sum);
+                    // đơn 0đ (hàng mẫu) vẫn bị sàn trừ phí: chia đều cho các nhóm, không để mất
+                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v0 > 0 ? $v / $v0 : 1 / count($lineRev));
                     $real[$k]['orders'] += $share;
                 }
             }
