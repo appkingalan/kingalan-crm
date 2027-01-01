@@ -26,7 +26,7 @@
   }));
 
   // Xác nhận trước khi xoá
-  $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+  $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => { if (!f._ask && !confirm(f.dataset.confirm)) e.preventDefault(); }));
 
   // Nút chép (mã vận đơn...)
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => {
