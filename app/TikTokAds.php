@@ -1033,6 +1033,43 @@ final class TikTokAds
         return $r;
     }
 
+    private const GUARD_COST = 1000000; // dưới mức này số còn ít, chưa kết luận được
+    private const GUARD_ROI = 4.0;      // quanh mức hoà vốn
+
+    /**
+     * Chiến dịch hôm nay chi nhiều mà doanh thu về thấp: báo chuông cho chủ CRM, mỗi chiến dịch 1 lần / ngày. Chỉ báo, không tự tắt.
+     * @return string[] dòng log, chỉ có số lượng
+     */
+    public static function guardCron(): array
+    {
+        $today = date('Y-m-d');
+        $s = json_decode((string) Settings::get('tt_ads_canh_chi'), true) ?: [];
+        $told = ($s['day'] ?? '') === $today ? $s['ids'] : [];
+        $st = self::db()->prepare("SELECT h.campaign_id, c.campaign_name, COALESCE(a.currency, 'VND') cur, SUM(h.cost) cost, SUM(h.revenue) rev FROM tiktok_ads_hourly h
+            JOIN tiktok_ads_campaigns c USING (campaign_id) LEFT JOIN tiktok_ads_accounts a ON a.advertiser_id = h.advertiser_id
+            WHERE h.stat_hour >= ? AND COALESCE(c.operation_status, '') <> 'DISABLE' GROUP BY h.campaign_id, c.campaign_name, a.currency HAVING SUM(h.cost) > 0");
+        $st->execute([$today]);
+        $rows = $st->fetchAll();
+        $new = 0;
+        foreach ($rows as $r) {
+            $cost = (float) $r['cost'] * self::rateFor((string) $r['cur']);
+            $roi = (float) $r['rev'] / (float) $r['cost'];
+            if ($cost < self::GUARD_COST || $roi >= self::GUARD_ROI || in_array((string) $r['campaign_id'], $told, true)) {
+                continue;
+            }
+            $told[] = (string) $r['campaign_id'];
+            $new++;
+            if (RevLock::owner() !== '') {
+                Notify::send(RevLock::owner(), 'megaphone', 'Quảng cáo TikTok "' . mb_substr((string) $r['campaign_name'], 0, 80) . '" hôm nay đã chi ' . vnd($cost) . ' mà ROI mới ' . num($roi, 2)
+                    . '. Xem có cần tạm dừng không.', url('tiktok-ads', ['c' => $r['campaign_id']]));
+            }
+        }
+        if ($new) {
+            Settings::set('tt_ads_canh_chi', json_encode(['day' => $today, 'ids' => $told]));
+        }
+        return ['Canh tiền quảng cáo TikTok: ' . count($rows) . ' chiến dịch có chi hôm nay, báo mới ' . $new . ', đã báo trong ngày ' . count($told)];
+    }
+
     // ------------------------------------------------------------------ Báo cáo cho trang
 
     /**
