@@ -50,6 +50,12 @@ Settings::set('rev_target_' . $next, '9000000000');
 $g = ProfitRadar::goal($next);
 $ok($g['future'] && $g['done'] === 0.0 && $g['left'] === $g['days'] && $near($g['need'], 9e9 / $g['days']), 'next month: need per day over the whole month');
 Settings::set('rev_target_' . $next, $old);
+// Trang Quảng cáo: phí sàn trừ trên đơn 0đ (hàng mẫu) phải nằm trong tiền về ví
+$db->exec("UPDATE tiktok_settlements SET settlement = -25000 WHERE shop_id = 'PRS' AND order_id = 'R6'");
+$pay = static fn (): float => array_sum(array_column((new ReflectionMethod('TikTokAds', 'realOrders'))->invoke(null, $db, $day, date('Y-m-d', strtotime("$day +1 day")), static fn (string $p): string => $p, [])[0], 'payout'));
+$with = $pay();
+$db->exec("UPDATE tiktok_settlements SET settlement = 0 WHERE shop_id = 'PRS' AND order_id = 'R6'");
+$ok($near($pay() - $with, 25000), 'ads page: fee charged on a zero-value sample lowers the wallet money');
 $db->exec("DELETE FROM tiktok_orders WHERE shop_id = 'PRS'");
 $db->exec("DELETE FROM tiktok_settlements WHERE shop_id = 'PRS'");
 Records::pdo()->exec("DELETE FROM ka_products WHERE sku IN ('PRA', 'PRB')");

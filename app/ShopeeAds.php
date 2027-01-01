@@ -539,7 +539,8 @@ final class ShopeeAds
                     }
                 }
             }
-            $sum = array_sum($lineRev) ?: 1;
+            $v0 = array_sum($lineRev);
+            $sum = $v0 ?: 1;
             $payout = null;
             if (!$isCancel && !$skip) {
                 $f = $fin[(string) $o['order_sn']] ?? null;
@@ -559,7 +560,8 @@ final class ShopeeAds
                     $real[$k]['cancelled'] += $share;
                 } elseif (!$skip) {
                     $real[$k]['rev'] += $v;
-                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v / $sum);
+                    // đơn 0đ (hàng mẫu) vẫn bị sàn trừ phí: chia đều cho các nhóm, không để mất
+                    $real[$k]['payout'] += $payout === null ? $v : $payout * ($v0 > 0 ? $v / $v0 : 1 / count($lineRev));
                     $real[$k]['orders'] += $share;
                 }
             }
