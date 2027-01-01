@@ -72,3 +72,8 @@ try {
 } catch (Throwable $e) {
     echo 'Canh video mới lỗi: ' . $e->getMessage() . "\n";
 }
+try {
+    echo implode("\n", TikTokAds::guardCron()) . "\n";
+} catch (Throwable $e) {
+    echo 'Canh tiền quảng cáo lỗi: ' . $e->getMessage() . "\n";
+}

@@ -181,6 +181,14 @@ try {
 } catch (Throwable $e) {
     printf("[%s] Phân tích video lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
 }
+// Chiến dịch chi nhiều mà ROI thấp trong ngày: báo chuông
+try {
+    foreach (TikTokAds::guardCron() as $line) {
+        printf("[%s] %s\n", date('Y-m-d H:i'), $line);
+    }
+} catch (Throwable $e) {
+    printf("[%s] Canh tiền quảng cáo lỗi: %s\n", date('Y-m-d H:i'), $e->getMessage());
+}
 // Canh video mới của sản phẩm sắp chạy quảng cáo (báo chuông khi có video, kể cả chưa có đơn)
 try {
     foreach (NewVideos::cron() as $line) {

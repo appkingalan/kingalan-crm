@@ -125,5 +125,17 @@ $ok(array_keys($a['videos']) === [7590000000000000001] && $a['videos'][759000000
 $ok(isset($b['videos'][7600000000000000006]) && count($b['videos']) === 6, 'KOC video with no sales is found');
 $ok($bell() === 2, 'owner is told once per product');
 $ok(str_contains(implode(NewVideos::cron(true, ['P9' => 'Canh thử A'])), 'mới 0') && $bell() === 2 && NewVideos::cron(false, ['P9' => 'Canh thử A']) === [], 'same video is not announced again, and not asked before it is due');
+// Canh tiền quảng cáo: chi từ 1 triệu mà ROI dưới 4 thì báo 1 lần trong ngày
+$db->exec("DELETE FROM ka_settings WHERE k = 'tt_ads_canh_chi'");
+$db->exec("DELETE FROM ka_notifications WHERE body LIKE '%Canh chi %'");
+foreach ([['1880000000000091', 'Canh chi lỗ', 2000000, 3000000], ['1880000000000092', 'Canh chi lãi', 2000000, 20000000], ['1880000000000093', 'Canh chi ít', 500000, 0]] as [$c, $n, $cost, $rev]) {
+    $ads->exec("REPLACE INTO tiktok_ads_campaigns (campaign_id, advertiser_id, campaign_name, promotion_type, operation_status) VALUES ('$c', 'VR1', '$n', 'PRODUCT_GMV_MAX', 'ENABLE')");
+    $ads->exec("REPLACE INTO tiktok_ads_hourly (campaign_id, stat_hour, advertiser_id, cost, revenue, orders) VALUES ('$c', '" . date('Y-m-d') . " 00:00:00', 'VR1', $cost, $rev, 1)");
+}
+$log = [...TikTokAds::guardCron(), ...TikTokAds::guardCron()];
+$got = array_column(Records::query("SELECT body FROM ka_notifications WHERE body LIKE '%Canh chi %'"), 'body');
+$ok(count($got) === 1 && str_contains($got[0], 'Canh chi lỗ') && str_contains($got[0], '1,5'), 'only the campaign that spends a lot with low ROI is reported, once: ' . implode(' | ', [...$got, ...$log]));
+$ads->exec("DELETE FROM tiktok_ads_campaigns WHERE campaign_id IN ('1880000000000091', '1880000000000092', '1880000000000093')");
+$ads->exec("DELETE FROM tiktok_ads_hourly WHERE campaign_id IN ('1880000000000091', '1880000000000092', '1880000000000093')");
 echo $fail ? "FAIL\n" : "ALL OK\n";
 exit($fail ? 1 : 0);
