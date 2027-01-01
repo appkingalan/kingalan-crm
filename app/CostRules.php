@@ -162,9 +162,10 @@ final class CostRules
         $c = reset($present);
         // Mã SKU: QP_COMBO3HOP / QPBTT-CBHOP => "3 hop", "hop"
         $skuText = preg_replace(['/[_\-]+/', '/x(?=\d)/i', '/(\d)([a-z])/i', '/([a-z])(\d)/i'], [' ', ' x ', '$1 $2', '$1 $2'], $sku);
-        // Tên sản phẩm có số rõ ràng ("Combo 4 Gói | 600 Miếng") đi trước; tên có nhiều số ("4 Gói & 8 Gói") thì dựa vào phân loại / mã.
+        // Phân loại khách chọn có số rõ ràng ("Combo 3 hộp") đi trước, vì 1 tên sản phẩm "Combo 4 Gói" bán nhiều phân loại khác nhau;
+        // sau đó tới tên có 1 số rõ ràng; tên có nhiều số ("4 Gói & 8 Gói") thì dựa vào phân loại / mã.
         // SKU nhiều phân loại: tên chung chỉ tính khi có số đứng trước đơn vị, không lấy chữ "Hộp 220 miếng" chung chung.
-        foreach ([[$base, true, $multi], [$variant, false, false], [(string) $skuText, false, false]] as [$src, $strict, $needNum]) {
+        foreach ([[$variant, true, true], [$base, true, $multi], [$variant, false, false], [(string) $skuText, false, false]] as [$src, $strict, $needNum]) {
             if (trim((string) $src) === '') {
                 continue;
             }
