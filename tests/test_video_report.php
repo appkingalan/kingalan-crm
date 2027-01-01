@@ -114,5 +114,16 @@ Settings::set('tt_video_' . $shop, json_encode(['v' => 1] + $old));
 $db->exec("UPDATE tiktok_video_perf SET gmv = 1 WHERE shop_id = '$shop'");
 VideoReport::cron(240);
 $ok(VideoReport::report($shop, 30)['videos'][$id('01')]['gmv'] === 6000000.0 && VideoReport::report($shop, 7)['sum']['gmv'] > 100000, 'numbers saved by an older version are fetched again at once');
+// Canh video mới: video chưa có đơn vẫn thấy, mỗi video chỉ báo 1 lần
+$db->exec("DELETE FROM ka_settings WHERE k LIKE 'tt_video_canh_%'");
+$bell = static fn (): int => (int) Records::scalar("SELECT COUNT(*) FROM ka_notifications WHERE body LIKE 'Canh thử%'");
+$db->exec("DELETE FROM ka_notifications WHERE body LIKE 'Canh thử%'");
+$log = NewVideos::cron(true, ['P9' => 'Canh thử A', 'P1' => 'Canh thử B']);
+$a = NewVideos::state('P9');
+$b = NewVideos::state('P1');
+$ok(array_keys($a['videos']) === [7590000000000000001] && $a['videos'][7590000000000000001]['user'] === 'qp.official' && $a['ads_err'] === '', 'new ad-account video without orders is found: ' . implode(' | ', $log));
+$ok(isset($b['videos'][7600000000000000006]) && count($b['videos']) === 6, 'KOC video with no sales is found');
+$ok($bell() === 2, 'owner is told once per product');
+$ok(str_contains(implode(NewVideos::cron(true, ['P9' => 'Canh thử A'])), 'mới 0') && $bell() === 2 && NewVideos::cron(false, ['P9' => 'Canh thử A']) === [], 'same video is not announced again, and not asked before it is due');
 echo $fail ? "FAIL\n" : "ALL OK\n";
 exit($fail ? 1 : 0);

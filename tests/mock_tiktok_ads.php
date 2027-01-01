@@ -29,6 +29,9 @@ switch ($path) {
             ['identity_id' => 'ID1', 'identity_type' => 'TT_USER', 'display_name' => 'Q.P Official', 'user_name' => 'qp.official', 'product_gmv_max_available' => true, 'live_gmv_max_available' => true],
             ['identity_id' => 'ID2', 'identity_type' => 'BC_AUTH_TT', 'identity_authorized_bc_id' => 'BC1', 'display_name' => 'Hana Review', 'user_name' => 'hana.review', 'product_gmv_max_available' => true, 'live_gmv_max_available' => false],
         ]]);
+    case '/gmv_max/video/get/':
+        if (empty($q['identity_list']) || $q['sort_field'] !== 'POST_TIME') { $out([], 40002, 'identity_list required'); }
+        $out(['item_list' => json_decode($q['spu_id_list'], true) === ['P9'] ? [['item_id' => '7590000000000000001', 'text' => 'Sợi mịn chưa có đơn', 'spu_id_list' => ['P9'], 'identity_info' => ['user_name' => 'qp.official']]] : [], 'page_info' => ['page' => 1, 'total_page' => 1]]);
     case '/gmv_max/bid/recommend/':
         $out(['roas_bid' => 9.5, 'budget' => 40]);
     case '/campaign/gmv_max/create/':

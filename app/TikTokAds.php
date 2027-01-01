@@ -825,6 +825,39 @@ final class TikTokAds
         ], $r['identity_list'] ?? []));
     }
 
+    /** Video có gắn sản phẩm mà GMV Max dùng được, mới đăng trước, kể cả video chưa từng chạy quảng cáo. @return array<string, array{title:string, user:string}> */
+    public static function productVideos(string $spu): array
+    {
+        $out = [];
+        $ran = false;
+        foreach (self::accounts() as $a) {
+            $adv = (string) $a['advertiser_id'];
+            if (!json_decode((string) ($a['stores_json'] ?? ''), true)) {
+                continue; // tài khoản không chạy GMV Max
+            }
+            $ran = true;
+            $store = self::storeInfo($adv);
+            $ids = array_column(array_filter(self::identities($adv, $store), static fn ($i) => $i['product']), 'raw');
+            foreach (array_chunk($ids, 20) ?: [[]] as $chunk) {
+                for ($page = 1, $pages = 1; $page <= $pages && $page <= 10; $page++) {
+                    $r = self::call('GET', '/gmv_max/video/get/', ['advertiser_id' => $adv, 'store_id' => $store['store_id'], 'store_authorized_bc_id' => $store['bc_id'], 'spu_id_list' => [$spu],
+                        'need_auth_code_video' => 'true', 'sort_field' => 'POST_TIME', 'sort_type' => 'DESC', 'page' => $page, 'page_size' => 50] + ($chunk ? ['identity_list' => $chunk] : []), (string) self::acct($adv)['access_token']);
+                    foreach ($r['item_list'] ?? [] as $v) {
+                        if (($id = (string) ($v['item_id'] ?? '')) !== '' && in_array($spu, array_map('strval', $v['spu_id_list'] ?? [$spu]), true)) {
+                            $i = $v['identity_info'] ?? [];
+                            $out[$id] = ['title' => self::clean($v['text'] ?? ''), 'user' => ltrim(self::clean($i['user_name'] ?? $i['display_name'] ?? ''), '@')];
+                        }
+                    }
+                    $pages = (int) ($r['page_info']['total_page'] ?? 1);
+                }
+            }
+        }
+        if (!$ran) {
+            throw new TikTokAdsError('Chưa có tài khoản quảng cáo chạy GMV Max.');
+        }
+        return $out;
+    }
+
     /** ROI mục tiêu + ngân sách TikTok gợi ý (ngân sách đổi ra đồng). */
     public static function bidRecommend(string $adv, string $type, array $spus, string $identity = ''): array
     {

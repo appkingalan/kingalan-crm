@@ -65,3 +65,10 @@ try {
 } catch (Throwable $e) {
     echo 'Phân tích video lỗi: ' . $e->getMessage() . "\n";
 }
+try {
+    foreach (NewVideos::cron(true) as $l) {
+        echo $l . "\n";
+    }
+} catch (Throwable $e) {
+    echo 'Canh video mới lỗi: ' . $e->getMessage() . "\n";
+}
