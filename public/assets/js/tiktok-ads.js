@@ -117,6 +117,8 @@
   }, true);
   // Hỏi xác nhận trước khi gửi thay đổi lên TikTok ({v} = giá trị mới, {n} = số video đã chọn)
   document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+    f._ask = true; // records.js thấy cờ này thì không hỏi lần hai
+    if (f.hasAttribute('data-tta-new')) return; // trang tạo chiến dịch tự hỏi ở cuối file
     f.addEventListener('submit', function (ev) {
       if (f._ok) return;
       var inp = f.querySelector('input[name=value]:not([type=hidden])');

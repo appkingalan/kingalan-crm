@@ -113,3 +113,4 @@ $money = static fn (float $v): string => num(round($v)) . 'đ';
     </form>
     <?php endif; ?>
 </div>
+<script src="<?= e(asset('js/tiktok-ads.js')) ?>" defer></script>
